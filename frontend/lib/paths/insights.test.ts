@@ -9,15 +9,15 @@ const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000).toISOString(
 function item(over: Partial<PathItem>): PathItem {
   return {
     id: "1", path_id: "s", title: "T", topic_tag: "t", category: "Arrays", difficulty: "easy", external_url: null, order_index: 1,
-    status: "todo", solved_at: null, revision_at: null, review_count: 0, reviews: [], notes: {}, is_starred: false, no_revision: false, solved_elsewhere: false,
+    status: "new", solved_at: null, revision_at: null, review_count: 0, reviews: [], notes: {}, is_starred: false, no_revision: false,
     created_at: day(-30), ...over,
   };
 }
 
 describe("buildInsights", () => {
   const items = [
-    item({ id: "a", status: "done", solved_at: day(-5), revision_at: day(-2) }),
-    item({ id: "b", status: "done", solved_at: day(-5), reviews: [day(-4), day(-1)], revision_at: null, category: "Graphs", difficulty: "hard" }),
+    item({ id: "a", status: "known", solved_at: day(-5), revision_at: day(-2) }),
+    item({ id: "b", status: "known", solved_at: day(-5), reviews: [day(-4), day(-1)], revision_at: null, category: "Graphs", difficulty: "hard" }),
     item({ id: "c", category: "Graphs", notes: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "hi" }] }] } }),
     item({ id: "d", notes: { type: "doc", content: [{ type: "paragraph" }] } }),
   ];
@@ -39,7 +39,7 @@ describe("buildInsights", () => {
   it("picks the first unsolved problem and lists due revisions, most overdue first", () => {
     const more = [
       ...items,
-      item({ id: "e", status: "done", solved_at: day(-9), revision_at: day(-6), order_index: 5 }),
+      item({ id: "e", status: "known", solved_at: day(-9), revision_at: day(-6), order_index: 5 }),
       item({ id: "f", order_index: 0 }),
     ];
     const r = buildInsights(more, STEPS, NOW);

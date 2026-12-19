@@ -38,11 +38,9 @@ func (r *Repo) Replan(ctx context.Context, id, userID string, now time.Time) (Pa
 	}
 
 	rows, err := tx.Query(ctx,
-		`SELECT si.group_path[1], COALESCE(si.estimated_minutes, $3), upp.topic_tag IS NOT NULL AND pia.topic_tag IS NOT NULL
+		`SELECT si.group_path[1], COALESCE(si.estimated_minutes, $3), `+doneSQL+`
 		   FROM path_items si
-		   LEFT JOIN user_problem_progress upp
-		     ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
-		   `+ackJoinSQL("$2")+`
+		   `+topicJoinSQL("$2")+`
 		  WHERE si.path_id = $1 ORDER BY si.order_index`, id, userID, DefaultItemMinutes)
 	if err != nil {
 		return Path{}, fmt.Errorf("paths: replan items: %w", err)

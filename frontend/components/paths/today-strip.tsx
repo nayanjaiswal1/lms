@@ -12,6 +12,7 @@ import { activeDays, overloadedDays, plainNote } from "@/lib/paths/learning";
 import { toIsoDate } from "@/lib/paths/plan";
 import { useToday } from "@/lib/paths/use-today";
 import type { PathItem } from "@/lib/server/paths";
+import { isDone } from "@/lib/paths/status";
 
 interface TodayStripProps {
   pathId: string;
@@ -31,7 +32,7 @@ export function TodayStrip({ pathId, currentDay, paused, initialLog, items, auth
   if (!today) return null;
 
   const due = items
-    .filter((i) => (i.day_offset === currentDay - 1 && i.due_on && i.due_on <= todayIso) || (typeof i.day_offset === "number" && i.day_offset < currentDay - 1 && i.status !== "done"))
+    .filter((i) => (i.day_offset === currentDay - 1 && i.due_on && i.due_on <= todayIso) || (typeof i.day_offset === "number" && i.day_offset < currentDay - 1 && !isDone(i.status)))
     .sort((a, b) => (a.day_offset ?? 0) - (b.day_offset ?? 0));
   const minutes = due.reduce((sum, i) => sum + (i.estimated_minutes ?? 0), 0);
   const overloaded = authoring ? overloadedDays(items) : [];
@@ -62,14 +63,14 @@ export function TodayStrip({ pathId, currentDay, paused, initialLog, items, auth
               key={item.id}
               carriedOver={(item.day_offset ?? 0) < currentDay - 1}
               cue={item.cue_text}
-              done={item.status === "done"}
+              done={isDone(item.status)}
               minutes={item.estimated_minutes}
               line={plainNote(item.notes)}
               rowId={`today-${item.id}`}
               skill={typeof item.metadata?.skill === "string" ? item.metadata.skill : null}
               title={item.title}
               topicTag={item.topic_tag}
-              onToggle={(done) => queue.enqueue(item.topic_tag, { type: "status", status: done ? "done" : "todo" })}
+              onToggle={(done) => queue.enqueue(item.topic_tag, { type: "status", status: done ? "known" : "new" })}
             />
           ))}
         </ul>

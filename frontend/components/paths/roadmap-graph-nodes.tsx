@@ -7,6 +7,7 @@ import { useProgressQueue } from "@/components/paths/progress-sync-context";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { cn } from "@/lib/utils";
 import type { MilestoneBox, ModuleBox, PhaseBox } from "@/lib/paths/roadmap-graph-layout";
+import { isDone } from "@/lib/paths/status";
 
 export function PhaseBoxNode({ box }: { box: PhaseBox }) {
   return (
@@ -63,8 +64,8 @@ export function ModuleBoxNode({ box }: { box: ModuleBox }) {
   return (
     <ModuleBoxView
       box={box}
-      completed={mod.status === "done"}
-      onToggle={(checked) => queue.enqueue(mod.topic_tag, { type: "status", status: checked ? "done" : "todo" })}
+      completed={isDone(mod.status)}
+      onToggle={(checked) => queue.enqueue(mod.topic_tag, { type: "status", status: checked ? "known" : "new" })}
     />
   );
 }

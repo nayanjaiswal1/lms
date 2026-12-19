@@ -35,7 +35,7 @@ export function InsightNextUp({ item }: { item: PathItem | null }) {
             </a>
           </Button>
         )}
-        <Button size="sm" type="button" variant="outline" onClick={() => queue.enqueue(item.topic_tag, { type: "status", status: "done" })}>
+        <Button size="sm" type="button" variant="outline" onClick={() => queue.enqueue(item.topic_tag, { type: "status", status: "known" })}>
           <Check aria-hidden className="h-4 w-4" />
           Mark solved
         </Button>

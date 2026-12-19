@@ -3,6 +3,7 @@ import type { ItemGroup } from "@/lib/paths/group-items";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type { PathItem } from "@/lib/server/paths";
 import type { CourseModule, CourseSection, ModuleProgress } from "@/lib/server/courses";
+import { isDone } from "@/lib/paths/status";
 
 const TICKABLE_TYPES: ReadonlySet<string> = new Set(["video", "pdf", "notes", "system_design"]);
 
@@ -72,7 +73,7 @@ export function toTrackerItems(courseId: string, sections: CourseSection[], prog
       order_index: si * 10_000 + m.position,
       estimated_minutes: m.estimated_minutes,
       metadata: { type: moduleKind(m.type, Boolean(m.lab_id)) },
-      status: done.has(m.id) ? ("done" as const) : ("todo" as const),
+      status: done.has(m.id) ? ("known" as const) : ("new" as const),
       solved_at: completedAt.get(m.id) ?? null,
       revision_at: null,
       review_count: 0,
@@ -80,7 +81,6 @@ export function toTrackerItems(courseId: string, sections: CourseSection[], prog
       notes: {},
       is_starred: false,
       no_revision: false,
-      solved_elsewhere: false,
       created_at: "",
     })),
   );
@@ -143,7 +143,7 @@ export function answeredItem(courseId: string, moduleId: string, completed: bool
     difficulty: null,
     external_url: null,
     order_index: 0,
-    status: completed ? "done" : "todo",
+    status: completed ? "known" : "new",
     solved_at: completed ? new Date().toISOString() : null,
     revision_at: null,
     review_count: 0,
@@ -151,7 +151,6 @@ export function answeredItem(courseId: string, moduleId: string, completed: bool
     notes: {},
     is_starred: false,
     no_revision: false,
-    solved_elsewhere: false,
     created_at: "",
   };
 }
@@ -165,7 +164,7 @@ export function lastChanges(updates: ProgressUpdate[]): ModuleChange[] {
   const out = new Map<string, boolean>();
   for (const { topic_tag, ops } of updates) {
     const last = ops.findLast((op) => op.type === "status");
-    if (last) out.set(topic_tag, last.status === "done");
+    if (last) out.set(topic_tag, isDone(last.status));
   }
   return [...out].map(([moduleId, completed]) => ({ moduleId, completed }));
 }

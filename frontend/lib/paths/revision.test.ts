@@ -6,12 +6,12 @@ const iso = (offset: number, hour = 9) => new Date(2026, 2, 10 + offset, hour).t
 const STEPS = [1, 3, 5, 7];
 
 function item(over: Partial<RevisionSource>): RevisionSource {
-  return { status: "done", solved_at: iso(-1), revision_at: iso(0), reviews: [], ...over };
+  return { status: "known", solved_at: iso(-1), revision_at: iso(0), reviews: [], ...over };
 }
 
 describe("revisionState", () => {
   it("is empty for an unsolved item", () => {
-    const s = revisionState(item({ status: "todo", solved_at: null, revision_at: null }), STEPS, NOW);
+    const s = revisionState(item({ status: "new", solved_at: null, revision_at: null }), STEPS, NOW);
     expect(s).toMatchObject({ phase: "unsolved", done: 0, total: 4, steps: [], label: "—" });
   });
 
@@ -53,7 +53,7 @@ describe("revisionState", () => {
   });
 
   it("treats a revisit item as due now", () => {
-    const s = revisionState(item({ status: "revisit", revision_at: iso(0) }), STEPS, NOW);
+    const s = revisionState(item({ status: "gap", revision_at: iso(0) }), STEPS, NOW);
     expect(s.phase).toBe("due");
   });
 });

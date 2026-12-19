@@ -12,12 +12,12 @@ describe("solved-on filter", () => {
 
   it("includes both bounds by local day and drops unsolved items", () => {
     const range = { from: "2026-11-05", to: "2026-11-06" };
-    const done = (solved_at: string | null) => ({ status: "done" as const, solved_at });
+    const done = (solved_at: string | null) => ({ status: "known" as const, solved_at });
     expect(solvedInRange(done("2026-11-05T00:30:00"), range)).toBe(true);
     expect(solvedInRange(done("2026-11-06T23:30:00"), range)).toBe(true);
     expect(solvedInRange(done("2026-11-07T00:00:00"), range)).toBe(false);
     expect(solvedInRange(done(null), range)).toBe(false);
-    expect(solvedInRange({ status: "todo", solved_at: "2026-11-05T10:00:00" }, range)).toBe(false);
+    expect(solvedInRange({ status: "new", solved_at: "2026-11-05T10:00:00" }, range)).toBe(false);
   });
 
   it("counts a quick pick back from today, today included", () => {

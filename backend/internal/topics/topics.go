@@ -202,8 +202,8 @@ func SaveQuestionNote(ctx context.Context, db DB, userID, questionID, body strin
 	body = strings.TrimSpace(body)
 	if body == "" {
 		if _, err := db.Exec(ctx,
-			`DELETE FROM concept_sections s USING learning_questions q
-			  WHERE q.id = $2 AND q.user_id = $1 AND s.user_id = q.user_id AND s.concept_key = q.concept_key AND s.fingerprint = $3`,
+			`DELETE FROM concept_sections WHERE user_id = $1 AND fingerprint = $3
+			   AND EXISTS (SELECT 1 FROM learning_questions WHERE id = $2 AND user_id = $1)`,
 			userID, questionID, QuestionNoteFP(questionID)); err != nil {
 			return fmt.Errorf("topics: clear question note: %w", err)
 		}
@@ -236,6 +236,6 @@ func SaveQuestionNote(ctx context.Context, db DB, userID, questionID, body strin
 }
 
 func QuestionNoteSQL(alias string) string {
-	return `COALESCE((SELECT n.body FROM concept_sections n WHERE n.user_id = ` + alias + `.user_id AND n.concept_key = ` + alias +
-		`.concept_key AND n.fingerprint = 'question-note:' || ` + alias + `.id::text), '')`
+	return `COALESCE((SELECT n.body FROM concept_sections n WHERE n.user_id = ` + alias + `.user_id AND n.fingerprint = 'question-note:' || ` +
+		alias + `.id::text ORDER BY n.updated_at DESC LIMIT 1), '')`
 }

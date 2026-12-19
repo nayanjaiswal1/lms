@@ -10,6 +10,7 @@ import (
 	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 const (
@@ -230,7 +231,7 @@ func (rt *Router) applyDone(ctx context.Context, id mcpIdentity, args map[string
 		if !ok || optStringOr(m, "topic_tag", "") == "" || optStringOr(m, "path_id", "") == "" {
 			return fmt.Errorf("done[%d] needs topic_tag and path_id", i)
 		}
-		items = append(items, map[string]any{"topic_tag": m["topic_tag"], "path_id": m["path_id"], "status": "done"})
+		items = append(items, map[string]any{"topic_tag": m["topic_tag"], "path_id": m["path_id"], "status": topics.StatusKnown})
 	}
 	t, _ := findTool("update_problem_progress")
 	_, err := rt.callOp(ctx, id, t, map[string]any{"items": items})

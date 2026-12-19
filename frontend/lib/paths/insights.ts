@@ -3,6 +3,7 @@ import { checkState } from "@/lib/paths/check-state";
 import { noteText } from "@/lib/paths/note-text";
 import { revisionState, toDateInput } from "@/lib/paths/revision";
 import type { PathItem } from "@/lib/server/paths";
+import { isOpen } from "@/lib/paths/status";
 
 export interface Tally {
   label: string;
@@ -35,7 +36,7 @@ const SERIES_DAYS = 180;
 const TOPIC_LIMIT = 12;
 const DAY_MS = 86_400_000;
 
-const isSolved = (item: PathItem) => item.status !== "todo" && Boolean(item.solved_at);
+const isSolved = (item: PathItem) => !isOpen(item.status) && Boolean(item.solved_at);
 
 function tally(items: PathItem[], keyOf: (item: PathItem) => string | null, labelOf: (key: string) => string): Tally[] {
   const rows = new Map<string, Tally>();
@@ -98,7 +99,7 @@ export function buildInsights(items: PathItem[], intervals: number[], now: Date)
     }
   }
 
-  const nextUp = items.filter((i) => i.status === "todo").sort((a, b) => a.order_index - b.order_index)[0] ?? null;
+  const nextUp = items.filter((i) => isOpen(i.status)).sort((a, b) => a.order_index - b.order_index)[0] ?? null;
   const toRevise = items
     .filter((i) => checkState(i, intervals, now) === "due")
     .map((item) => ({ item, daysUntil: revisionState(item, intervals, now).daysUntil ?? 0 }))

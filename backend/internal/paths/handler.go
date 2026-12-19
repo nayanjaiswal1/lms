@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/rewards"
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -151,7 +152,7 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 	}
 	resp.Path.ItemCount = len(items)
 	for _, it := range items {
-		if it.Status == "done" {
+		if topics.IsDone(it.Status) {
 			resp.Path.SolvedCount++
 		}
 	}
@@ -741,7 +742,7 @@ func (h *Handler) UpdatePathSettings(w http.ResponseWriter, r *http.Request) {
 
 const maxProgressNotesBytes = 100 << 10
 
-var validProgressStatuses = map[string]bool{"todo": true, "done": true, "revisit": true}
+var statusMessage = "status must be one of: " + strings.Join(topics.Statuses, ", ") + "."
 
 func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -756,8 +757,8 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	if req.Status == nil && req.RevisionAt == nil && req.Notes == nil && req.Starred == nil && req.NoRevision == nil {
 		fields["status"] = "provide at least one of status, revision_at, notes, starred, no_revision."
 	}
-	if req.Status != nil && !validProgressStatuses[*req.Status] {
-		fields["status"] = "status must be one of: todo, done, revisit."
+	if req.Status != nil && !topics.Valid(*req.Status) {
+		fields["status"] = statusMessage
 	}
 	if req.Notes != nil && (!json.Valid(*req.Notes) || len(*req.Notes) > maxProgressNotesBytes) {
 		fields["notes"] = "notes must be valid JSON of at most 100 KB."
@@ -770,7 +771,7 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	needsSchedule := (req.Status != nil && *req.Status == "done" && req.RevisionAt == nil) ||
+	needsSchedule := (req.Status != nil && topics.IsDone(*req.Status) && req.RevisionAt == nil) ||
 		(req.NoRevision != nil && !*req.NoRevision)
 	if needsSchedule && !reviewTarget(w, req.PathID) {
 		return
@@ -832,8 +833,8 @@ func validateBulk(req BulkProgressRequest, lim bulkLimits) map[string]string {
 func validateOp(op ProgressOp) string {
 	switch op.Type {
 	case OpStatus:
-		if op.Status == nil || !validProgressStatuses[*op.Status] {
-			return "status must be one of: todo, done, revisit."
+		if op.Status == nil || !topics.Valid(*op.Status) {
+			return statusMessage
 		}
 	case OpStarred:
 		if op.Starred == nil {

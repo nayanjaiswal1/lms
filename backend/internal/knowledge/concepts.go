@@ -475,7 +475,7 @@ func (r *Repo) patchSection(ctx context.Context, tx pgx.Tx, userID, concept stri
 	}
 	var id string
 	err := tx.QueryRow(ctx, `UPDATE concept_sections SET kind = COALESCE($4::text, kind), title = COALESCE($5::text, title),
-		       body = COALESCE($6::text, body), fingerprint = COALESCE($7::text, fingerprint), updated_at = now()
+		       body = COALESCE($6::text, body), fingerprint = CASE WHEN kind = 'note' THEN fingerprint ELSE COALESCE($7::text, fingerprint) END, updated_at = now()
 		 WHERE id = $1::uuid AND user_id = $2 AND concept_key = $3
 		 RETURNING id::text`, p.ID, userID, concept, p.Kind, trim(p.Title), body, fp).Scan(&id)
 	switch {

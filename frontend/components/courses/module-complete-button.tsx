@@ -10,6 +10,7 @@ import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
 import { answeredItem } from "@/lib/courses/tracker";
 import { cn } from "@/lib/utils";
+import { isDone } from "@/lib/paths/status";
 
 interface ModuleCompleteButtonProps {
   courseId: string;
@@ -22,7 +23,7 @@ interface ModuleCompleteButtonProps {
 export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, minReadSeconds = 0, className }: ModuleCompleteButtonProps) {
   const queue = useProgressQueue();
   const served = useMemo(() => answeredItem(courseId, moduleId, initialCompleted), [courseId, moduleId, initialCompleted]);
-  const completed = useOptimisticItem(served).status === "done";
+  const completed = isDone(useOptimisticItem(served).status);
   const { requiredIds, passedIds, labRequired, labCompleted } = useModuleGate();
   const hideChecks = useHideKnowledgeChecks();
   const checkPending = !hideChecks && requiredIds.some((id) => !passedIds.has(id));
@@ -48,7 +49,7 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
       variant={completed ? "outline" : locked ? "secondary" : "default"}
       onClick={(e) => {
         if (e.detail > 1) return;
-        if (!locked) queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" });
+        if (!locked) queue.enqueue(moduleId, { type: "status", status: completed ? "new" : "known" });
       }}
     >
       {completed ? (

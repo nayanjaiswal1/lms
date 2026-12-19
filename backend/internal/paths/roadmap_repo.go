@@ -9,8 +9,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-
-	"github.com/mindforge/backend/internal/srs"
 )
 
 const roadmapTagPrefix = "rm:"
@@ -103,7 +101,7 @@ func insertItems(ctx context.Context, tx pgx.Tx, pathID string, items []itemDraf
 			path = []string{}
 		}
 		batch.Queue(
-			`INSERT INTO path_items (id, path_id, title, topic_tag, order_index, group_path, description, item_type,
+			`INSERT INTO path_items (id, path_id, title, topic_key, order_index, group_path, description, item_type,
 			                         resource_type, resource_id, estimated_minutes, day_offset)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 			id, pathID, it.Title, roadmapTagPrefix+id, i, path, it.Description, nullIfEmpty(it.ItemType),
@@ -226,7 +224,7 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	if tag.RowsAffected() == 0 {
 		return false, nil
 	}
-	rows, err := tx.Query(ctx, `SELECT topic_tag FROM path_items WHERE path_id = $1 AND (topic_tag LIKE 'rm:%' OR topic_tag = id::text)`, pathID)
+	rows, err := tx.Query(ctx, `SELECT topic_key FROM path_items WHERE path_id = $1 AND (topic_key LIKE 'rm:%' OR topic_key = id::text)`, pathID)
 	if err != nil {
 		return false, fmt.Errorf("paths: replace tree: old tags: %w", err)
 	}
@@ -234,14 +232,8 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	if err != nil {
 		return false, fmt.Errorf("paths: replace tree: collect old tags: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM path_item_acks WHERE path_id = $1 AND topic_tag = ANY($2)`, pathID, oldTags); err != nil {
-		return false, fmt.Errorf("paths: replace tree: drop old acks: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = ANY($1)`, oldTags); err != nil {
-		return false, fmt.Errorf("paths: replace tree: drop old progress: %w", err)
-	}
-	if err := srs.DeleteTopics(ctx, tx, oldTags); err != nil {
-		return false, fmt.Errorf("paths: replace tree: drop old progress: %w", err)
+	if err := deleteTopicState(ctx, tx, oldTags); err != nil {
+		return false, fmt.Errorf("paths: replace tree: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM path_items WHERE path_id = $1`, pathID); err != nil {
 		return false, fmt.Errorf("paths: replace tree: drop old items: %w", err)
@@ -332,12 +324,10 @@ func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter stri
 	_, err := q.Exec(ctx,
 		`UPDATE paths s SET status = c.target, updated_at = now()
 		   FROM (SELECT si.path_id,
-		                CASE WHEN COUNT(*) > 0 AND COUNT(*) FILTER (WHERE upp.topic_tag IS NOT NULL AND pia.topic_tag IS NOT NULL) = COUNT(*)
+		                CASE WHEN COUNT(*) > 0 AND COUNT(*) FILTER (WHERE `+doneSQL+`) = COUNT(*)
 		                     THEN 'completed' ELSE 'active' END AS target
 		           FROM path_items si
-		           LEFT JOIN user_problem_progress upp
-		             ON upp.topic_tag = si.topic_tag AND upp.user_id = $1 AND upp.status = 'done'
-		           `+ackJoinSQL("$1")+`
+		           `+topicJoinSQL("$1")+`
 		          WHERE `+itemFilter+`
 		          GROUP BY si.path_id) c
 		  WHERE c.path_id = s.id AND s.created_by = $1
@@ -354,7 +344,7 @@ func syncPathTags(ctx context.Context, q dayQuerier, userID string, topicTags []
 		return nil
 	}
 	if err := syncPathStatus(ctx, q, userID,
-		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, topicTags); err != nil {
+		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_key = ANY($2))`, topicTags); err != nil {
 		return err
 	}
 	return syncDayTags(ctx, q, userID, topicTags)

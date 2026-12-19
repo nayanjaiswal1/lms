@@ -98,6 +98,7 @@ var internalPrefixes = map[string]bool{
 	"sysrole":          true,
 	"tasks":            true,
 	"timeline":         true,
+	"topics":           true,
 	"usertz":           true,
 	"validate":         true,
 	"wiki":             true,

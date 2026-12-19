@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/mindforge/backend/internal/knowledge"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/mindforge/backend/internal/knowledge"
+	"github.com/mindforge/backend/internal/topics"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -186,7 +188,7 @@ func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 		SELECT
 			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated'),
 			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated' AND passed = true),
-			(SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done'),
+			(SELECT COUNT(*) FROM user_topics ut WHERE ut.user_id = $1 AND `+topics.DoneSQL("ut")+` AND EXISTS (SELECT 1 FROM path_items si JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id WHERE si.topic_key = ut.topic_key)),
 			(SELECT COUNT(*) FROM certificates WHERE user_id = $1 AND revoked_at IS NULL),
 			(SELECT COUNT(*) FROM paths WHERE created_by = $1 AND goal_description IS NOT NULL AND status = 'completed' AND deleted_at IS NULL)`,
 		userID).Scan(&s.TestsAttempted, &s.TestsPassed, &s.ProblemsSolved, &s.CertificatesEarned, &s.RoadmapsCompleted)

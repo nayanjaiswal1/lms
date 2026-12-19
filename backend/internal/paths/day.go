@@ -160,11 +160,10 @@ func loadTracked(ctx context.Context, q Querier, orgID, userID string, pathIDs [
 func loadDayStats(ctx context.Context, q Querier, userID string, pathIDs []string, loc *time.Location) (map[string]dayStats, error) {
 	rows, err := q.Query(ctx,
 		`SELECT si.path_id::text, si.day_offset,
-		        COUNT(*) FILTER (WHERE NOT `+doneOnSheetSQL+`),
-		        MAX(upp.solved_at) FILTER (WHERE `+doneOnSheetSQL+`)
+		        COUNT(*) FILTER (WHERE NOT `+solvedSQL+`),
+		        MAX(ut.solved_at) FILTER (WHERE `+solvedSQL+`)
 		   FROM path_items si
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1
-		   `+ackJoinSQL("$1")+`
+		   `+topicJoinSQL("$1")+`
 		  WHERE si.path_id = ANY($2::uuid[]) AND si.day_offset IS NOT NULL
 		  GROUP BY si.path_id, si.day_offset`, userID, pathIDs)
 	if err != nil {
@@ -292,7 +291,7 @@ func syncDayTags(ctx context.Context, tx dayQuerier, userID string, topicTags []
 	rows, err := tx.Query(ctx,
 		`SELECT DISTINCT up.path_id::text
 		   FROM user_paths up JOIN path_items si ON si.path_id = up.path_id
-		  WHERE up.user_id = $1 AND up.started_on IS NOT NULL AND si.day_offset IS NOT NULL AND si.topic_tag = ANY($2)`,
+		  WHERE up.user_id = $1 AND up.started_on IS NOT NULL AND si.day_offset IS NOT NULL AND si.topic_key = ANY($2)`,
 		userID, topicTags)
 	if err != nil {
 		return fmt.Errorf("paths: day paths of tags: %w", err)

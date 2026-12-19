@@ -78,7 +78,7 @@ func TestRoadmapGeneratePersist(t *testing.T) {
 		t.Fatalf("items = %v, %v", items, err)
 	}
 	for i, it := range items {
-		if it.OrderIndex != i || it.TopicTag != roadmapTagPrefix+it.ID || it.Status != "todo" {
+		if it.OrderIndex != i || it.TopicTag != roadmapTagPrefix+it.ID || it.Status != "new" {
 			t.Fatalf("item %d = %+v", i, it)
 		}
 	}
@@ -126,12 +126,12 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 		}
 		return s.Status
 	}
-	setStatus(t, ctx, repo, user, rm.ID, items[0].TopicTag, "done")
+	setStatus(t, ctx, repo, user, rm.ID, items[0].TopicTag, "known")
 	if got := status(); got != StatusActive {
 		t.Fatalf("one of three done: %s", got)
 	}
 
-	done := "done"
+	done := "known"
 	_, err := repo.BulkProgress(ctx, user, rm.ID, []ProgressUpdate{
 		{TopicTag: items[1].TopicTag, Ops: []ProgressOp{{Type: OpStatus, Status: &done}}},
 		{TopicTag: items[2].TopicTag, Ops: []ProgressOp{{Type: OpStatus, Status: &done}}},
@@ -143,7 +143,7 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 		t.Fatalf("all done: %s", got)
 	}
 
-	setStatus(t, ctx, repo, user, rm.ID, items[2].TopicTag, "todo")
+	setStatus(t, ctx, repo, user, rm.ID, items[2].TopicTag, "new")
 	if got := status(); got != StatusActive {
 		t.Fatalf("after undo: %s", got)
 	}
@@ -180,7 +180,7 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 	other := seedRoadmapUser(t, ctx, repo, "pub-other")
 	rm := seedRoadmap(t, ctx, repo, owner)
 	items, _ := repo.ListItemsWithProgress(ctx, rm.ID, owner)
-	setStatus(t, ctx, repo, owner, rm.ID, items[0].TopicTag, "done")
+	setStatus(t, ctx, repo, owner, rm.ID, items[0].TopicTag, "known")
 
 	if ok, _ := repo.UserHasAccess(ctx, other, rm.ID); ok {
 		t.Fatal("private roadmap readable by a stranger")
@@ -207,7 +207,7 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 		t.Fatal("public roadmap not readable anonymously")
 	}
 	view, err := repo.ListItemsWithProgress(ctx, rm.ID, other)
-	if err != nil || view[0].Status != "todo" {
+	if err != nil || view[0].Status != "new" {
 		t.Fatalf("other's view must not show the owner's progress: %+v %v", view, err)
 	}
 	d, err := repo.ListDiscover(ctx, 10, 0)
@@ -234,7 +234,7 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 		t.Fatalf("fork items = %+v", forkItems)
 	}
 	for i, it := range forkItems {
-		if it.TopicTag == items[i].TopicTag || it.Status != "todo" || !strings.HasPrefix(it.TopicTag, roadmapTagPrefix) {
+		if it.TopicTag == items[i].TopicTag || it.Status != "new" || !strings.HasPrefix(it.TopicTag, roadmapTagPrefix) {
 			t.Fatalf("fork item %d shares progress/tag: %+v", i, it)
 		}
 	}
@@ -309,7 +309,7 @@ func TestRoadmapReplan(t *testing.T) {
 	user := seedRoadmapUser(t, ctx, repo, "replan")
 	rm := seedRoadmap(t, ctx, repo, user)
 	items, _ := repo.ListItemsWithProgress(ctx, rm.ID, user)
-	setStatus(t, ctx, repo, user, rm.ID, items[0].TopicTag, "done")
+	setStatus(t, ctx, repo, user, rm.ID, items[0].TopicTag, "known")
 
 	if _, err := repo.Replan(ctx, rm.ID, uuid.NewString(), time.Now()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("non-owner: %v", err)

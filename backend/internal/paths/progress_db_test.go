@@ -20,14 +20,14 @@ func TestPatchProgressAppliesAllFields(t *testing.T) {
 		t.Fatalf("seed user: %v", err)
 	}
 
-	done, starred := "done", true
+	done, starred := "known", true
 	due := time.Now().Add(72 * time.Hour).Truncate(time.Second)
-	notes := json.RawMessage(`{"type":"doc"}`)
+	notes := json.RawMessage(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"use a map"}]}]}`)
 	item, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, RevisionAt: &due, Notes: &notes, Starred: &starred})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
-	if item.Status != "done" || !item.IsStarred || string(item.Notes) == "" || item.RevisionAt == nil || !item.RevisionAt.Equal(due) {
+	if item.Status != "known" || !item.IsStarred || string(item.Notes) == "" || item.RevisionAt == nil || !item.RevisionAt.Equal(due) {
 		t.Fatalf("patched item = %+v", item)
 	}
 
@@ -92,7 +92,7 @@ func TestResetPathProgress(t *testing.T) {
 	if _, err := repo.AddItem(ctx, sibling.ID, "shared", AddItemRequest{Title: "shared"}); err != nil {
 		t.Fatalf("add sibling item: %v", err)
 	}
-	done, starred, notes := "done", true, json.RawMessage(`{"type":"doc"}`)
+	done, starred, notes := "known", true, json.RawMessage(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"use a map"}]}]}`)
 	for _, tag := range []string{"two-sum", "shared", "outside"} {
 		if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID, Starred: &starred, Notes: &notes}); err != nil {
 			t.Fatalf("seed progress %s: %v", tag, err)
@@ -101,10 +101,6 @@ func TestResetPathProgress(t *testing.T) {
 	if _, err := repo.RecordReview(ctx, userID, "two-sum", path.ID, nil); err != nil {
 		t.Fatalf("review: %v", err)
 	}
-	if _, err := repo.PatchProgress(ctx, userID, "shared", ProgressPatch{Status: &done, PathID: sibling.ID}); err != nil {
-		t.Fatalf("confirm on sibling: %v", err)
-	}
-
 	if _, err := repo.ResetPathProgress(ctx, otherID, path.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("untracked reset: want ErrNotFound, got %v", err)
 	}
@@ -120,48 +116,33 @@ func TestResetPathProgress(t *testing.T) {
 	for _, it := range items {
 		switch it.TopicTag {
 		case "two-sum":
-			if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || it.ReviewCount != 0 || len(it.Reviews) != 0 || it.IsStarred || string(it.Notes) == "{}" {
+			if it.Status != "new" || it.SolvedAt != nil || it.RevisionAt != nil || it.ReviewCount != 0 || len(it.Reviews) != 0 || it.IsStarred || string(it.Notes) == "{}" {
 				t.Fatalf("after reset = %+v", it)
 			}
 		case "shared":
-			if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || !it.IsStarred || !it.SolvedElsewhere {
-				t.Fatalf("problem shared with another sheet must show as solved elsewhere on the reset sheet: %+v", it)
+			if it.Status != "known" || it.SolvedAt == nil || !it.IsStarred {
+				t.Fatalf("a topic another path holds keeps its one status: %+v", it)
 			}
 		}
 	}
-	if got, err := repo.GetPath(ctx, path.ID, userID); err != nil || got.SolvedCount != 0 {
+	if got, err := repo.GetPath(ctx, path.ID, userID); err != nil || got.SolvedCount != 1 {
 		t.Fatalf("solved count after reset = %d, %v", got.SolvedCount, err)
 	}
-	sib, err := repo.ListItemsWithProgress(ctx, sibling.ID, userID)
-	if err != nil || len(sib) != 1 || sib[0].Status != "done" || sib[0].SolvedElsewhere || sib[0].SolvedAt == nil || sib[0].RevisionAt == nil {
-		t.Fatalf("other sheet lost the shared problem: %+v, %v", sib, err)
-	}
-
-	if _, err := repo.PatchProgress(ctx, userID, "shared", ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
-		t.Fatalf("re-solve: %v", err)
-	}
-	items, err = repo.ListItemsWithProgress(ctx, path.ID, userID)
-	if err != nil {
-		t.Fatalf("items after re-solve: %v", err)
-	}
-	for _, it := range items {
-		if it.TopicTag == "shared" && (it.Status != "done" || it.SolvedElsewhere || it.SolvedAt == nil) {
-			t.Fatalf("re-solved on reset sheet = %+v", it)
-		}
-	}
 	var status string
-	if err := pool.QueryRow(ctx, `SELECT status FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'outside'`, userID).Scan(&status); err != nil || status != "done" {
-		t.Fatalf("problem outside the sheet = %q, %v", status, err)
+	if err := pool.QueryRow(ctx, `SELECT status FROM user_topics WHERE user_id = $1 AND topic_key = 'outside'`, userID).Scan(&status); err != nil || status != "known" {
+		t.Fatalf("topic outside the path = %q, %v", status, err)
 	}
 }
 
-func TestPerSheetConfirmation(t *testing.T) {
+func TestTopicStatusIsSharedAcrossPaths(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
 	ctx := context.Background()
-	var userID string
-	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('confirm@`+testdomain.Domain+`', 'C') RETURNING id`).Scan(&userID); err != nil {
-		t.Fatalf("seed user: %v", err)
+	var userID, otherID string
+	for email, dst := range map[string]*string{"shared-a@": &userID, "shared-b@": &otherID} {
+		if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('`+email+testdomain.Domain+`', 'S') RETURNING id`).Scan(dst); err != nil {
+			t.Fatalf("seed user: %v", err)
+		}
 	}
 	sheet := func(slug string) Path {
 		p, err := repo.CreatePath(ctx, userID, slug, CreatePathRequest{Name: slug})
@@ -173,7 +154,7 @@ func TestPerSheetConfirmation(t *testing.T) {
 		}
 		return p
 	}
-	a, b := sheet("confirm-a"), sheet("confirm-b")
+	a, b := sheet("shared-a"), sheet("shared-b")
 	item := func(p Path) PathItem {
 		items, err := repo.ListItemsWithProgress(ctx, p.ID, userID)
 		if err != nil || len(items) != 1 {
@@ -189,63 +170,24 @@ func TestPerSheetConfirmation(t *testing.T) {
 		return got.SolvedCount
 	}
 
-	done, todo := "done", "todo"
-	if _, err := repo.UpsertProgress(ctx, userID, "two-sum", done, "", nil); err != nil {
-		t.Fatalf("complete without a sheet: %v", err)
+	known, fresh := "known", "new"
+	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &known, PathID: a.ID}); err != nil {
+		t.Fatalf("tick on a: %v", err)
 	}
 	for _, p := range []Path{a, b} {
-		if it := item(p); !it.SolvedElsewhere || it.Status != "todo" || solved(p) != 0 {
-			t.Fatalf("unconfirmed completion must show as solved elsewhere, not done: %+v", it)
+		if it := item(p); it.Status != "known" || it.SolvedAt == nil || solved(p) != 1 {
+			t.Fatalf("a tick is the topic's one status on every path: %+v", it)
 		}
 	}
-
-	var solvedAt time.Time
-	if err := pool.QueryRow(ctx, `SELECT solved_at FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'two-sum'`, userID).Scan(&solvedAt); err != nil {
-		t.Fatalf("solved_at: %v", err)
+	if _, err := repo.GetProgress(ctx, otherID, "two-sum"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("another user must not see this user's topic: %v", err)
 	}
-	for range 2 {
-		if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: a.ID}); err != nil {
-			t.Fatalf("confirm on a: %v", err)
-		}
-	}
-	var acks int
-	var after time.Time
-	if err := pool.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM path_item_acks WHERE user_id = $1), solved_at FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'two-sum'`, userID).Scan(&acks, &after); err != nil {
-		t.Fatalf("acks: %v", err)
-	}
-	if acks != 1 || !after.Equal(solvedAt) {
-		t.Fatalf("confirming must add one ack and keep the shared solve date: acks=%d solved_at %v -> %v", acks, solvedAt, after)
-	}
-	if it := item(a); it.SolvedElsewhere || it.Status != "done" || solved(a) != 1 {
-		t.Fatalf("confirmed sheet = %+v", it)
-	}
-	if it := item(b); !it.SolvedElsewhere || solved(b) != 0 {
-		t.Fatalf("other sheet must stay unconfirmed: %+v", it)
-	}
-
-	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: b.ID}); err != nil {
-		t.Fatalf("confirm on b: %v", err)
-	}
-	got, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &todo, PathID: a.ID})
-	if err != nil {
-		t.Fatalf("untick on a: %v", err)
-	}
-	if !got.SolvedElsewhere || got.Status != "todo" {
-		t.Fatalf("the un-tick answer must be a's view, not the shared done row: %+v", got)
-	}
-	if it := item(b); it.SolvedElsewhere || it.Status != "done" {
-		t.Fatalf("un-ticking on a must not touch b: %+v", it)
-	}
-	if it := item(a); !it.SolvedElsewhere || solved(a) != 0 {
-		t.Fatalf("a must show the still-confirmed b as solved elsewhere: %+v", it)
-	}
-
-	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &todo, PathID: b.ID}); err != nil {
+	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &fresh, PathID: b.ID}); err != nil {
 		t.Fatalf("untick on b: %v", err)
 	}
 	for _, p := range []Path{a, b} {
-		if it := item(p); it.SolvedElsewhere || it.Status != "todo" {
-			t.Fatalf("with no confirmation left the problem is plainly todo: %+v", it)
+		if it := item(p); it.Status != "new" || solved(p) != 0 {
+			t.Fatalf("an untick reopens the topic everywhere: %+v", it)
 		}
 	}
 }
@@ -263,7 +205,7 @@ func TestRestoreProgress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create path: %v", err)
 	}
-	done := "done"
+	done := "known"
 	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
 		t.Fatalf("solve: %v", err)
 	}
@@ -276,27 +218,27 @@ func TestRestoreProgress(t *testing.T) {
 		t.Fatalf("snapshot: %v", err)
 	}
 
-	if _, err := repo.UpsertProgress(ctx, userID, "two-sum", "todo", "", nil); err != nil {
+	if _, err := repo.UpsertProgress(ctx, userID, "two-sum", "new", "", nil); err != nil {
 		t.Fatalf("reset to todo: %v", err)
 	}
 	got, err := repo.RestoreProgress(ctx, userID, "two-sum", &before)
 	if err != nil {
 		t.Fatalf("restore: %v", err)
 	}
-	if got.Status != "done" || got.ReviewCount != 1 || len(got.Reviews) != 1 || !got.Reviews[0].Equal(reviewed) ||
+	if got.Status != "known" || got.ReviewCount != 1 || len(got.Reviews) != 1 || !got.Reviews[0].Equal(reviewed) ||
 		got.SolvedAt == nil || !got.SolvedAt.Equal(*before.SolvedAt) || !equalTimePtr(got.RevisionAt, before.RevisionAt) {
 		t.Fatalf("restored = %+v, want %+v", got, before)
 	}
 
-	notes := json.RawMessage(`{"type":"doc"}`)
-	if _, err := repo.UpsertNotes(ctx, userID, "two-sum", notes); err != nil {
+	notes := json.RawMessage(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"use a map"}]}]}`)
+	if _, err := repo.UpsertNotes(ctx, userID, "two-sum", "", notes); err != nil {
 		t.Fatalf("notes: %v", err)
 	}
 	got, err = repo.RestoreProgress(ctx, userID, "two-sum", nil)
 	if err != nil {
 		t.Fatalf("restore to untouched: %v", err)
 	}
-	if got.Status != "todo" || got.SolvedAt != nil || got.RevisionAt != nil || len(got.Reviews) != 0 || len(got.Notes) == 0 {
+	if got.Status != "new" || got.SolvedAt != nil || got.RevisionAt != nil || len(got.Reviews) != 0 || len(got.Notes) == 0 {
 		t.Fatalf("restored to untouched = %+v", got)
 	}
 }

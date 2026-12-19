@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildRoadmapTree, nextModule } from "@/lib/paths/roadmap-tree";
 import type { PathItem } from "@/lib/server/paths";
 
-function item(id: string, order: number, path: string[], status: PathItem["status"] = "todo"): PathItem {
+function item(id: string, order: number, path: string[], status: PathItem["status"] = "new"): PathItem {
   return { id, order_index: order, group_path: path, status, title: id } as PathItem;
 }
 
@@ -27,8 +27,8 @@ describe("buildRoadmapTree", () => {
   });
 
   it("finds the first module not done", () => {
-    const tree = buildRoadmapTree([item("a", 1, ["A", "m"], "done"), item("b", 2, ["A", "m"])]);
+    const tree = buildRoadmapTree([item("a", 1, ["A", "m"], "known"), item("b", 2, ["A", "m"])]);
     expect(nextModule(tree)?.item.id).toBe("b");
-    expect(nextModule(buildRoadmapTree([item("a", 1, ["A"], "done")]))).toBeNull();
+    expect(nextModule(buildRoadmapTree([item("a", 1, ["A"], "known")]))).toBeNull();
   });
 });

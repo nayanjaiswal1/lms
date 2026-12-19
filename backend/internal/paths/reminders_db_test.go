@@ -85,10 +85,7 @@ func TestPathReminders(t *testing.T) {
 	}
 
 	for _, tag := range tags {
-		if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status) VALUES ($1, $2, 'done')`, u, tag); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(ctx, `INSERT INTO path_item_acks (user_id, path_id, topic_tag) VALUES ($1, $2, $3)`, u, p.ID, tag); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO user_topics (user_id, topic_key, status) VALUES ($1, $2, 'known')`, u, tag); err != nil {
 			t.Fatal(err)
 		}
 	}

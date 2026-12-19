@@ -59,10 +59,10 @@ describe("sections as groups", () => {
 
 describe("lastChanges", () => {
   it("keeps the last tick or untick per module, in first-touched order", () => {
-    const status = (s: "done" | "todo") => ({ type: "status" as const, status: s });
+    const status = (s: "known" | "new") => ({ type: "status" as const, status: s });
     const out = lastChanges([
-      { topic_tag: "a", ops: [status("done"), status("todo")] },
-      { topic_tag: "b", ops: [status("done")] },
+      { topic_tag: "a", ops: [status("known"), status("new")] },
+      { topic_tag: "b", ops: [status("known")] },
     ]);
     expect(out).toEqual([
       { moduleId: "a", completed: false },

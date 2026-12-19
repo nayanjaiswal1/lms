@@ -17,6 +17,7 @@ import { checkClickOp } from "@/lib/paths/check-state";
 import { useToday } from "@/lib/paths/use-today";
 import { claimScroll, getLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import type { PathItem } from "@/lib/server/paths";
+import { isOpen } from "@/lib/paths/status";
 
 interface PathGridTableProps {
   items: PathItem[];
@@ -127,7 +128,7 @@ export default function PathGridTable({ items, hiddenColumns, reveal }: PathGrid
             </div>
           ))}
       </notion-table>
-      {target && targetItem && targetItem.status !== "todo" && (
+      {target && targetItem && !isOpen(targetItem.status) && (
         <Popover open onOpenChange={(open) => !open && setTarget(null)}>
           <PopoverAnchor asChild>
             <span

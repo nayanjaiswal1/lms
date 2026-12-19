@@ -2,13 +2,13 @@ package paths
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -114,14 +114,13 @@ func planItems(ctx context.Context, q Querier, userID string, ids []string, curs
 		return out, nil
 	}
 	rows, err := q.Query(ctx,
-		`SELECT t.path_id::text, si.id::text, si.topic_tag, si.title, COALESCE(si.cue_text, ''), si.estimated_minutes,
-		        COALESCE(si.metadata->>'skill', ''), array_to_string(si.group_path, ' / '), si.day_offset, `+doneOnSheetSQL+`,
-		        COALESCE(upp.notes::text, '')
+		`SELECT t.path_id::text, si.id::text, si.topic_key, si.title, COALESCE(si.cue_text, ''), si.estimated_minutes,
+		        COALESCE(si.metadata->>'skill', ''), array_to_string(si.group_path, ' / '), si.day_offset, `+solvedSQL+`,
+		        COALESCE(`+topics.PathNoteSQL("$1", "si.topic_key")+`, '')
 		   FROM unnest($2::uuid[], $3::int[]) AS t(path_id, cur)
 		   JOIN path_items si ON si.path_id = t.path_id AND si.day_offset IS NOT NULL AND si.day_offset <= t.cur
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1
-		   `+ackJoinSQL("$1")+`
-		  WHERE si.day_offset = t.cur OR NOT `+doneOnSheetSQL+`
+		   `+topicJoinSQL("$1")+`
+		  WHERE si.day_offset = t.cur OR NOT `+solvedSQL+`
 		  ORDER BY t.path_id, si.day_offset, si.order_index`, userID, ids, curs)
 	if err != nil {
 		return nil, fmt.Errorf("paths: today plan: %w", err)
@@ -133,41 +132,11 @@ func planItems(ctx context.Context, q Querier, userID string, ids []string, curs
 		if err := rows.Scan(&pathID, &it.ItemID, &it.TopicTag, &it.Title, &it.Cue, &it.Minutes, &it.Skill, &it.Section, &it.DayOffset, &it.Done, &notes); err != nil {
 			return nil, fmt.Errorf("paths: scan today plan: %w", err)
 		}
-		it.Notes = tiptapText(notes)
+		it.Notes = strings.TrimSpace(notes)
 		out[pathID] = append(out[pathID], it)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("paths: today plan rows: %w", err)
 	}
 	return out, nil
-}
-
-func tiptapText(raw string) string {
-	if raw == "" || raw == "null" {
-		return ""
-	}
-	var root any
-	if json.Unmarshal([]byte(raw), &root) != nil {
-		return ""
-	}
-	var sb strings.Builder
-	var walk func(n any)
-	walk = func(n any) {
-		m, ok := n.(map[string]any)
-		if !ok {
-			return
-		}
-		if t, ok := m["text"].(string); ok {
-			sb.WriteString(t)
-		}
-		kids, _ := m["content"].([]any)
-		for _, k := range kids {
-			walk(k)
-		}
-		if t, _ := m["type"].(string); t == "paragraph" || t == "heading" || t == "listItem" {
-			sb.WriteByte('\n')
-		}
-	}
-	walk(root)
-	return strings.TrimSpace(sb.String())
 }

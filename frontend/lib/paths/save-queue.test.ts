@@ -4,7 +4,7 @@ import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type { PathItem } from "@/lib/server/paths";
 
 const star = (starred: boolean) => ({ type: "starred", starred }) as const;
-const done = { type: "status", status: "done" } as const;
+const done = { type: "status", status: "known" } as const;
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -51,9 +51,9 @@ describe("SaveQueue", () => {
     queue.enqueue("a", star(true));
     queue.enqueue("a", star(false));
     queue.enqueue("a", done);
-    queue.enqueue("a", { type: "status", status: "revisit" });
+    queue.enqueue("a", { type: "status", status: "gap" });
     await vi.advanceTimersByTimeAsync(500);
-    expect(sent[0][0].ops).toEqual([star(false), done, { type: "status", status: "revisit" }]);
+    expect(sent[0][0].ops).toEqual([star(false), done, { type: "status", status: "gap" }]);
   });
 
   it("shows queued and in-flight changes until the server confirms them, then none", async () => {
@@ -145,11 +145,11 @@ describe("SaveQueue", () => {
       new SaveQueue(async () => ({ ok: true, items: items() }), { delayMs: 10, confirmedMs: 4000 });
 
     it("keeps the server's answer on screen after the save, then lets it go", async () => {
-      const queue = queueWith(() => [answer("a", "done")]);
+      const queue = queueWith(() => [answer("a", "known")]);
       queue.enqueue("a", done);
       await vi.advanceTimersByTimeAsync(10);
       expect(queue.opsFor("a")).toEqual([]);
-      expect(queue.confirmedFor("a")?.status).toBe("done");
+      expect(queue.confirmedFor("a")?.status).toBe("known");
       await vi.advanceTimersByTimeAsync(3999);
       expect(queue.confirmedFor("a")).toBeDefined();
       await vi.advanceTimersByTimeAsync(1);
@@ -157,22 +157,22 @@ describe("SaveQueue", () => {
     });
 
     it("lets a newer answer replace an older one without the older timer clearing it", async () => {
-      let status: PathItem["status"] = "done";
+      let status: PathItem["status"] = "known";
       const queue = queueWith(() => [answer("a", status)]);
       queue.enqueue("a", done);
       await vi.advanceTimersByTimeAsync(10);
       await vi.advanceTimersByTimeAsync(2000);
-      status = "revisit";
-      queue.enqueue("a", { type: "status", status: "revisit" });
+      status = "gap";
+      queue.enqueue("a", { type: "status", status: "gap" });
       await vi.advanceTimersByTimeAsync(10);
       await vi.advanceTimersByTimeAsync(2500);
-      expect(queue.confirmedFor("a")?.status).toBe("revisit");
+      expect(queue.confirmedFor("a")?.status).toBe("gap");
       await vi.advanceTimersByTimeAsync(2000);
       expect(queue.confirmedFor("a")).toBeUndefined();
     });
 
     it("tells listeners when an answer appears and when it goes", async () => {
-      const queue = queueWith(() => [answer("a", "done")]);
+      const queue = queueWith(() => [answer("a", "known")]);
       const listener = vi.fn();
       queue.subscribe(listener);
       queue.enqueue("a", done);
@@ -184,7 +184,7 @@ describe("SaveQueue", () => {
 
     it("forgets answers when a save is rejected", async () => {
       let ok = true;
-      const queue = new SaveQueue(async () => (ok ? { ok, items: [answer("a", "done")] } : { ok, error: "no" }), { delayMs: 10 });
+      const queue = new SaveQueue(async () => (ok ? { ok, items: [answer("a", "known")] } : { ok, error: "no" }), { delayMs: 10 });
       queue.enqueue("a", done);
       await vi.advanceTimersByTimeAsync(10);
       expect(queue.confirmedFor("a")).toBeDefined();

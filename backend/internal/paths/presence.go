@@ -85,7 +85,7 @@ func (k presenceKind) Detail(ctx context.Context, ref string) (presence.Detail, 
 		d.Description = presence.Clean(*desc, 500)
 	}
 	rows, err := k.pool.Query(ctx,
-		`SELECT topic_tag, title, group_path, category FROM path_items WHERE path_id = $1 ORDER BY order_index, id`, subj.ID)
+		`SELECT topic_key, title, group_path, category FROM path_items WHERE path_id = $1 ORDER BY order_index, id`, subj.ID)
 	if err != nil {
 		return presence.Detail{}, fmt.Errorf("paths: public path items: %w", err)
 	}
@@ -114,11 +114,11 @@ func (k presenceKind) UserProgress(ctx context.Context, subjectID string) (prese
 		return p, fmt.Errorf("paths: count items: %w", err)
 	}
 	rows, err := k.pool.Query(ctx,
-		`SELECT COUNT(*), COALESCE(MAX(upp.solved_at), 'epoch')
-		   FROM user_problem_progress upp
-		   JOIN path_items si ON si.topic_tag = upp.topic_tag AND si.path_id = $1
-		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = upp.user_id
-		  WHERE upp.status = 'done' GROUP BY upp.user_id`, subjectID)
+		`SELECT COUNT(*), COALESCE(MAX(ut.solved_at), 'epoch')
+		   FROM user_topics ut
+		   JOIN path_items si ON si.topic_key = ut.topic_key AND si.path_id = $1
+		   JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id
+		  WHERE `+doneSQL+` GROUP BY ut.user_id`, subjectID)
 	if err != nil {
 		return p, fmt.Errorf("paths: learner progress: %w", err)
 	}

@@ -19,8 +19,8 @@ func TestConcept_ListsFollowedPathsAndKeepsPathOnlyTopics(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, q := range []string{
-		`INSERT INTO path_items (path_id, title, topic_tag) VALUES ($1, 'BFS basics', 'bfs-cp')`,
-		`INSERT INTO path_items (path_id, title, topic_tag) VALUES ($1, 'DFS basics', 'dfs-cp')`,
+		`INSERT INTO path_items (path_id, title, topic_key) VALUES ($1, 'BFS basics', 'bfs-cp')`,
+		`INSERT INTO path_items (path_id, title, topic_key) VALUES ($1, 'DFS basics', 'dfs-cp')`,
 	} {
 		if _, err := pool.Exec(ctx, q, path); err != nil {
 			t.Fatal(err)
@@ -29,10 +29,7 @@ func TestConcept_ListsFollowedPathsAndKeepsPathOnlyTopics(t *testing.T) {
 	if _, err := pool.Exec(ctx, `INSERT INTO user_paths (user_id, path_id) VALUES ($1, $2)`, u, path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at) VALUES ($1, 'bfs-cp', 'done', now())`, u); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO path_item_acks (user_id, path_id, topic_tag) VALUES ($1, $2, 'bfs-cp')`, u, path); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO user_topics (user_id, topic_key, status, solved_at) VALUES ($1, 'bfs-cp', 'known', now())`, u); err != nil {
 		t.Fatal(err)
 	}
 

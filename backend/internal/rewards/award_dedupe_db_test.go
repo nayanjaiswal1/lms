@@ -14,7 +14,7 @@ func TestAwardXPDedupeKeyAwardsOnce(t *testing.T) {
 	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('dedupe@example.test', 'D') RETURNING id`).Scan(&userID); err != nil {
 		t.Fatalf("user: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at) VALUES ($1, 'two-sum', 'done', now())`, userID); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO user_topics (user_id, topic_key, status, solved_at) VALUES ($1, 'two-sum', 'known', now())`, userID); err != nil {
 		t.Fatalf("progress: %v", err)
 	}
 	svc := NewService(NewRepo(pool, testRedis(t)))

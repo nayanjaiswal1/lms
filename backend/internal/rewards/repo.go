@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/mindforge/backend/internal/usertz"
 	"log/slog"
 	"strconv"
 	"time"
+
+	"github.com/mindforge/backend/internal/topics"
+	"github.com/mindforge/backend/internal/usertz"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -207,7 +209,7 @@ func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) 
 	var q string
 	switch event {
 	case "problem_solved":
-		q = `SELECT (SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done')
+		q = `SELECT (SELECT COUNT(*) FROM user_topics ut WHERE ut.user_id = $1 AND ` + topics.DoneSQL("ut") + ` AND EXISTS (SELECT 1 FROM path_items si JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id WHERE si.topic_key = ut.topic_key))
 		          + (SELECT COUNT(DISTINCT problem_id) FROM coding_problem_submissions WHERE user_id = $1 AND status = 'accepted')`
 	case "certificate_earned":
 		q = `SELECT COUNT(*) FROM certificates WHERE user_id = $1 AND revoked_at IS NULL`

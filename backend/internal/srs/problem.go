@@ -14,13 +14,13 @@ type Execer interface {
 
 const (
 	ProblemDueSQL = `(SELECT i.due_at FROM srs_items i
-	   WHERE i.user_id = upp.user_id AND i.subject_type = 'problem' AND i.subject_id = upp.topic_tag)`
+	   WHERE i.user_id = ut.user_id AND i.subject_type = 'problem' AND i.subject_id = ut.topic_key)`
 
 	ProblemReviewCountSQL = `(SELECT count(*)::int FROM completions c
-	   WHERE c.user_id = upp.user_id AND c.subject_type = 'problem' AND c.subject_id = upp.topic_tag)`
+	   WHERE c.user_id = ut.user_id AND c.subject_type = 'problem' AND c.subject_id = ut.topic_key)`
 
 	ProblemReviewsSQL = `COALESCE((SELECT array_agg(c.completed_at ORDER BY c.seq) FROM completions c
-	   WHERE c.user_id = upp.user_id AND c.subject_type = 'problem' AND c.subject_id = upp.topic_tag), '{}')`
+	   WHERE c.user_id = ut.user_id AND c.subject_type = 'problem' AND c.subject_id = ut.topic_key), '{}')`
 )
 
 func SetProblemDue(ctx context.Context, db Execer, userID, topicTag string, due *time.Time) error {

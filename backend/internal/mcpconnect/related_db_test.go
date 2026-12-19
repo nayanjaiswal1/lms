@@ -40,7 +40,7 @@ func seedRelated(t *testing.T, f permFixture) string {
 	if _, err := f.pool.Exec(ctx, `INSERT INTO user_paths (user_id, path_id, role) VALUES ($1, $2, 'owner')`, me, pathID); err != nil {
 		t.Fatalf("seed user_path: %v", err)
 	}
-	if _, err := f.pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_tag, order_index) VALUES ($1, 'Binary Search Trees', 'rel:'||gen_random_uuid(), 0)`, pathID); err != nil {
+	if _, err := f.pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_key, order_index) VALUES ($1, 'Binary Search Trees', 'rel:'||gen_random_uuid(), 0)`, pathID); err != nil {
 		t.Fatalf("seed item: %v", err)
 	}
 	for _, u := range []string{me, other} {

@@ -47,7 +47,7 @@ func TestPublicMCPExposesOnlyPublicSubjects(t *testing.T) {
 		}
 		for i, title := range []string{"first", "second"} {
 			if _, err := pool.Exec(ctx,
-				`INSERT INTO path_items (path_id, title, topic_tag, order_index) VALUES ($1, $2, 'rm:'||gen_random_uuid(), $3)`,
+				`INSERT INTO path_items (path_id, title, topic_key, order_index) VALUES ($1, $2, 'rm:'||gen_random_uuid(), $3)`,
 				id, title, i); err != nil {
 				t.Fatalf("seed item: %v", err)
 			}

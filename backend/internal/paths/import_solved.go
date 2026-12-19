@@ -41,13 +41,13 @@ func MarkSolved(ctx context.Context, tx pgx.Tx, userID string, solves []External
 		return 0, nil
 	}
 	rows, err := tx.Query(ctx,
-		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, no_revision)
-		 SELECT $1, t.tag, 'done', t.solved_at, t.no_revision
+		`INSERT INTO user_topics (user_id, topic_key, status, solved_at, no_revision)
+		 SELECT $1, t.tag, 'known', t.solved_at, t.no_revision
 		   FROM unnest($2::text[], $3::timestamptz[], $4::bool[]) AS t(tag, solved_at, no_revision)
-		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET
-		   status = 'done', solved_at = EXCLUDED.solved_at, no_revision = EXCLUDED.no_revision
-		 WHERE user_problem_progress.status = 'todo'
-		 RETURNING topic_tag`,
+		 ON CONFLICT (user_id, topic_key) DO UPDATE SET
+		   status = 'known', solved_at = EXCLUDED.solved_at, no_revision = EXCLUDED.no_revision, updated_at = now()
+		 WHERE user_topics.status IN ('new', 'learning')
+		 RETURNING topic_key`,
 		userID, tags, solvedAt, noRevision)
 	if err != nil {
 		return 0, fmt.Errorf("paths: mark solved: %w", err)

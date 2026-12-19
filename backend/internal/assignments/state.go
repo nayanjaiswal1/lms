@@ -1,6 +1,9 @@
 package assignments
 
-import "github.com/mindforge/backend/internal/groups"
+import (
+	"github.com/mindforge/backend/internal/groups"
+	"github.com/mindforge/backend/internal/topics"
+)
 
 const (
 	StateNotStarted = "not_started"
@@ -8,7 +11,7 @@ const (
 	StateCompleted  = "completed"
 )
 
-const progressJoin = `
+var progressJoin = `
 	LEFT JOIN LATERAL (
 		SELECT count(cm.id) AS total,
 		       count(cm.id) FILTER (WHERE mp.status = 'completed') AS done,
@@ -19,10 +22,9 @@ const progressJoin = `
 	) cp ON true
 	LEFT JOIN LATERAL (
 		SELECT count(si.id) AS total,
-		       count(si.id) FILTER (WHERE upp.status = 'done' AND pia.topic_tag IS NOT NULL) AS done
+		       count(si.id) FILTER (WHERE ` + topics.DoneSQL("ut") + `) AS done
 		FROM path_items si
-		LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = l.user_id
-		LEFT JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = l.user_id
+		LEFT JOIN user_topics ut ON ut.topic_key = si.topic_key AND ut.user_id = l.user_id
 		WHERE l.content_type = 'path' AND si.path_id = l.content_id
 	) pp ON true`
 

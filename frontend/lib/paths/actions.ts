@@ -228,7 +228,7 @@ async function markDone(pathId: string, tags: string[], guestId: string | null):
     const chunk = tags.slice(i, i + IMPORT_CHUNK);
     const result = await apiAction<{ items: PathItem[] }>("POST", "/api/progress/bulk", {
       path_id: pathId,
-      updates: chunk.map((topic_tag) => ({ topic_tag, ops: [{ type: "status", status: "done" }] })),
+      updates: chunk.map((topic_tag) => ({ topic_tag, ops: [{ type: "status", status: "known" }] })),
       ...(guestId ? { guest_id: guestId } : {}),
     });
     if (!result.ok) return { error: result.error ?? "Couldn't import your progress.", data: { imported } };

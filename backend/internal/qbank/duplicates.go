@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/topics"
 )
 
 const (
@@ -120,8 +121,8 @@ type mergeRow struct {
 
 func loadMergeRows(ctx context.Context, tx pgx.Tx, userID string, ids []string) (map[string]mergeRow, error) {
 	rows, err := tx.Query(ctx,
-		`SELECT id, concept_key, point_key, answer, notes, importance, takeaways, starred
-		   FROM learning_questions WHERE user_id = $1 AND id = ANY($2::uuid[]) FOR UPDATE`, userID, ids)
+		`SELECT q.id, q.concept_key, q.point_key, q.answer, `+topics.QuestionNoteSQL("q")+`, q.importance, q.takeaways, q.starred
+		   FROM learning_questions q WHERE q.user_id = $1 AND q.id = ANY($2::uuid[]) FOR UPDATE OF q`, userID, ids)
 	if err != nil {
 		return nil, fmt.Errorf("load questions: %w", err)
 	}
@@ -211,6 +212,7 @@ func (s *Service) foldQuestion(ctx context.Context, tx pgx.Tx, userID string, ke
 		{`UPDATE learning_jd_questions j SET question_id = $2 WHERE j.question_id = $1
 		   AND NOT EXISTS (SELECT 1 FROM learning_jd_questions k WHERE k.analysis_id = j.analysis_id AND k.question_id = $2)`, []any{drop.id, keep.id}},
 		{`DELETE FROM learning_jd_questions WHERE question_id = $1`, []any{drop.id}},
+		{`DELETE FROM concept_sections WHERE user_id = $1 AND fingerprint = $2`, []any{userID, topics.QuestionNoteFP(drop.id)}},
 		{`DELETE FROM learning_questions WHERE user_id = $1 AND id = $2`, []any{userID, drop.id}},
 	} {
 		if _, err := tx.Exec(ctx, st.sql, st.args...); err != nil {
@@ -245,14 +247,17 @@ func writeMerged(ctx context.Context, tx pgx.Tx, userID string, k mergeRow) erro
 		k.takeaways = []string{}
 	}
 	tag, err := tx.Exec(ctx,
-		`UPDATE learning_questions SET answer = $3, takeaways = $4, notes = $5, starred = $6, importance = $7, updated_at = now()
+		`UPDATE learning_questions SET answer = $3, takeaways = $4, starred = $5, importance = $6, updated_at = now()
 		  WHERE user_id = $1 AND id = $2`,
-		userID, k.id, k.answer, k.takeaways, k.notes, k.starred, k.importance)
+		userID, k.id, k.answer, k.takeaways, k.starred, k.importance)
 	if err != nil {
 		return fmt.Errorf("write merged question: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
 		return fmt.Errorf("%w: kept question %s is gone", ErrNotFound, k.id)
+	}
+	if err := topics.SaveQuestionNote(ctx, tx, userID, k.id, k.notes); err != nil {
+		return fmt.Errorf("write merged question: %w", err)
 	}
 	return nil
 }

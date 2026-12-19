@@ -16,6 +16,7 @@ import { moduleKind } from "@/lib/courses/module-types";
 import { lockedIds, minutesLeft, nextUp, sectionGroups, toTrackerItems, trackerModules } from "@/lib/courses/tracker";
 import type { CourseSection, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
+import { isDone } from "@/lib/paths/status";
 
 interface CourseTrackerProps {
   courseId: string;
@@ -49,11 +50,11 @@ function Body({ slug, sections, progress, courseId, enforceSequential, checksOn,
   const types = useMemo(() => [...new Set(sections.flatMap((s) => s.modules.map((m) => moduleKind(m.type, Boolean(m.lab_id)))))], [sections]);
 
   const live = useOptimisticItems(items);
-  const doneIds = useMemo(() => new Set(live.filter((i) => i.status === "done").map((i) => i.id)), [live]);
+  const doneIds = useMemo(() => new Set(live.filter((i) => isDone(i.status)).map((i) => i.id)), [live]);
   const locked = useMemo(() => lockedIds(sections, doneIds, enforceSequential), [sections, doneIds, enforceSequential]);
   const next = nextUp(sections, doneIds, locked);
 
-  const visible = items.filter((item, i) => (status === "all" || live[i].status === status) && (type === "all" || item.metadata?.type === type));
+  const visible = items.filter((item, i) => (status === "all" || (status === "done") === isDone(live[i].status)) && (type === "all" || item.metadata?.type === type));
   const groups = useMemo(() => sectionGroups(sections, visible), [sections, visible]);
   const openLabel = groups.find((g) => g.items.some((i) => i.id === next?.id))?.label ?? groups[0]?.label;
 

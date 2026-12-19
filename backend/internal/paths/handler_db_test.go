@@ -59,7 +59,7 @@ func TestGetPathItemsAccess(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 	resp := env.Data
-	if len(resp.Items) != 3 || resp.Items[0].Status != "todo" || resp.Path.OrgID != nil || resp.Path.CreatedBy != nil || len(resp.RevisionIntervals) == 0 {
+	if len(resp.Items) != 3 || resp.Items[0].Status != "new" || resp.Path.OrgID != nil || resp.Path.CreatedBy != nil || len(resp.RevisionIntervals) == 0 {
 		t.Fatalf("anonymous view = %s", w.Body.String())
 	}
 }

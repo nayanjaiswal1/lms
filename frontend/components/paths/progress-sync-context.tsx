@@ -8,6 +8,7 @@ import { bulkProgressAction } from "@/lib/paths/actions";
 import { applyOps } from "@/lib/paths/progress-ops";
 import { SaveQueue, type SendBatch } from "@/lib/paths/save-queue";
 import type { PathItem } from "@/lib/server/paths";
+import { isDone } from "@/lib/paths/status";
 
 const ProgressSyncContext = createContext<SaveQueue | null>(null);
 
@@ -45,7 +46,7 @@ export function GuestProgressProvider({ items, children }: { items: PathItem[]; 
         async (updates) => {
           for (const { topic_tag, ops } of updates) {
             const last = ops.findLast((op) => op.type === "status");
-            if (last) store.setDone(topic_tag, last.status === "done");
+            if (last) store.setDone(topic_tag, isDone(last.status));
           }
           return { ok: true };
         },
@@ -54,7 +55,7 @@ export function GuestProgressProvider({ items, children }: { items: PathItem[]; 
     [store],
   );
   const ticked = useMemo(
-    () => items.map((item) => ({ ...item, status: state.done.has(item.topic_tag) ? ("done" as const) : ("todo" as const) })),
+    () => items.map((item) => ({ ...item, status: state.done.has(item.topic_tag) ? ("known" as const) : ("new" as const) })),
     [items, state.done],
   );
   return (
@@ -82,7 +83,6 @@ function present(queue: SaveQueue, item: PathItem, intervals: number[]): PathIte
         reviews: answered.reviews,
         is_starred: answered.is_starred,
         no_revision: answered.no_revision,
-        solved_elsewhere: answered.solved_elsewhere,
       }
     : item;
   const ops = queue.opsFor(item.topic_tag);

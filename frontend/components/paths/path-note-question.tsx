@@ -9,6 +9,8 @@ import { formatRevisionDate, revisionState } from "@/lib/paths/revision";
 import { useToday } from "@/lib/paths/use-today";
 import type { PathItem } from "@/lib/server/paths";
 import { cn } from "@/lib/utils";
+import { TopicStatusSelect } from "@/components/paths/topic-status-select";
+import { isOpen } from "@/lib/paths/status";
 
 const STATE_ICON: Record<CheckState, typeof Check> = { todo: Circle, done: Check, due: RotateCcw };
 const STATE_CLASS: Record<CheckState, string> = { todo: "text-muted-foreground", done: "text-primary", due: "text-primary" };
@@ -22,7 +24,7 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
   const state = checkState(item, intervals, today);
   const StateIcon = STATE_ICON[state];
   const href = safeHref(item.external_url);
-  const revision = today && item.status !== "todo" ? revisionState(item, intervals, today) : null;
+  const revision = today && !isOpen(item.status) ? revisionState(item, intervals, today) : null;
   const showRevision = revision && revision.phase !== "unsolved";
 
   return (
@@ -55,7 +57,7 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
             {item.category}
           </span>
         )}
-        {item.solved_at && item.status !== "todo" && (
+        {item.solved_at && !isOpen(item.status) && (
           <span className={CHIP}>
             <CalendarCheck aria-hidden className="h-3.5 w-3.5" />
             Solved {formatRevisionDate(new Date(item.solved_at))}
@@ -68,6 +70,7 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
           </span>
         )}
       </div>
+      <TopicStatusSelect item={item} />
     </div>
   );
 }

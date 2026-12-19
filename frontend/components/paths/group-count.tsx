@@ -3,6 +3,7 @@
 import { useOptimisticItems } from "@/components/paths/progress-sync-context";
 import { cn } from "@/lib/utils";
 import type { PathItem } from "@/lib/server/paths";
+import { isDone } from "@/lib/paths/status";
 
 interface GroupCountProps {
   items: PathItem[];
@@ -11,7 +12,7 @@ interface GroupCountProps {
 }
 
 export function GroupCount({ items, className, verb = "solved" }: GroupCountProps) {
-  const solved = useOptimisticItems(items).filter((i) => i.status === "done").length;
+  const solved = useOptimisticItems(items).filter((i) => isDone(i.status)).length;
   return (
     <span
       aria-label={`${solved} of ${items.length} ${verb}`}

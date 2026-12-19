@@ -97,7 +97,7 @@ func TestDayPlanNeedsConfirmation(t *testing.T) {
 		return plans[0].Today[0].Done
 	}
 
-	status := "done"
+	status := "known"
 	if _, err := repo.UpsertProgress(ctx, u, it.TopicTag, status, "", nil); err != nil {
 		t.Fatal(err)
 	}

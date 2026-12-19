@@ -19,7 +19,7 @@ func TestMarkSolved(t *testing.T) {
 	}
 	now := time.Now().UTC().Truncate(time.Second)
 	mine := now.Add(-30 * 24 * time.Hour)
-	done, todo := "done", "todo"
+	done, todo := "known", "new"
 	if _, err := repo.PatchProgress(ctx, userID, "mine-done", ProgressPatch{Status: &done, RevisionAt: &mine}); err != nil {
 		t.Fatalf("seed done: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestMarkSolved(t *testing.T) {
 			}
 			continue
 		}
-		if it.Status != "done" || it.SolvedAt == nil || !it.SolvedAt.Equal(want.solved) || it.NoRevision != want.noRevision ||
+		if it.Status != "known" || it.SolvedAt == nil || !it.SolvedAt.Equal(want.solved) || it.NoRevision != want.noRevision ||
 			(want.due == nil) != (it.RevisionAt == nil) || (want.due != nil && !it.RevisionAt.Equal(*want.due)) {
 			t.Errorf("%s = status %s solved %v due %v no_revision %v, want solved %v due %v no_revision %v",
 				tag, it.Status, it.SolvedAt, it.RevisionAt, it.NoRevision, want.solved, want.due, want.noRevision)

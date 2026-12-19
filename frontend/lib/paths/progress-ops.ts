@@ -1,4 +1,5 @@
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
+import { isDone, isOpen } from "@/lib/paths/status";
 
 export type ProgressOp =
   | { type: "status"; status: ProgressStatus }
@@ -37,39 +38,40 @@ function nextDue(item: PathItem, intervals: number[]): string | null {
 }
 
 function recomputeDue(item: PathItem, intervals: number[]): PathItem {
-  if (item.status !== "done") return item;
+  if (!isDone(item.status)) return item;
   return { ...item, revision_at: item.no_revision ? null : nextDue(item, intervals) };
 }
 
 function applyOp(item: PathItem, op: ProgressOp, intervals: number[], now: string): PathItem {
   switch (op.type) {
     case "status": {
-      if (op.status === "todo") return { ...item, status: "todo", revision_at: null };
-      if (op.status === "revisit") return { ...item, status: "revisit", revision_at: now, solved_elsewhere: false };
+      if (op.status === "gap") return { ...item, status: "gap", revision_at: now };
+      if (!isDone(op.status)) return { ...item, status: op.status, revision_at: null };
+      if (isDone(item.status)) return { ...item, status: op.status };
       const fresh = !item.solved_at;
       const next: PathItem = fresh
-        ? { ...item, status: "done", solved_at: now, reviews: [], review_count: 0, no_revision: false, solved_elsewhere: false }
-        : { ...item, status: "done", solved_at: item.solved_at ?? now, solved_elsewhere: false };
+        ? { ...item, status: op.status, solved_at: now, reviews: [], review_count: 0, no_revision: false }
+        : { ...item, status: op.status, solved_at: item.solved_at ?? now };
       return recomputeDue(next, intervals);
     }
     case "starred":
       return { ...item, is_starred: op.starred };
     case "no_revision": {
-      if (item.status === "todo") return item;
+      if (isOpen(item.status)) return item;
       const next = { ...item, no_revision: op.no_revision };
       if (op.no_revision) return { ...next, revision_at: null };
-      return next.status === "revisit" ? { ...next, revision_at: now } : recomputeDue(next, intervals);
+      return next.status === "gap" ? { ...next, revision_at: now } : recomputeDue(next, intervals);
     }
     case "revision_at":
-      return item.status === "todo" ? item : { ...item, revision_at: op.revision_at };
+      return isOpen(item.status) ? item : { ...item, revision_at: op.revision_at };
     case "review_add": {
-      if (item.status === "todo" || item.no_revision || item.reviews.length >= intervals.length) return item;
+      if (isOpen(item.status) || item.no_revision || item.reviews.length >= intervals.length) return item;
       const at = op.reviewed_at ?? now;
       const count = item.reviews.length + 1;
-      return { ...item, status: "done", reviews: [...item.reviews, at], review_count: count, revision_at: nextDueAfter(at, intervals, count) };
+      return { ...item, status: isDone(item.status) ? item.status : "known", reviews: [...item.reviews, at], review_count: count, revision_at: nextDueAfter(at, intervals, count) };
     }
     case "solved_at":
-      return item.status === "todo" || !item.solved_at ? item : recomputeDue({ ...item, solved_at: op.solved_at }, intervals);
+      return isOpen(item.status) || !item.solved_at ? item : recomputeDue({ ...item, solved_at: op.solved_at }, intervals);
     case "review_date": {
       if (op.review_no < 1 || op.review_no > item.reviews.length) return item;
       const reviews = item.reviews.map((r, i) => (i === op.review_no - 1 ? op.reviewed_at : r));

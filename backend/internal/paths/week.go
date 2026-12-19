@@ -3,8 +3,10 @@ package paths
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/mindforge/backend/internal/topics"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -41,12 +43,11 @@ func (r *Repo) WeekSummaries(ctx context.Context, orgID, userID string, now time
 			s.MostSlipped = p.CarriedOver[0].Title
 		}
 		rows, err := r.pool.Query(ctx,
-			`SELECT upp.solved_at, si.title, COALESCE(upp.notes::text, '')
-			   FROM user_problem_progress upp
-			   JOIN path_items si ON si.topic_tag = upp.topic_tag AND si.path_id = $2
-			   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = upp.user_id
-			  WHERE upp.user_id = $1 AND upp.status = 'done' AND upp.solved_at >= $3
-			  ORDER BY upp.solved_at`, userID, p.PathID, from)
+			`SELECT ut.solved_at, si.title, COALESCE(`+topics.PathNoteSQL("ut.user_id", "ut.topic_key")+`, '')
+			   FROM user_topics ut
+			   JOIN path_items si ON si.topic_key = ut.topic_key AND si.path_id = $2
+			  WHERE ut.user_id = $1 AND `+doneSQL+` AND ut.solved_at >= $3
+			  ORDER BY ut.solved_at`, userID, p.PathID, from)
 		if err != nil {
 			return nil, fmt.Errorf("paths: week summary: %w", err)
 		}
@@ -59,7 +60,7 @@ func (r *Repo) WeekSummaries(ctx context.Context, orgID, userID string, now time
 				return nil, fmt.Errorf("paths: scan week summary: %w", err)
 			}
 			days[at.In(loc).Format(time.DateOnly)] = true
-			if txt := tiptapText(notes); txt != "" {
+			if txt := strings.TrimSpace(notes); txt != "" {
 				s.Notes = append(s.Notes, WeekNote{Title: title, Notes: txt})
 			}
 		}
