@@ -1845,7 +1845,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/learning/
 
 - `editor-tabs.ts`: EditorTab, subscribeTabs, tabsSnapshot, serverTabs, openTab, closeTab
-- `find.ts`: FindOptions, buildMatcher, findQuestions, groupByTopic
+- `find.ts`: FindOptions, buildMatcher, findQuestions
 - `notebook.ts`: NOTEBOOK_VIEWS, NOTEBOOK_GROUPS, NotebookView, NotebookGroup, NotebookPrefs, NOTEBOOK_DEFAULTS, SECTION_KINDS, MAX_TITLE, MAX_BODY, MAX_SECTION_OPS, SectionFields, SectionChanges, NO_CHANGES, applyChanges, SectionsBatch, QueueItem, Queue, toBatch, dropFailed, bump, move, ConceptGroup, groupConcepts, hasDate, routeParam, notesHref
 - `use-notebook-prefs.ts`: useNotebookPrefs
 

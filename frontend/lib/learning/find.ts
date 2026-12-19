@@ -24,9 +24,3 @@ export function findQuestions(questions: Question[], opts: FindOptions): Questio
   if (!re) return [];
   return questions.filter((x) => re.test([x.title, x.answer, x.notes, ...x.takeaways].join("\n")));
 }
-
-export function groupByTopic(questions: Question[]): { topic: string; items: Question[] }[] {
-  const map = new Map<string, Question[]>();
-  for (const x of questions) map.set(x.concept, [...(map.get(x.concept) ?? []), x]);
-  return [...map].map(([topic, items]) => ({ topic, items }));
-}
