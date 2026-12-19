@@ -1,3 +1,4 @@
+-- migrate-lint: allow-destructive renames only (no data dropped); the user_problem_progress compat view covers old readers, and old pods hitting path_items.topic_tag error only until the rollout finishes
 -- Paths + notebook merge, phase 1 (expand). See docs/paths-notebook-merge-plan.md.
 -- user_problem_progress becomes user_topics, the one per-user, per-topic row both the path screens and the
 -- notebook read. Nothing is dropped; the old name stays as a view until phase 5.
