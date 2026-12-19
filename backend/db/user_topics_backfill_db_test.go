@@ -33,6 +33,9 @@ func TestUserTopicsBackfillIsIdempotent(t *testing.T) {
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO path_item_acks (user_id, path_id, topic_tag) VALUES ($1, $2, 'acked')`, user, path)
 	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `INSERT INTO user_concept_state (user_id, concept_key, point_key, label, cluster_key, ref)
+		VALUES ($1, 'Go/maps', 'p1', 'Why maps?', 'Go', 1)`, user)
+	require.NoError(t, err)
 	require.NoError(t, pool.QueryRow(ctx,
 		`INSERT INTO learning_questions (user_id, concept_key, point_key, title, fp, notes)
 		 VALUES ($1, 'Go/maps', 'p1', 'Why maps?', 'fp1', 'hash buckets') RETURNING id`, user).Scan(&question))

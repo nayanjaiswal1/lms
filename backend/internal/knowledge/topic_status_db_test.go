@@ -51,7 +51,7 @@ func TestRecord_SetsTopicStatusFromPoints(t *testing.T) {
 		t.Fatalf("a done topic needs solved_at: %v, %v", solved, err)
 	}
 
-	if _, err := svc.Record(ctx, rec(u, "Channel direction", OutcomeHit, 1, 4, "ts3")); err != nil {
+	if _, err := svc.Record(ctx, rec(u, "Channel direction", OutcomeHit, 1, 3, "ts3")); err != nil {
 		t.Fatalf("record new point: %v", err)
 	}
 	if got := topicStatus(t, pool, u); got != "known" {
