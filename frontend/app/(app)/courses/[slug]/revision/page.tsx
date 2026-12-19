@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Download, ListChecks } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
-import { OutputQuestionsBoard } from "@/components/output-questions/output-questions-board";
+import { OutputPracticeDialog } from "@/components/output-questions/output-practice-dialog";
 import { RevisionContent } from "@/components/revision-content/revision-content";
 import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card";
 import { computeCompletion } from "@/lib/courses/progress";
@@ -61,13 +61,7 @@ export default async function CourseRevisionPage({ params }: Props) {
           </a>
         </Button>
       </div>
-      {outputQuestions.length > 0 && (
-        <section aria-labelledby="predict-output" className="mb-4 space-y-1">
-          <h2 className="section-title" id="predict-output">Predict the output</h2>
-          <p className="text-sm text-muted-foreground">Read each snippet, type exactly what it prints, then check them all at once.</p>
-          <OutputQuestionsBoard courseSlug={course.slug} courseTitle={course.title} questions={outputQuestions} />
-        </section>
-      )}
+      {outputQuestions.length > 0 && <OutputPracticeDialog courseSlug={course.slug} courseTitle={course.title} questions={outputQuestions} />}
       {complete ? (
         <RevisionPlanCard courseId={course.id} plan={plan} />
       ) : (

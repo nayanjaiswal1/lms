@@ -1051,6 +1051,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### components/output-questions/
 
+- `output-practice-dialog.tsx`: OutputPracticeDialog
 - `output-question-card.tsx`: OutputAnswersForm, OutputQuestionCard
 - `output-questions-board.tsx`: OutputQuestionsBoard
 
