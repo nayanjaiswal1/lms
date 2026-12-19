@@ -1152,10 +1152,6 @@ Date of each revision done, oldest first.
 
 The user marked this solved problem "no revision needed": it never comes due.
 
-### `solved_elsewhere: boolean;`
-
-Done in the shared progress but not confirmed on this sheet: shown as todo, one click confirms it here.
-
 ### `revision_intervals: number[];`
 
 The caller's revision schedule for this path: days per step, e.g. [1, 3, 5, 7].

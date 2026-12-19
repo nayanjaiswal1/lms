@@ -130,7 +130,7 @@ Entry `content` is a plain `<Textarea>`, not TipTap — a round write-up doesn't
 
 ## Frequently Asked Questions Page
 
-`/interview-exp/faq` — a cross-post aggregate of every Q&A on the platform, styled and behaved like the Paths tracker: grouped by topic (primary tag), each item shows an overall + per-tag progress bar, and every question gets the same todo → done → revisit status cycle Paths use (`path_items`/`user_problem_progress` pattern), plus a star toggle. "Frequency" is approximated by vote score (the community signal we already have) rather than duplicate-text detection across posts — that would need fuzzy text matching and isn't worth the complexity for v1.
+`/interview-exp/faq` — a cross-post aggregate of every Q&A on the platform, styled and behaved like the Paths tracker: grouped by topic (primary tag), each item shows an overall + per-tag progress bar, and every question gets the same todo → done → revisit status cycle Paths use (`path_items`/`user_topics` pattern), plus a star toggle. "Frequency" is approximated by vote score (the community signal we already have) rather than duplicate-text detection across posts — that would need fuzzy text matching and isn't worth the complexity for v1.
 
 This is a new table scoped to `interview_exp_qna` directly, **not** a mirrored/synced `path_items` row — the two content types (curated DSA problems vs. organically-created interview questions) are different enough that forcing them through one polymorphic table would need sync jobs and awkward joins. Reusing the *pattern* (status enum, cycle order, progress bar markup) instead of the *table* avoids that coupling.
 

@@ -28,7 +28,7 @@ inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 | `course_completed` | `enrollments` | `completed_at` | |
 | `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + score in the summary |
 | `reflection` | `lesson_reflections` | `created_at` | written by the MCP `save_lesson` tool (action `understanding`) (or the in-app Reflect box) |
-| `path_problem_solved` | `user_problem_progress` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
+| `path_problem_solved` | `user_topics` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
 | `lab_completed` | `lab_sessions` | `completed_at` | |
 | `card_reviewed` | `completions` | `reviewed_at` | new table, see above |
 | `annotation:highlight`, `annotation:mistake` | `learning_annotations` | `created_at` | unified branch with `annotation_type` filter; replaced separate `highlights`/`mistake_entries` branches |
@@ -77,7 +77,7 @@ days are cut in the user's saved `user_profiles.timezone` (IANA, via
 
 `module_progress`/`enrollments` (via `courses.org_id`), `assessment_attempts`,
 and `lesson_reflections` are all filtered to the caller's active org.
-`user_problem_progress` (paths) and `srs_items`/`completions` have no
+`user_topics` (paths and notebook) and `srs_items`/`completions` have no
 `org_id` — they're per-user personal data by design, not per-tenant, so they
 appear in the feed regardless of which org the session is currently scoped
 to. This is intentional, not a leak: don't "fix" it by adding an org filter

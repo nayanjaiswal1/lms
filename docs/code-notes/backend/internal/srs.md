@@ -147,7 +147,7 @@ Execer is the part of pgxpool.Pool / pgx.Tx the problem helpers need.
 
 ### `const ProblemDueSQL, ProblemReviewCountSQL, ProblemReviewsSQL`
 
-Scalar subqueries over a user_problem_progress row aliased "upp".
+Scalar subqueries over a user_topics row aliased "ut".
 
 ProblemDueSQL is the next revision date, NULL when none is scheduled.
 

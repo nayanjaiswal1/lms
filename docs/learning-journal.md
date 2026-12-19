@@ -84,7 +84,7 @@ Three tools under the `journal:manage` scope — `list_journal_entries`, `save_j
 
 ## Paths and the notebook share one key
 
-A path item's `topic_tag` is the notebook's `concept_key`. `GET /api/concepts/{key}` returns `paths`: every followed path that holds an item with that tag, with the user's done state (acked and `done`/`revisit`). A tag with a followed path item but no notes or points still opens as a topic named after the path. No table changed: path progress stays in `path_item_acks` and `user_problem_progress`, so nothing moved or was copied. Migration 076 only adds `idx_path_items_topic_tag` for the lookup.
+A path item's `topic_tag` is the notebook's `concept_key`. `GET /api/concepts/{key}` returns `paths`: every followed path that holds an item with that tag, with the user's done state (the topic's `user_topics` status). A tag with a followed path item but no notes or points still opens as a topic named after the path. Path progress and notebook state share one `user_topics` row per topic (see [paths-notebook-merge-plan.md](paths-notebook-merge-plan.md)); `idx_path_items_topic_key` serves the lookup.
 
 ## Restructuring the notebook, and undo
 

@@ -1638,17 +1638,6 @@ not check visibility — callers do.
 GetPath returns a path by id with the caller's item and solved counts and, for an active roadmap, its
 pace. It does not check visibility — callers do.
 
-### `const doneOnSheetSQL, solvedElsewhereSQL`
-
-Per-sheet confirmation: progress is shared by every sheet listing a problem (user_problem_progress, alias upp),
-but a sheet counts it as done only once the user confirmed it there (path_item_acks, alias pia). Solved without
-a confirmation is "solved elsewhere". Every query reading "done" for a sheet uses these three; they need the
-aliases si (path_items) and upp.
-
-doneOnSheetSQL is true when the problem is done and confirmed on the sheet; never NULL.
-
-solvedElsewhereSQL is true when the problem is done but not confirmed on the sheet; never NULL.
-
 ### `func ackJoinSQL`
 
 ackJoinSQL joins userArg's (a query placeholder such as "$1") confirmation of si's problem on its own sheet as pia.
@@ -1947,11 +1936,8 @@ applyStatus moves a topic to status, keeping the revision history coherent:
     un-check) it resumes the schedule from the latest milestone. revisionAt, when set, overrides the due date.
   - "revisit" is due now and keeps the history
 
-pathID, when set, is the sheet the change is made on, and the sheet's own confirmation moves with it
-(path_item_acks, see doneOnSheetSQL): "done" and "revisit" confirm the problem there, and "todo" removes only
-that sheet's confirmation. While another sheet still holds a confirmation the shared row stays as it is, so that
-sheet keeps the problem done; once none does, "todo" is applied to the shared row as above. Confirming a problem
-that is already "done" (solved elsewhere, or ticked again) only adds the confirmation. Without pathID no
+pathID, when set, is the sheet the change is made on; it picks that sheet's revision schedule. Done is global
+per topic (one user_topics row), so a change made on one sheet shows on every sheet and in the notebook. Without pathID no
 confirmation is written, and "todo" clears all of them.
 
 intervals is only read for "done" without a revisionAt override.
@@ -2080,13 +2066,12 @@ applyOp runs one change inside the bulk transaction, exactly as its single-chang
 
 ResetPathProgress puts the path's problems back to untouched for userID in one transaction: status todo,
 no solve date, revisions or due date, star off. Notes stay. Progress is per problem, not per sheet, so a problem
-that is also on another sheet the user tracks keeps its row, and only this sheet's confirmations are removed
-(path_item_acks), so other sheets stay as they are; the number of such problems is returned so the caller can
-say so.
+that is also on another sheet the user tracks keeps its row untouched, so other sheets stay as they are; the
+number of such problems is returned so the caller can say so.
 
 Restarts the day (logging a pause it abandons) before the wipe, so the pause is judged on the real progress.
 
-Shared problems keep their row; this sheet just loses its confirmations (see doneOnSheetSQL).
+Shared problems keep their row, so the other sheets that list them stay as they are.
 
 ## revision_db_test.go
 

@@ -209,7 +209,7 @@ The largest backend package in the repo — question bank, test authoring, batch
 **API:** `GET /api/paths/public`, `/discover` · `POST/PATCH/DELETE /api/paths*` · `/items*` · `POST /api/paths/combine`, `/generate`, `/{id}/subscribe`, `/{id}/regenerate`, `/{id}/replan`, `/{id}/fork` · `GET /api/user/paths[?kind=]` · `PATCH /api/progress/{topic_tag}`, `POST /api/progress/bulk`
 **Handlers:** `backend/internal/paths/handler.go`
 **Service:** `paths/{service.go, repo.go, generate.go, matcher.go, pace.go, replan.go, import_excel.go}` — overlap detection by `topic_tag`; roadmap generation via job queue, catalog matching via `pg_trgm` against `courses`/`lab_definitions`/`questions` titles
-**DB:** `paths` (kind list|roadmap), `path_items`, `user_paths`, `user_path_preferences`, `user_problem_progress`
+**DB:** `paths` (kind list|roadmap), `path_items`, `user_paths`, `user_path_preferences`, `user_topics`
 **Notable hops:** Progress is cross-path (solving "Two Sum" on one path marks it solved everywhere) · subscribe stays synced to owner, fork snapshots · revision auto-scheduled `solved_at + 7d` · roadmap: async job generates the tree, unmatched links stay NULL, fork re-runs matching for the new org, 3 generations/day
 
 ### What Now (task triage)
