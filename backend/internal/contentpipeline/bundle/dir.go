@@ -93,6 +93,9 @@ func Diff(want, got Course) []string {
 			out = append(out, "i18n/"+p+": differs after round trip")
 		}
 	}
+	if !bytes.Equal(want.OutputQuestions, got.OutputQuestions) {
+		out = append(out, canonical.OutputQuestionsFile+": differs after round trip")
+	}
 	sort.Strings(out)
 	return out
 }

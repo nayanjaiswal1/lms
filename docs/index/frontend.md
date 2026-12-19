@@ -1049,6 +1049,12 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `usage-banner.tsx`: UsageBanner
 
+### components/output-questions/
+
+- `output-practice-dialog.tsx`: OutputPracticeDialog
+- `output-question-card.tsx`: OutputAnswersForm, OutputQuestionCard
+- `output-questions-board.tsx`: OutputQuestionsBoard
+
 ### components/paths/
 
 - `add-custom-question-row.tsx`: AddCustomQuestionRow
@@ -1901,6 +1907,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `types.ts`: OrgRole, Org, OrgSummary, AdminOrgSummary, Member, MemberPage, Invite, InvitePage, BatchInviteResult, Domain, AuditLogPage, OrgAuthConfig, OrgSecurityPolicy, ScimConfig, OrgAIConnectorConfig, OnboardingState, OrgDataExport, OrgRetention
 - `usage.ts`: OrgUsage, USAGE_LABELS, usagePercent, nearLimit
 
+### lib/output-questions/
+
+- `grade.ts`: OutputQuestion, Answers, Verdict, Grade, normalizeOutput, gradeAnswers, exportMarkdown
+
 ### lib/paths/
 
 - `actions.ts`: createPathAction, updatePathAction, deletePathAction, combinePathsAction, addPathItemAction, updatePathItemAction, updateGroupAction, startPathAction, moveOnAction, remindPathAction, deletePathItemAction, importPathItemsExcelAction, subscribePathAction, unsubscribePathAction, bulkProgressAction, importPathProgressAction, resetPathProgressAction, updatePathSettingsAction, updateProgressNotesAction, savePathPreferencesAction, generatePathAction, regeneratePathAction, replanPathAction, forkPathAction, importGuestProgressAction, importGuestListProgressAction, setBuddyLinkAction, updateBuddyAction, previewBuddyLinkAction, peekBuddyLinkAction, joinBuddyLinkAction, saveDailyLogAction
@@ -2042,6 +2052,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `messaging.ts`: GroupMessage, CourseFAQ, SimilarFAQ, getGroupMessages, getCourseFAQs, getSimilarFAQs
 - `mfa-challenge.ts`: startMfaStep, readMfaChallenge, clearMfaChallenge
 - `mistakes.ts`: PathMistake, getPathMistakes, WeakSpotView, WeakSpot, WEAK_SPOT_PAGE_SIZE, getWeakSpots
+- `output-questions.ts`: getOutputQuestions
 - `paths-public.ts`: listDiscoverPathsAnon, listPublicListsAnon, getPublicPathAnon
 - `paths.ts`: ItemType, GroupMeta, Difficulty, LearningPath, UserPathSummary, UpdatePathInput, GeneratePathInput, GenerateProfileDefaults, PathItem, UserPathSettings, CreatePathInput, CombinePathsInput, AddItemInput, UpdateItemInput, UpdateGroupInput, ImportedPathItem, getPublicPaths, getUserPaths, getDiscoverPaths, getGenerateProfileDefaults, getPathPreview, getPathItems, PathPreferences, getPathPreferences, PlanItem, TodayResponse, getTodayItems, PathBuddy, BuddyProgress, BuddyInvitePreview, BuddyLink, getPathBuddies, getBuddyProgress, BuddyAction, getDailyLog
 - `payments.ts`: getPaymentsCurrency

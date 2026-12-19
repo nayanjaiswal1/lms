@@ -409,6 +409,7 @@ Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: 
 | `GET` | `/api/modules/{moduleID}` | Module content (for `lab` modules, use `GET /api/modules/{moduleID}/lab` instead — see `docs/labs.md`) |
 | `PATCH` | `/api/modules/{moduleID}/progress` | Update my progress on a module (video position, mark complete) |
 | `GET` | `/api/courses/{courseID}/progress/me` | My aggregate + per-module progress |
+| `GET` | `/api/courses/{courseID}/output-questions` | Output questions of the course (enrolled learners, or staff of the course's org; 403 otherwise). See "Output questions" |
 | `GET` | `/api/bundles` | Published bundles |
 | `GET` | `/api/bundles/by-slug/{slug}` | Published bundle with its courses + my enrollment/progress in each |
 | `POST` | `/api/bundles/{bundleID}/enroll` | Enroll in all free courses; lists paid ones still to buy |
@@ -452,3 +453,15 @@ module_translations (
 | `DELETE` | `/api/modules/{moduleID}/translations/{locale}` | owner/admin/instructor |
 
 There is no authoring UI yet; seed via the PUT endpoint or SQL (see `backend/db/fixtures/course-post-seed.sql`).
+
+## Output questions (predict the output)
+
+A course with output questions shows a **Predict the output** section in its **Revision** tab (`/courses/<slug>/revision`, enrolled learners only: the tab redirects anyone else to the course page). A compact card there (hidden when the course has none) opens the practice in a modal (`OutputPracticeDialog`; open state is the `?practice` URL param, so a refresh keeps it open). The modal lists snippets whose exact printed output the learner predicts.
+
+- Source: `output-questions.yaml` at the root of the course bundle (format in the `create-course` skill). `canonical.ParseOutputQuestions` decodes it strictly and checks each question: a known `language`, a valid `difficulty`, 2 to 6 distinct options with exactly one equal to `output` (compared after trimming trailing spaces per line and blank lines at the ends).
+- The bundle keeps the file's raw bytes (like `i18n/`), so the canonical round trip stays byte-exact. On release activation `contentrelease` replaces the course's rows in `course_output_questions` in the same transaction as the rest of the course: rows whose `stable_key` left the file are deleted, the rest upserted. A release without the file clears the course's questions. Row id is `canonical.ID(namespace + stable_key, "output_question")`.
+- `mf drift --db` does not compare these rows (`ponytail:` they are not part of the generator SQL; add them to drift if hand edits ever become a risk).
+- Learner UI (`components/output-questions/`): one react-hook-form holds every answer. A learner types the output or picks a revealed option (which fills the same answer), and **Check answers** grades every attempted question at once (`lib/output-questions/grade.ts`, same normalisation as the backend). Wrong answers show the expected output and the explanation; once checked, the run button sends the snippet as-is to `POST /api/labs/run` and prints its real output under the verdict (no second editor). The topic is not shown on the card, since it often gives the answer away. **Export for AI** (in the toolbar's overflow menu) downloads a Markdown file with each question, the learner's answer, the verdict, the expected output and the explanation.
+- Answers and scores are not stored server-side (`ponytail:` practice only, nothing graded; add an attempts table if progress or SRS should use them).
+- Authoring: run every snippet before publishing; the expected output must be what Node (`.js`/`.ts`) or CPython prints.
+
