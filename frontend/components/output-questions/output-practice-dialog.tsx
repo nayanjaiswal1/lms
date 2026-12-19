@@ -29,12 +29,12 @@ export function OutputPracticeDialog({ courseTitle, courseSlug, questions }: Out
             Practice
           </Button>
         </DialogTrigger>
-        <DialogContent className="modal-responsive flex flex-col gap-0 p-0 sm:max-w-5xl">
+        <DialogContent className="modal-responsive flex flex-col gap-0 p-0 sm:max-w-3xl">
           <DialogHeader className="border-b border-border px-5 py-4">
             <DialogTitle>Predict the output</DialogTitle>
             <DialogDescription>{courseTitle}: read each snippet, type exactly what it prints, then check.</DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+          <div className="focus-inset min-h-0 flex-1 overflow-y-auto px-5 pb-5">
             <OutputQuestionsBoard courseSlug={courseSlug} courseTitle={courseTitle} questions={questions} />
           </div>
         </DialogContent>

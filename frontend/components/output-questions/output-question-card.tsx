@@ -40,11 +40,7 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
   return (
     <article
       aria-labelledby={`oq-${q.id}`}
-      className={cn(
-        "card-base flex min-w-0 flex-col gap-2.5 p-4 transition-colors duration-normal",
-        verdict === "correct" && "border-success",
-        verdict === "wrong" && "border-destructive",
-      )}
+      className="flex min-w-0 flex-col gap-2.5 border-b border-border py-5"
     >
       <header className="flex items-center gap-2">
         <span className="font-mono text-xs font-semibold text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
@@ -66,10 +62,10 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
 
       <h3 className="text-sm font-semibold" id={`oq-${q.id}`}>{q.prompt}</h3>
 
-      <pre className="overflow-x-auto rounded-md bg-code px-3 py-2 font-mono text-xs leading-relaxed text-code-foreground">
+      <pre className="overflow-x-auto rounded-md border border-terminal-border bg-terminal px-3 py-2 font-mono text-xs leading-relaxed text-terminal-foreground">
         {q.code.replace(/\n+$/, "").split("\n").map((line, i) => (
           <span className="block" key={i}>
-            <span aria-hidden className="mr-3 inline-block w-4 select-none text-right text-code-muted">{i + 1}</span>
+            <span aria-hidden className="mr-3 inline-block w-4 select-none text-right text-terminal-muted-foreground">{i + 1}</span>
             {line}
           </span>
         ))}
@@ -80,7 +76,14 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
       </label>
       <Textarea
         id={`oq-answer-${q.id}`}
-        className="min-h-14 resize-y font-mono text-xs"
+        aria-describedby={verdict ? `oq-verdict-${q.id}` : undefined}
+        aria-invalid={verdict === "wrong" || undefined}
+        className={cn(
+          "min-h-14 resize-y border-terminal-border bg-terminal font-mono text-xs text-terminal-foreground duration-fast placeholder:text-terminal-muted-foreground",
+          "hover:border-input focus:border-ring disabled:hover:border-terminal-border",
+          verdict === "correct" && "border-success hover:border-success",
+          verdict === "wrong" && "hover:border-destructive",
+        )}
         placeholder="> predicted output"
         rows={2}
         spellCheck={false}
@@ -110,7 +113,7 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
       )}
 
       {verdict && (
-        <output className="flex flex-wrap items-start gap-x-2 gap-y-1 text-xs">
+        <output className="flex flex-wrap items-start gap-x-2 gap-y-1 text-xs" id={`oq-verdict-${q.id}`}>
           <span className={cn("flex items-center gap-1 font-semibold", verdict === "correct" ? "text-success" : "text-destructive")}>
             {verdict === "correct" ? <Check aria-hidden className="h-3.5 w-3.5" /> : <X aria-hidden className="h-3.5 w-3.5" />}
             {verdict === "correct" ? "Correct" : "Expected"}

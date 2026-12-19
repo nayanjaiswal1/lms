@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCheck, Download, RotateCcw } from "lucide-react";
+import { CheckCheck, Download, MoreVertical, RotateCcw } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { OutputQuestionCard, type OutputAnswersForm } from "@/components/output-questions/output-question-card";
 import { exportMarkdown, gradeAnswers, type Grade, type OutputQuestion } from "@/lib/output-questions/grade";
 
@@ -63,16 +64,25 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
           <Button aria-label="Reset answers" size="icon" type="button" variant="ghost" onClick={reset}>
             <RotateCcw aria-hidden className="h-4 w-4" />
           </Button>
-          <Button size="sm" type="button" variant="outline" onClick={exportForAI}>
-            <Download aria-hidden className="h-4 w-4" />
-            Export for AI
-          </Button>
           <Button size="sm" type="submit">
             <CheckCheck aria-hidden className="h-4 w-4" />
             Check answers
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button aria-label="More actions" size="icon" type="button" variant="ghost">
+                <MoreVertical aria-hidden className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={exportForAI}>
+                <Download aria-hidden className="h-4 w-4" />
+                Export for AI
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid pt-2">
           {questions.map((q, i) => (
             <OutputQuestionCard index={i} key={q.id} question={q} verdict={grade?.verdicts[q.id]} onEdit={clearGrade} />
           ))}
