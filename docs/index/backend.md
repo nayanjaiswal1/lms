@@ -2244,7 +2244,7 @@ Tables: concept_attempts, concept_sections, srs_items
 
 Tables: concept_links, concept_sections, learning_questions, path_items, paths, user_concept_state, user_paths
 
-- `topics.go`: DB, Valid, IsDone, IsSolved, DoneSQL, SolvedSQL, QuestionNoteFP, PathNoteSQL, SetStarred, SetState, SetSubject, SyncFromPoints, SaveNote, AddNoteIfAbsent, SaveQuestionNote, QuestionNoteSQL
+- `topics.go`: DB, Valid, IsDone, IsSolved, DoneSQL, SolvedSQL, QuestionNoteFP, PathNoteSQL, SetStarred, SetState, SetSubject, SyncFromPoints, SaveNote, SaveQuestionNote, QuestionNoteSQL
 
 ### tutormemory
 
