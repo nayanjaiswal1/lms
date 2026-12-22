@@ -9,7 +9,7 @@ Update the entry when you change the code it describes.
 
 knowledge.ViewEdit / ViewRead and GroupSubject / GroupStatus.
 
-### `export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "edit", group: "subject" };`
+### `export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "read", group: "subject" };`
 
 knowledge.DefaultPrefs
 

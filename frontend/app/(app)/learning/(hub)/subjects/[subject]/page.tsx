@@ -23,7 +23,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
         {concepts.map((c) => (
           <li key={c.concept}>
             <Link className="card-base card-interactive flex items-center justify-between gap-2 p-3" href={ROUTES.learningConcept(c.subject, c.concept)}>
-              <span className="min-w-0 truncate font-medium">{c.concept}</span>
+              <span className="min-w-0 truncate font-medium">{c.label || c.concept}</span>
               <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
                 {c.due_count > 0 && <span>{c.due_count} due</span>}
                 <Badge variant="outline">{c.status}</Badge>
