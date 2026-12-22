@@ -224,11 +224,6 @@ export function findCourseBySlug(courses: Course[], enrollments: Enrollment[], s
   return courses.find((c) => c.slug === slug) ?? enrollments.find((e) => e.course.slug === slug)?.course;
 }
 
-export async function getInstructorCourseBySlug(slug: string): Promise<Course | undefined> {
-  const ownCourses = await getCourses("?role=instructor");
-  return ownCourses.find((c) => c.slug === slug);
-}
-
 export async function getCourseProgress(courseID: string): Promise<CourseProgressSummary> {
   return apiGet<CourseProgressSummary>(`/api/courses/${courseID}/progress/me`);
 }

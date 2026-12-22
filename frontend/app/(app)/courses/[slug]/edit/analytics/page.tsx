@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CheckCircle2, TrendingUp, Users } from "lucide-react";
-import { getInstructorCourseBySlug } from "@/lib/server/courses";
+import { getCourseDetailBySlug } from "@/lib/server/courses";
 import {
   getCourseAnalytics,
   getCourseStudents,
@@ -39,7 +39,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const course = await getInstructorCourseBySlug(slug).catch(() => undefined);
+  const course = await getCourseDetailBySlug(slug).catch(() => undefined);
   return { title: course ? `${course.title} Analytics` : "Analytics" };
 }
 
@@ -53,7 +53,7 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const [myPerms, course] = await Promise.all([
     getMyPermissions(),
-    getInstructorCourseBySlug(slug).catch(() => undefined),
+    getCourseDetailBySlug(slug).catch(() => undefined),
   ]);
   if (!myPerms.includes(PERMISSIONS.COURSES.VIEW_ANALYTICS) || !course) {
     notFound();

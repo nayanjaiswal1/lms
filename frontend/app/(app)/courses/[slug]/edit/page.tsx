@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus, Users, Wrench } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getInstructorCourseBySlug, type StudentProgressRow } from "@/lib/server/courses";
+import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getCourseDetailBySlug, type StudentProgressRow } from "@/lib/server/courses";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getFeatureConfig } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
@@ -24,7 +24,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const course = await getInstructorCourseBySlug(slug).catch(() => undefined);
+  const course = await getCourseDetailBySlug(slug).catch(() => undefined);
   return { title: course ? course.title : "Course" };
 }
 
@@ -32,7 +32,7 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
   const { slug } = await params;
   const [myPerms, course] = await Promise.all([
     getMyPermissions(),
-    getInstructorCourseBySlug(slug).catch(() => undefined),
+    getCourseDetailBySlug(slug).catch(() => undefined),
   ]);
   if (!myPerms.includes(PERMISSIONS.COURSES.EDIT) || !course) {
     notFound();
