@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -83,16 +84,28 @@ func isRevertible(tool mcpTool, result any) bool {
 	return true
 }
 
+func isReadOnlyOp(name string) bool {
+	for _, s := range toolSpecs {
+		if s.ReadOnly && slices.ContainsFunc(s.actions(), func(a toolAction) bool { return a.Op == name }) {
+			return true
+		}
+	}
+	return false
+}
+
 func (rt *Router) logAction(ctx context.Context, id mcpIdentity, tool mcpTool, args map[string]any, before, result any) {
 	revertible := isRevertible(tool, result)
-	var beforePtr *any
+	var beforePtr, afterPtr *any
 	if before != nil {
 		beforePtr = &before
+	}
+	if !isReadOnlyOp(tool.Name) {
+		afterPtr = &result
 	}
 	entry := ActionLogEntry{
 		OrgID: id.OrgID, UserID: id.UserID, ConnectionID: id.ConnectionID,
 		ToolName: tool.Name, Args: args, TargetType: tool.TargetType,
-		TargetID: extractTargetID(tool.Name, args, result), BeforeState: beforePtr, AfterState: &result,
+		TargetID: extractTargetID(tool.Name, args, result), BeforeState: beforePtr, AfterState: afterPtr,
 		Revertible: revertible,
 	}
 	if err := rt.repo.InsertActionLog(ctx, entry); err != nil {
@@ -132,6 +145,11 @@ func (rt *Router) ListMyActionLog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	for i := range entries {
+		if isReadOnlyOp(entries[i].ToolName) {
+			entries[i].AfterState = nil
+		}
+	}
 	page := ActionLogPage{Entries: entries}
 	if page.Entries == nil {
 		page.Entries = []ActionLogEntry{}

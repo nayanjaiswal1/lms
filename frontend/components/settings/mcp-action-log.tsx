@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@nayanjaiswal1/kit/ui/alert-dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
+import { stateChanges } from "@/lib/settings/action-log-changes";
 import { loadMoreMcpActionsAction, revertMcpActionAction } from "@/app/(app)/settings/integrations/activity/actions";
 
 export interface McpActionLogEntry {
@@ -103,13 +104,9 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
       ) : (
         <div>
           {entries.map((entry) => {
-            const disabledReason = entry.reverted_at
-              ? "Already reverted"
-              : !entry.revertible
-                ? "This action can't be reverted"
-                : null;
+            const canRevert = entry.revertible && !entry.reverted_at;
             const argsSummary = summarizeArgs(entry.args);
-            const showDiff = Boolean(entry.before_state) && Boolean(entry.after_state);
+            const changes = stateChanges(entry.before_state, entry.after_state);
 
             return (
               <div className="flex flex-col gap-3 border-b border-border py-4 last:border-0" key={entry.id}>
@@ -128,21 +125,7 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
                     {entry.reverted_at && <Badge variant="outline">Reverted</Badge>}
                   </div>
 
-                  {disabledReason ? (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span>
-                            <Button disabled size="sm" variant="outline">
-                              <Undo2 aria-hidden className="mr-1.5 h-3.5 w-3.5" />
-                              Revert
-                            </Button>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>{disabledReason}</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : (
+                  {canRevert && (
                     <Button size="sm" variant="outline" onClick={() => setRevertTarget(entry)}>
                       <Undo2 aria-hidden className="mr-1.5 h-3.5 w-3.5" />
                       Revert
@@ -152,21 +135,27 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
 
                 {argsSummary && <p className="truncate text-xs text-muted-foreground">{argsSummary}</p>}
 
-                {showDiff && (
-                  <div className="stack-md">
-                    <div className="min-w-0 flex-1">
-                      <p className="mb-1 text-xs font-semibold text-muted-foreground">Before</p>
-                      <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap break-words">
-                        {JSON.stringify(entry.before_state, null, 2)}
-                      </pre>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="mb-1 text-xs font-semibold text-muted-foreground">After</p>
-                      <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap break-words">
-                        {JSON.stringify(entry.after_state, null, 2)}
-                      </pre>
-                    </div>
-                  </div>
+                {changes.length > 0 && (
+                  <ResponsiveTable>
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-border text-left text-muted-foreground">
+                          <th className="py-1.5 pr-4 font-medium">Field</th>
+                          <th className="py-1.5 pr-4 font-medium">Before</th>
+                          <th className="py-1.5 font-medium">After</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {changes.map((c) => (
+                          <tr className="border-b border-border/60 align-top last:border-0" key={c.field}>
+                            <th className="py-1.5 pr-4 text-left font-medium text-muted-foreground" scope="row">{c.field}</th>
+                            <td className="break-words py-1.5 pr-4 text-muted-foreground">{c.before}</td>
+                            <td className="break-words py-1.5 text-foreground">{c.after}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </ResponsiveTable>
                 )}
               </div>
             );
