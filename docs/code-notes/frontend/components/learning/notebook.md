@@ -3,6 +3,18 @@
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
+## activity-bar.tsx
+
+### `<span className="whitespace-nowrap lg:sr-only">{label}</span>`
+
+Below lg the bar is a horizontal strip on a touch screen, where hover tooltips never show, so each view shows its
+label next to the icon. From lg up it is the vertical icon bar and the label is screen-reader text plus the tooltip.
+
+## Headings
+
+The hub layout owns the page's only h1 ("My learning"; screen-reader only when the explorer replaces the header).
+Subject and concept pages title themselves with h2 and their sections with h3.
+
 ## add-section.tsx
 
 ### `export function AddSection({ concept }: { concept: string }) {`

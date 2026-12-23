@@ -61,9 +61,10 @@ left, optional action on the right, content below. A trailing
 
 ## submission-activity-calendar.tsx
 
-### `const lastCell = cellsInWeek[cellsInWeek.length - 1]`
+### `const labels = monthLabels(weeks)`
 
-Use the week's last day (not first) to decide its month: the grid's
-leading week is padded backward to the previous Sunday, so it can span
-a month boundary — labeling by the first day would emit two labels one
-column apart (e.g. "Jun" then "Jul"), which visually overlap and merge.
+Month labels come from lib/profile/activity-calendar.ts. A week takes its
+month from its last day (the leading week is padded back to Sunday and can
+span two months). A label needs three week columns of room: when the next
+month starts sooner, the earlier (partial) month's label is dropped, so the
+labels never overlap on a phone.

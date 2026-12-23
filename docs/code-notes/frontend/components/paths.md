@@ -627,6 +627,10 @@ Column keys to leave out (already stated by the active grouping/filter).
 
 A finder jump: scroll to the item's row if this table holds it.
 
+### `label?: string;`
+
+The table's accessible name. Grouped grids pass "<group> problems" so each table on the page has its own name.
+
 ### `interface PanelTarget {`
 
 The revision cell that was clicked: which problem, and where the cell is on screen.

@@ -65,7 +65,7 @@ export default async function LearningLayout({ children }: { children: React.Rea
       <Suspense>
         <ReopenModal />
       </Suspense>
-      {!explorer && header}
+      {explorer ? <h1 className="sr-only">My learning</h1> : header}
       {children}
     </>
   );

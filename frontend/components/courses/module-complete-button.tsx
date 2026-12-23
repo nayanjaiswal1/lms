@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useCountdown } from "@nayanjaiswal1/kit/hooks/use-countdown";
 import { Check, CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -29,7 +29,9 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
   const checkPending = !hideChecks && requiredIds.some((id) => !passedIds.has(id));
   const labPending = labRequired && !labCompleted;
   const [readyAt] = useState(() => (initialCompleted || minReadSeconds <= 0 ? 0 : Date.now() + minReadSeconds * 1000));
-  const readSecondsLeft = useCountdown(readyAt);
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const countdown = useCountdown(readyAt);
+  const readSecondsLeft = hydrated ? countdown : readyAt > 0 ? minReadSeconds : 0;
   const readPending = readSecondsLeft > 0;
   const locked = !completed && (checkPending || labPending || readPending);
   const missing = [
@@ -79,6 +81,10 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
       </p>
     </div>
   );
+}
+
+function subscribeNever(): () => void {
+  return () => {};
 }
 
 function formatWait(seconds: number): string {

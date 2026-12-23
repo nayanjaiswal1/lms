@@ -93,7 +93,7 @@ export function ResultConsole({
       className="flex h-full flex-col gap-0 overflow-hidden rounded-lg border border-terminal-border bg-terminal"
       defaultValue="result"
     >
-      <div className="flex items-center gap-x-4 overflow-hidden whitespace-nowrap border-b border-terminal-border px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap border-b border-terminal-border px-3 py-2 text-xs">
         <p
           aria-live="polite"
           className={cn(

@@ -42,14 +42,14 @@ export function ActivityBar({ canRevise, user }: { canRevise: boolean; user: Aut
           <Tip key={href} label={label} side={wide ? "right" : "bottom"}>
           <Link
             aria-current={active ? "page" : undefined}
-            aria-label={label}
             className={cn(
-              "relative flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "relative flex h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm lg:w-11 lg:justify-center lg:px-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active && "text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary",
             )}
             href={href}
           >
             <Icon aria-hidden className="size-5" />
+            <span className="whitespace-nowrap lg:sr-only">{label}</span>
           </Link>
           </Tip>
         );

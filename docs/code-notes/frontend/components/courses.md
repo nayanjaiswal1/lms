@@ -867,6 +867,11 @@ Ticks the lesson through the course's save queue (see CourseProgressProvider): s
 
 aria-disabled, not disabled: a locked button stays focusable and hoverable so its tooltip can say why.
 
+### `const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);`
+
+useCountdown reports 0 seconds on the server and during hydration, which showed the button unlocked on a slow phone
+until the client took over. Until hydration the read wait counts as the full minReadSeconds, so the button renders locked.
+
 ## module-gate-provider.tsx
 
 ### `labRequired: boolean;`

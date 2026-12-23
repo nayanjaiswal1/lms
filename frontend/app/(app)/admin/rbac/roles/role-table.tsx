@@ -7,7 +7,6 @@ import { Lock, UserCog, Eye, GraduationCap, Handshake, Crown, type LucideIcon } 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
-import { Collapsible, CollapsibleContent } from "@nayanjaiswal1/kit/ui/collapsible";
 import { getModuleIcon } from "@/lib/permission-modules";
 import { useRowSelection } from "@nayanjaiswal1/kit/hooks/use-row-selection";
 import { apiFetch } from "@/lib/client/api";
@@ -166,21 +165,19 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                       )}
                     </td>
                   </tr>
-                  <tr className="whitespace-nowrap last:border-0">
-                    <td className="p-0" colSpan={6}>
-                      <Collapsible open={isOpen} onOpenChange={() => toggleRow(role.id)}>
-                        <CollapsibleContent className="border-b border-border bg-muted/30">
-                          <div className="px-4 py-4 sm:px-8">
-                            {perms === "loading" && <Skeleton className="h-16 w-full" />}
-                            {perms === "error" && (
-                              <p className="text-sm text-destructive">Failed to load permissions.</p>
-                            )}
-                            {Array.isArray(perms) && <PermissionSummary permissions={perms} />}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    </td>
-                  </tr>
+                  {isOpen && (
+                    <tr>
+                      <td className="border-b border-border bg-muted/30 p-0" colSpan={6}>
+                        <div className="px-4 py-4 sm:px-8">
+                          {perms === "loading" && <Skeleton className="h-16 w-full" />}
+                          {perms === "error" && (
+                            <p className="text-sm text-destructive">Failed to load permissions.</p>
+                          )}
+                          {Array.isArray(perms) && <PermissionSummary permissions={perms} />}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
                 </Fragment>
               );
             })}

@@ -9,7 +9,7 @@ export function ConceptRail({ detail }: { detail: ConceptDetail }) {
   return (
     <aside className="flex min-w-0 flex-col gap-4">
       <section className="card-base p-4">
-        <h2 className="section-title">Revision due</h2>
+        <h3 className="section-title">Revision due</h3>
         {detail.due.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing due.</p>
         ) : (
@@ -24,7 +24,7 @@ export function ConceptRail({ detail }: { detail: ConceptDetail }) {
         )}
       </section>
       <section className="card-base p-4">
-        <h2 className="section-title">Mistakes</h2>
+        <h3 className="section-title">Mistakes</h3>
         {detail.mistakes.length === 0 ? (
           <p className="text-sm text-muted-foreground">No mistakes logged.</p>
         ) : (
@@ -41,7 +41,7 @@ export function ConceptRail({ detail }: { detail: ConceptDetail }) {
         )}
       </section>
       <section className="card-base p-4">
-        <h2 className="section-title">Attempts by client</h2>
+        <h3 className="section-title">Attempts by client</h3>
         {detail.clients.length === 0 ? (
           <p className="text-sm text-muted-foreground">No attempts yet.</p>
         ) : (

@@ -43,7 +43,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
   );
 
   return (
-    <div className={cn("grid min-w-0 flex-1 items-center", vscode ? "grid-cols-[3.25rem_minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4")}>
+    <div className={cn("grid min-w-0 flex-1 items-center", vscode ? "grid-cols-[3.25rem_minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-cols-[auto_minmax(10rem,1fr)_auto] gap-4")}>
       <div className={cn("flex min-w-0 items-center gap-4", vscode && "justify-center")}>
       <Link aria-label="Go to dashboard" className="shrink-0" href={ROUTES.DASHBOARD}>
         <BrandMark showName={!vscode} />

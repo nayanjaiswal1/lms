@@ -1968,6 +1968,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/profile/
 
+- `activity-calendar.ts`: Cell, monthLabels
 - `server.ts`: fetchMyProfile, fetchMyOverview, fetchPublicProfile
 - `types.ts`: Profile, Skill, SocialLinks, Stats, DifficultyCount, CalendarDay, RecentActivityItem, LanguageCount, ProfileOverview, ResumeExtract, PublicProfile
 

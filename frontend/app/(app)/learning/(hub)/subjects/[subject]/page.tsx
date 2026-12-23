@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
-import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import { getConcepts } from "@/lib/server/concepts";
@@ -18,7 +17,12 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
   if (concepts.length === 0) notFound();
   return (
     <>
-      <PageHeader description={`${concepts.length} concepts`} title={subject} />
+      <div className="page-header">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="page-title">{subject}</h2>
+          <p className="page-description">{concepts.length} concepts</p>
+        </div>
+      </div>
       <ul className="flex flex-col gap-2">
         {concepts.map((c) => (
           <li key={c.concept}>

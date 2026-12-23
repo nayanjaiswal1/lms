@@ -55,7 +55,7 @@ export function PathGridView({ items, groupBy, filters, groupMeta }: PathGridVie
   if (groupBy !== "none") {
     return (
       <GroupAccordion groups={groupItems(items, groupBy, groupMeta)}>
-        {(groupRows) => <PathGridTable hiddenColumns={hiddenColumns} items={groupRows} reveal={reveal} />}
+        {(groupRows, group) => <PathGridTable hiddenColumns={hiddenColumns} items={groupRows} label={`${group.label} problems`} reveal={reveal} />}
       </GroupAccordion>
     );
   }

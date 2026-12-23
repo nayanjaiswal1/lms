@@ -115,6 +115,7 @@ export function PlaybackControls({
       <div className="flex flex-1 items-center gap-3">
         <Slider
           aria-label="Step scrubber"
+          thumbLabel="Step"
           disabled={disabled}
           max={Math.max(0, total - 1)}
           min={0}
@@ -129,7 +130,7 @@ export function PlaybackControls({
           value={String(speedMs)}
           onValueChange={(v) => onSpeedChange(Number(v))}
         >
-          <SelectTrigger className="w-20">
+          <SelectTrigger aria-label="Playback speed" className="w-20">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

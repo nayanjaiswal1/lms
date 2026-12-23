@@ -98,14 +98,16 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
-                <th className="w-8 pb-2 pr-3">
-                  <Checkbox
-                    aria-label="Select all users"
-                    checked={selection.allSelected ? true : selection.someSelected ? "indeterminate" : false}
-                    onCheckedChange={selection.toggleAll}
-                  />
+                <th className="pb-2 pr-6 font-medium">
+                  <span className="inline-flex items-center gap-3">
+                    <Checkbox
+                      aria-label="Select all users"
+                      checked={selection.allSelected ? true : selection.someSelected ? "indeterminate" : false}
+                      onCheckedChange={selection.toggleAll}
+                    />
+                    Name
+                  </span>
                 </th>
-                <th className="pb-2 pr-6 font-medium">Name</th>
                 <th className="pb-2 pr-6 font-medium">
                   <span className="inline-flex items-center gap-0.5">
                     Roles
@@ -118,17 +120,17 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
             <tbody>
               {filtered.map((user) => (
                 <tr className="border-b border-border last:border-0 whitespace-nowrap" key={user.id}>
-                  <td className="py-3 pr-3">
-                    {user.manageable && (
-                      <Checkbox
-                        aria-label={`Select ${user.name}`}
-                        checked={selection.isSelected(user.id)}
-                        onCheckedChange={() => selection.toggle(user.id)}
-                      />
-                    )}
-                  </td>
                   <td className="py-3 pr-6">
                     <div className="flex items-center gap-3 min-w-0">
+                      {user.manageable ? (
+                        <Checkbox
+                          aria-label={`Select ${user.name}`}
+                          checked={selection.isSelected(user.id)}
+                          onCheckedChange={() => selection.toggle(user.id)}
+                        />
+                      ) : (
+                        <span aria-hidden className="w-4 shrink-0" />
+                      )}
                       <div className="relative flex-shrink-0">
                         <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-foreground overflow-hidden">
                           {user.avatarUrl ? (

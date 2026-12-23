@@ -61,7 +61,7 @@ test.describe('V5 paths', () => {
       const counter = await page.getByRole('main').getByText(/\/\s*\d+\s*solved/).first().textContent();
       const total = Number(counter?.match(/\d+/)?.[0]);
       expect(total).toBeGreaterThan(0);
-      await expect(page.getByRole('table', { name: 'Path problems' }).getByRole('checkbox')).toHaveCount(total);
+      await expect(page.getByRole('table', { name: /problems$/ }).getByRole('checkbox')).toHaveCount(total);
     });
   }
 

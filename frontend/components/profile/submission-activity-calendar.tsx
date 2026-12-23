@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import type { CalendarDay } from '@/lib/profile/types'
+import { monthLabels, type Cell } from '@/lib/profile/activity-calendar'
 
 interface Props {
   calendar: CalendarDay[]
@@ -8,13 +9,7 @@ interface Props {
   maxStreak: number
 }
 
-interface Cell {
-  date: string
-  count: number
-}
-
 const MS_PER_DAY = 24 * 60 * 60 * 1000
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const BUCKET_CLASS = ['bg-muted', 'bg-primary/25', 'bg-primary/45', 'bg-primary/70', 'bg-primary']
 
 function bucketOf(count: number): number {
@@ -52,20 +47,9 @@ function buildWeeks(calendar: CalendarDay[]): (Cell | null)[][] {
   return weeks
 }
 
-function monthLabelForWeek(weeks: (Cell | null)[][], index: number, lastMonth: { value: number }): string | null {
-  const cellsInWeek = weeks[index].filter((c): c is Cell => c !== null)
-  if (cellsInWeek.length === 0) return null
-  const lastCell = cellsInWeek[cellsInWeek.length - 1]
-  const month = new Date(lastCell.date).getMonth()
-  if (month === lastMonth.value) return null
-  lastMonth.value = month
-  return MONTH_LABELS[month]
-}
-
 export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeDays, maxStreak }: Props) {
   const weeks = buildWeeks(calendar)
-  const lastMonth = { value: -1 }
-  const labels = weeks.map((_, i) => monthLabelForWeek(weeks, i, lastMonth))
+  const labels = monthLabels(weeks)
 
   return (
     <section aria-label="Submission activity" className="card-base p-6">

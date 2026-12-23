@@ -397,9 +397,11 @@ A pinned page can also sit inside a menu; only the pill lights up for it, not th
 
 The finder searches every page the user can open (useSearchablePages), not just the strip's entries.
 
-### `<div className="flex min-w-0 items-center gap-4">`
+### `grid-cols-[auto_minmax(10rem,1fr)_auto]`
 
-Equal side columns keep the finder in the bar's true centre.
+The pills column sizes to its content and the finder takes what is left (never under 10rem), so a long strip
+(a mentor's "My availability" pill at 1440 px) can no longer slide under the search box. The finder is centred in
+the space between the pills and the account menu, not in the bar.
 
 ## top-user-menu.tsx
 
