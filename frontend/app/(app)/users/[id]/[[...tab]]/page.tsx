@@ -45,6 +45,12 @@ interface PageProps {
   params: Promise<{ id: string; tab?: string[] }>
 }
 
+export async function generateMetadata({ params }: PageProps) {
+  const { id } = await params
+  const user = await apiGet<UserDetail>(`/api/admin/rbac/users/${id}`).catch(() => null)
+  return { title: user?.name ?? "User" }
+}
+
 export default async function UserDetailPage({ params }: PageProps) {
   const { id, tab: segments = [] } = await params
   if (segments.length > 1 || (segments[0] && !TAB_VALUES.includes(segments[0] as TabValue))) notFound()

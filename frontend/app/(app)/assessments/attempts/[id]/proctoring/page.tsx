@@ -8,6 +8,7 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAttemptProctoringLog } from "@/lib/assessments/server";
 import type { ProctoringEvent } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";
+import { humanizeKey } from "@/lib/humanize";
 
 export const metadata: Metadata = {
   title: "Proctoring Log",
@@ -177,7 +178,7 @@ export default async function ProctoringLogPage({ params, searchParams }: PagePr
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium">
-                        {EVENT_LABELS[ev.event_type] ?? ev.event_type.replace(/_/g, " ")}
+                        {EVENT_LABELS[ev.event_type] ?? humanizeKey(ev.event_type)}
                       </span>
                       {severityBadge(ev.severity)}
                     </div>

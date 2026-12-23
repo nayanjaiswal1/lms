@@ -13,6 +13,8 @@ interface SearchParams {
 const WINDOW_OPTIONS = [7, 30, 90] as const
 const DEFAULT_DAYS = 30
 
+export const metadata = { title: "Lab usage" }
+
 export default async function LabUsagePage({
   searchParams,
 }: {

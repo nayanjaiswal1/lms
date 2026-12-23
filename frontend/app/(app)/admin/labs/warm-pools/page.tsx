@@ -4,6 +4,8 @@ import { isPlatformStaff } from "@/lib/platform";
 import { apiGet } from "@/lib/server/api";
 import { WarmPoolTable, type WarmPoolRowData } from "./warm-pool-table";
 
+export const metadata = { title: "Lab warm pools" };
+
 export default async function WarmPoolsPage() {
   if (!isPlatformStaff(await getCurrentUser())) notFound();
 

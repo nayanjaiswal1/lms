@@ -1,5 +1,5 @@
 import { parseAsString } from "nuqs/server"
-import { humanizeWords } from "@/lib/breadcrumb-labels"
+import { humanizeKey } from "@/lib/humanize"
 
 export const CATALOG_ALL = "all"
 
@@ -38,7 +38,7 @@ const GENERIC_SKILLS = new Set([
 const MAX_DISPLAY_SKILLS = 2
 
 export function distinctSkills(skills: string[]): string[] {
-  return skills.filter((s) => !GENERIC_SKILLS.has(s)).slice(0, MAX_DISPLAY_SKILLS).map(humanizeWords)
+  return skills.filter((s) => !GENERIC_SKILLS.has(s)).slice(0, MAX_DISPLAY_SKILLS).map(humanizeKey)
 }
 
 export function displayTitle(title: string): string {

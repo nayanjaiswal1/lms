@@ -1,37 +1,9 @@
-const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
+import { humanizeKey } from "@/lib/humanize";
 
-const WORD_LABELS: Record<string, string> = {
-  ai: "AI",
-  api: "API",
-  cors: "CORS",
-  css: "CSS",
-  devops: "DevOps",
-  drf: "DRF",
-  faq: "FAQ",
-  fastapi: "FastAPI",
-  fullstack: "Full stack",
-  html: "HTML",
-  http: "HTTP",
-  jd: "JD",
-  jwt: "JWT",
-  k8s: "K8s",
-  llm: "LLM",
-  mcp: "MCP",
-  orm: "ORM",
-  qa: "QA",
-  rbac: "RBAC",
-  sql: "SQL",
-  ssr: "SSR",
-  sso: "SSO",
-  ui: "UI",
-  ux: "UX",
-  whats: "What's",
-  xp: "XP",
-};
+const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
 
 const NO_PAGE = [
   "/admin",
-  "/admin/labs",
   "/admin/rbac",
   "/assessments/[^/]+",
   "/assessments/attempts",
@@ -65,17 +37,14 @@ const NO_PAGE = [
   "/workspaces/[^/]+/members/[^/]+",
 ].map((pattern) => new RegExp(`^${pattern}$`));
 
-export function humanizeWords(slug: string): string {
-  return slug
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map((word, i) => WORD_LABELS[word.toLowerCase()] ?? (i === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
-    .join(" ");
-}
-
 export function humanizeSegment(segment: string): string {
   if (ID_SEGMENT.test(segment)) return "Details";
-  return humanizeWords(decodeURIComponent(segment));
+  return humanizeKey(decodeURIComponent(segment));
+}
+
+export function pageTitleLabel(title: string, brand: string): string | null {
+  const suffix = ` | ${brand}`;
+  return title.endsWith(suffix) && title.length > suffix.length ? title.slice(0, -suffix.length) : null;
 }
 
 export function hasOwnPage(href: string): boolean {

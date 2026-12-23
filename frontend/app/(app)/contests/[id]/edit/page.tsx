@@ -10,6 +10,12 @@ interface EditContestPageProps {
   params: Promise<{ id: string }>;
 }
 
+export async function generateMetadata({ params }: EditContestPageProps) {
+  const { id } = await params;
+  const contest = await getContest(id).catch(() => null);
+  return { title: contest ? `Edit ${contest.title}` : "Contest" };
+}
+
 export default async function EditContestPage({ params }: EditContestPageProps) {
   await requireAnyPermission([PERMISSIONS.CONTESTS.MANAGE]);
   const { id } = await params;

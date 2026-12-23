@@ -2,6 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { PermissionNameList } from "@/components/shared/permission-name-list";
 import type { PermissionMeta, RoleFull } from "@/app/(app)/users/[id]/types";
+import { humanizeKey } from "@/lib/humanize";
 
 interface Props {
   roles: RoleFull[];
@@ -24,7 +25,7 @@ export function AccessTab({ roles, overrides, effectivePermissions, permissionCa
                 <ShieldCheck aria-hidden className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-foreground">{role.name}</p>
+                    <p className="text-sm font-medium text-foreground">{humanizeKey(role.name)}</p>
                     {role.is_system && <Badge variant="secondary">system</Badge>}
                   </div>
                   {role.description && (

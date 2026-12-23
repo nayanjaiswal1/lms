@@ -17,6 +17,8 @@ interface CodeSimilarityPageProps {
   searchParams: Promise<{ cursor?: string }>;
 }
 
+export const metadata = { title: "Code similarity" };
+
 export default async function CodeSimilarityPage({ params, searchParams }: CodeSimilarityPageProps) {
   await requireAnyPermission([PERMISSIONS.INTEGRITY.REVIEW]);
   const { status: segments } = await params;

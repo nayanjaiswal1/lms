@@ -6,7 +6,7 @@ import { apiGet, type ActionResult } from "@/lib/server/api";
 import { getCourseDetailBySlug, getCourses, getEnrollments, type Course } from "@/lib/server/courses";
 import { LIST_SEARCH_MAX } from "@/lib/constants";
 import { displayTitle } from "@/lib/labs/catalog-params";
-import { humanizeWords } from "@/lib/breadcrumb-labels";
+import { humanizeKey } from "@/lib/humanize";
 import type { LabCatalogEntry } from "@/lib/labs";
 import { getPathItems, getUserPaths } from "@/lib/server/paths";
 
@@ -131,7 +131,7 @@ const labStackEntries = async (): Promise<FinderEntry[]> => {
   const counts = new Map<string, number>();
   for (const l of await catalog()) counts.set(l.stack, (counts.get(l.stack) ?? 0) + 1);
   return [...counts.entries()].map(([stack, n]) => ({
-    label: humanizeWords(stack),
+    label: humanizeKey(stack),
     description: `${n} ${n === 1 ? "lab" : "labs"}`,
     href: `${ROUTES.LABS_CATALOG}?stack=${encodeURIComponent(stack)}`,
     kind: "labs-stack" as const,
@@ -144,7 +144,7 @@ const labEntries = async (stack: string): Promise<FinderEntry[]> =>
     .filter((l) => l.stack === stack)
     .map((l) => ({
       label: displayTitle(l.title),
-      description: `${humanizeWords(l.category)} · ${humanizeWords(l.difficulty)}`,
+      description: `${humanizeKey(l.category)} · ${humanizeKey(l.difficulty)}`,
       href: ROUTES.lab(l.lab_id),
       kind: "lab" as const,
     }));

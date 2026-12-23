@@ -6,6 +6,8 @@ import { getRegionalPricing } from "@/lib/server/regional-pricing";
 import { RegionalPricingForm } from "./regional-pricing-form";
 import { RegionalPricingTable } from "./regional-pricing-table";
 
+export const metadata = { title: "Regional pricing" };
+
 export default async function RegionalPricingPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.PAYMENTS.MANAGE_REGIONAL_PRICING)) {

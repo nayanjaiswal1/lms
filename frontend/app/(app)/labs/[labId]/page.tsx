@@ -5,13 +5,14 @@ import { LabLauncher } from "@/components/labs/lab-launcher"
 import { apiGet } from "@/lib/server/api"
 import type { Lab } from "@/lib/labs"
 
-export const metadata: Metadata = {
-  title: "Lab",
-  robots: { index: false, follow: false },
-}
-
 interface PageProps {
   params: Promise<{ labId: string }>
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { labId } = await params
+  const lab = await apiGet<Lab>(`/api/labs/${labId}`).catch(() => null)
+  return { title: lab?.title ?? "Lab", robots: { index: false, follow: false } }
 }
 
 export default async function LabPage({ params }: PageProps) {

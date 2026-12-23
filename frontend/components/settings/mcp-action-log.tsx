@@ -21,6 +21,7 @@ import {
 } from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { stateChanges } from "@/lib/settings/action-log-changes";
 import { loadMoreMcpActionsAction, revertMcpActionAction } from "@/app/(app)/settings/integrations/activity/actions";
+import { humanizeKey } from "@/lib/humanize";
 
 export interface McpActionLogEntry {
   id: string;
@@ -36,7 +37,7 @@ export interface McpActionLogEntry {
 }
 
 function toolLabel(toolName: string): string {
-  return toolName.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return humanizeKey(toolName);
 }
 
 function toolBadgeVariant(toolName: string): "default" | "secondary" | "destructive" | "outline" {

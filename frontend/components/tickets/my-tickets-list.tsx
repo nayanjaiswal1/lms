@@ -13,6 +13,7 @@ import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreMyTicketsAction } from "@/lib/tickets/actions";
 import { TICKET_STATUS_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
+import { humanizeKey } from "@/lib/humanize";
 
 export function MyTicketsList({ page }: { page: Page<Ticket> }) {
   const { items: tickets, hasMore, loading, fetchNext } = useInfinitePage(page, loadMoreMyTicketsAction);
@@ -27,7 +28,7 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">Mentor request</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{t.status.replace("_", " ")}</Badge>
+                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
                   <span className="text-xs text-muted-foreground">
                     <UserCheck aria-hidden className="mr-1 inline h-3 w-3" />
                     Mentorship
@@ -44,7 +45,7 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{t.subject}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{t.status.replace("_", " ")}</Badge>
+                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
                   <span className="text-xs text-muted-foreground">{categoryLabel(t.category ?? "other")}</span>
                   <span className="text-xs text-muted-foreground">· Opened {formatDate(t.created_at)}</span>
                 </div>

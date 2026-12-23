@@ -27,7 +27,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { mentorId } = await params;
-  return { title: "Mentor", alternates: { canonical: `/mentors/${mentorId}` } };
+  const mentor = await getMentorProfile(mentorId);
+  return { title: mentor?.name ?? "Mentor", alternates: { canonical: `/mentors/${mentorId}` } };
 }
 
 export default async function MentorProfilePage({ params }: Props) {

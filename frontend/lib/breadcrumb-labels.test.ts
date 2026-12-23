@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { hasOwnPage, humanizeSegment } from "./breadcrumb-labels";
+import { hasOwnPage, humanizeSegment, pageTitleLabel } from "./breadcrumb-labels";
 
 describe("humanizeSegment", () => {
   it("keeps acronyms in capitals", () => {
@@ -21,5 +21,13 @@ describe("hasOwnPage", () => {
     expect(hasOwnPage("/u")).toBe(false);
     expect(hasOwnPage("/assessments")).toBe(true);
     expect(hasOwnPage("/assessments/result/abc")).toBe(true);
+  });
+});
+
+describe("pageTitleLabel", () => {
+  it("takes the page name from a branded title and ignores the bare site title", () => {
+    expect(pageTitleLabel("LeetCode 150 Roadmap | SadhakLab", "SadhakLab")).toBe("LeetCode 150 Roadmap");
+    expect(pageTitleLabel("SadhakLab — Forge your knowledge", "SadhakLab")).toBeNull();
+    expect(pageTitleLabel("Docker basics | MindForge", "SadhakLab")).toBeNull();
   });
 });

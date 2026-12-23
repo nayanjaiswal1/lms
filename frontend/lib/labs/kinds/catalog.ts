@@ -1,6 +1,6 @@
 import { DEBUG_CATALOG } from "@/lib/labs/kinds/debug"
 import type { LabCatalogEntry, LabType } from "@/lib/labs"
-import { humanizeWords } from "@/lib/breadcrumb-labels"
+import { humanizeKey } from "@/lib/humanize"
 
 export interface CatalogOption {
   value: string
@@ -39,7 +39,7 @@ const UNGROUPED: CatalogGroup = {
 
 export function catalogOptions(entries: LabCatalogEntry[], key: "stack" | "category"): CatalogOption[] {
   return [...new Set(entries.map((e) => e[key]))]
-    .map((value) => ({ value, label: humanizeWords(value) }))
+    .map((value) => ({ value, label: humanizeKey(value) }))
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 

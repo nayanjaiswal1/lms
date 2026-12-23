@@ -18,6 +18,7 @@ import { DashboardHero } from "./dashboard-hero";
 import { DashboardSectionHeader } from "./section-header";
 import { StatTiles, StatTilesSkeleton } from "./stat-tiles";
 import type { StatTileData } from "./stat-tiles";
+import { humanizeKey } from "@/lib/humanize";
 
 const LAB_WINDOW_DAYS = 30;
 const LAB_STUDENT_LIMIT = 50;
@@ -58,7 +59,7 @@ async function RoleBreakdown() {
       {roles.map((r) => (
         <li key={r.id}>
           <Link className="flex-between px-4 py-3 text-sm hover:text-primary" href={`${ROUTES.USERS}?${new URLSearchParams({ role: r.name })}`}>
-            <span className="text-muted-foreground">{r.name.replaceAll("_", " ")}</span>
+            <span className="text-muted-foreground">{humanizeKey(r.name)}</span>
             <span className="font-semibold tabular-nums">{r.member_count}</span>
           </Link>
         </li>

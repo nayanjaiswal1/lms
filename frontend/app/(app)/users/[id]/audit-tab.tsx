@@ -3,6 +3,7 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { UserLink } from "@/components/shared/user-link";
 import type { AuditEntry, SecurityEvent } from "@/app/(app)/users/[id]/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { humanizeKey } from "@/lib/humanize";
 import { ipNetwork } from "@/lib/ip-network";
 
 const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -82,7 +83,7 @@ function AdminActions({ entries, userId }: { entries: AuditEntry[]; userId: stri
                 {formatDateTime(e.created_at)}
               </td>
               <td className="py-3 pr-4 whitespace-nowrap">
-                <Badge variant={ACTION_BADGE[e.action] ?? "outline"}>{e.action}</Badge>
+                <Badge variant={ACTION_BADGE[e.action] ?? "outline"}>{humanizeKey(e.action)}</Badge>
                 {e.diff && (
                   <details className="mt-1.5">
                     <summary className="cursor-pointer text-xs text-primary">diff</summary>

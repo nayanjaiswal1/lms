@@ -13,6 +13,8 @@ interface Props {
   params: Promise<{ slug: string; purchaseId: string }>;
 }
 
+export const metadata = { title: "Receipt" };
+
 export default async function ReceiptPage({ params }: Props) {
   const { slug, purchaseId } = await params;
   const [courses, enrollments] = await Promise.all([getCourses(), getEnrollments().catch(() => [])]);

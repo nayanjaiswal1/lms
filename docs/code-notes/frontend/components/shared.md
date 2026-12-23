@@ -92,10 +92,6 @@ reduced or full motion through <html data-motion>, which this watches live.
 
 ## audit-log-entry.tsx
 
-### `export function auditActionLabel(action: string): string {`
-
-"org_feature.set" / "user_tier_changed" → "Org Feature Set" / "User Tier Changed".
-
 ### `actor: React.ReactNode;`
 
 The actor, already rendered (a profile link on the org page, plain text on the platform page).
@@ -145,6 +141,11 @@ Override the flame glyph's own size — defaults to h-8 w-8.
 ### `const LANGUAGE_BADGES = [`
 
 Language badges rising out of the neck: [x, y, size, rotation, background, text, label].
+
+### `const LANGUAGE_BADGES_IMAGE = ...`
+
+The badges are drawn as an SVG data-URI `<image>`, not `<text>` nodes, so "JS PY GO RS" stays out of the page
+text, copy/paste, find-in-page and screen readers (aria-hidden alone does not keep it out of innerText).
 
 ### `function FlameGlyph({ className }: { className?: string }) {`
 
