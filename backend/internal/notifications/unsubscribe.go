@@ -28,6 +28,7 @@ const (
 
 	KeyRevisionDigest = "revision_digest"
 	KeyPathReminder   = "path_reminder"
+	KeyWeeklyRecap    = "weekly_recap"
 
 	unsubscribeKeyArg = "k"
 	unsubscribedHTML  = "<!doctype html><meta charset=utf-8><p>You are unsubscribed from these emails</p>"
@@ -41,7 +42,7 @@ func WithUnsubscribe(body, link string) (string, map[string]string) {
 }
 
 func unsubscribable(key string) bool {
-	if key == KeyRevisionDigest || key == KeyPathReminder {
+	if key == KeyRevisionDigest || key == KeyPathReminder || key == KeyWeeklyRecap {
 		return true
 	}
 	channel, category, _ := strings.Cut(key, ".")

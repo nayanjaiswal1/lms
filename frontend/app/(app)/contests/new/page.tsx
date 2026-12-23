@@ -3,6 +3,8 @@ import { ContestFormLoader } from "@/components/contests/contest-form-loader";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
+export const metadata = { title: "New contest" };
+
 export default async function NewContestPage() {
   await requireAnyPermission([PERMISSIONS.CONTESTS.MANAGE]);
   return (

@@ -2,13 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
-import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import { getConcepts } from "@/lib/server/concepts";
 import { routeParam } from "@/lib/learning/notebook";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
+
+export async function generateMetadata({ params }: { params: Promise<{ subject: string }> }) {
+  return { title: routeParam((await params).subject) };
+}
 
 export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
@@ -18,12 +21,17 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
   if (concepts.length === 0) notFound();
   return (
     <>
-      <PageHeader description={`${concepts.length} concepts`} title={subject} />
+      <div className="page-header">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="page-title">{subject}</h2>
+          <p className="page-description">{concepts.length} concepts</p>
+        </div>
+      </div>
       <ul className="flex flex-col gap-2">
         {concepts.map((c) => (
           <li key={c.concept}>
             <Link className="card-base card-interactive flex items-center justify-between gap-2 p-3" href={ROUTES.learningConcept(c.subject, c.concept)}>
-              <span className="min-w-0 truncate font-medium">{c.concept}</span>
+              <span className="min-w-0 truncate font-medium">{c.label || c.concept}</span>
               <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
                 {c.due_count > 0 && <span>{c.due_count} due</span>}
                 <Badge variant="outline">{c.status}</Badge>

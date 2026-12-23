@@ -28,6 +28,14 @@ group so related links don't float apart at the shell's section gap.
 
 ## login-form.tsx
 
+### `const signingUp = oauthError === "age_required";`
+
+The backend refused to create an account for a provider login that carried no
+18+ declaration. The login page then shows the same checkbox as /register and
+locks the providers until it is ticked, so the sign-up can finish here. The
+label also links the Terms and Privacy Policy, because the backend records both
+as accepted (`legal_acceptances`) when it creates the social account.
+
 ### `adding?: boolean;`
 
 Adding another account to a signed-in browser: providers must show their account chooser.
@@ -91,9 +99,11 @@ a platform admin reviews it at /platform/access-requests.
 
 ### `ageDeclared?: boolean;`
 
-Register page only: the 18+ declaration, owned by the form. `false` locks the
-providers until it is ticked, `true` sends it along so the backend may create
-the account. Omitted on login, where a provider can only sign into an existing one.
+The 18+ declaration, owned by the form. `false` locks the providers until it
+is ticked, `true` sends it along so the backend may create the account. The
+register page always passes it; the login page passes it only after the
+backend bounced a first-time provider login with `age_required`, otherwise
+omits it, so a provider can only sign into an existing account.
 
 ### `adding?: boolean;`
 

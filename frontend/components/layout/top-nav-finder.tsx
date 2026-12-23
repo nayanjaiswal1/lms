@@ -11,9 +11,8 @@ import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@nayanjaiswal1/kit/ui/popover";
 import { useKeyboardShortcut } from "@nayanjaiswal1/kit/hooks/use-keyboard-shortcut";
-import { buildGroups, finderLevels, type Inside, type Row } from "@/lib/finder/groups";
-import { usePageVisitTracker } from "@/hooks/use-page-visit-tracker";
-import { getFinderObjectAction, getFinderScopeAction, type FinderGroup } from "@/lib/finder/scope-actions";
+import { buildGroups, finderLevels, mergeScope, type Inside, type Row } from "@/lib/finder/groups";
+import { getFinderObjectAction, getFinderScopeAction, searchFinderCoursesAction, type FinderGroup } from "@/lib/finder/scope-actions";
 import { revealRow } from "@/lib/paths/row-id";
 import { clearPageHighlight, highlightInPage } from "@/lib/finder/page-highlight";
 import { getVisitListsAction } from "@/lib/finder/visit-actions";
@@ -29,6 +28,7 @@ interface TopNavFinderProps {
   allItems: Item[];
   onPath: (item: Item) => boolean;
   vscode?: boolean;
+  crumbs?: boolean;
 }
 
 interface SearchState {
@@ -38,13 +38,15 @@ interface SearchState {
   level: number;
   trail: Inside[];
   visits: VisitLists;
+  found: FinderGroup | null;
 }
 
-const EMPTY_SEARCH: SearchState = { query: "", picked: "", scope: [], level: 0, trail: [], visits: NO_VISITS };
+const EMPTY_SEARCH: SearchState = { query: "", picked: "", scope: [], level: 0, trail: [], visits: NO_VISITS, found: null };
 const PLACEHOLDER = "Search pages…";
 const ROOT_LABEL = "All";
 const PAGE_SEARCH_DEBOUNCE_MS = 300;
 const FIND_DEBOUNCE_MS = 150;
+const CATALOG_DEBOUNCE_MS = 300;
 const KEY_HINT = "Ctrl K";
 const CHIP_WIDTH = "4.25rem";
 const TIP_KEY = "finder-tip-seen";
@@ -59,11 +61,11 @@ function tipSeen(): boolean {
 const isFinderShortcut = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
-export function TopNavFinder({ sections, allItems, onPath, vscode = false }: TopNavFinderProps) {
+export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumbs: showCrumbs = true }: TopNavFinderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const trailCrumbs = useBreadcrumbTrail(pathname);
-  const crumbs = trailCrumbs.length > 1 ? trailCrumbs : [];
+  const crumbs = showCrumbs && trailCrumbs.length > 1 ? trailCrumbs : [];
   const [open, setOpen] = useState(false);
   // First visit: point at the search bar once, since it reaches every page.
   const seen = useSyncExternalStore(noSubscribe, tipSeen, () => true);
@@ -77,16 +79,17 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
     }
     setTipClosed(true);
   };
-  const [{ query, picked, scope, level, trail, visits }, setSearch] = useState<SearchState>(EMPTY_SEARCH);
+  const [{ query, picked, scope: loadedScope, level, trail, visits, found }, setSearch] = useState<SearchState>(EMPTY_SEARCH);
   const inputRef = useRef<HTMLInputElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
   const pageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const findTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const catalogTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pageSearch = findPageSearch(pathname);
 
   const inside = trail.at(-1) ?? null;
+  const scope = found && query.trim() ? mergeScope(loadedScope, found) : loadedScope;
   const levels = finderLevels(scope);
-  usePageVisitTracker(pathname, allItems.map((i) => i.href));
   const groups = buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits });
   const selected = picked || groups[0]?.rows[0]?.href || "";
   const selectedRow = groups.flatMap((g) => g.rows).find((r) => r.href === selected);
@@ -118,8 +121,19 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
     findTimer.current = setTimeout(() => (pageSearch || inside || !text.trim() ? clearPageHighlight() : highlightInPage(text)), FIND_DEBOUNCE_MS);
   };
 
+  const searchCatalog = (text: string) => {
+    clearTimeout(catalogTimer.current);
+    const q = text.trim();
+    if (!q || inside) return;
+    catalogTimer.current = setTimeout(() => {
+      void searchFinderCoursesAction(q).then((r) => {
+        if (r.data) setSearch((s) => (s.query.trim() === q ? { ...s, found: r.data ?? null } : s));
+      });
+    }, CATALOG_DEBOUNCE_MS);
+  };
+
   const loadScope = () => {
-    if (scope.length > 0) return;
+    if (loadedScope.length > 0) return;
     void getFinderScopeAction(pathname).then((r) => {
       if (r.data) setSearch((s) => ({ ...s, scope: r.data ?? [] }));
     });
@@ -143,7 +157,10 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
       clearTimeout(findTimer.current);
       clearPageHighlight();
     }
-    if (!next) setSearch((s) => ({ ...EMPTY_SEARCH, scope: s.scope, visits: s.visits }));
+    if (!next) {
+      clearTimeout(catalogTimer.current);
+      setSearch((s) => ({ ...EMPTY_SEARCH, scope: s.scope, visits: s.visits }));
+    }
   };
 
   const enter = (row: Row) => {
@@ -176,6 +193,8 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
       }
     } else if (e.key === "Backspace" && !query && inside) {
       goTo(trail.length - 1);
+    } else if (e.key === "Enter" && pageSearch && !inside && !picked) {
+      e.preventDefault();
     }
   };
 
@@ -209,7 +228,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
               autoComplete="off"
               aria-label={placeholder}
               className={cn(
-                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-28 text-base shadow-none",
+                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-10 text-base shadow-none lg:pr-28",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
                 open ? "bg-background" : cn("bg-muted text-transparent caret-transparent", crumbs.length > 0 && "placeholder:text-transparent"),
               )}
@@ -217,6 +236,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
                 setSearch((s) => ({ ...s, query: e.target.value, picked: "" }));
                 applyToPage(e.target.value);
                 findOnPage(e.target.value);
+                searchCatalog(e.target.value);
                 onOpenChange(true);
               }}
               onClick={() => onOpenChange(true)}
@@ -235,7 +255,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
             )}
             <span className={cn("pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground", vscode && "hidden")}>
               {!query && (
-                <kbd aria-hidden className="kbd">
+                <kbd aria-hidden className="kbd hidden lg:inline-flex">
                   {KEY_HINT}
                 </kbd>
               )}
@@ -255,7 +275,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false }: Top
         </PopoverAnchor>
         <PopoverContent
           align={vscode ? "center" : "start"}
-          className={cn("flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden p-0", vscode ? "w-[min(92vw,40rem)] rounded-lg shadow-raised" : "w-96 lg:w-120")}
+          className={cn("flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden p-0", vscode ? "w-[min(92vw,40rem)] rounded-lg shadow-raised" : "w-[min(92vw,24rem)] lg:w-120")}
           onInteractOutside={(e) => {
             if (e.target instanceof Node && anchorRef.current?.contains(e.target)) e.preventDefault();
           }}

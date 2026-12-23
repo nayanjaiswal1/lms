@@ -62,7 +62,7 @@ export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: P
         <div className="space-y-2.5 pt-4 border-t border-border">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Code2 aria-hidden="true" size={16} />
-            Solved
+            Test questions solved
             <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.solved_total}</span>
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

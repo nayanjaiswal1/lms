@@ -14,6 +14,8 @@ interface ContestsPageProps {
   searchParams: Promise<{ cursor?: string }>;
 }
 
+export const metadata = { title: "Contests" };
+
 export default async function ContestsPage({ searchParams }: ContestsPageProps) {
   await requireAnyPermission(ACCESS.CONTESTS);
   const { cursor } = await searchParams;

@@ -27,7 +27,7 @@ export function EisenhowerMatrix({ quadrants, selectedTaskId }: EisenhowerMatrix
           <div className={`${AXIS_LABEL} left-3 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90`}>Can Wait</div>
           <div className={`${AXIS_LABEL} right-3 top-1/2 translate-x-1/2 -translate-y-1/2 rotate-90`}>Urgent</div>
           <div className={`${AXIS_LABEL} bottom-0 left-1/2 -translate-x-1/2`}>Unimportant</div>
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="pointer-events-none absolute bottom-6 left-8 right-6 top-5 flex items-center justify-center">
             <div className="relative flex h-px w-full items-center justify-between bg-(--ae-line-strong)">
               <span className="size-0 border-y-4 border-r-6 border-y-transparent border-r-(--ae-line-strong)" />
               <span className="size-0 border-y-4 border-l-6 border-y-transparent border-l-(--ae-line-strong)" />

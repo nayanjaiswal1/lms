@@ -60,6 +60,7 @@ interface NavItem {
   href:                string;
   icon:                LucideIcon;
   feature?:            Feature;
+  alsoRequires?:       Feature[];
   requiredPermission?: string | string[];
   hideForPermission?:  string | string[];
   hub?:                () => NavGroup[];
@@ -112,6 +113,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:                ROUTES.INTERVIEW_PREP,
     icon:                ClipboardCheck,
     feature:             FEATURES.INTERVIEW_PREP,
+    alsoRequires:        [FEATURES.PRACTICE_AI],
     requiredPermission:  PERMISSIONS.PRACTICE.USE,
     mode:                "badge",
   },
@@ -423,7 +425,8 @@ function applyTerminology(label: string, t: Terminology): string {
 
 type FeatureFlags = ReturnType<typeof useFeatureFlags>;
 
-function isFeatureListed({ feature, mode }: NavItem, flags: FeatureFlags): boolean {
+function isFeatureListed({ feature, alsoRequires = [], mode }: NavItem, flags: FeatureFlags): boolean {
+  if (!alsoRequires.every((f) => flags.orgFeatures.has(f) && flags.entitlements.has(f))) return false;
   if (!feature) return true;
   if (!flags.orgFeatures.has(feature)) return false;
   return flags.entitlements.has(feature) || (mode !== "hide" && Boolean(flags.lockedInfo[feature]));

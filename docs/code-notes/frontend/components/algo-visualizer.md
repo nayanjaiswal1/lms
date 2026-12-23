@@ -70,6 +70,7 @@ Every line the full run prints; lines past `printed` are not reached yet.
 ### `export function ResultConsole({`
 
 LeetCode-style run result: status headline + run stats, then Output / Variables tabs.
+The headline row wraps (flex-wrap) instead of clipping, so the sample's Time and Space complexity stay visible on narrow panes.
 
 ## structure-view.tsx
 

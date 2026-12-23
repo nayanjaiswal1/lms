@@ -33,7 +33,10 @@ task; the worker still accepts it so jobs queued before the rename drain.
 
 EnqueueAnnotationCard queues the one AI call that polishes the card linked to
 annotationID. Callers commit the annotation and its templated card first, so
-a failed or skipped AI call leaves a working card behind.
+a failed or skipped AI call leaves a working card behind. The job carries the
+org of the request that created it (`llm.OrgFrom(ctx)`, set by the LLM quota
+middleware and MCP auth), so the worker attributes its AI usage and failures to
+that org on /platform/ai-usage/orgs instead of "No organization".
 
 ## capacity_test.go
 
@@ -912,3 +915,21 @@ worker can call Fail rather than crashing the goroutine.
 The stack goes to the log only: the job error is visible to org admins.
 
 LLM calls the handler makes count against the job's org (usage + budget).
+
+## redact.go
+
+### `func redactPayload`
+
+Org admins see their org's jobs (GET /api/orgs/{id}/jobs and /{jobID}), but a
+payload can carry a member's email, name or the body of a personal recap. The
+org list and detail responses replace every string value with "[redacted]"
+except under keys named id, ids, *_id or *_ids, which stay so an admin can
+still tell jobs apart; numbers and booleans are kept. Platform super-admin
+routes (/api/admin/jobs) return the raw payload for debugging (QA #794).
+
+### `func redactError`
+
+A send failure wraps the recipient (`send notification (to=a@b.c): ...`), and
+org admins see `last_error` on the job and `error` on each run. The org list and
+detail responses replace email addresses in both with "[redacted]"; the rest of
+the message stays so an admin can still see why the job failed (QA #794).

@@ -216,9 +216,11 @@ SELECT subject, concept_key, status, level, sections, due, weak, last_activity,
                    JOIN paths p ON p.id = si.path_id AND p.deleted_at IS NULL
                   WHERE si.topic_key = c.concept_key
                   ORDER BY up.added_at, p.id LIMIT 1), ''),
-       COALESCE(CASE WHEN c.concept_key ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                     THEN (SELECT si.title FROM path_items si WHERE si.topic_key = c.concept_key ORDER BY si.order_index LIMIT 1) END,
-                c.concept_key)
+       COALESCE((SELECT si.title FROM path_items si
+                   JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $1
+                   JOIN paths p ON p.id = si.path_id
+                  WHERE si.topic_key = c.concept_key
+                  ORDER BY p.name, si.order_index LIMIT 1), c.concept_key)
   FROM c
  WHERE ($4 = '' OR subject = $4)
    AND ($5 = '' OR concept_key ILIKE '%' || $5 || '%' ESCAPE E'\\')
@@ -554,7 +556,7 @@ func (s *Service) SaveNotebookPrefs(ctx context.Context, userID string, p Notebo
 }
 
 func conceptLabel(concept string, linked []ConceptPath) string {
-	if _, err := uuid.Parse(concept); err == nil && len(linked) > 0 && linked[0].Title != "" {
+	if len(linked) > 0 && linked[0].Title != "" {
 		return linked[0].Title
 	}
 	return concept

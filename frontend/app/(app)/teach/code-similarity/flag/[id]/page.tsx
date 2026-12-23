@@ -15,6 +15,12 @@ interface FlagPageProps {
   params: Promise<{ id: string }>;
 }
 
+export async function generateMetadata({ params }: FlagPageProps) {
+  const { id } = await params;
+  const flag = await getSimilarityFlag(id).catch(() => null);
+  return { title: flag ? `${flag.user_name} · ${flag.question_title || "Deleted question"}` : "Similarity flag" };
+}
+
 function AnswerPanel({ answer, heading }: { answer: SimilarAnswer; heading: string }) {
   return (
     <section className="card-base stack-sm min-w-0 p-4">

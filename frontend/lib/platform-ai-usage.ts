@@ -44,6 +44,11 @@ export interface AiUsageOrg extends AiUsageTotals {
   month_spent_micros: number;
 }
 
+export interface AiUsageOrgReport {
+  items: AiUsageOrg[];
+  unattributed: AiUsageTotals;
+}
+
 export function formatUsd(micros: number): string {
   const usd = micros / 1_000_000;
   const digits = Math.abs(usd) >= 1 || usd === 0 ? 2 : 4;

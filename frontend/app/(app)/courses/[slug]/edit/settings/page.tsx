@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getCourseGeoRules, getCourseTree, getFinalTestForEdit, getCertificateRule, getInstructorCourseBySlug } from "@/lib/server/courses";
+import { getCourseGeoRules, getCourseTree, getFinalTestForEdit, getCertificateRule, getCourseDetailBySlug } from "@/lib/server/courses";
 import { CourseGeoRulesForm } from "@/components/courses/course-geo-rules-form";
 import { CourseWizard } from "@/components/courses/course-wizard";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
@@ -14,7 +14,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const course = await getInstructorCourseBySlug(slug).catch(() => undefined);
+  const course = await getCourseDetailBySlug(slug).catch(() => undefined);
   return { title: course ? `Edit "${course.title}"` : "Edit Course" };
 }
 
@@ -22,7 +22,7 @@ export default async function CourseSettingsPage({ params }: Props) {
   const { slug } = await params;
   const [myPerms, course] = await Promise.all([
     getMyPermissions(),
-    getInstructorCourseBySlug(slug).catch(() => undefined),
+    getCourseDetailBySlug(slug).catch(() => undefined),
   ]);
   if (!myPerms.includes(PERMISSIONS.COURSES.EDIT) || !course) {
     notFound();

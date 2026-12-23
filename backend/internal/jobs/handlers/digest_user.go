@@ -83,6 +83,10 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return fmt.Errorf("handlers.digest_user: gather sources (user %s): %w", p.UserID, err)
 	}
+	if sources.Empty() {
+		slog.InfoContext(ctx, "handlers.digest_user: nothing done or planned, skipping", "user_id", p.UserID)
+		return nil
+	}
 
 	sections, aiStatus, model, inTok, outTok, costUSD, err := h.generateNarrative(ctx, p.UserID, sources)
 	if err != nil {

@@ -96,7 +96,7 @@ func (h *HTTPHandler) handleOrgListJobs(w http.ResponseWriter, r *http.Request) 
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"jobs":        jobs,
+		"jobs":        redactJobs(jobs),
 		"next_cursor": nextCursor,
 	})
 }
@@ -128,9 +128,10 @@ func (h *HTTPHandler) handleOrgGetJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	redactJob(&job)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
 		"job":  job,
-		"runs": runs,
+		"runs": redactRuns(runs),
 	})
 }
 

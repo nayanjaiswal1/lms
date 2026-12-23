@@ -53,6 +53,14 @@ export const FEATURES = {
 
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
 
+export const INTERFACE_OPTIONS: ReadonlySet<Feature> = new Set<Feature>([
+  FEATURES.LESSON_COMPILER_BOTTOM_DOCK,
+  FEATURES.PATH_LIST_VIEW,
+  FEATURES.NOTEBOOK_TIMELINE,
+  FEATURES.MULTI_ACCOUNT,
+  FEATURES.ROLE_SWITCH,
+]);
+
 type UnlockVia = 'plan' | 'addon' | 'plan_or_addon';
 
 export interface LockedFeatureInfo {

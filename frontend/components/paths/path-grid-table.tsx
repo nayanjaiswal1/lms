@@ -23,6 +23,7 @@ interface PathGridTableProps {
   items: PathItem[];
   hiddenColumns: string[];
   reveal?: RevealRequest | null;
+  label?: string;
 }
 
 interface PanelTarget {
@@ -32,7 +33,7 @@ interface PanelTarget {
 
 const EMPTY_NOTE: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
-export default function PathGridTable({ items, hiddenColumns, reveal }: PathGridTableProps) {
+export default function PathGridTable({ items, hiddenColumns, reveal, label = "Path problems" }: PathGridTableProps) {
   const { intervals, pathId } = useRevisionSchedule();
   const queue = useProgressQueue();
   const { tracked } = usePathCaps();
@@ -114,7 +115,7 @@ export default function PathGridTable({ items, hiddenColumns, reveal }: PathGrid
 
   return (
     <div className="text-sm" ref={scrollToReveal}>
-      <notion-table readonly aria-label="Path problems" columns={columns} ref={bind} rows={rows}>
+      <notion-table readonly aria-label={label} columns={columns} ref={bind} rows={rows}>
         {live
           .filter((i) => notes.open.has(i.topic_tag))
           .map((i) => (

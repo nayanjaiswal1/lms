@@ -6,6 +6,8 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
+export const metadata = { title: "Checkout" };
+
 export default async function CheckoutReturnPage({ params }: Props) {
   const { slug } = await params;
   const [courses, enrollments] = await Promise.all([getCourses(), getEnrollments()]);

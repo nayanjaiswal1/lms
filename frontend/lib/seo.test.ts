@@ -12,6 +12,10 @@ describe("plainSummary", () => {
     expect(out).not.toMatch(/rm -rf|Title|\*\*|http/);
   });
 
+  it("keeps hyphens and underscores inside words", () => {
+    expect(plainSummary("- Why does `kube-proxy` read __snake_case__ keys?")).toBe("Why does kube-proxy read snake_case keys?");
+  });
+
   it("returns an empty string for no body", () => {
     expect(plainSummary(null)).toBe("");
   });

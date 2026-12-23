@@ -19,7 +19,6 @@ import {
 import { apiGet, apiGetPage } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 import type {
-  OrgSummary,
   OnboardingState,
   MemberPage,
   InvitePage,
@@ -30,10 +29,6 @@ import type {
   OrgAIConnectorConfig,
   ScimConfig,
 } from "@/lib/orgs/types";
-
-export async function getMyOrgs(): Promise<OrgSummary[]> {
-  return apiGet<OrgSummary[]>("/api/orgs/me");
-}
 
 export async function getCurrentOrgType(): Promise<string | null> {
   return (await getBootstrap()).org?.org_type ?? null;
@@ -68,8 +63,21 @@ export async function getOrgInvites(
   return apiGet<InvitePage>(`/api/orgs/${orgId}/invites${params}`);
 }
 
-export async function getAuditLogs(offset: number, limit: number): Promise<AuditLogPage> {
-  return apiGet<AuditLogPage>(`/api/admin/rbac/audit?limit=${limit}&offset=${offset}`);
+export interface AuditLogFilters {
+  action?: string;
+  actor_id?: string;
+}
+
+export async function getAuditLogs(offset: number, limit: number, filters: AuditLogFilters = {}): Promise<AuditLogPage> {
+  const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (filters.action) qs.set("action", filters.action);
+  if (filters.actor_id) qs.set("actor_id", filters.actor_id);
+  return apiGet<AuditLogPage>(`/api/admin/rbac/audit?${qs}`);
+}
+
+export async function getAuditLogActions(): Promise<string[]> {
+  const data = await apiGet<{ actions: string[] }>("/api/admin/rbac/audit/actions");
+  return data.actions ?? [];
 }
 
 export async function getOrgDomains(orgId: string): Promise<Domain[]> {

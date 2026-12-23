@@ -13,7 +13,7 @@ Catalog categories that belong to this group, in display order.
 
 Per-kind catalog extras: filter options and the learning-path grouping.
 
-### `export const LAB_KIND_CATALOG: Partial<Record<LabType, LabKindCatalogConfig>> = {`
+### `const LAB_KIND_CATALOG: Partial<Record<LabType, LabKindCatalogConfig>> = {`
 
 Lab kinds that appear in the catalog. A new kind adds one entry here.
 

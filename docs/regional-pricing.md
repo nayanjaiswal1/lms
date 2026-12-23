@@ -30,6 +30,8 @@ price = round(base * (100 - pct) / 100)
 
 A factor of 1.0 or above never gives a discount: the US, unknown countries and countries missing from the table pay the full price.
 
+The admin table (`/admin/regional-pricing`) shows the raw factor next to the discount actually charged and what learners pay (`100 - pct`% of the price). When the max cap cut the discount, the row says "capped by maximum", so a factor of 0.20 next to "70% off" reads as the cap, not a mismatch.
+
 ## Coupons
 
 Discounts never stack. Checkout computes both and charges the lower price: a coupon that saves less than the regional price is dropped, and the coupon preview says so. On a tie the regional price wins, so no coupon redemption is used up. The purchase row records `discount_type` (`ppp` or `coupon`), `applied_ppp_percent`, `original_amount_cents` and `country`.

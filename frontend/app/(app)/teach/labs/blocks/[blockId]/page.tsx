@@ -12,10 +12,14 @@ import { isTextKind } from "@/lib/labs/builder/text-blocks";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Block" };
-
 interface BlockPageProps {
   params: Promise<{ blockId: string }>;
+}
+
+export async function generateMetadata({ params }: BlockPageProps): Promise<Metadata> {
+  const { blockId } = await params;
+  const block = await getBlock(blockId).catch(() => null);
+  return { title: block ? (block.versions[0]?.manifest?.title ?? block.block_key) : "Block" };
 }
 
 export default async function BlockPage({ params }: BlockPageProps) {

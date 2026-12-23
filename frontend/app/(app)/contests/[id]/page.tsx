@@ -13,6 +13,12 @@ interface ContestPageProps {
   params: Promise<{ id: string }>;
 }
 
+export async function generateMetadata({ params }: ContestPageProps) {
+  const { id } = await params;
+  const contest = await getContest(id).catch(() => null);
+  return { title: contest?.title ?? "Contest" };
+}
+
 export default async function ContestPage({ params }: ContestPageProps) {
   await requireAnyPermission(ACCESS.CONTESTS);
   const { id } = await params;

@@ -1,6 +1,9 @@
 package activity
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 const (
 	KindModuleCompleted = "module_completed"
@@ -30,4 +33,18 @@ type Entry struct {
 type Page struct {
 	Entries    []Entry `json:"entries"`
 	NextCursor string  `json:"next_cursor,omitempty"`
+}
+
+func OrgVisible(entries []Entry) []Entry {
+	out := make([]Entry, 0, len(entries))
+	for _, e := range entries {
+		if e.Kind == KindCardReviewed || strings.HasPrefix(e.Kind, "annotation:") {
+			continue
+		}
+		if e.Kind == KindReflection {
+			e.Summary = ""
+		}
+		out = append(out, e)
+	}
+	return out
 }

@@ -881,9 +881,10 @@ Response: {"data": <raw kubectl List JSON as returned by the apiserver>}
 
 ### `func (Handler) HandleCatalog`
 
-HandleCatalog serves GET /api/labs/catalog?kind=&stack=&category=&difficulty=
+HandleCatalog serves GET /api/labs/catalog?kind=&stack=&category=&difficulty=&q=
 — published, org-visible labs carrying catalog tags, with the caller's best
-status. Generic across lab types (kind filters lab_type).
+status. Generic across lab types (kind filters lab_type). q (at most 100
+characters, 400 above) matches the title or a skill, case-insensitive.
 
 ### `func (Handler) HandleDebrief`
 
@@ -4965,13 +4966,17 @@ e.g. today's nested-Docker (Docker-in-Docker) labs: an idle elevated
 container sitting unclaimed is pure risk with no student waiting on it.
 These sessions always cold-start via Service.StartSession instead.
 
-### `func effectiveWarmupSeconds`
+### `func warmupEstimate`
 
-effectiveWarmupSeconds is the image's measured warm-start latency, falling
-back to WarmPoolDefaultWarmupSeconds until the pool has actually started one.
-The fallback is deliberately on the high side: over-estimating warmup warms
-one container too many, under-estimating hands a student the cold start the
-pool exists to prevent.
+warmupEstimate is W for Little's Law plus where it came from. Order: the
+image's measured warm-start EWMA (`measured`); else the average cold start
+(`running_at - started_at`) of real sessions on the image over the last
+14 days (`cold_start`); else WarmPoolDefaultWarmupSeconds (`default`).
+The cold-start step closes a chicken-and-egg gap: an image whose pool was
+never warmed has no warm samples, and the 20s default under-states real
+starts (QA #794 saw p95 91s), which kept every target at zero. The admin
+warm-pool table shows the same value and source instead of the raw `0s`
+EWMA column.
 
 ### `func computeWarmTarget`
 

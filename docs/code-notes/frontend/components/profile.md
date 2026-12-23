@@ -3,6 +3,13 @@
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
+## Two "solved" counts
+
+The profile overview's "Test questions solved" (and this chart) is `solved_total`: distinct coding
+questions answered correctly in assessments (`GetDifficultyBreakdown`). The Activity tab's
+"Path Items Done" is `stats.problems_solved`: done topics on paths the user tracks (`GetStats`).
+They measure different things, so they carry different labels (issue #794: "0 solved" vs 3).
+
 ## difficulty-solved-chart.tsx
 
 ### `const segments = difficulty`
@@ -61,9 +68,10 @@ left, optional action on the right, content below. A trailing
 
 ## submission-activity-calendar.tsx
 
-### `const lastCell = cellsInWeek[cellsInWeek.length - 1]`
+### `const labels = monthLabels(weeks)`
 
-Use the week's last day (not first) to decide its month: the grid's
-leading week is padded backward to the previous Sunday, so it can span
-a month boundary — labeling by the first day would emit two labels one
-column apart (e.g. "Jun" then "Jul"), which visually overlap and merge.
+Month labels come from lib/profile/activity-calendar.ts. A week takes its
+month from its last day (the leading week is padded back to Sunday and can
+span two months). A label needs three week columns of room: when the next
+month starts sooner, the earlier (partial) month's label is dropped, so the
+labels never overlap on a phone.

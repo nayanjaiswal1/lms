@@ -30,6 +30,7 @@ WITH ev AS (
 	  JOIN course_modules cm ON cm.id = mp.module_id
 	  JOIN courses c         ON c.id  = mp.course_id
 	 WHERE mp.user_id = $1 AND mp.status = 'completed' AND mp.completed_at IS NOT NULL AND c.org_id = $2
+	   AND cm.type <> 'assessment'
 
 	UNION ALL
 	SELECT e.completed_at, '` + KindCourseCompleted + `', '` + KindCourseCompleted + `:'||e.id,
@@ -40,11 +41,11 @@ WITH ev AS (
 	UNION ALL
 	SELECT aa.submitted_at, '` + KindQuizAttempt + `', '` + KindQuizAttempt + `:'||aa.id,
 	       a.title,
-	       COALESCE(aa.percentage::text || '%', '') ||
+	       COALESCE(round(aa.percentage)::int::text || '%', '') ||
 	         CASE WHEN aa.passed IS TRUE THEN ' - Passed' WHEN aa.passed IS FALSE THEN ' - Not passed' ELSE '' END,
 	       aa.id::text, 'assessment_attempt', NULL
 	  FROM assessment_attempts aa JOIN assessments a ON a.id = aa.assessment_id
-	 WHERE aa.user_id = $1 AND aa.org_id = $2 AND aa.submitted_at IS NOT NULL
+	 WHERE aa.user_id = $1 AND aa.org_id = $2 AND aa.submitted_at IS NOT NULL AND a.type <> 'knowledge_check'
 
 	UNION ALL
 	SELECT lr.created_at, '` + KindReflection + `', '` + KindReflection + `:'||lr.id,
@@ -56,11 +57,14 @@ WITH ev AS (
 
 	UNION ALL
 	SELECT ut.solved_at, '` + KindPathSolved + `', '` + KindPathSolved + `:'||ut.topic_key,
-	       COALESCE((SELECT si.title FROM path_items si WHERE ut.topic_key LIKE 'rm:%' AND si.topic_key = ut.topic_key LIMIT 1), ut.topic_key),
-	       NULL, NULL, 'path_item', NULL
+	       it.title, NULL, NULL, 'path_item', NULL
 	  FROM user_topics ut
+	  JOIN LATERAL (SELECT si.title FROM path_items si
+	                  JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id
+	                  JOIN paths p ON p.id = si.path_id
+	                 WHERE si.topic_key = ut.topic_key
+	                 ORDER BY p.name, si.order_index LIMIT 1) it ON true
 	 WHERE ut.user_id = $1 AND ut.solved_at IS NOT NULL AND ` + topics.SolvedSQL("ut") + `
-	   AND EXISTS (SELECT 1 FROM path_items si JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id WHERE si.topic_key = ut.topic_key)
 
 	UNION ALL
 	SELECT ls.completed_at, '` + KindLabCompleted + `', '` + KindLabCompleted + `:'||ls.id,

@@ -17,6 +17,8 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, truncateId, formatDateTime } from "@/lib/tickets/format";
 import { CHANGE_REQUEST_STATUS_VARIANT, REPORT_STATUS_VARIANT } from "@/lib/mentoring/format";
 import ROUTES from "@/lib/routes";
+import { apiGet } from "@/lib/server/api";
+import type { Ticket } from "@/lib/server/tickets";
 
 interface Props {
   params: Promise<{ ticketId: string }>;
@@ -24,11 +26,12 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { ticketId } = await params;
-  return { title: "Ticket detail", alternates: { canonical: `/mentoring/tickets/${ticketId}` } };
+  const ticket = await apiGet<Ticket>(`/api/tickets/${ticketId}`).catch(() => null);
+  return { title: ticket?.subject || `Ticket ${truncateId(ticketId)}`, alternates: { canonical: `/mentoring/tickets/${ticketId}` } };
 }
 
 interface LifecycleEvent {
-  at: string;
+  at: string | null;
   label: string;
   detail?: string;
 }
@@ -43,12 +46,12 @@ export default async function TicketDetailPage({ params }: Props) {
   ]);
 
   const { ticket, change_requests: changeRequests, reports } = detail;
-  const mentorNameById = new Map(mentors.map((m) => [m.user_id, m.name]));
   const isOwnTicket = ticket.assigned_to === currentUser?.id;
-  const assignedMentorName = ticket.assigned_to ? mentorNameById.get(ticket.assigned_to) ?? truncateId(ticket.assigned_to) : null;
+  const assignedMentorName = ticket.assignee_name ?? "Unknown mentor";
 
   const events: LifecycleEvent[] = [
     { at: ticket.created_at, label: "Requested" },
+    ...(ticket.assigned_to ? [{ at: ticket.assigned_at, label: `Assigned to ${assignedMentorName}` }] : []),
     ...changeRequests.map((cr) => ({
       at: cr.created_at,
       label: `Change requested (${cr.status})`,
@@ -60,7 +63,7 @@ export default async function TicketDetailPage({ params }: Props) {
       detail: rep.description,
     })),
     ...(ticket.closed_at ? [{ at: ticket.closed_at, label: "Closed" }] : []),
-  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  ].sort((a, b) => new Date(a.at ?? ticket.created_at).getTime() - new Date(b.at ?? ticket.created_at).getTime());
 
   return (
     <div className="page-container-sm">
@@ -77,10 +80,10 @@ export default async function TicketDetailPage({ params }: Props) {
           <p className="page-description">
             Student{" "}
             <UserLink className="hover:text-foreground hover:underline" userId={ticket.requester_id}>
-              {truncateId(ticket.requester_id)}
+              {ticket.requester_name ?? "Unknown student"}
             </UserLink>
-            {" "}· Course {ticket.course_id ? truncateId(ticket.course_id) : "—"}
-            {assignedMentorName && ticket.assigned_to && (
+            {" "}· Course {ticket.course_title ?? "—"}
+            {ticket.assigned_to && (
               <>
                 {" "}· Mentor{" "}
                 <UserLink className="hover:text-foreground hover:underline" userId={ticket.assigned_to}>
@@ -156,7 +159,7 @@ export default async function TicketDetailPage({ params }: Props) {
                 <span className="text-foreground">{event.label}</span>
                 {event.detail && <span className="text-xs text-muted-foreground">{event.detail}</span>}
               </div>
-              <span className="shrink-0 text-muted-foreground">{formatDateTime(event.at)}</span>
+              <span className="shrink-0 text-muted-foreground">{event.at ? formatDateTime(event.at) : "—"}</span>
             </li>
           ))}
         </ol>

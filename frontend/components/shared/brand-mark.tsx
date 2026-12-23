@@ -20,6 +20,12 @@ const LANGUAGE_BADGES = [
   [11.8, 5.2, 4.6, -16, "#00ADD8", "#fff", "GO"],
   [36.6, 13.6, 4.6, 18, "#CE422B", "#fff", "RS"],
 ] as const;
+const LANGUAGE_BADGES_IMAGE = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${LANGUAGE_BADGES.map(
+    ([x, y, size, rotate, bg, fg, label]) =>
+      `<g transform="translate(${x} ${y}) rotate(${rotate})"><rect fill="${bg}" height="${size}" rx="${size * 0.24}" width="${size}" x="${-size / 2}" y="${-size / 2}"/><text fill="${fg}" font-family="Arial, Helvetica, sans-serif" font-size="${size * 0.48}" font-weight="800" text-anchor="middle" y="${size * 0.17}">${label}</text></g>`,
+  ).join("")}</svg>`,
+)}`;
 
 function FlameGlyph({ className }: { className?: string }) {
   const id = useId();
@@ -50,21 +56,7 @@ function FlameGlyph({ className }: { className?: string }) {
         strokeLinejoin="round"
         strokeWidth="2.4"
       />
-      {LANGUAGE_BADGES.map(([x, y, size, rotate, bg, fg, label]) => (
-        <g key={label} transform={`translate(${x} ${y}) rotate(${rotate})`}>
-          <rect fill={bg} height={size} rx={size * 0.24} width={size} x={-size / 2} y={-size / 2} />
-          <text
-            fill={fg}
-            fontFamily="Arial, Helvetica, sans-serif"
-            fontSize={size * 0.48}
-            fontWeight="800"
-            textAnchor="middle"
-            y={size * 0.17}
-          >
-            {label}
-          </text>
-        </g>
-      ))}
+      <image height="48" href={LANGUAGE_BADGES_IMAGE} width="48" />
     </svg>
   );
 }

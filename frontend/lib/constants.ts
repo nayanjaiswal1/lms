@@ -22,13 +22,6 @@ export const ACTIVE_LAB_PILL_COPY = {
   COLLAPSE_LABEL: "Collapse lab controls",
 };
 
-export const BROWSE_MORE_COPY = {
-  CTA: "Browse all courses",
-  title: (n: number) => (n === 1 ? "1 more course waiting" : `${n} more courses waiting`),
-  stats: (hours: number, free: number) =>
-    [hours > 0 && `${hours}h of content`, free > 0 && `${free} free`].filter(Boolean).join(" · ") || "Pick your next course",
-};
-
 export const COURSE_CARD_HOVER_DELAY_MS = 500
 export const COURSE_CARD_LEAVE_DELAY_MS = 200
 
@@ -116,6 +109,14 @@ const ORG_MEMBER_STATUS = {
 export const ORG_MEMBER_STATUS_OPTIONS = [
   { label: "Active",    value: ORG_MEMBER_STATUS.ACTIVE },
   { label: "Suspended", value: ORG_MEMBER_STATUS.SUSPENDED },
+] as const;
+
+export const USER_SORT_OPTIONS = [
+  { label: "Name A-Z",      value: "name" },
+  { label: "Name Z-A",      value: "-name" },
+  { label: "Email A-Z",     value: "email" },
+  { label: "Newest joined", value: "-joined" },
+  { label: "Oldest joined", value: "joined" },
 ] as const;
 
 const CODE_LANGUAGE = {
@@ -387,6 +388,11 @@ export type MentorReportStatus = (typeof MENTOR_REPORT_STATUS)[keyof typeof MENT
 
 export type MentorChangeRequestStatus =
   (typeof MENTOR_CHANGE_REQUEST_STATUS)[keyof typeof MENTOR_CHANGE_REQUEST_STATUS];
+
+export const WARMUP_SOURCE_LABEL: Record<string, string> = {
+  cold_start: "avg cold start",
+  default:    "default, no starts yet",
+};
 
 export const WARM_POOL_MODE = {
   AUTO:  "auto",
@@ -1010,3 +1016,6 @@ export const BUDDY_COPY = {
 export const BRAND_LOADER_COPY = {
   srLabel: "Loading",
 } as const;
+
+export const LIST_SEARCH_DEBOUNCE_MS = 300;
+export const LIST_SEARCH_MAX = 100;

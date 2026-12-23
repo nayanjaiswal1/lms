@@ -15,6 +15,7 @@ test.describe('V4 public catalog', () => {
   });
 
   test('a price range whose minimum is above its maximum is swapped', issue(605), async ({ page }) => {
+    await page.goto('/courses?price=free');
     await page.getByRole('button', { name: 'Price range' }).click();
     await page.getByRole('spinbutton', { name: 'Minimum price' }).fill('500');
     await page.getByRole('spinbutton', { name: 'Maximum price' }).fill('100');
@@ -26,6 +27,7 @@ test.describe('V4 public catalog', () => {
   });
 
   test('names the currency prices are in', issue(605), async ({ page }) => {
+    await page.goto('/courses?price=free');
     await page.getByRole('button', { name: 'Price range' }).click();
     await expect(page.getByText(/prices in (₹|INR)/i)).toBeVisible();
   });
@@ -61,7 +63,7 @@ test.describe('V5 paths', () => {
       const counter = await page.getByRole('main').getByText(/\/\s*\d+\s*solved/).first().textContent();
       const total = Number(counter?.match(/\d+/)?.[0]);
       expect(total).toBeGreaterThan(0);
-      await expect(page.getByRole('table', { name: 'Path problems' }).getByRole('checkbox')).toHaveCount(total);
+      await expect(page.getByRole('table', { name: /problems$/ }).getByRole('checkbox')).toHaveCount(total);
     });
   }
 

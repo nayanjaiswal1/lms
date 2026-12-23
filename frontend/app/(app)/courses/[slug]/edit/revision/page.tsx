@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getInstructorCourseBySlug } from "@/lib/server/courses";
+import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getRevisionContent } from "@/lib/server/revision-content";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -14,13 +14,13 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const course = await getInstructorCourseBySlug(slug).catch(() => undefined);
+  const course = await getCourseDetailBySlug(slug).catch(() => undefined);
   return { title: course ? `Revision content · ${course.title}` : "Revision content" };
 }
 
 export default async function CourseRevisionContentPage({ params }: Props) {
   const { slug } = await params;
-  const [myPerms, course] = await Promise.all([getMyPermissions(), getInstructorCourseBySlug(slug).catch(() => undefined)]);
+  const [myPerms, course] = await Promise.all([getMyPermissions(), getCourseDetailBySlug(slug).catch(() => undefined)]);
   if (!myPerms.includes(PERMISSIONS.COURSES.EDIT) || !course) notFound();
   const content = await getRevisionContent(course.id);
 

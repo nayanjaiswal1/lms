@@ -4,6 +4,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import { ROLE_ICONS } from "@/app/(app)/users/role-badges";
+import { humanizeKey } from "@/lib/humanize";
 
 export function RoleLegend() {
   return (
@@ -17,7 +18,7 @@ export function RoleLegend() {
         {Object.entries(ROLE_ICONS).map(([name, Icon]) => (
           <div className="flex items-center gap-2" key={name}>
             <Icon aria-hidden className="h-3.5 w-3.5" />
-            {name.replace("_", " ")}
+            {humanizeKey(name)}
           </div>
         ))}
       </TooltipContent>

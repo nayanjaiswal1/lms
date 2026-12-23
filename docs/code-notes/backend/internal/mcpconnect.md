@@ -59,6 +59,9 @@ something new" case, and there is nothing for it to safely undo here.
 logAction records a completed tool call. Fire-and-forget, mirroring
 internal/orgs.writeAuditLog: a logging failure must never fail the tool
 call itself, since the student's AI already got its real result.
+Only writes are logged: callOp skips read-only operations (readOnlyOp), so
+every get / get_learning_context call no longer floods the org audit log
+with rows nobody can revert (QA #794).
 
 ### `func decodeBeforeState`
 
@@ -1608,6 +1611,11 @@ Description introduces a group; a single-operation tool uses its operation's des
 
 Actions is nil for a single-operation tool, which is the operation named Name.
 
+### `func readOnlyOp`
+
+readOnlyOp reports whether op belongs to a ReadOnly tool (get_learning_context
+or an action of get). callOp writes no action-log row for it.
+
 ### `func (toolSpec) actions`
 
 actions lists s's operations; a single-operation tool has one action with an empty Key.
@@ -1630,6 +1638,10 @@ Bulk marks apply: it takes ops [{op, args}] instead of one action, and resolveOp
 to Router.apply.
 
 ## toolset_test.go
+
+### `func TestReadOnlyOpSkipsAuditForReadsOnly`
+
+Reads write no audit row; writes and deletes keep theirs.
 
 ### `var pinnedTools`
 

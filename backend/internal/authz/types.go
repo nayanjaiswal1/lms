@@ -100,6 +100,10 @@ type ListRolesParams struct {
 type ListUsersParams struct {
 	OrgID  string
 	Search string
+	Status string
+	Role   string
+	Sort   string
+	Desc   bool
 	Limit  int
 	Offset int
 }
@@ -136,6 +140,8 @@ type ListAuditParams struct {
 	EntityID   string
 
 	SubjectID string
+	Action    string
+	ActorID   string
 	Limit     int
 	Offset    int
 }

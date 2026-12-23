@@ -53,3 +53,16 @@ func TestExtractTargetID_SkipsNonUUIDArgs(t *testing.T) {
 		t.Fatalf("target = %q, want empty", got)
 	}
 }
+
+func TestIsReadOnlyOp(t *testing.T) {
+	for name, want := range map[string]bool{
+		"get_learning_context": true,
+		"get_notebook":         true,
+		"save_journal_entry":   false,
+		"delete_habit":         false,
+	} {
+		if got := isReadOnlyOp(name); got != want {
+			t.Errorf("isReadOnlyOp(%q) = %v, want %v", name, got, want)
+		}
+	}
+}

@@ -16,6 +16,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
+import { JournalMarkdown } from "@/components/journal/journal-markdown";
 import { MAX_BODY, MAX_TITLE, SECTION_KINDS, type NotebookView, type SectionFields } from "@/lib/learning/notebook";
 import type { SectionView } from "@/lib/server/concepts";
 
@@ -39,7 +40,9 @@ export function SectionBlock({ section, view, first, last, onField, onMove, onDe
           <Badge variant="outline">{kindLabel(section.kind)}</Badge>
           <h3 className="min-w-0 truncate font-semibold">{section.title}</h3>
         </div>
-        <p className="prose-content whitespace-pre-wrap break-words">{section.body}</p>
+        <div className="break-words">
+          <JournalMarkdown content={section.body} />
+        </div>
       </article>
     );
   }

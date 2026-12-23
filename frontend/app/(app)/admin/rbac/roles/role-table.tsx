@@ -7,7 +7,6 @@ import { Lock, UserCog, Eye, GraduationCap, Handshake, Crown, type LucideIcon } 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
-import { Collapsible, CollapsibleContent } from "@nayanjaiswal1/kit/ui/collapsible";
 import { getModuleIcon } from "@/lib/permission-modules";
 import { useRowSelection } from "@nayanjaiswal1/kit/hooks/use-row-selection";
 import { apiFetch } from "@/lib/client/api";
@@ -15,6 +14,7 @@ import { RoleActionsMenu } from "./role-actions-menu";
 import { RoleBulkActions } from "./role-bulk-actions";
 import { ROLE_TYPE_FILTERS, ROLE_STATUS_FILTERS } from "./role-filters";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { humanizeKey } from "@/lib/humanize";
 
 const SYSTEM_ROLE_ICONS: Record<string, LucideIcon> = {
   viewer: Eye,
@@ -52,19 +52,14 @@ export function RoleTable({ roles }: { roles: Role[] }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [permsByRole, setPermsByRole] = useState<Record<string, PermState>>({});
 
-  const [search] = useQueryState("search", { defaultValue: "" });
   const [type] = useQueryState("type", parseAsStringLiteral(ROLE_TYPE_FILTERS).withDefault("all"));
   const [status] = useQueryState("status", parseAsStringLiteral(ROLE_STATUS_FILTERS).withDefault("all"));
 
-  const query = search.trim().toLowerCase();
   const filtered = roles.filter((role) => {
     if (type === "system" && !role.is_system) return false;
     if (type === "custom" && role.is_system) return false;
     if (status === "active" && !role.is_active) return false;
     if (status === "disabled" && role.is_active) return false;
-    if (query && !role.name.toLowerCase().includes(query) && !role.description.toLowerCase().includes(query)) {
-      return false;
-    }
     return true;
   });
 
@@ -146,7 +141,7 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <RoleIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
-                        {role.name}
+                        {humanizeKey(role.name)}
                       </Link>
                     </td>
                     <td className="py-3 pr-6 text-muted-foreground hidden whitespace-normal break-words md:table-cell md:min-w-48 md:max-w-md">{role.description}</td>
@@ -166,21 +161,19 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                       )}
                     </td>
                   </tr>
-                  <tr className="whitespace-nowrap last:border-0">
-                    <td className="p-0" colSpan={6}>
-                      <Collapsible open={isOpen} onOpenChange={() => toggleRow(role.id)}>
-                        <CollapsibleContent className="border-b border-border bg-muted/30">
-                          <div className="px-4 py-4 sm:px-8">
-                            {perms === "loading" && <Skeleton className="h-16 w-full" />}
-                            {perms === "error" && (
-                              <p className="text-sm text-destructive">Failed to load permissions.</p>
-                            )}
-                            {Array.isArray(perms) && <PermissionSummary permissions={perms} />}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    </td>
-                  </tr>
+                  {isOpen && (
+                    <tr>
+                      <td className="border-b border-border bg-muted/30 p-0" colSpan={6}>
+                        <div className="px-4 py-4 sm:px-8">
+                          {perms === "loading" && <Skeleton className="h-16 w-full" />}
+                          {perms === "error" && (
+                            <p className="text-sm text-destructive">Failed to load permissions.</p>
+                          )}
+                          {Array.isArray(perms) && <PermissionSummary permissions={perms} />}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
                 </Fragment>
               );
             })}
@@ -193,7 +186,7 @@ export function RoleTable({ roles }: { roles: Role[] }) {
 
 function actionLabel(code: string): string {
   const action = code.split(".")[1] ?? code;
-  return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return humanizeKey(action);
 }
 
 function PermissionSummary({ permissions }: { permissions: Permission[] }) {

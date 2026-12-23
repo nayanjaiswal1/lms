@@ -2,7 +2,6 @@ const ROUTES = {
   HOME:                "/",
   ORG_LANDING:         "/org",
   COURSES:             "/courses",
-  COURSES_BROWSE:      "/courses/browse",
   COURSES_ARCHIVED:    "/courses/archived",
   COURSES_WISHLIST:    "/courses/wishlist",
   DEMO:                "/demo",
@@ -115,6 +114,7 @@ const ROUTES = {
   SUPPORT_QUEUE:       "/tickets?kind=support",
 
   FOCUS_WALL:          "/focus-wall",
+  NOW_FOCUS_WALL:      "/now/focus-wall",
 
   SETTINGS_PROFILE:               "/settings/profile",
   settingsProfileTab:             (tab: string) => (tab === "overview" ? "/settings/profile" : `/settings/profile/${tab}`),
@@ -154,6 +154,8 @@ const ROUTES = {
   PLATFORM_LAB_ECONOMICS:  "/platform/lab-economics",
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
   PLATFORM_ACCESS_REQUESTS: "/platform/access-requests",
+  PLATFORM_QUEUE_TICKETS: "/platform/queues/tickets",
+  PLATFORM_QUEUE_REPORTS: "/platform/queues/reports",
   PLATFORM_SITE_STATUS: "/platform/site-status",
   PLATFORM_USERS: "/platform/users",
   PLATFORM_USERS_ERASED: "/platform/users/erased",
@@ -177,6 +179,7 @@ const ROUTES = {
 
   ORG_CREATE:              "/org/create",
   ORG_SETUP:               "/org/setup",
+  orgSetup:                (orgId: string, step = 1) => `/org/setup?org=${encodeURIComponent(orgId)}&step=${step}`,
   ORG_SETTINGS:            "/org/settings",
   ORG_SETTINGS_DOMAINS:    "/org/settings/domains",
   ORG_SETTINGS_AUTH:       "/org/settings/authentication",

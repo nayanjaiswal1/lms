@@ -33,12 +33,12 @@ func TestTokenVerify(t *testing.T) {
 }
 
 func TestUnsubscribableKeys(t *testing.T) {
-	for _, k := range []string{KeyRevisionDigest, KeyPathReminder, "email.assignments", "email.other"} {
+	for _, k := range []string{KeyRevisionDigest, KeyPathReminder, KeyWeeklyRecap, "email.assignments", "email.other"} {
 		if !unsubscribable(k) {
 			t.Errorf("%q should be unsubscribable", k)
 		}
 	}
-	for _, k := range []string{"push.paths", "email.bogus", "quiet_start", "weekly_recap", ""} {
+	for _, k := range []string{"push.paths", "email.bogus", "quiet_start", "timezone", ""} {
 		if unsubscribable(k) {
 			t.Errorf("%q should not be unsubscribable", k)
 		}

@@ -78,47 +78,21 @@ logging in, see lib/courses/anon-progress.ts), this folds it into their
 real account and clears the local copy. Renders nothing; no-ops instantly
 when there's nothing pending or no one is logged in.
 
-## browse-more-card.tsx
-
-### `const FAN = [`
-
-Fanned left / centre / right; each spreads a little further on hover.
-
-### `const topicOf = (title: string) => title.split(":")[0]?.trim() || title;`
-
-"SQL Mastery: From Scratch to Interview-Ready" -> "SQL Mastery".
-
-### `courses: Course[];`
-
-Catalog courses the learner is not enrolled in (active or archived).
-
-### `export function BrowseMoreCard({ courses }: BrowseMoreCardProps) {`
-
-Last tile of My Courses: shows how much more the catalog holds and links to it. Renders nothing when there is nothing left to browse.
-
-### `const covers = [...courses]`
-
-Real covers first so the fan looks like the catalog, initials only fill the gaps.
-
-### `{covers[0]?.cover_url && (`
-
-Backdrop: the lead cover blurred for colour, a soft glow, and rings radiating behind the fan.
-
 ## catalog-page.tsx
 
 ### `async function CatalogFilters({`
 
-Filter bar with the tag menu built from the catalog; renders without tags
-until the catalog loads.
+Filter bar whose options (tags, levels, price) come from the catalog; the
+fallback renders without them until the catalog loads.
 
 ### `const merged = filterAndSortCourses(`
 
 Own drafts don't appear in the published catalog `courses` already covers
 — append any owned course not already listed there.
 
-### `discovery?: boolean;`
+### `export async function CatalogPage({`
 
-Continue-learning row; off on the browse page, whose job is the catalog only.
+The one course catalog for every signed-in viewer at /courses (the old /courses/browse and /courses/v2 copies redirect here permanently from next.config.ts). Learners find their own list through "My courses" (`?status=enrolled`), the continue-learning row, Wishlist and Archived; course managers also get New bundle / New course.
 
 ## course-actions-menu.tsx
 
@@ -153,6 +127,10 @@ React-cached, so a grid of cards still resolves it once per render.
 ### `const expandable = enrolled && !owned;`
 
 Netflix-style: a learner's own enrolled cards open into a larger card on hover.
+
+### `{showPrice && wishlisted !== undefined && (`
+
+Heart on a card the viewer can still buy or enroll in. Callers pass `wishlisted` only for a signed-in viewer (the guest catalog leaves it out).
 
 ### `<div className="flex-1" />`
 
@@ -216,17 +194,23 @@ Unknown values fall back to "all" so a hand-edited URL never yields an empty pag
 
 An inverted range is swapped rather than emptying the catalog.
 
-### `export function collectTags(courses: Course[]): string[] {`
+### `function collectTags(courses: Course[]): string[] {`
 
 Distinct tags across a course list, most used first, for the tag filter menu.
+
+### `export function catalogFacets(courses: Course[], f: CourseFilterState) {`
+
+Options come from the courses in view: only levels some course has, and the
+price filter, price range and price sorts only when a course is paid. An
+option already in the URL stays listed so it can be cleared.
 
 ### `const byNewest = (a: Course, b: Course) => b.created_at.localeCompare(a.created_at) || ...`
 
 Stable total order: every sort falls back to newest, then id, so pages never reshuffle.
 
-### `tags?: string[];`
+### `courses?: Course[];`
 
-Tags offered by the tag filter; the chip is hidden when none are available.
+Courses the options are derived from; the Tags chip is hidden when none carry tags and the Level chip when fewer than two levels exist.
 
 ### `const tagOptions = [...new Set([...f.tags, ...tags])];`
 
@@ -306,13 +290,6 @@ Every rating, written or not; the list below holds only the written ones.
 ### `export function CourseReviewsList({ reviews, avgRating, reviewCount }: CourseReviewsLis...`
 
 What every learner wrote about the course, newest first, under its average rating.
-
-## course-row-card-v2.tsx
-
-### `export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {`
-
-Horizontal course row: cover on the left, stats + CTA on the right, chips
-along the bottom. The CTA link is stretched over the whole card.
 
 ## course-sidebar-drawer.tsx
 
@@ -866,6 +843,11 @@ Ticks the lesson through the course's save queue (see CourseProgressProvider): s
 ### `aria-disabled={locked || undefined}`
 
 aria-disabled, not disabled: a locked button stays focusable and hoverable so its tooltip can say why.
+
+### `const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);`
+
+useCountdown reports 0 seconds on the server and during hydration, which showed the button unlocked on a slow phone
+until the client took over. Until hydration the read wait counts as the full minReadSeconds, so the button renders locked.
 
 ## module-gate-provider.tsx
 

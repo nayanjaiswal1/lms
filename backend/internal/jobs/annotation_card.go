@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 const (
@@ -14,8 +15,13 @@ const (
 )
 
 func EnqueueAnnotationCard(ctx context.Context, pool *pgxpool.Pool, registry *Registry, userID, annotationID string) error {
+	var orgID *string
+	if id := llm.OrgFrom(ctx); id != "" {
+		orgID = &id
+	}
 	if _, err := Enqueue(ctx, pool, registry, EnqueueParams{
 		Handler:   HandlerLLM,
+		OrgID:     orgID,
 		Priority:  PriorityNormal,
 		CreatedBy: &userID,
 		Payload: map[string]any{

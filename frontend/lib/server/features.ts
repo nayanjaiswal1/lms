@@ -16,15 +16,19 @@ export const getFeatureConfig = cache(async (): Promise<FeatureConfig> => {
   return (await getBootstrap()).features ?? EMPTY_CONFIG;
 });
 
+function featureUnavailable(feature: Feature): never {
+  redirect(`${ROUTES.UNAVAILABLE}?reason=feature&feature=${feature}`);
+}
+
 export async function requireOrgFeature(feature: Feature): Promise<void> {
   const { orgFeatures } = await getFeatureConfig();
-  if (!orgFeatures.includes(feature)) redirect(`${ROUTES.UNAVAILABLE}?reason=feature`);
+  if (!orgFeatures.includes(feature)) featureUnavailable(feature);
 }
 
 export async function requireAccess(feature: Feature): Promise<void> {
   const { orgFeatures, entitlements, lockedInfo } = await getFeatureConfig();
-  if (!orgFeatures.includes(feature)) redirect(`${ROUTES.UNAVAILABLE}?reason=feature`);
+  if (!orgFeatures.includes(feature)) featureUnavailable(feature);
   if (entitlements.includes(feature)) return;
   if (lockedInfo[feature]) redirect(`${ROUTES.BILLING}?feature=${feature}`);
-  redirect(`${ROUTES.UNAVAILABLE}?reason=feature`);
+  featureUnavailable(feature);
 }

@@ -88,6 +88,6 @@ func (h *Handler) gather(ctx context.Context, userID, orgID string) (Overview, e
 	}
 	return Overview{
 		Enrollments:    enrollments,
-		RecentActivity: recentActivity,
+		RecentActivity: activity.OrgVisible(recentActivity),
 	}, nil
 }

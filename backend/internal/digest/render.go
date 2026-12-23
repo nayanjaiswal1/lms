@@ -246,6 +246,11 @@ func Render(sources Sources, ai AISections, appURL string) (subject, body string
 	return fmt.Sprintf(subjectFormat, doneCount, len(tomorrow)), strings.Join(sections, "\n\n")
 }
 
+func (s Sources) Empty() bool {
+	_, done := doneToday(s)
+	return done == 0 && len(s.Mistakes) == 0 && len(s.FixedPoints) == 0 && len(s.PathDays) == 0 && len(buildTomorrow(s)) == 0
+}
+
 func fallbackHeadline(done int) string {
 	switch done {
 	case 0:

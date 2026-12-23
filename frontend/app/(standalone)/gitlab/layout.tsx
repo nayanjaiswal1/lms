@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-ae-sans" });
 
 export default function GitLabPlanningLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={cn(inter.variable, "ae flex min-h-dvh")}>
+    <div className={cn(inter.variable, "ae flex min-h-[calc(100dvh-var(--header-height))]")}>
       <PlanningSidebar
         user={
           <Suspense fallback={<Skeleton className="h-10 w-full" />}>

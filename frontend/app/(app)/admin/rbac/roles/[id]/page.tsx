@@ -14,6 +14,7 @@ import { apiFetch } from "@/lib/client/api"
 import { getModuleIcon } from "@/lib/permission-modules"
 import ROUTES from "@/lib/routes"
 import { RoleInfoForm } from "./role-info-form"
+import { humanizeKey } from "@/lib/humanize"
 
 interface Permission {
   id: string
@@ -105,7 +106,7 @@ export default function RoleDetailPage() {
 
   return (
     <div className="page-container">
-      <Breadcrumb items={[{ label: "Roles", href: ROUTES.ADMIN_RBAC_ROLES }, { label: role.name }]} />
+      <Breadcrumb items={[{ label: "Roles", href: ROUTES.ADMIN_RBAC_ROLES }, { label: humanizeKey(role.name) }]} />
 
       <div className="page-header">
         <RoleInfoForm

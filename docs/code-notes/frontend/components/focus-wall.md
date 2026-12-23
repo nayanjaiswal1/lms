@@ -103,12 +103,13 @@ for a decorative flourish.
 
 ### `export async function FocusWallPageContent({ standalone = false }: { standalone?: boole...`
 
-Shared by both entry points to /focus-wall:
-- app/(app)/focus-wall/page.tsx            — direct URL / refresh, normal sidebar shell
-- app/(standalone)/{now,habits}/(.)focus-wall/page.tsx — intercepted from within the
-standalone What Now?/Habits cluster, no sidebar, stays immersive
+Shared by both Focus Wall routes:
+- app/(app)/focus-wall/page.tsx — /focus-wall, normal sidebar shell
+- app/(standalone)/now/focus-wall/page.tsx — /now/focus-wall, opened from
+What Now?, no sidebar, stays immersive
 `standalone` only changes the sizing math: the (app) shell contributes a
-mobile header + app-content padding that the (standalone) shell doesn't.
+mobile header + app-content padding; the (standalone) shell contributes
+only its slim header, one --header-height tall.
 
 ### `"-mx-4 -mt-4 h-[calc(100dvh-var(--header-height)-5rem)] sm:-mx-6 sm:-my-6 sm:h-[calc(10...`
 

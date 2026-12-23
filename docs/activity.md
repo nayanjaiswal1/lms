@@ -24,11 +24,11 @@ inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 
 | `kind` | Source table | Timestamp | Notes |
 |---|---|---|---|
-| `module_completed` | `module_progress` | `completed_at` | `status = 'completed'` only |
+| `module_completed` | `module_progress` | `completed_at` | `status = 'completed'` only; quiz (`type = 'assessment'`) modules are left out because their `quiz_attempt` row already shows them |
 | `course_completed` | `enrollments` | `completed_at` | |
-| `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + score in the summary |
+| `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + whole-number score (`80%`) in the summary; lesson knowledge checks (`type = 'knowledge_check'`, one attempt per answered question) are left out |
 | `reflection` | `lesson_reflections` | `created_at` | written by the MCP `save_lesson` tool (action `understanding`) (or the in-app Reflect box) |
-| `path_problem_solved` | `user_topics` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
+| `path_problem_solved` | `user_topics` | `solved_at` | keyed by `topic_tag`, shared across every path containing it; titled with the item's title from the user's first followed path (by path name), so a problem shows its title, not its slug |
 | `lab_completed` | `lab_sessions` | `completed_at` | |
 | `card_reviewed` | `completions` | `reviewed_at` | new table, see above |
 | `annotation:highlight`, `annotation:mistake` | `learning_annotations` | `created_at` | unified branch with `annotation_type` filter; replaced separate `highlights`/`mistake_entries` branches |
@@ -83,6 +83,11 @@ appear in the feed regardless of which org the session is currently scoped
 to. This is intentional, not a leak: don't "fix" it by adding an org filter
 to those two sources.
 
+The same feed backs the admin user overview (`GET /api/admin/rbac/users/{userID}/overview`),
+but only through `activity.OrgVisible`: highlights, mistakes and flashcard reviews are dropped
+and a reflection shows its module, never its text. An org admin sees what a member did in the
+org's courses, not what they wrote.
+
 ## Adding a new source
 
 Each source is one `UNION ALL` branch in `backend/internal/activity/repo.go`
@@ -111,7 +116,13 @@ in-progress period never breaks a streak).
 - `weekly_recap.user` sends nothing when there is zero activity in the window
   and no active streak; otherwise it enqueues `email.send` (type
   `notification`, key `weekly_recap_email:{week}:{userID}`), which honors
-  `cfg.ShouldSendRealEmail`.
+  `cfg.ShouldSendRealEmail`. The email carries the one-click unsubscribe footer
+  and `List-Unsubscribe` headers (key `weekly_recap`), so the email log files it
+  as marketing and an unsubscribe suppresses it.
 - Opt-out: `user_profiles.notifications.weekly_recap` (`false` = off, absent =
-  on). Toggled in Settings > Profile > Preferences.
+  on). Toggled in Settings > Profile > Preferences, or by the email's
+  unsubscribe link.
+- The `/learning/recap` page counts studied days out of the days the week has
+  run so far (a week two days old reads "of 2 days"); per-course counts use a
+  rolling last-7-days window and say so.
 - Streak lookback is capped at 366 days.

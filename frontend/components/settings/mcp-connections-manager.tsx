@@ -28,6 +28,7 @@ import { formatOptionalDate } from "@/components/settings/format-optional-date";
 import { McpOnboardButton } from "@/components/settings/mcp-onboard-button";
 import { useBranding } from "@/lib/branding-context";
 import ROUTES from "@/lib/routes";
+import { humanizeKey } from "@/lib/humanize";
 
 export interface McpConnection {
   id: string;
@@ -143,7 +144,7 @@ export function McpConnectionsManager({ connections }: McpConnectionsManagerProp
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {conn.scopes.map((scope) => (
-                      <Badge key={scope} variant="secondary">{scope}</Badge>
+                      <Badge key={scope} variant="secondary">{humanizeKey(scope)}</Badge>
                     ))}
                   </div>
                 </div>

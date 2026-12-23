@@ -31,8 +31,8 @@ export default async function PlatformOverviewPage() {
 
       <h2 className="mt-6 text-sm font-semibold text-muted-foreground">Waiting for staff</h2>
       <div className="mt-2 grid-stats">
-        <StatCard highlighted={q.open_tickets > 0} icon={LifeBuoy} label="Open tickets" unit="support, all orgs" value={count(q.open_tickets)} />
-        <StatCard highlighted={q.open_content_reports > 0} icon={Flag} label="Content reports" unit="pending or in review" value={count(q.open_content_reports)} />
+        <StatCard highlighted={q.open_tickets > 0} href={ROUTES.PLATFORM_QUEUE_TICKETS} icon={LifeBuoy} label="Open tickets" unit="support, all orgs" value={count(q.open_tickets)} />
+        <StatCard highlighted={q.open_content_reports > 0} href={ROUTES.PLATFORM_QUEUE_REPORTS} icon={Flag} label="Content reports" unit="pending or in review" value={count(q.open_content_reports)} />
         <StatCard highlighted={q.pending_access_requests > 0} href={ROUTES.PLATFORM_ACCESS_REQUESTS} icon={UserPlus} label="Access requests" unit="pending" value={count(q.pending_access_requests)} />
         <StatCard highlighted={q.pending_change_requests > 0} href={ROUTES.PLATFORM_CHANGE_REQUESTS} icon={GitPullRequest} label="Change requests" unit="pending" value={count(q.pending_change_requests)} />
       </div>
@@ -40,7 +40,7 @@ export default async function PlatformOverviewPage() {
       <h2 className="mt-8 text-sm font-semibold text-muted-foreground">Growth</h2>
       <div className="mt-2 grid-stats">
         <StatCard icon={Users} label="Signups" unit={`last 7 days · ${count(g.signups_30d)} in 30`} value={count(g.signups_7d)} />
-        <StatCard icon={Activity} label="Active users" unit={`last 7 days · ${count(g.active_users_1d)} today · ${count(g.active_users_30d)} in 30`} value={count(g.active_users_7d)} />
+        <StatCard icon={Activity} label="Active users" unit={`any role, every org · last 7 days · ${count(g.active_users_1d)} today · ${count(g.active_users_30d)} in 30`} value={count(g.active_users_7d)} />
         <StatCard icon={Building2} label="Active orgs" unit="status active" value={count(g.active_orgs)} />
         <StatCard
           href={ROUTES.PLATFORM_LAB_ECONOMICS}

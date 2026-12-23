@@ -67,6 +67,7 @@ interface MentorChangeRequest {
   org_id: string;
   ticket_id: string;
   student_id: string;
+  student_name: string | null;
   reason: string;
   status: MentorChangeRequestStatus;
   reviewed_by: string | null;

@@ -105,10 +105,6 @@ Epoch-ms of the last DB sync of that page; throttles the cross-device write.
 ─────────────────────────────────────────────
 Floating running-lab pill shown outside the lab's own page (components/labs/active-labs-bar.tsx).
 
-### `export const BROWSE_MORE_COPY = {`
-
-Closing card of My Courses (components/courses/browse-more-card.tsx).
-
 ### `export const COURSE_CARD_HOVER_DELAY_MS = 500`
 
 Learner archive / unenroll copy (components/courses/course-actions-menu.tsx, archived list).
@@ -657,6 +653,10 @@ Human-readable label for the upgrade/add-on button
 
 Short reason shown in the lock overlay
 
+### `export const INTERFACE_OPTIONS: ReadonlySet<Feature> = new Set<Feature>([`
+
+Rollout toggles for how the interface looks or behaves (lesson compiler dock, path split view, notebook timeline, multiple accounts, role switching). They are entitlements for gating, but not plan features, so the billing page leaves them out of "Included in your account" and "Locked on your plan".
+
 ### `export const FEATURE_META: Record<Feature, { label: string; description: string }> = {`
 
 ─────────────────────────────────────────────
@@ -975,9 +975,9 @@ the separate 1:1 mentoring-ticket system (ROUTES.MENTORS directory, and the
 per-ticket chat reached from a mentor's profile) is a distinct support
 feature, not the class-teacher concept, so it keeps its own wording.
 
-### `function isFeatureListed({ feature, mode }: NavItem, flags: FeatureFlags): boolean {`
+### `function isFeatureListed({ feature, alsoRequires = [], mode }: NavItem, flags: FeatureFlags): boolean {`
 
-Same outcome as requireAccess on the page: an item stays only if its page opens, or offers an unlock.
+Same outcome as requireAccess on the page: an item stays only if its page opens, or offers an unlock. `alsoRequires` lists extra features the page's layout also requires (Interview needs practice_ai); each must be on and entitled, with no unlock fallback.
 
 ### `export function filterNavGroups(`
 
@@ -1584,7 +1584,9 @@ Owns the select → crop → upload flow for a single avatar input.
 ### `export function useBreadcrumbTrail(pathname: string) {`
 
 Trail derived from the URL: Home / Segment / … / Current. Labels come from
-the sidebar nav where a segment is a nav destination, else the humanized slug. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
+the sidebar nav where a segment is a nav destination; the current crumb otherwise uses the page's own `<title>` minus the
+` | <brand>` suffix (so a slug or id shows as the entity name, e.g. "LeetCode 150 Roadmap", not "Leetcode 150 roadmap"
+or "Details"), else the humanized slug. A title left over from the previous page is ignored until the new one lands. Names read this way are remembered per href for the session (SEEN_PAGE_NAMES), so an id ancestor the user already opened shows its entity name instead of "Details"; a deep link to a child still shows "Details" for the unseen parent. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
 
 ## use-infinite-page.ts
 
@@ -1664,3 +1666,24 @@ top-level route that is not added here fails the test.
 
 The proxy sends a signed-out visitor on an unknown path to the 404 page instead of /login (QA #589/#590), and
 never records an unknown path as the last visited page.
+
+## unavailable.ts
+
+### `export function unavailableNotice(`
+
+Copy for /unavailable. Feature misses name the feature from FEATURE_META (unknown
+keys fall back to "This feature"). Org has it on: the account lacks it (a per-member
+override); an org admin who can open Users (admin.manage_org plus view or manage
+members) is sent there, since Manage features sets member overrides. Org has it
+off: platform staff get a link to the org's feature switches; an org admin
+(admin.manage_org) is told the platform team turns features on and gets Contact
+support, since org admins cannot toggle org features; others are told to ask
+their admin. Permission misses send role managers (admin.manage_roles) to Roles.
+
+## humanize.ts
+
+### `export function humanizeKey(key: string): string {`
+
+The one place that turns a stored key into a label for people: role names (org_owner → "Org owner"), audit actions
+(course.enrolled → "Course enrolled"), OAuth scopes (courses:read → "Courses read"), ticket, attempt and plan statuses, permission actions, MCP tool names, path metadata keys and URL segments for breadcrumbs.
+Splits on - _ . : and keeps known acronyms (WORD_LABELS) in capitals.

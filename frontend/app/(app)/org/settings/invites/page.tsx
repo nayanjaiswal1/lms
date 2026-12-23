@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
 import { getCurrentOrgId } from "@/lib/server/claims";
-import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { InviteManager } from "./invite-manager";
-import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Invite Members" };
 
@@ -64,15 +62,14 @@ export default async function OrgInvitesPage({ searchParams }: Props) {
   );
 
   return (
-    <div className="page-container">
-      <Breadcrumb items={[{ label: "Organization Settings", href: ROUTES.ORG_SETTINGS }, { label: "Invites" }]} />
-
-      <PageHeader
-        title="Invite Members"
-        description={<p className="text-muted-foreground mt-1">
-            Send invitations and manage pending, accepted, and revoked invites for{" "}
-            <span className="font-medium text-foreground">{activeOrg.name}</span>.
-          </p>} />
+    <div className="space-y-6">
+      <div>
+        <h2 className="subsection-title text-foreground mb-1">Invite Members</h2>
+        <p className="text-sm text-muted-foreground">
+          Send invitations and manage pending, accepted, and revoked invites for{" "}
+          <span className="font-medium text-foreground">{activeOrg.name}</span>.
+        </p>
+      </div>
 
       <InviteManager
         currentStatus={status}

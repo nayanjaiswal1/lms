@@ -7,6 +7,7 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { getOrgMembersAll } from "@/lib/server/groups";
+import { apiGet } from "@/lib/server/api";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { getOrgInvites } from "@/lib/orgs/server";
 import { countPendingInvites } from "@/lib/orgs/pending-invites";
@@ -17,14 +18,8 @@ import { DashboardHero } from "./dashboard-hero";
 import { DashboardSectionHeader } from "./section-header";
 import { StatTiles, StatTilesSkeleton } from "./stat-tiles";
 import type { StatTileData } from "./stat-tiles";
+import { humanizeKey } from "@/lib/humanize";
 
-const ROLE_LABEL: Record<string, string> = {
-  owner: "Owners",
-  admin: "Admins",
-  instructor: "Instructors",
-  mentor: "Mentors",
-  learner: "Learners",
-};
 const LAB_WINDOW_DAYS = 30;
 const LAB_STUDENT_LIMIT = 50;
 
@@ -53,17 +48,20 @@ async function OrgStats({ orgId, canOrg, canModerate }: { orgId: string; canOrg:
   return <StatTiles tiles={tiles} />;
 }
 
-async function RoleBreakdown({ orgId }: { orgId: string }) {
-  const members = await getOrgMembersAll(orgId).catch(() => null);
-  if (!members) return null;
-  const byRole = new Map<string, number>();
-  for (const m of members) byRole.set(m.role, (byRole.get(m.role) ?? 0) + 1);
+async function RoleBreakdown() {
+  const data = await apiGet<{ roles: { id: string; name: string; member_count: number }[] }>(
+    "/api/admin/rbac/roles?limit=100&active=true",
+  ).catch(() => null);
+  const roles = (data?.roles ?? []).filter((r) => r.member_count > 0);
+  if (roles.length === 0) return null;
   return (
     <ul className="card-base flex flex-col divide-y divide-border p-0">
-      {[...byRole].map(([role, n]) => (
-        <li className="flex-between px-4 py-3 text-sm" key={role}>
-          <span className="text-muted-foreground">{ROLE_LABEL[role] ?? role}</span>
-          <span className="font-semibold tabular-nums">{n}</span>
+      {roles.map((r) => (
+        <li key={r.id}>
+          <Link className="flex-between px-4 py-3 text-sm hover:text-primary" href={`${ROUTES.USERS}?${new URLSearchParams({ role: r.name })}`}>
+            <span className="text-muted-foreground">{humanizeKey(r.name)}</span>
+            <span className="font-semibold tabular-nums">{r.member_count}</span>
+          </Link>
         </li>
       ))}
     </ul>
@@ -96,7 +94,7 @@ export async function AdminDashboard({ firstName, perms }: { firstName: string; 
             <section className="lg:col-span-2">
               <DashboardSectionHeader link={{ href: ROUTES.USERS, label: "Manage" }} title="Members by role" />
               <Suspense fallback={<Skeleton className="h-48" />}>
-                <RoleBreakdown orgId={orgId} />
+                <RoleBreakdown />
               </Suspense>
             </section>
             <section className="lg:col-span-1">

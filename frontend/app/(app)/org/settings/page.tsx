@@ -124,7 +124,7 @@ export default async function OrgSettingsPage() {
               Your organization setup is almost complete. Activate to make it live for your members.
             </p>
             <Button asChild size="sm">
-              <Link href={ROUTES.ORG_SETUP}>Complete Setup</Link>
+              <Link href={ROUTES.orgSetup(org.id)}>Complete Setup</Link>
             </Button>
           </div>
         )}

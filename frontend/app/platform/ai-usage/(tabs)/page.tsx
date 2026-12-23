@@ -1,12 +1,21 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { JobsTable } from "@/app/platform/jobs/jobs-table";
+import { fetchAdminJobs } from "@/lib/jobs/admin-server";
+import { JOBS_PAGE_SIZE, jobsToPage } from "@/lib/jobs/jobs-page";
 import { AI_USAGE_DEFAULT_DAYS, AI_USAGE_RANGE_OPTIONS, formatCount, formatUsd, type AiUsageReport } from "@/lib/platform-ai-usage";
 import { apiGet } from "@/lib/server/api";
-import { requirePlatformStaff } from "@/lib/server/auth";
+import { isCurrentUserPlatformOwner, requirePlatformStaff } from "@/lib/server/auth";
+import ROUTES from "@/lib/routes";
 import { formatDate } from "@/lib/tickets/format";
 import { RangeFilter } from "../range-filter";
 import { SliceTable } from "../slice-table";
+
+const AI_JOB_HANDLER = "llm.task";
+const DEAD_AI_JOBS = { handler: AI_JOB_HANDLER, status: "dead" };
 
 export const metadata: Metadata = { title: "AI usage · Platform" };
 export const dynamic = "force-dynamic";
@@ -15,7 +24,11 @@ export default async function PlatformAiUsagePage({ searchParams }: { searchPara
   await requirePlatformStaff();
   const sp = await searchParams;
   const days = AI_USAGE_RANGE_OPTIONS.find((o) => o.value === sp.days)?.value ?? AI_USAGE_DEFAULT_DAYS;
-  const report = await apiGet<AiUsageReport>(`/api/admin/platform/ai-usage?days=${days}`);
+  const owner = await isCurrentUserPlatformOwner();
+  const [report, deadJobs] = await Promise.all([
+    apiGet<AiUsageReport>(`/api/admin/platform/ai-usage?days=${days}`),
+    owner ? fetchAdminJobs({ ...DEAD_AI_JOBS, limit: JOBS_PAGE_SIZE }) : null,
+  ]);
   const t = report.totals;
 
   return (
@@ -80,6 +93,26 @@ export default async function PlatformAiUsagePage({ searchParams }: { searchPara
             </div>
           </section>
         </>
+      )}
+
+      {deadJobs && deadJobs.jobs.length > 0 && (
+        <section className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="section-title">Dead AI jobs</h2>
+            <Link
+              className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+              href={`${ROUTES.PLATFORM_JOBS}?${new URLSearchParams(DEAD_AI_JOBS).toString()}`}
+            >
+              Open in Jobs
+            </Link>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Background AI jobs that used up their retries, with the last error. Fix the cause, then retry them.
+          </p>
+          <div className="mt-3">
+            <JobsTable canManage currentParams={DEAD_AI_JOBS} page={jobsToPage(deadJobs)} />
+          </div>
+        </section>
       )}
     </>
   );

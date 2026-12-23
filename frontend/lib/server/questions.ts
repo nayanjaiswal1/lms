@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { FEATURES, type Feature } from "@/lib/features";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
+import ROUTES from "@/lib/routes";
 import type { Analysis, AnalysisDetail, Overview, Question, QuestionDetail, QuestionFilter } from "@/lib/questions/types";
 
 export async function getQuestionsOverview(): Promise<Overview> {
@@ -46,9 +47,16 @@ export async function getJDAnalysis(id: string): Promise<AnalysisDetail> {
   return apiGet<AnalysisDetail>(`/api/learning/jd/${encodeURIComponent(id)}`);
 }
 
-export async function learningAccess(): Promise<{ questions: boolean; ai: boolean; knowledge: boolean }> {
+export async function learningAccess(): Promise<{ questions: boolean; ai: boolean; knowledge: boolean; revise: boolean }> {
   const [{ orgFeatures, entitlements }, perms] = await Promise.all([getFeatureConfig(), getMyPermissions()]);
   const on = (f: Feature) => orgFeatures.includes(f) && entitlements.includes(f);
   const questions = perms.includes(PERMISSIONS.PRACTICE.USE);
-  return { questions, ai: questions && on(FEATURES.PRACTICE_AI), knowledge: on(FEATURES.KNOWLEDGE_MEMORY) };
+  return { questions, ai: questions && on(FEATURES.PRACTICE_AI), knowledge: on(FEATURES.KNOWLEDGE_MEMORY), revise: perms.includes(PERMISSIONS.CONTENT.SRS) };
+}
+
+export async function learningHome(): Promise<string> {
+  const access = await learningAccess();
+  if (access.questions) return ROUTES.LEARNING_SUBJECTS;
+  if (access.revise) return ROUTES.WEEKLY_RECAP;
+  return `${ROUTES.UNAVAILABLE}?reason=permission`;
 }

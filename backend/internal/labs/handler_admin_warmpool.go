@@ -10,11 +10,13 @@ import (
 
 type warmPoolMatrixRow struct {
 	WarmPoolImage
-	Mode      string          `json:"mode"`
-	Target    int             `json:"target"`
-	Reason    string          `json:"reason"`
-	DecidedAt *time.Time      `json:"decided_at"`
-	Inputs    json.RawMessage `json:"inputs"`
+	WarmupEstimateSeconds float64         `json:"warmup_estimate_seconds"`
+	WarmupSource          string          `json:"warmup_source"`
+	Mode                  string          `json:"mode"`
+	Target                int             `json:"target"`
+	Reason                string          `json:"reason"`
+	DecidedAt             *time.Time      `json:"decided_at"`
+	Inputs                json.RawMessage `json:"inputs"`
 }
 
 func (h *Handler) HandleListWarmPools(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +38,7 @@ func (h *Handler) HandleListWarmPools(w http.ResponseWriter, r *http.Request) {
 			Mode:          WarmPoolModeAuto,
 			Inputs:        json.RawMessage("{}"),
 		}
+		row.WarmupEstimateSeconds, row.WarmupSource = warmupEstimate(img)
 		if d, ok := decisions[img.Image]; ok {
 			row.Mode = d.Mode
 			row.Target = d.Target

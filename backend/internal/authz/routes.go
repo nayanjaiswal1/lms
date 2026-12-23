@@ -88,5 +88,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 		r.With(RequirePermission(h.svc, "admin.view_audit_log")).
 			Get("/audit", h.HandleListAudit)
+
+		r.With(RequirePermission(h.svc, "admin.view_audit_log")).
+			Get("/audit/actions", h.HandleListAuditActions)
 	})
 }

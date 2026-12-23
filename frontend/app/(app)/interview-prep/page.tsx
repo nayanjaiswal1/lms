@@ -11,6 +11,7 @@ import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import { humanizeKey } from "@/lib/humanize";
 
 export const metadata = { title: "Interview Prep" };
 
@@ -59,7 +60,7 @@ async function PlanList() {
                   <span className="font-medium">{plan.job_title}</span>
                   <Badge variant="secondary">{TYPE_LABEL[plan.plan_type] ?? plan.plan_type}</Badge>
                   <Badge className={STATUS_BADGE[plan.status] ?? ""} variant="outline">
-                    {plan.status.replace("_", " ")}
+                    {humanizeKey(plan.status)}
                   </Badge>
                 </div>
                 <div className="flex gap-3 text-xs text-muted-foreground">

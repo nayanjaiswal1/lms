@@ -92,6 +92,7 @@ func New(pool *pgxpool.Pool) *Router { return &Router{pool: pool} }
 
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.With(apimiddleware.RequirePlatformStaff(rt.pool)).Get("/api/admin/platform/overview", rt.get)
+	r.With(apimiddleware.RequirePlatformStaff(rt.pool)).Get("/api/admin/platform/queues/{kind}", rt.queue)
 }
 
 func (rt *Router) get(w http.ResponseWriter, r *http.Request) {

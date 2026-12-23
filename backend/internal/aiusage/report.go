@@ -127,7 +127,17 @@ type OrgUsage struct {
 	MonthSpentMicros int64  `json:"month_spent_micros"`
 }
 
-func (s *Service) ByOrg(ctx context.Context, days int) ([]OrgUsage, error) {
+type OrgReport struct {
+	Items        []OrgUsage `json:"items"`
+	Unattributed Totals     `json:"unattributed"`
+}
+
+func (s *Service) ByOrg(ctx context.Context, days int) (OrgReport, error) {
+	rep := OrgReport{Items: []OrgUsage{}}
+	if err := rep.Unattributed.scan(s.pool.QueryRow(ctx,
+		`SELECT `+totalsCols+` FROM ai_usage_daily WHERE org_id IS NULL AND `+since, days)); err != nil {
+		return rep, fmt.Errorf("aiusage: unattributed: %w", err)
+	}
 	rows, err := s.pool.Query(ctx, `
 		WITH u AS (
 		  SELECT org_id, `+totalsCols+` FROM ai_usage_daily
@@ -144,19 +154,21 @@ func (s *Service) ByOrg(ctx context.Context, days int) ([]OrgUsage, error) {
 		 ORDER BY COALESCE(u.cost_micros, 0) DESC, o.name, o.id
 		 LIMIT $3`, days, monthStart(time.Now()), topOrgs)
 	if err != nil {
-		return nil, fmt.Errorf("aiusage: by org: %w", err)
+		return rep, fmt.Errorf("aiusage: by org: %w", err)
 	}
 	defer rows.Close()
-	out := []OrgUsage{}
 	for rows.Next() {
 		var o OrgUsage
 		if err := rows.Scan(&o.OrgID, &o.OrgName, &o.Calls, &o.Failures, &o.QuotaHits, &o.BudgetHits,
 			&o.InputTokens, &o.OutputTokens, &o.CostMicros, &o.AvgLatencyMS, &o.BudgetMicros, &o.MonthSpentMicros); err != nil {
-			return nil, fmt.Errorf("aiusage: scan by org: %w", err)
+			return rep, fmt.Errorf("aiusage: scan by org: %w", err)
 		}
-		out = append(out, o)
+		rep.Items = append(rep.Items, o)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return rep, fmt.Errorf("aiusage: by org: %w", err)
+	}
+	return rep, nil
 }
 
 func (s *Service) SetBudget(ctx context.Context, actorID, orgID string, micros *int64) error {

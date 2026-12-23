@@ -89,6 +89,10 @@ Platform labs is owner-only; staff only reach Lab economics, so they get no tab 
 
 ## mobile-nav.tsx
 
+### `<TopNavFinder`
+
+Phones and tablets get the same finder in the header (brand shrinks to its icon to make room).
+
 ### `const isReady = (feature?: Feature) =>`
 
 Bottom-nav slots are scarce (4 max) — only offer items that render as a
@@ -211,16 +215,14 @@ Shown instead of the app when every organization the user belongs to is blocked 
 
 ### `type PageSearch = { placeholder: string; param: string };`
 
-Pages whose search filters the page's own list through a query param. Every
-other page uses the same box to jump to a page.
+Pages whose search filters the page's own list through a query param. Admin lists (users, roles,
+assessments, group people, the labs catalog) are not here: each has its own search box above the list
+(`components/shared/list-search.tsx`) that queries the backend, so the header box stays the global finder there.
 
-### `const busy = pageSearch ? pending || value.trim() !== current : false;`
+### `export function TopBar({ user }: { user: AuthUser | null }) {`
 
-Typing but not yet applied to the URL (debounce window) also counts as busy.
-
-### `onMouseDown={(e) => e.preventDefault()}`
-
-mousedown keeps the input from blurring before the click lands
+Sidebar layout header: breadcrumb plus the same finder the top-bar layout uses (pages, courses incl. the
+catalog, paths), without the finder's own crumbs since the breadcrumb is already beside it.
 
 ## top-nav-bar.tsx
 
@@ -285,6 +287,15 @@ The objects Tab stepped into, outermost first (Labs, then Django); the last one 
 
 Your most recent and most opened pages; refreshed each time the box opens.
 
+### `crumbs?: boolean;`
+
+Draw the path inside the box at rest. Off in the sidebar header (it has its own breadcrumb) and on phones.
+
+### `found: FinderGroup | null;`
+
+Catalog courses matching the typed text (`searchFinderCoursesAction`, backend `?q=`, 20 at most), merged into
+Courses after your enrolled ones (`mergeScope`), so search finds courses you have not joined yet.
+
 ### `const isFinderShortcut = (e: KeyboardEvent) =>`
 
 one width for every level chip, so the sliding pill fits each
@@ -311,7 +322,7 @@ First press focuses the box; pressing again while it is open steps to the next l
 
 ### `() => {`
 
-hidden in the sidebar layout
+an instance hidden by the layout (other nav mode, phone header on desktop) ignores it
 
 ### `const applyToPage = (text: string) => {`
 
@@ -320,6 +331,10 @@ Pages with their own list (courses, wiki, journal, ...) are filtered by the same
 ### `const next = new URLSearchParams(window.location.search);`
 
 navigated away meanwhile
+
+### `} else if (e.key === "Enter" && pageSearch && !inside && !picked) {`
+
+On a page whose list the box filters, Enter only applies the filter; it opens a row only after the arrows picked one.
 
 ### `const findOnPage = (text: string) => {`
 
@@ -393,13 +408,20 @@ strip comes from lib/nav-strip.ts so it can be tested without rendering; this fi
 
 A pinned page can also sit inside a menu; only the pill lights up for it, not the menu as well.
 
+### `usePageVisitTracker(pathname, allItems.map((i) => i.href));`
+
+Visits are counted here, once per app shell, not in the finder: the finder is mounted three times (phone
+header, sidebar header, top bar) and would count each visit three times.
+
 ### `<TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ item...`
 
 The finder searches every page the user can open (useSearchablePages), not just the strip's entries.
 
-### `<div className="flex min-w-0 items-center gap-4">`
+### `grid-cols-[auto_minmax(10rem,1fr)_auto]`
 
-Equal side columns keep the finder in the bar's true centre.
+The pills column sizes to its content and the finder takes what is left (never under 10rem), so a long strip
+(a mentor's "My availability" pill at 1440 px) can no longer slide under the search box. The finder is centred in
+the space between the pills and the account menu, not in the bar.
 
 ## top-user-menu.tsx
 

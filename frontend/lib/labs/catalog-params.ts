@@ -1,4 +1,5 @@
 import { parseAsString } from "nuqs/server"
+import { humanizeKey } from "@/lib/humanize"
 
 export const CATALOG_ALL = "all"
 
@@ -7,28 +8,26 @@ export const labCatalogParsers = {
   stack: parseAsString.withDefault(CATALOG_ALL),
   category: parseAsString.withDefault(CATALOG_ALL),
   difficulty: parseAsString.withDefault(CATALOG_ALL),
+  q: parseAsString.withDefault(""),
 }
+
+const isActive = (value: string) => value !== CATALOG_ALL && value !== ""
 
 type LabCatalogFilters = {
   [K in keyof typeof labCatalogParsers]: string
 }
 
 export function hasActiveCatalogFilters(filters: LabCatalogFilters): boolean {
-  return Object.values(filters).some((value) => value !== CATALOG_ALL)
+  return Object.values(filters).some(isActive)
 }
 
 export function catalogQuery(filters: LabCatalogFilters): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
-    if (value !== CATALOG_ALL) params.set(key, value)
+    if (isActive(value)) params.set(key, value)
   }
   const qs = params.toString()
   return qs ? `?${qs}` : ""
-}
-
-export function humanizeSlug(slug: string): string {
-  const spaced = slug.replace(/-/g, " ")
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 const GENERIC_SKILLS = new Set([
@@ -39,7 +38,7 @@ const GENERIC_SKILLS = new Set([
 const MAX_DISPLAY_SKILLS = 2
 
 export function distinctSkills(skills: string[]): string[] {
-  return skills.filter((s) => !GENERIC_SKILLS.has(s)).slice(0, MAX_DISPLAY_SKILLS).map(humanizeSlug)
+  return skills.filter((s) => !GENERIC_SKILLS.has(s)).slice(0, MAX_DISPLAY_SKILLS).map(humanizeKey)
 }
 
 export function displayTitle(title: string): string {

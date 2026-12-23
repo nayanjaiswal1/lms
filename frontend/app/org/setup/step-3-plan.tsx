@@ -97,7 +97,7 @@ export function Step3Plan({ orgId, org }: Step3PlanProps) {
             type="button"
             variant="outline"
           >
-            <Link href={`${ROUTES.ORG_SETUP}?step=2`}>
+            <Link href={ROUTES.orgSetup(orgId, 2)}>
               <ArrowLeft aria-hidden className="h-4 w-4" />
               Back
             </Link>

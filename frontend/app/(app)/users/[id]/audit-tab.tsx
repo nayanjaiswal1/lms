@@ -3,6 +3,8 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { UserLink } from "@/components/shared/user-link";
 import type { AuditEntry, SecurityEvent } from "@/app/(app)/users/[id]/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { humanizeKey } from "@/lib/humanize";
+import { ipNetwork } from "@/lib/ip-network";
 
 const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   "role.create": "default",
@@ -36,7 +38,7 @@ function SecurityEvents({ events }: { events: SecurityEvent[] }) {
               <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
                 <th className="pb-2 pr-4 font-medium">When</th>
                 <th className="pb-2 pr-4 font-medium">Event</th>
-                <th className="pb-2 font-medium">IP</th>
+                <th className="pb-2 font-medium">IP network</th>
               </tr>
             </thead>
             <tbody>
@@ -44,7 +46,7 @@ function SecurityEvents({ events }: { events: SecurityEvent[] }) {
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={`${e.created_at}-${e.event}`}>
                   <td className="py-3 pr-4 text-muted-foreground">{formatDateTime(e.created_at)}</td>
                   <td className="py-3 pr-4"><Badge variant="outline">{e.event}</Badge></td>
-                  <td className="py-3 text-xs text-muted-foreground">{e.ip ?? "—"}</td>
+                  <td className="py-3 text-xs text-muted-foreground">{e.ip ? ipNetwork(e.ip) : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -81,7 +83,7 @@ function AdminActions({ entries, userId }: { entries: AuditEntry[]; userId: stri
                 {formatDateTime(e.created_at)}
               </td>
               <td className="py-3 pr-4 whitespace-nowrap">
-                <Badge variant={ACTION_BADGE[e.action] ?? "outline"}>{e.action}</Badge>
+                <Badge variant={ACTION_BADGE[e.action] ?? "outline"}>{humanizeKey(e.action)}</Badge>
                 {e.diff && (
                   <details className="mt-1.5">
                     <summary className="cursor-pointer text-xs text-primary">diff</summary>

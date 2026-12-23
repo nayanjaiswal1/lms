@@ -1,5 +1,6 @@
 import { formatDateTime } from "@/lib/tickets/format";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { humanizeKey } from "@/lib/humanize";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,10 +26,6 @@ function formatRelativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export function auditActionLabel(action: string): string {
-  return action.replace(/[_.]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 interface AuditLogEntryProps {
   action: string;
   targetType: string | null;
@@ -48,7 +45,7 @@ export function AuditLogEntry({ action, targetType, targetId, actor, createdAt, 
 
       <div className="min-w-0 flex-1 pb-2">
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <Badge variant={actionBadgeVariant(action)}>{auditActionLabel(action)}</Badge>
+          <Badge variant={actionBadgeVariant(action)}>{humanizeKey(action)}</Badge>
           {targetType && (
             <span className="min-w-0 text-xs text-muted-foreground">
               {targetType}

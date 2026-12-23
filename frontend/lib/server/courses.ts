@@ -75,7 +75,7 @@ export interface CourseTree extends Course {
   sections: CourseSection[];
 }
 
-export interface EnrollmentProgress {
+interface EnrollmentProgress {
   completed: number;
   total: number;
   pct: number;
@@ -222,11 +222,6 @@ export async function getNextTopic(): Promise<NextTopic | null> {
 
 export function findCourseBySlug(courses: Course[], enrollments: Enrollment[], slug: string): Course | undefined {
   return courses.find((c) => c.slug === slug) ?? enrollments.find((e) => e.course.slug === slug)?.course;
-}
-
-export async function getInstructorCourseBySlug(slug: string): Promise<Course | undefined> {
-  const ownCourses = await getCourses("?role=instructor");
-  return ownCourses.find((c) => c.slug === slug);
 }
 
 export async function getCourseProgress(courseID: string): Promise<CourseProgressSummary> {

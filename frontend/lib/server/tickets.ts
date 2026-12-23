@@ -16,10 +16,14 @@ export interface Ticket {
   priority: TicketPriority | null;
   status: TicketStatus;
   assigned_to: string | null;
+  assigned_at: string | null;
   escalation_level: number;
   resolved_at: string | null;
   closed_at: string | null;
   created_at: string;
+  requester_name: string | null;
+  assignee_name: string | null;
+  course_title: string | null;
 }
 
 export interface TicketMessage {

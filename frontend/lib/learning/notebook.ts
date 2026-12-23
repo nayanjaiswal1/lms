@@ -9,7 +9,7 @@ export interface NotebookPrefs {
   group: NotebookGroup;
 }
 export const NOTEBOOK_GROUP_NEXT: Record<NotebookGroup, NotebookGroup> = { subject: "status", status: "path", path: "subject" };
-export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "edit", group: "subject" };
+export const NOTEBOOK_DEFAULTS: NotebookPrefs = { view: "read", group: "subject" };
 
 export const SECTION_KINDS = [
   { value: "explanation", label: "Explanation" },

@@ -87,6 +87,15 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 			OR target_id IN (SELECT id FROM org_members WHERE user_id = $%[1]d::uuid AND org_id = $1))`, n)
 	}
 
+	if params.Action != "" {
+		args = append(args, params.Action)
+		where += fmt.Sprintf(" AND action = $%d", len(args))
+	}
+	if params.ActorID != "" {
+		args = append(args, params.ActorID)
+		where += fmt.Sprintf(" AND actor_user_id = $%d::uuid", len(args))
+	}
+
 	countQ := "SELECT COUNT(*) FROM audit_logs " + where
 	var total int
 	if err := r.pool.QueryRow(ctx, countQ, args...).Scan(&total); err != nil {
@@ -169,6 +178,29 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 		entries = []AuditEntry{}
 	}
 	return entries, total, nil
+}
+
+const auditActionsMax = 500
+
+func (r *AuditRepo) ListActions(ctx context.Context, orgID string) ([]string, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT DISTINCT action FROM audit_logs WHERE org_id = $1 ORDER BY action LIMIT $2`, orgID, auditActionsMax)
+	if err != nil {
+		return nil, fmt.Errorf("audit: list actions: %w", err)
+	}
+	defer rows.Close()
+	actions := []string{}
+	for rows.Next() {
+		var a string
+		if err := rows.Scan(&a); err != nil {
+			return nil, fmt.Errorf("audit: list actions: scan: %w", err)
+		}
+		actions = append(actions, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("audit: list actions: %w", err)
+	}
+	return actions, nil
 }
 
 func (r *AuditRepo) ListSecurityEvents(ctx context.Context, userID string, limit int) ([]SecurityEvent, error) {

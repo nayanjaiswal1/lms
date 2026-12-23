@@ -172,10 +172,18 @@ OrgUsage is one org's spend, with its budget and this month's spend against it.
 
 BudgetMicros is nil when the org has no monthly budget.
 
+### `type OrgReport`
+
+OrgReport is the by-org payload: the ranked orgs plus Unattributed, the calls
+recorded without an org (background jobs enqueued without one, platform tasks).
+Items plus Unattributed add up to the overview totals, failed calls included.
+
 ### `func (Service) ByOrg`
 
 ByOrg ranks orgs by spend over the last days days (top topOrgs). Orgs with a
-budget are included even when idle so staff can find and edit them.
+budget are included even when idle so staff can find and edit them. Calls with
+no org are summed into Unattributed rather than dropped, so the page never says
+"no AI used" while the overview shows calls.
 
 ### `func (Service) SetBudget`
 

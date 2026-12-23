@@ -95,12 +95,13 @@ func (r *Repo) GetOrgLabUsage(ctx context.Context, orgID string, window time.Dur
 	}
 
 	rows, err := r.pool.Query(ctx, `
-		SELECT l.id, l.title, l.environment, COUNT(*)::int, SUM(u.quantity)::bigint
+		SELECT COALESCE(l.id::text, ''), COALESCE(l.title, ''), COALESCE(l.environment, u.image, ''),
+		       COUNT(*)::int, SUM(u.quantity)::bigint
 		FROM lab_usage_events u
-		JOIN lab_sessions s ON s.id = u.session_id
-		JOIN lab_definitions l ON l.id = s.lab_id
+		LEFT JOIN lab_sessions s ON s.id = u.session_id
+		LEFT JOIN lab_definitions l ON l.id = s.lab_id
 		WHERE u.org_id = $1 AND u.event_type = 'container_seconds' AND u.recorded_at > $2
-		GROUP BY l.id, l.title, l.environment
+		GROUP BY l.id, l.title, COALESCE(l.environment, u.image, '')
 		ORDER BY SUM(u.quantity) DESC`,
 		orgID, since,
 	)

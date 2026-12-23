@@ -53,7 +53,7 @@ const STAT_CONFIGS: StatConfig[] = [
     isEmpty: (s) => s.courses_completed === 0,
   },
   {
-    label:      "Problems Solved",
+    label:      "Path Items Done",
     icon:       Code,
     value:      (s) => String(s.problems_solved),
     isEmpty: (s) => s.problems_solved === 0,

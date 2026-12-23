@@ -242,7 +242,9 @@ has no Redis sorted set to rank against (see GetUserRank).
 ### `const groupStudentIDsSQL`
 
 groupStudentIDsSQL selects the text user ids of the students of every group in
-the "sub" subtree CTE (callers prepend groups.SubtreeCTE("sub", ...)).
+the "sub" subtree CTE (callers prepend groups.SubtreeCTE("sub", ...)). Archived
+groups in the subtree are skipped, so an archived sub-group's students drop off
+the parent's board.
 
 ### `func (Repo) leaderboardFromDB`
 
@@ -269,6 +271,12 @@ into one slice at once on a large deployment.
 
 WarmLeaderboards rebuilds all Redis sorted sets from xp_events on startup.
 Runs in a background goroutine — never blocks the server start.
+
+Each board is replaced, not merged (`replaceBoard`: DEL + ZADD in one MULTI). Merging with
+ZADD left members whose XP no longer exists in PostgreSQL (a reset or restored database, a
+deleted account), so the leaderboard showed XP the profile's `user_stats.total_xp` did not
+(issue #794: 200 XP on the leaderboard, 0 / 500 on the profile). An empty board is deleted,
+and reads fall back to `leaderboardFromDB`.
 
 Global
 
@@ -298,13 +306,15 @@ parseLBKey decodes a leaderboard Redis key into (scope, scopeID, featureType).
 
 24 chars
 
-### `var scopeTables`
+### `var scopeOwnerSQL`
 
-scopeTables maps a leaderboard scope to the table whose rows carry org_id.
+scopeOwnerSQL is the ownership check per leaderboard scope. A group must also be
+active: an archived group has no leaderboard, matching the group picker, which
+lists active groups only (QA #794).
 
 ### `func (Repo) ScopeInOrg`
 
-ScopeInOrg reports whether a group/course id belongs to orgID.
+ScopeInOrg reports whether a group/course id belongs to orgID (and, for a group, is active).
 Other scopes are keyed by the caller's own org and need no lookup.
 
 ## routes.go
@@ -325,7 +335,7 @@ Authenticated — user profile and leaderboard.
 
 ### `func TestScopeInOrg_RejectsOtherTenantsGroup`
 
-Leaderboard scope ids come from the client; ScopeInOrg is the tenancy gate.
+Leaderboard scope ids come from the client; ScopeInOrg is the tenancy gate, and an archived group fails it.
 A group owned by org A must not be accepted as an org B scope.
 (XP/achievement tables are per-user with no by-id read/update API, so the
 scope owner check is the cross-tenant read boundary in this repo.)

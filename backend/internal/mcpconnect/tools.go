@@ -653,7 +653,9 @@ func (rt *Router) callOp(ctx context.Context, id mcpIdentity, tool mcpTool, args
 		return nil, fmt.Errorf("mcpconnect.callTool: %w", err)
 	}
 
-	rt.logAction(ctx, id, tool, args, before, result)
+	if !readOnlyOp(tool.Name) {
+		rt.logAction(ctx, id, tool, args, before, result)
+	}
 	return json.Marshal(result)
 }
 

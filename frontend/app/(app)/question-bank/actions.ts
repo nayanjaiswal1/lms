@@ -73,9 +73,10 @@ export async function createCategoryAction(name: string): Promise<ActionResult<C
   return result;
 }
 
-export async function loadMoreQuestionsAction(search: string, cursor: string): Promise<ActionResult<Page<Question>>> {
+export async function loadMoreQuestionsAction(search: string, type: string, cursor: string): Promise<ActionResult<Page<Question>>> {
   const params = new URLSearchParams({ limit: String(OFFSET_PAGE_SIZE), offset: cursor });
   if (search) params.set("search", search);
+  if (type) params.set("type", type);
   const res = await apiAction<{ questions: Question[] }>("GET", `/api/questions?${params}`);
   if (!res.ok || !res.data) return { error: res.error };
   return { ok: true, data: offsetPage(res.data.questions, Number(cursor)) };

@@ -11,6 +11,8 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+export const metadata = { title: "Edit quota" };
+
 export default async function PlatformOrgQuotasPage({ params }: PageProps) {
   await requirePlatformOwner();
   const { id: orgID } = await params;

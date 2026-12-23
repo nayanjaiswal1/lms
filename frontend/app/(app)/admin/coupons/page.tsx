@@ -7,6 +7,8 @@ import { CreateCouponDialog } from "./create-coupon-dialog";
 import { CouponTable } from "./coupon-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
+export const metadata = { title: "Coupons" };
+
 export default async function CouponsPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.PAYMENTS.MANAGE_COUPONS)) {

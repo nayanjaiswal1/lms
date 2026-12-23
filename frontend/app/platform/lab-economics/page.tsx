@@ -25,8 +25,8 @@ export default async function PlatformLabEconomicsPage() {
       />
       <div className="mt-6 grid-stats">
         <StatCard icon={IndianRupee} label="Cost per lab-hour" unit={costUnit} value={costDeclared ? rupees(e.cost_per_lab_hour_paise) : "—"} />
-        <StatCard icon={Users} label="Cost per active learner" unit={costUnit} value={costDeclared ? rupees(e.cost_per_active_learner_paise) : "—"} />
-        <StatCard icon={Clock} label="Lab-hours used" unit={`${count(e.active_learners)} active ${e.active_learners === 1 ? "learner" : "learners"}`} value={e.lab_hours.toFixed(1)} />
+        <StatCard icon={Users} label="Cost per lab learner" unit={costUnit} value={costDeclared ? rupees(e.cost_per_active_learner_paise) : "—"} />
+        <StatCard icon={Clock} label="Lab-hours used" unit={`${count(e.active_learners)} lab ${e.active_learners === 1 ? "learner" : "learners"}`} value={e.lab_hours.toFixed(1)} />
         <StatCard icon={Sparkles} label="AI tokens per learner" unit={`${count(e.ai_tokens)} total`} value={count(e.ai_tokens_per_learner)} />
         <StatCard icon={Gauge} label="Peak concurrent sessions" unit={`free-pool cap ${e.free_pool_max || "off"}`} value={count(e.peak_concurrent_sessions)} />
         <StatCard icon={Activity} label="Running now" unit="hosted sessions" value={count(e.running_now)} />

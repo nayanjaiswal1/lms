@@ -96,7 +96,7 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
         <section aria-labelledby="learner-continue">
           <DashboardSectionHeader id="learner-continue" link={{ href: ROUTES.COURSES, label: "My courses" }} title="Continue learning" />
           <DashboardEmptyState
-            action={{ href: ROUTES.COURSES_BROWSE, label: "Find your next course" }}
+            action={{ href: ROUTES.COURSES, label: "Find your next course" }}
             compact
             icon={BookOpen}
             message="You've finished every course you're enrolled in."

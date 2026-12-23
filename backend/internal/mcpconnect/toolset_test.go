@@ -136,3 +136,16 @@ func TestToolListStaysSmall(t *testing.T) {
 		t.Errorf("tools/list is %d bytes; keep it under 16000", len(b))
 	}
 }
+
+func TestReadOnlyOpSkipsAuditForReadsOnly(t *testing.T) {
+	for _, op := range []string{"get_learning_context", "list_paths", "get_notebook"} {
+		if !readOnlyOp(op) {
+			t.Errorf("%s is a read and must not write an audit row", op)
+		}
+	}
+	for _, op := range []string{"record_knowledge", "delete_path", "create_path"} {
+		if readOnlyOp(op) {
+			t.Errorf("%s is a write and must keep its audit row", op)
+		}
+	}
+}

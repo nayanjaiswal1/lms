@@ -21,7 +21,7 @@ interface PathRowCardProps {
 
 export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardProps) {
   const generated = isGenerated(path);
-  const unit = generated ? "modules" : "questions";
+  const unit = generated ? "modules" : "items";
   const tracked = solvedCount !== undefined;
   const pct = tracked ? percentOf(solvedCount, path.item_count) : 0;
   const summary = path.goal_description ?? path.description;

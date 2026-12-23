@@ -70,7 +70,7 @@ export function SectionEditor({ concept, sections, saved }: SectionEditorProps) 
   return (
     <section className="flex flex-col gap-4" onBlur={() => void saver.flush()}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="section-title">Notes</h2>
+        <h3 className="section-title">Notes</h3>
         <Segmented ariaLabel="Page view" onChange={(v) => change({ view: v })} options={VIEW_OPTIONS} showLabels value={view} />
       </div>
       {shown.length === 0 && (

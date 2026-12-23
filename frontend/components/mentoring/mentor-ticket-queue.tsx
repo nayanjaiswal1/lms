@@ -14,7 +14,7 @@ import { ChangeRequestReviewControls } from "@/components/mentoring/change-reque
 import { getTicketQueue } from "@/lib/server/tickets";
 import { getMentors, getMentorChangeRequests } from "@/lib/server/mentoring";
 import { getCurrentUser } from "@/lib/server/auth";
-import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, truncateId, formatDate } from "@/lib/tickets/format";
+import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, formatDate } from "@/lib/tickets/format";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
@@ -28,7 +28,6 @@ async function TicketQueueContent() {
 
   const openAndAssigned = tickets.filter((t) => t.status !== "closed");
   const mentorOptions = mentors.map((m) => ({ user_id: m.user_id, name: m.name }));
-  const mentorNameById = new Map(mentors.map((m) => [m.user_id, m.name]));
 
   if (openAndAssigned.length === 0) {
     return (
@@ -49,7 +48,7 @@ async function TicketQueueContent() {
             <th className="pb-2 font-medium">Status</th>
             <th className="pb-2 font-medium">Mentor</th>
             <th className="pb-2 font-medium">Opened</th>
-            <th className="pb-2 font-medium" />
+            <th className="pb-2 text-right font-medium">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -58,13 +57,13 @@ async function TicketQueueContent() {
 
             return (
               <tr className="whitespace-nowrap" key={ticket.id}>
-                <td className="py-2.5 pr-4 font-mono text-xs text-muted-foreground">
-                  <UserLink className="hover:text-foreground hover:underline" userId={ticket.requester_id}>
-                    {truncateId(ticket.requester_id)}
+                <td className="py-2.5 pr-4 text-foreground">
+                  <UserLink className="hover:underline" userId={ticket.requester_id}>
+                    {ticket.requester_name ?? "Unknown student"}
                   </UserLink>
                 </td>
-                <td className="py-2.5 pr-4 font-mono text-xs text-muted-foreground">
-                  {ticket.course_id ? truncateId(ticket.course_id) : "—"}
+                <td className="py-2.5 pr-4 text-muted-foreground">
+                  {ticket.course_title ?? "—"}
                 </td>
                 <td className="py-2.5 pr-4">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -77,7 +76,7 @@ async function TicketQueueContent() {
                 <td className="py-2.5 pr-4 text-muted-foreground">
                   {ticket.assigned_to ? (
                     <UserLink className="hover:text-foreground hover:underline" userId={ticket.assigned_to}>
-                      {mentorNameById.get(ticket.assigned_to) ?? truncateId(ticket.assigned_to)}
+                      {ticket.assignee_name ?? "Unknown mentor"}
                     </UserLink>
                   ) : (
                     "—"
@@ -141,15 +140,15 @@ async function ChangeRequestsContent() {
               <th className="pb-2 font-medium">Student</th>
               <th className="pb-2 font-medium">Reason</th>
               <th className="pb-2 font-medium">Requested</th>
-              <th className="pb-2 font-medium" />
+              <th className="pb-2 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {requests.map((req) => (
               <tr className="whitespace-nowrap" key={req.id}>
-                <td className="py-2.5 pr-4 font-mono text-xs text-muted-foreground">
-                  <UserLink className="hover:text-foreground hover:underline" userId={req.student_id}>
-                    {truncateId(req.student_id)}
+                <td className="py-2.5 pr-4 text-foreground">
+                  <UserLink className="hover:underline" userId={req.student_id}>
+                    {req.student_name ?? "Unknown student"}
                   </UserLink>
                 </td>
                 <td className="max-w-xs py-2.5 pr-4 text-foreground">{req.reason}</td>

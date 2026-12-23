@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
-import { AI_USAGE_DEFAULT_DAYS, AI_USAGE_RANGE_OPTIONS, budgetUsedPct, formatCount, formatUsd, type AiUsageOrg } from "@/lib/platform-ai-usage";
+import { AI_USAGE_DEFAULT_DAYS, AI_USAGE_RANGE_OPTIONS, budgetUsedPct, formatCount, formatUsd, type AiUsageOrgReport } from "@/lib/platform-ai-usage";
 import { apiGet } from "@/lib/server/api";
 import { isCurrentUserPlatformOwner, requirePlatformStaff } from "@/lib/server/auth";
 import { BudgetForm } from "../../budget-form";
@@ -15,7 +15,8 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
   const owner = await isCurrentUserPlatformOwner();
   const sp = await searchParams;
   const days = AI_USAGE_RANGE_OPTIONS.find((o) => o.value === sp.days)?.value ?? AI_USAGE_DEFAULT_DAYS;
-  const { items } = await apiGet<{ items: AiUsageOrg[] }>(`/api/admin/platform/ai-usage/orgs?days=${days}`);
+  const { items, unattributed } = await apiGet<AiUsageOrgReport>(`/api/admin/platform/ai-usage/orgs?days=${days}`);
+  const hasUnattributed = unattributed.calls + unattributed.quota_hits + unattributed.budget_hits > 0;
 
   return (
     <>
@@ -23,11 +24,12 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
       <p className="mt-3 text-sm text-muted-foreground">
         The 100 orgs that spent most in the range, plus any org with a budget. A budget is a monthly USD cap (UTC month): once an
         org reaches it, its AI features stop until next month. Platform staff and the org&apos;s admins are alerted at 80% and 100%.
-        {!owner && " Only the platform owner can change budgets."}
+        {!owner && " Only the platform owner can change budgets."} Calls include failed ones. Calls made outside any org
+        (background jobs without an org, platform tasks) are listed as &ldquo;No organization&rdquo; so the totals match the overview.
       </p>
-      {items.length === 0 ? (
+      {items.length === 0 && !hasUnattributed ? (
         <div className="empty-state mt-6">
-          <p className="text-muted-foreground">No org has used AI in this range.</p>
+          <p className="text-muted-foreground">No AI calls in this range.</p>
         </div>
       ) : (
         <section className="mt-6">
@@ -37,6 +39,7 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
                 <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
                   <th className="pb-2 pr-6 font-medium">Org</th>
                   <th className="pb-2 pr-6 text-right font-medium">Calls</th>
+                  <th className="pb-2 pr-6 text-right font-medium">Failed</th>
                   <th className="pb-2 pr-6 text-right font-medium">Quota / budget hits</th>
                   <th className="pb-2 pr-6 text-right font-medium">Cost in range</th>
                   <th className="pb-2 pr-6 text-right font-medium">This month</th>
@@ -48,6 +51,7 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={o.org_id}>
                     <td className="py-3 pr-6 font-medium">{o.org_name}</td>
                     <td className="py-3 pr-6 text-right tabular-nums">{formatCount(o.calls)}</td>
+                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(o.failures)}</td>
                     <td className="py-3 pr-6 text-right tabular-nums">
                       {formatCount(o.quota_hits)} / {formatCount(o.budget_hits)}
                     </td>
@@ -75,6 +79,19 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
                     </td>
                   </tr>
                 ))}
+                {hasUnattributed && (
+                  <tr className="whitespace-nowrap border-b border-border last:border-0">
+                    <td className="py-3 pr-6 font-medium text-muted-foreground">No organization</td>
+                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(unattributed.calls)}</td>
+                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(unattributed.failures)}</td>
+                    <td className="py-3 pr-6 text-right tabular-nums">
+                      {formatCount(unattributed.quota_hits)} / {formatCount(unattributed.budget_hits)}
+                    </td>
+                    <td className="py-3 pr-6 text-right tabular-nums">{formatUsd(unattributed.cost_micros)}</td>
+                    <td className="py-3 pr-6 text-right text-muted-foreground">—</td>
+                    <td className="py-3 text-right text-muted-foreground">Not applicable</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </ResponsiveTable>

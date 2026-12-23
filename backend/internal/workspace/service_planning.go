@@ -386,12 +386,12 @@ func (s *Service) BuildPlanningBoard(ctx context.Context, userID string) (*AeBoa
 	}
 	now := s.now()
 
-	quadrantOrder := []string{"plan", "do_now", "park", "eliminate"}
+	quadrantOrder := []string{"plan", "do_now", "eliminate", "park"}
 	titles := map[string][2]string{
-		"plan":      {"Plan / Delegate", "Important but can wait"},
+		"plan":      {"Schedule", "Important but can wait"},
 		"do_now":    {"Do it Now", "Important and urgent"},
-		"park":      {"Park it", "Unimportant and can wait"},
-		"eliminate": {"Eliminate / Ignore", "Unimportant and not urgent"},
+		"park":      {"Delegate", "Urgent but unimportant"},
+		"eliminate": {"Eliminate", "Unimportant and can wait"},
 	}
 	tones := map[string]string{"plan": "blue", "do_now": "emerald", "park": "purple", "eliminate": "rose"}
 	byQuadrant := map[string][]AeTaskChip{"plan": {}, "do_now": {}, "park": {}, "eliminate": {}}

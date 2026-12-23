@@ -85,7 +85,7 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 	s.noteMistakes(ctx, userID, reqs, entries)
 	for _, e := range entries {
 		if err := jobs.EnqueueAnnotationCard(ctx, s.pool, s.jobsRegistry, userID, e.ID); err != nil {
-			return nil, fmt.Errorf("mistakes: %w", err)
+			slog.WarnContext(ctx, "mistakes: queue card polish", "annotation_id", e.ID, "error", err)
 		}
 	}
 	return entries, nil

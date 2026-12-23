@@ -9,6 +9,7 @@ import { NAV_PILL, NAV_PILL_IDLE, NAV_PILL_SELECTED } from "@/components/layout/
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { TopNavDropdown } from "@/components/layout/top-nav-dropdown";
 import { TopNavFinder } from "@/components/layout/top-nav-finder";
+import { usePageVisitTracker } from "@/hooks/use-page-visit-tracker";
 import { LEARN_HUB_GROUPS, useSearchablePages, useVisibleNavGroups, type NavGroup } from "@/lib/nav";
 import { buildNavStrip, type StripMenu } from "@/lib/nav-strip";
 import { platformGroupsFor } from "@/lib/platform-nav";
@@ -26,6 +27,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
   const allItems = useSearchablePages(user);
   const platform = user && isPlatformStaff(user) ? platformGroupsFor(user) : [];
   const { pinned, menus, links, learn } = buildNavStrip({ main, learn: learnSections, platform });
+  usePageVisitTracker(pathname, allItems.map((i) => i.href));
 
   const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
   const pinnedHrefs = new Set(pinned.map((i) => i.href));
@@ -43,7 +45,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
   );
 
   return (
-    <div className={cn("grid min-w-0 flex-1 items-center", vscode ? "grid-cols-[3.25rem_minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4")}>
+    <div className={cn("grid min-w-0 flex-1 items-center", vscode ? "grid-cols-[3.25rem_minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-cols-[auto_minmax(10rem,1fr)_auto] gap-4")}>
       <div className={cn("flex min-w-0 items-center gap-4", vscode && "justify-center")}>
       <Link aria-label="Go to dashboard" className="shrink-0" href={ROUTES.DASHBOARD}>
         <BrandMark showName={!vscode} />

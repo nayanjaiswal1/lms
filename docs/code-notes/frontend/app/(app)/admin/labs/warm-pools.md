@@ -5,8 +5,9 @@ Update the entry when you change the code it describes.
 
 ## warm-pool-table.tsx
 
-### `function WarmupCell({ seconds, samples }: { seconds: number; samples: number }) {`
+### `function WarmupCell({ img }: { img: WarmPoolRowData }) {`
 
-An image with no measured warm start yet is sized off the platform default,
-so the number is shown as an estimate rather than a fact until the reconciler
-has actually timed a boot.
+Shows the W the planner actually uses (`warmup_estimate_seconds`) and its
+`warmup_source`: measured warm starts (n=), the average cold start of real
+sessions, or the platform default. Never the raw EWMA column, which is 0 for
+an image whose pool never warmed and read as a misleading "0s".

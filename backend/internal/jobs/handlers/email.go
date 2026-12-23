@@ -33,6 +33,11 @@ const (
 )
 
 const (
+	inviteEmailSubject        = "You've been invited to join an organization on MindForge"
+	evalCompleteSubjectPrefix = "Your assessment has been evaluated — "
+)
+
+const (
 	inviteEmailPending = "pending"
 	inviteEmailSent    = "sent"
 	inviteEmailFailed  = "failed"
@@ -180,11 +185,36 @@ func emailCategory(p EmailPayload) string {
 	return emaillog.CategoryTransactional
 }
 
+func logSubject(cfg *config.Config, p EmailPayload) string {
+	switch p.Type {
+	case emailTypeAuthVerify:
+		return auth.VerifyEmailSubject
+	case emailTypePasswordReset:
+		return auth.PasswordResetSubject
+	case emailTypeEvalComplete:
+		title, _ := p.TemplateData["assessment_title"].(string)
+		return evalCompleteSubjectPrefix + title
+	case emailTypeOrgInvite:
+		return inviteEmailSubject
+	case emailTypeDuplicateRegistration:
+		subject, _ := auth.DuplicateRegistrationMessage(cfg)
+		return subject
+	case emailTypePasskeyCloneAlert:
+		subject, _ := auth.PasskeyCloneAlertMessage(cfg)
+		return subject
+	case emailTypeSessionEvicted:
+		subject, _ := auth.SessionEvictedMessage(cfg)
+		return subject
+	}
+	subject, _ := p.TemplateData["subject"].(string)
+	return subject
+}
+
 func (h *EmailHandler) beginLog(ctx context.Context, job jobs.Job, p EmailPayload) (logID string, suppressed bool, err error) {
 	if h.elog == nil {
 		return "", false, nil
 	}
-	subject, _ := p.TemplateData["subject"].(string)
+	subject := logSubject(h.cfg, p)
 	category := emailCategory(p)
 	logID, err = h.elog.Begin(ctx, emaillog.Entry{
 		JobID: job.ID, OrgID: job.OrgID, To: p.To, Category: category, TemplateKey: p.Type, Subject: truncateErr(subject, maxEmailErrorLen),
@@ -370,7 +400,7 @@ func (h *EmailHandler) sendAccountNotice(ctx context.Context, p EmailPayload, de
 }
 
 func inviteEmailContent(cfg *config.Config, role, token string) (subject, body string) {
-	subject = "You've been invited to join an organization on MindForge"
+	subject = inviteEmailSubject
 	link := cfg.FrontendURL + "/orgs/join?token=" + token
 	body = "You have been invited to join an organization on MindForge as " + role + ".\n\n" +
 		"Click the link below to accept your invitation:\n\n" + link + "\n\n" +
@@ -409,7 +439,7 @@ func (h *EmailHandler) sendEvalComplete(ctx context.Context, to, toName, assessm
 			"assessment_title", assessmentTitle, "attempt_id", attemptID)
 		return "", nil
 	}
-	subject := "Your assessment has been evaluated — " + assessmentTitle
+	subject := evalCompleteSubjectPrefix + assessmentTitle
 	link := h.cfg.FrontendURL + "/assessments/attempts/" + attemptID
 	greeting := "Hi"
 	if toName != "" {

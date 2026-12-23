@@ -627,6 +627,10 @@ Column keys to leave out (already stated by the active grouping/filter).
 
 A finder jump: scroll to the item's row if this table holds it.
 
+### `label?: string;`
+
+The table's accessible name. Grouped grids pass "<group> problems" so each table on the page has its own name.
+
 ### `interface PanelTarget {`
 
 The revision cell that was clicked: which problem, and where the cell is on screen.
@@ -700,7 +704,7 @@ Same natural height and page scroll as a group, so switching Group by never resi
 
 ### `export function PathInsightsView({ items }: { items: PathItem[] }) {`
 
-The path's learning workspace (what to do next, what to revise, activity) beside its context (progress, revision health, difficulty), then topic progress across the width.
+The path's learning workspace (what to do next, what to revise, activity) beside its context (progress, revision health, difficulty), then topic progress across the width. The progress percentage uses `percentOf`, like the header ring and the /paths cards (issue #794).
 
 ## path-item-edit-dialog.tsx
 
@@ -988,7 +992,7 @@ Community median in percent, shown as a comparison line.
 
 ### `export function ProgressMeter({ done, total, medianProgress = null }: ProgressMeterProp...`
 
-The path's progress inline with the title: a small ring (the percentage is its aria-label) and the solved count.
+The path's progress inline with the title: a small ring (the percentage is its aria-label) and the solved count. The percentage comes from `percentOf`, the same helper the /paths cards use, so the two never disagree by a rounding step (issue #794: 1% vs 2%).
 
 ## progress-sync-context.tsx
 
