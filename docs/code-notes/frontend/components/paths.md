@@ -700,7 +700,7 @@ Same natural height and page scroll as a group, so switching Group by never resi
 
 ### `export function PathInsightsView({ items }: { items: PathItem[] }) {`
 
-The path's learning workspace (what to do next, what to revise, activity) beside its context (progress, revision health, difficulty), then topic progress across the width.
+The path's learning workspace (what to do next, what to revise, activity) beside its context (progress, revision health, difficulty), then topic progress across the width. The progress percentage uses `percentOf`, like the header ring and the /paths cards (issue #794).
 
 ## path-item-edit-dialog.tsx
 

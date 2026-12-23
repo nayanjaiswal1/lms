@@ -10,6 +10,7 @@ import { InsightRevision } from "@/components/paths/insights-revision";
 import { InsightsPanel } from "@/components/paths/insights-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
+import { percentOf } from "@/lib/paths/guest-progress";
 import { buildInsights } from "@/lib/paths/insights";
 import { useToday } from "@/lib/paths/use-today";
 import type { PathItem } from "@/lib/server/paths";
@@ -33,7 +34,7 @@ export function PathInsightsView({ items }: { items: PathItem[] }) {
   if (!data || !today) return <Skeleton className="h-96 w-full" />;
   if (data.total === 0) return <p className="py-6 text-center text-sm text-muted-foreground">This path has no problems yet.</p>;
 
-  const percent = Math.round((data.solved / data.total) * 100);
+  const percent = percentOf(data.solved, data.total);
   const needRevising = data.buckets.overdue + data.buckets.due;
   const recent = [...data.activity.values()].reduce((sum, n) => sum + n, 0);
 
