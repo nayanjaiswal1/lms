@@ -1,4 +1,5 @@
 import { parseAsString } from "nuqs/server"
+import { humanizeWords } from "@/lib/breadcrumb-labels"
 
 export const CATALOG_ALL = "all"
 
@@ -26,11 +27,6 @@ export function catalogQuery(filters: LabCatalogFilters): string {
   return qs ? `?${qs}` : ""
 }
 
-export function humanizeSlug(slug: string): string {
-  const spaced = slug.replace(/-/g, " ")
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
-}
-
 const GENERIC_SKILLS = new Set([
   "debugging", "verification", "data", "integrations", "resilience", "celery", "drf",
   "postgres", "vite", "vitest", "hooks", "http", "cookies", "cors", "react", "django", "fastapi",
@@ -39,7 +35,7 @@ const GENERIC_SKILLS = new Set([
 const MAX_DISPLAY_SKILLS = 2
 
 export function distinctSkills(skills: string[]): string[] {
-  return skills.filter((s) => !GENERIC_SKILLS.has(s)).slice(0, MAX_DISPLAY_SKILLS).map(humanizeSlug)
+  return skills.filter((s) => !GENERIC_SKILLS.has(s)).slice(0, MAX_DISPLAY_SKILLS).map(humanizeWords)
 }
 
 export function displayTitle(title: string): string {

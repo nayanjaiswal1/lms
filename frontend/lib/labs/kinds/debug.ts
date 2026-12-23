@@ -22,36 +22,30 @@ export const DEBUG_WRITEUP_FILE = "INCIDENT.md"
 
 export const DEBUG_CATALOG: LabKindCatalogConfig = {
   label: "Debug",
-  stacks: [
-    { value: "django", label: "Django" },
-    { value: "fastapi", label: "FastAPI" },
-    { value: "react", label: "React" },
-    { value: "fullstack", label: "Full stack" },
-  ],
   groups: [
     {
       id: "L1",
       label: "L1 · Read the error",
       description: "Configuration mistakes and tracebacks: find the line the error points at.",
-      categories: ["config", "errors"],
+      categories: ["config", "errors", "cors"],
     },
     {
       id: "L2",
       label: "L2 · Reproduce and step through",
       description: "Use the debugger and tests to follow behavior you cannot see from the ticket.",
-      categories: ["react-hooks", "react-state", "react-contract", "service-comm", "security"],
+      categories: ["api", "auth", "hooks", "state", "service-calls", "service-comm"],
     },
     {
       id: "L3",
       label: "L3 · Data and performance",
       description: "Queries, migrations and slow paths: measure before you change anything.",
-      categories: ["data-model", "migrations", "performance", "react-perf", "react-ssr"],
+      categories: ["data", "data-model", "migrations", "performance", "perf"],
     },
     {
       id: "L4",
       label: "L4 · Concurrency and distributed",
       description: "Races, retries and cross-service failures that only show up under load.",
-      categories: ["concurrency", "react-races", "cross-stack"],
+      categories: ["concurrency", "races", "async"],
     },
   ],
 }

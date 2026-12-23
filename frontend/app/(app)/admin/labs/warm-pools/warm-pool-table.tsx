@@ -3,7 +3,7 @@
 import { formatDateTime } from "@/lib/tickets/format";
 import Link from "next/link";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
-import { WARM_POOL_MODE } from "@/lib/constants";
+import { WARM_POOL_MODE, WARMUP_SOURCE_LABEL } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -14,8 +14,10 @@ export interface WarmPoolRowData {
   ready: number;
   warming: number;
   claimed: number;
-  warmup_seconds: number;
   warmup_samples: number;
+  warmup_estimate_seconds: number;
+  warmup_source: string;
+  cold_start_samples: number;
   mode: string;
   target: number;
   reason: string;
@@ -33,13 +35,20 @@ function PoolCell({ value, tone }: { value: number; tone: "success" | "warning" 
   return <span className={`font-semibold tabular-nums ${toneClass}`}>{value}</span>;
 }
 
-function WarmupCell({ seconds, samples }: { seconds: number; samples: number }) {
-  if (samples === 0) {
-    return <span className="tabular-nums text-muted-foreground">{Math.round(seconds)}s <span className="text-xs">est.</span></span>;
+function WarmupCell({ img }: { img: WarmPoolRowData }) {
+  const seconds = Math.round(img.warmup_estimate_seconds);
+  const sourceLabel = WARMUP_SOURCE_LABEL[img.warmup_source];
+  if (sourceLabel) {
+    const samples = img.warmup_source === "cold_start" ? `, n=${img.cold_start_samples}` : "";
+    return (
+      <span className="tabular-nums text-muted-foreground">
+        {seconds}s <span className="text-xs">{sourceLabel}{samples}</span>
+      </span>
+    );
   }
   return (
     <span className="tabular-nums text-foreground">
-      {Math.round(seconds)}s <span className="text-xs text-muted-foreground">n={samples}</span>
+      {seconds}s <span className="text-xs text-muted-foreground">n={img.warmup_samples}</span>
     </span>
   );
 }
@@ -85,7 +94,7 @@ export function WarmPoolTable({ images }: { images: WarmPoolRowData[] }) {
               <th className="p-4 font-medium text-right">Warming</th>
               <th className="p-4 font-medium text-right">Claimed</th>
               <th className="p-4 font-medium text-right">Target</th>
-              <th className="p-4 font-medium text-right">Warm start</th>
+              <th className="p-4 font-medium text-right">Start time</th>
               <th className="p-4 font-medium">Why</th>
               <th className="p-4 font-medium">Decided</th>
             </tr>
@@ -110,7 +119,7 @@ export function WarmPoolTable({ images }: { images: WarmPoolRowData[] }) {
                   <td className="p-4 text-right text-muted-foreground tabular-nums">{img.claimed}</td>
                   <td className="p-4 text-right font-semibold text-primary tabular-nums">{img.target}</td>
                   <td className="p-4 text-right">
-                    <WarmupCell samples={img.warmup_samples} seconds={img.warmup_seconds} />
+                    <WarmupCell img={img} />
                   </td>
                   <td className="p-4 text-xs text-muted-foreground whitespace-normal min-w-64">
                     {img.reason || "—"}

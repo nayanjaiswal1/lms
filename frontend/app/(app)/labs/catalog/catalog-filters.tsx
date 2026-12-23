@@ -4,26 +4,16 @@ import { useTransition } from "react"
 import { useQueryStates } from "nuqs"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { FilterSelect } from "@/components/labs/filter-select"
-import { CATALOG_ALL, humanizeSlug, labCatalogParsers } from "@/lib/labs/catalog-params"
-import { CATALOG_DIFFICULTIES, LAB_KIND_CATALOG, type CatalogOption } from "@/lib/labs/kinds/catalog"
-
-const stackOptions: CatalogOption[] = [
-  ...new Map(
-    Object.values(LAB_KIND_CATALOG)
-      .flatMap((c) => c.stacks)
-      .map((s) => [s.value, s]),
-  ).values(),
-]
-
-const categoryOptions: CatalogOption[] = [
-  ...new Set(Object.values(LAB_KIND_CATALOG).flatMap((c) => c.groups.flatMap((g) => g.categories))),
-].map((value) => ({ value, label: humanizeSlug(value) }))
+import { CATALOG_ALL, labCatalogParsers } from "@/lib/labs/catalog-params"
+import { CATALOG_DIFFICULTIES, type CatalogOption } from "@/lib/labs/kinds/catalog"
 
 interface CatalogFiltersProps {
   count: number
+  stackOptions: CatalogOption[]
+  categoryOptions: CatalogOption[]
 }
 
-export function CatalogFilters({ count }: CatalogFiltersProps) {
+export function CatalogFilters({ count, stackOptions, categoryOptions }: CatalogFiltersProps) {
   const [isPending, startTransition] = useTransition()
   const [filters, setFilters] = useQueryStates(labCatalogParsers, {
     shallow: false,

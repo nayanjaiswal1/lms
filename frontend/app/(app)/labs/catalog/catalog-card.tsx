@@ -2,7 +2,8 @@ import Image from "next/image"
 import Link from "next/link"
 import { CheckCircle2, Timer } from "lucide-react"
 import { LabStartButton } from "@/components/labs/lab-start-button"
-import { displayTitle, distinctSkills, humanizeSlug } from "@/lib/labs/catalog-params"
+import { displayTitle, distinctSkills } from "@/lib/labs/catalog-params"
+import { humanizeWords } from "@/lib/breadcrumb-labels"
 import { stackImage } from "@/lib/labs/stack-images"
 import ROUTES from "@/lib/routes"
 import { LastOpenedItem } from "@/components/shared/last-opened-item"
@@ -55,7 +56,7 @@ export function CatalogCard({ entry }: CatalogCardProps) {
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className={`difficulty-${entry.difficulty} rounded-sm border px-1.5 py-0.5 font-medium`}>
-          {humanizeSlug(entry.difficulty)}
+          {humanizeWords(entry.difficulty)}
         </span>
         <span className="inline-flex items-center gap-1">
           <Timer aria-hidden className="h-3.5 w-3.5" />

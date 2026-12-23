@@ -1302,7 +1302,9 @@ Signal matrix (per image, captured every tick into lab_warm_pool_decisions.input
   recent_starts_60m       real session starts in the last 60 minutes
   hist_expected_starts    avg starts for this hour + day-of-week (4-week history)
   scheduled_starts_60m    cohort/schedule entries starting within 60 minutes
-  warmup_seconds          EWMA of MEASURED warm-start time for this image
+  warmup_seconds          EWMA of MEASURED warm-start time for this image; until the
+                          pool has warmed one, the 14-day avg cold start of real
+                          sessions on the image, then the 20s default (warmup_source)
   ready / warming / claimed  current pool state
 
 Sizing is Little's Law, not a hand-tuned heuristic:

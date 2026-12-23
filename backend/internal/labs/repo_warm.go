@@ -80,13 +80,17 @@ type WarmPoolImage struct {
 	Claimed       int     `json:"claimed"`
 	WarmupSeconds float64 `json:"warmup_seconds"`
 	WarmupSamples int64   `json:"warmup_samples"`
+
+	ColdStartSeconds float64 `json:"cold_start_seconds"`
+	ColdStartSamples int64   `json:"cold_start_samples"`
 }
 
 const warmPoolImagesQuery = `
 	SELECT l.environment,
 	       count(DISTINCT l.id)::int,
 	       COALESCE(w.ready, 0), COALESCE(w.warming, 0), COALESCE(w.claimed, 0),
-	       COALESCE(st.ewma_seconds, 0), COALESCE(st.samples, 0)
+	       COALESCE(st.ewma_seconds, 0), COALESCE(st.samples, 0),
+	       COALESCE(cs.seconds, 0), COALESCE(cs.samples, 0)
 	FROM lab_definitions l
 	LEFT JOIN (
 		SELECT image,
@@ -97,12 +101,22 @@ const warmPoolImagesQuery = `
 		GROUP BY image
 	) w ON w.image = l.environment
 	LEFT JOIN lab_image_warmup_stats st ON st.image = l.environment
+	LEFT JOIN (
+		SELECT ld.environment AS image,
+		       avg(EXTRACT(EPOCH FROM s.running_at - s.started_at))::float8 AS seconds,
+		       count(*) AS samples
+		FROM lab_sessions s
+		JOIN lab_definitions ld ON ld.id = s.lab_id
+		WHERE s.container_id IS NOT NULL AND s.running_at IS NOT NULL AND s.is_test = false
+		  AND s.started_at > now() - interval '` + warmPoolColdStartWindow + `'
+		GROUP BY ld.environment
+	) cs ON cs.image = l.environment
 	WHERE l.is_published = true
 	  AND l.lab_type <> $1
 	  AND l.published_version_id IS NOT NULL`
 
 const warmPoolImagesGroupBy = `
-	GROUP BY l.environment, w.ready, w.warming, w.claimed, st.ewma_seconds, st.samples
+	GROUP BY l.environment, w.ready, w.warming, w.claimed, st.ewma_seconds, st.samples, cs.seconds, cs.samples
 	ORDER BY l.environment`
 
 func scanWarmPoolImageRows(rows pgx.Rows) ([]WarmPoolImage, error) {
@@ -111,7 +125,7 @@ func scanWarmPoolImageRows(rows pgx.Rows) ([]WarmPoolImage, error) {
 	for rows.Next() {
 		var i WarmPoolImage
 		if err := rows.Scan(&i.Image, &i.LabCount, &i.Ready, &i.Warming, &i.Claimed,
-			&i.WarmupSeconds, &i.WarmupSamples); err != nil {
+			&i.WarmupSeconds, &i.WarmupSamples, &i.ColdStartSeconds, &i.ColdStartSamples); err != nil {
 			return nil, fmt.Errorf("scan: %w", err)
 		}
 		out = append(out, i)

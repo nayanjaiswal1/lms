@@ -4,11 +4,15 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { UserLink } from "@/components/shared/user-link"
 import ROUTES from "@/lib/routes"
 import type { LabUsageResponse } from "@/lib/server/lab-usage"
+import { minutesMatchingTotal } from "@/lib/labs/usage-format"
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-function formatHoursMinutes(totalSeconds: number): string {
-  const totalMinutes = Math.round(totalSeconds / 60)
+function formatSeconds(totalSeconds: number): string {
+  return formatMinutes(Math.round(totalSeconds / 60))
+}
+
+function formatMinutes(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
   if (hours === 0) return `${minutes}m`
@@ -45,6 +49,10 @@ export function LabUsageView({
   windowOptions: readonly number[]
   usage: LabUsageResponse
 }) {
+  const labMinutes = minutesMatchingTotal(
+    usage.org.by_lab.map((row) => row.container_seconds),
+    usage.org.total_container_seconds,
+  )
   return (
     <div>
       <PageHeader
@@ -71,7 +79,7 @@ export function LabUsageView({
         <div className="card-base p-6">
           <p className="text-sm text-muted-foreground">Total compute</p>
           <p className="text-3xl font-bold tracking-tight mt-1 tabular-nums">
-            {formatHoursMinutes(usage.org.total_container_seconds)}
+            {formatSeconds(usage.org.total_container_seconds)}
           </p>
         </div>
         <div className="card-base p-6">
@@ -95,15 +103,17 @@ export function LabUsageView({
               </tr>
             </thead>
             <tbody>
-              {usage.org.by_lab.map((row) => (
-                <tr className="border-b border-border last:border-0 whitespace-nowrap" key={row.lab_id}>
-                  <td className="p-4 min-w-0 max-w-64 truncate font-medium text-foreground">{row.lab_title}</td>
+              {usage.org.by_lab.map((row, i) => (
+                <tr className="border-b border-border last:border-0 whitespace-nowrap" key={`${row.lab_id}:${row.image}`}>
+                  <td className="p-4 min-w-0 max-w-64 truncate font-medium text-foreground">
+                    {row.lab_id ? row.lab_title : <span className="text-muted-foreground">Deleted sessions</span>}
+                  </td>
                   <td className="p-4 min-w-0 max-w-48 truncate text-muted-foreground">
                     <code className="text-xs">{row.image}</code>
                   </td>
                   <td className="p-4 text-right tabular-nums">{row.sessions}</td>
                   <td className="p-4 text-right tabular-nums font-semibold text-primary">
-                    {formatHoursMinutes(row.container_seconds)}
+                    {formatMinutes(labMinutes[i])}
                   </td>
                 </tr>
               ))}
@@ -138,7 +148,7 @@ export function LabUsageView({
                   <td className="p-4 text-right tabular-nums">{row.student_count}</td>
                   <td className="p-4 text-right tabular-nums">{row.sessions}</td>
                   <td className="p-4 text-right tabular-nums font-semibold text-primary">
-                    {formatHoursMinutes(row.container_seconds)}
+                    {formatSeconds(row.container_seconds)}
                   </td>
                 </tr>
               ))}
@@ -180,7 +190,7 @@ export function LabUsageView({
                   </td>
                   <td className="p-4 text-right tabular-nums">{row.sessions}</td>
                   <td className="p-4 text-right tabular-nums font-semibold text-primary">
-                    {formatHoursMinutes(row.container_seconds)}
+                    {formatSeconds(row.container_seconds)}
                   </td>
                 </tr>
               ))}

@@ -28,6 +28,14 @@ const (
 	warmPoolHeartbeat = 15 * time.Minute
 
 	warmPoolDecisionRetention = 14 * 24 * time.Hour
+
+	warmPoolColdStartWindow = "14 days"
+)
+
+const (
+	WarmupSourceMeasured  = "measured"
+	WarmupSourceColdStart = "cold_start"
+	WarmupSourceDefault   = "default"
 )
 
 func startBudget(globalMax int) int {
@@ -66,6 +74,7 @@ type warmPoolInputs struct {
 	ScheduledStarts60m int     `json:"scheduled_starts_60m"`
 	WarmupSeconds      float64 `json:"warmup_seconds"`
 	WarmupSamples      int64   `json:"warmup_samples"`
+	WarmupSource       string  `json:"warmup_source"`
 	Ready              int     `json:"ready"`
 	Warming            int     `json:"warming"`
 	MaxSize            int     `json:"max_size"`
@@ -132,14 +141,16 @@ func (p *WarmPoolPlanner) Tick(ctx context.Context) error {
 	plans := make([]warmPoolPlan, 0, len(images))
 	for _, img := range images {
 		override := p.overrides[img.Image]
+		warmup, warmupSource := warmupEstimate(img)
 		in := warmPoolInputs{
 			PlatformActive15m:  platformActive,
 			EnrolledActive:     enrolled[img.Image],
 			RecentStarts60m:    starts[img.Image],
 			HistExpectedStarts: hist[img.Image],
 			ScheduledStarts60m: scheduled[img.Image],
-			WarmupSeconds:      effectiveWarmupSeconds(img),
+			WarmupSeconds:      warmup,
 			WarmupSamples:      img.WarmupSamples,
+			WarmupSource:       warmupSource,
 			Ready:              img.Ready,
 			Warming:            img.Warming,
 			MaxSize:            effectiveMaxSize(override),
@@ -160,11 +171,14 @@ func (p *WarmPoolPlanner) Tick(ctx context.Context) error {
 	return nil
 }
 
-func effectiveWarmupSeconds(img WarmPoolImage) float64 {
-	if img.WarmupSamples == 0 || img.WarmupSeconds <= 0 {
-		return WarmPoolDefaultWarmupSeconds
+func warmupEstimate(img WarmPoolImage) (float64, string) {
+	if img.WarmupSamples > 0 && img.WarmupSeconds > 0 {
+		return img.WarmupSeconds, WarmupSourceMeasured
 	}
-	return img.WarmupSeconds
+	if img.ColdStartSamples > 0 && img.ColdStartSeconds > 0 {
+		return img.ColdStartSeconds, WarmupSourceColdStart
+	}
+	return WarmPoolDefaultWarmupSeconds, WarmupSourceDefault
 }
 
 func effectiveMode(o WarmPoolOverride) string {
@@ -216,8 +230,8 @@ func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, strin
 	dominant := ""
 	if expected >= WarmPoolMinExpectedArrivals {
 		target = int(math.Ceil(expected))
-		dominant = fmt.Sprintf("%s; warm start measured at %.0fs → λ×W×%.0f = %.2f → %d",
-			source, in.WarmupSeconds, WarmPoolSafetyFactor, expected, target)
+		dominant = fmt.Sprintf("%s; start time %.0fs (%s) → λ×W×%.0f = %.2f → %d",
+			source, in.WarmupSeconds, in.WarmupSource, WarmPoolSafetyFactor, expected, target)
 	}
 
 	if fromSched := min(in.ScheduledStarts60m, in.MaxSize); fromSched > target {
@@ -228,8 +242,8 @@ func computeWarmTarget(override WarmPoolOverride, in warmPoolInputs) (int, strin
 
 	if target == 0 {
 		return 0, fmt.Sprintf(
-			"auto: demand below the warming threshold (%s, warm start %.0fs → expected %.2f arrivals per warmup window, need %.2f) → scale to zero",
-			source, in.WarmupSeconds, expected, WarmPoolMinExpectedArrivals)
+			"auto: demand below the warming threshold (%s, start time %.0fs (%s) → expected %.2f arrivals per warmup window, need %.2f) → scale to zero",
+			source, in.WarmupSeconds, in.WarmupSource, expected, WarmPoolMinExpectedArrivals)
 	}
 
 	if in.RecentStarts60m == 0 && in.ScheduledStarts60m == 0 && in.EnrolledActive == 0 && target > 1 {
