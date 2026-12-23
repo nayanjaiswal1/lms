@@ -31,7 +31,7 @@ export function getPlatformOverview(): Promise<PlatformOverview> {
 export const PLATFORM_QUEUE_KINDS = ["tickets", "reports"] as const;
 export type PlatformQueueKind = (typeof PLATFORM_QUEUE_KINDS)[number];
 
-export interface PlatformQueueItem {
+interface PlatformQueueItem {
   id: string;
   org_id: string;
   org_name: string;

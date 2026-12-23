@@ -75,7 +75,7 @@ export default async function PlatformQueuePage({
                   <td className="py-3 pr-4 font-medium text-foreground">{item.title || "—"}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{item.detail || "—"}</td>
                   <td className="py-3 pr-4">
-                    <Badge variant="outline">{item.status.replace("_", " ")}</Badge>
+                    <Badge variant="outline">{item.status.replaceAll("_", " ")}</Badge>
                   </td>
                   <td className="py-3 text-muted-foreground">{formatDateTime(item.created_at)}</td>
                 </tr>

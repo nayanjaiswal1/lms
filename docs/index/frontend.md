@@ -2059,7 +2059,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `payments.ts`: getPaymentsCurrency
 - `permissions.ts`: getMyPermissions, requireAnyPermission
 - `platform-audit.ts`: getPlatformAuditLog, getPlatformAuditActions
-- `platform-overview.ts`: PlatformOverview, getPlatformOverview, PLATFORM_QUEUE_KINDS, PlatformQueueKind, PlatformQueueItem, PlatformQueuePage, getPlatformQueue
+- `platform-overview.ts`: PlatformOverview, getPlatformOverview, PLATFORM_QUEUE_KINDS, PlatformQueueKind, PlatformQueuePage, getPlatformQueue
 - `practice.ts`: AIFeedback, PracticeItem, getPracticeSession
 - `presence.ts`: PresenceStats, getPresenceStats
 - `pricing.ts`: PricingTier, getPublicPricingTiers, getAdminPricingTiers

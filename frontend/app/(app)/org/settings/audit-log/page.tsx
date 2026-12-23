@@ -5,7 +5,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AuditLogEntry } from "@/components/shared/audit-log-entry";
 import { getAuditLogActions, getAuditLogs } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
-import { AuditLogFilters } from "./audit-log-filters";
+import { AuditLogFilters } from "@/app/(app)/org/settings/audit-log/audit-log-filters";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 

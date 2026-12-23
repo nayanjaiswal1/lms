@@ -119,7 +119,7 @@ type Page struct {
 }
 
 func encodeCursor(r Row) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(strings.ToLower(r.Name) + "\x00" + r.UserID))
+	return base64.RawURLEncoding.EncodeToString([]byte(r.Name + "\x00" + r.UserID))
 }
 
 func decodeCursor(c string) (name, id string, err error) {
@@ -147,7 +147,7 @@ func (s *Service) Learners(ctx context.Context, orgID string, f Filter, cursor s
 		if err != nil {
 			return Page{}, err
 		}
-		q += " AND (lower(u.name), u.id) > (" + a.add(name) + ", " + a.add(id) + "::uuid)"
+		q += " AND (lower(u.name), u.id) > (lower(" + a.add(name) + "), " + a.add(id) + "::uuid)"
 	}
 	q += " ORDER BY lower(u.name), u.id LIMIT " + a.add(limit+1)
 	rows, err := s.pool.Query(ctx, q, a...)

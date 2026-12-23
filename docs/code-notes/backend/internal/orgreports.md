@@ -112,7 +112,9 @@ Page is one page of learner rows and the cursor of the next one.
 
 ### `func encodeCursor`
 
-encodeCursor is the lowercased name and user id of the last row, base64url.
+encodeCursor is the name and user id of the last row, base64url. The name is
+lowercased by Postgres when compared, never in Go, so the cursor and ORDER BY
+fold case the same way for every script.
 
 ### `func (Service) Learners`
 

@@ -58,7 +58,7 @@ async function RoleBreakdown() {
       {roles.map((r) => (
         <li key={r.id}>
           <Link className="flex-between px-4 py-3 text-sm hover:text-primary" href={`${ROUTES.USERS}?${new URLSearchParams({ role: r.name })}`}>
-            <span className="text-muted-foreground">{r.name.replace("_", " ")}</span>
+            <span className="text-muted-foreground">{r.name.replaceAll("_", " ")}</span>
             <span className="font-semibold tabular-nums">{r.member_count}</span>
           </Link>
         </li>
