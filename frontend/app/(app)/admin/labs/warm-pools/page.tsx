@@ -4,6 +4,8 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { apiGet } from "@/lib/server/api";
 import { WarmPoolTable, type WarmPoolRowData } from "./warm-pool-table";
 
+export const metadata = { title: "Lab warm pools" };
+
 export default async function WarmPoolsPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {

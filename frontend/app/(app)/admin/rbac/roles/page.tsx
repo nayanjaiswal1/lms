@@ -16,6 +16,8 @@ async function fetchRoles(): Promise<{ roles: Role[]; total: number }> {
   }
 }
 
+export const metadata = { title: "Roles" };
+
 export default async function RolesPage() {
   const myPerms = await getMyPermissions()
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ROLES)) {

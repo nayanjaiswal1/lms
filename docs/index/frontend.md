@@ -1308,7 +1308,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `access-gate.tsx`: AccessGate
 - `ai-tool-icons.tsx`: ClaudeIcon, OpenAIIcon, CodexIcon, CursorIcon
 - `app-motion-config.tsx`: AppMotionConfig
-- `audit-log-entry.tsx`: auditActionLabel, AuditLogEntry
+- `audit-log-entry.tsx`: AuditLogEntry
 - `back-guard.tsx`: BackGuard
 - `brand-loader.tsx`: BrandLoader
 - `brand-mark.tsx`: BrandMark
@@ -1646,7 +1646,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `branding-context.tsx`: Branding, BrandingProvider, useBranding
-- `breadcrumb-labels.ts`: humanizeSegment, hasOwnPage
+- `breadcrumb-labels.ts`: humanizeSegment, pageTitleLabel, hasOwnPage
 
 ### lib/bundles/
 
@@ -1769,6 +1769,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `context.ts`: captureContextFromSelection
 - `mark-html.ts`: markHighlightsInHtml
 - `stop-words.ts`: isMeaningfulSelection
+
+### lib/
+
+- `humanize.ts`: humanizeKey
 
 ### lib/integrity/
 

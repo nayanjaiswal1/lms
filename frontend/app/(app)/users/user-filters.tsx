@@ -12,6 +12,7 @@ import {
 } from "@nayanjaiswal1/kit/ui/select";
 import { ORG_MEMBER_STATUS_OPTIONS } from "@/lib/constants";
 import type { RoleOption } from "@/app/(app)/users/user-table";
+import { humanizeKey } from "@/lib/humanize";
 
 export const STATUS_FILTERS = ["all", ...ORG_MEMBER_STATUS_OPTIONS.map((o) => o.value)] as const;
 const STATUS_FILTER_LABEL: Record<(typeof STATUS_FILTERS)[number], string> = {
@@ -59,7 +60,7 @@ export function UserFilters({ roleOptions }: Props) {
           <SelectItem value="all">All roles</SelectItem>
           {roleOptions.map((r) => (
             <SelectItem key={r.id} value={r.name}>
-              {r.name.replace("_", " ")}
+              {humanizeKey(r.name)}
             </SelectItem>
           ))}
         </SelectContent>

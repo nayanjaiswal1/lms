@@ -10,6 +10,10 @@ import { routeParam } from "@/lib/learning/notebook";
 import { requireAccess } from "@/lib/server/features";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
+export async function generateMetadata({ params }: { params: Promise<{ subject: string }> }) {
+  return { title: routeParam((await params).subject) };
+}
+
 export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);

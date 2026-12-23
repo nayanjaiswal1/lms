@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import { Eye, GraduationCap, Presentation, Shield, ShieldCheck, Users as UsersIcon } from "lucide-react";
+import { humanizeKey } from "@/lib/humanize";
 
 export const ROLE_ICONS: Record<string, LucideIcon> = {
   viewer: Eye,
@@ -25,7 +26,7 @@ export function RoleBadges({ roleNames }: Props) {
   }
 
   return (
-    <div className="flex items-center -space-x-2.5" title={roleNames.join(", ")}>
+    <div className="flex items-center -space-x-2.5" title={roleNames.map(humanizeKey).join(", ")}>
       {roleNames.map((name) => {
         const Icon = roleIcon(name);
         return (
@@ -37,7 +38,7 @@ export function RoleBadges({ roleNames }: Props) {
           </div>
         );
       })}
-      <span className="sr-only">{roleNames.join(", ")}</span>
+      <span className="sr-only">{roleNames.map(humanizeKey).join(", ")}</span>
     </div>
   );
 }

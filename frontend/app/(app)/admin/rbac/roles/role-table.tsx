@@ -15,6 +15,7 @@ import { RoleActionsMenu } from "./role-actions-menu";
 import { RoleBulkActions } from "./role-bulk-actions";
 import { ROLE_TYPE_FILTERS, ROLE_STATUS_FILTERS } from "./role-filters";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { humanizeKey } from "@/lib/humanize";
 
 const SYSTEM_ROLE_ICONS: Record<string, LucideIcon> = {
   viewer: Eye,
@@ -146,7 +147,7 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <RoleIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
-                        {role.name}
+                        {humanizeKey(role.name)}
                       </Link>
                     </td>
                     <td className="py-3 pr-6 text-muted-foreground hidden whitespace-normal break-words md:table-cell md:min-w-48 md:max-w-md">{role.description}</td>

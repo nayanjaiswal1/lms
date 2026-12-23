@@ -60,6 +60,8 @@ function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
   return [...fromUsers, ...fromMembersOnly]
 }
 
+export const metadata = { title: "Users" };
+
 export default async function UsersPage({
   searchParams,
 }: {

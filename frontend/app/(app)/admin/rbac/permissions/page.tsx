@@ -32,6 +32,8 @@ function groupByModule(permissions: Permission[]): Record<string, Permission[]> 
   }, {})
 }
 
+export const metadata = { title: "Permission catalogue" };
+
 export default async function PermissionsPage() {
   const myPerms = await getMyPermissions()
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ROLES) &&

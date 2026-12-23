@@ -4,7 +4,7 @@ import { parseAsString, useQueryStates } from "nuqs";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
-import { auditActionLabel } from "@/components/shared/audit-log-entry";
+import { humanizeKey } from "@/lib/humanize";
 
 const ALL = "all";
 
@@ -38,7 +38,7 @@ export function AuditFilters({ actions }: AuditFiltersProps) {
           <SelectItem value={ALL}>All actions</SelectItem>
           {actions.map((a) => (
             <SelectItem key={a} value={a}>
-              {auditActionLabel(a)}
+              {humanizeKey(a)}
             </SelectItem>
           ))}
         </SelectContent>

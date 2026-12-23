@@ -24,6 +24,8 @@ async function fetchReports(params: SearchParams): Promise<ContentReport[]> {
   }
 }
 
+export const metadata = { title: "Content reports" };
+
 export default async function ContentReportsPage({
   searchParams,
 }: {

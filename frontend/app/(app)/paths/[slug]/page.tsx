@@ -14,8 +14,11 @@ import { PathDetail } from "@/components/paths/path-detail";
 const NO_BUDDIES = { buddies: [], link: { enabled: false } };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  if (await getCurrentUser()) return { title: "Paths" };
   const { slug } = await params;
+  if (await getCurrentUser()) {
+    const own = await getPathItems(slug).catch(() => null);
+    return { title: own?.path.name ?? "Path" };
+  }
   const pub = await getPublicPathAnon(slug).catch(() => null);
   if (!pub) return { title: "Page not found" };
   const { name, description } = pub.path;

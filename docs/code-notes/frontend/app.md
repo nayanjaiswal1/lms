@@ -203,6 +203,18 @@ returned during the image build, usually nothing.
 
 /courses/<slug>/learn only redirects, so list the lessons themselves; a course that is not is_public has no tree.
 
+### `const STATIC_ROUTES = [`
+
+Only pages an anonymous visitor can open (proxy.ts public paths plus lib/public-view.ts): /courses, /courses/browse,
+each public course page and /login are listed. /labs/catalog is not, since it sends a signed-out visitor to /login.
+
+## Page titles
+
+Every page sets `metadata` or `generateMetadata`, otherwise the tab shows the root default
+("<brand> — Forge your knowledge"). Detail pages title themselves with the entity name (lab, mentor, ticket subject,
+block, path, contest, user, role) through the same cached `apiGet` the page uses, so it costs no extra request.
+The top-bar breadcrumb reads the current crumb from this title (lib/use-breadcrumb-trail.ts).
+
 ## not-found.tsx
 
 ### `export default async function NotFound() {`

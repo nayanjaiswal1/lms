@@ -1584,7 +1584,9 @@ Owns the select → crop → upload flow for a single avatar input.
 ### `export function useBreadcrumbTrail(pathname: string) {`
 
 Trail derived from the URL: Home / Segment / … / Current. Labels come from
-the sidebar nav where a segment is a nav destination, else the humanized slug. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
+the sidebar nav where a segment is a nav destination; the current crumb otherwise uses the page's own `<title>` minus the
+` | <brand>` suffix (so a slug or id shows as the entity name, e.g. "LeetCode 150 Roadmap", not "Leetcode 150 roadmap"
+or "Details"), else the humanized slug. A title left over from the previous page is ignored until the new one lands. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
 
 ## use-infinite-page.ts
 
@@ -1664,3 +1666,11 @@ top-level route that is not added here fails the test.
 
 The proxy sends a signed-out visitor on an unknown path to the 404 page instead of /login (QA #589/#590), and
 never records an unknown path as the last visited page.
+
+## humanize.ts
+
+### `export function humanizeKey(key: string): string {`
+
+The one place that turns a stored key into a label for people: role names (org_owner → "Org owner"), audit actions
+(course.enrolled → "Course enrolled"), OAuth scopes (courses:read → "Courses read") and URL segments for breadcrumbs.
+Splits on - _ . : and keeps known acronyms (WORD_LABELS) in capitals.

@@ -6,6 +6,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { disconnectGitlabAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
+import { humanizeKey } from "@/lib/humanize";
 
 export interface GitlabConnectionStatus {
   connected: boolean;
@@ -63,7 +64,7 @@ export function GitlabConnectionManager({ connection, installationConnected }: G
                   {connection.status}
                 </Badge>
                 {connection.scopes?.map((scope) => (
-                  <Badge key={scope} variant="outline">{scope}</Badge>
+                  <Badge key={scope} variant="outline">{humanizeKey(scope)}</Badge>
                 ))}
               </div>
             </div>

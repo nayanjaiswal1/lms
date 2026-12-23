@@ -15,6 +15,12 @@ interface ContestSolvePageProps {
   params: Promise<{ id: string }>;
 }
 
+export async function generateMetadata({ params }: ContestSolvePageProps) {
+  const { id } = await params;
+  const contest = await getContest(id).catch(() => null);
+  return { title: contest?.title ?? "Contest" };
+}
+
 export default async function ContestSolvePage({ params }: ContestSolvePageProps) {
   await requireAnyPermission(ACCESS.CONTESTS);
   const { id } = await params;

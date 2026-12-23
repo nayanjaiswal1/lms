@@ -17,6 +17,7 @@ import { DashboardHero } from "./dashboard-hero";
 import { DashboardSectionHeader } from "./section-header";
 import { StatTiles, StatTilesSkeleton } from "./stat-tiles";
 import type { StatTileData } from "./stat-tiles";
+import { humanizeKey } from "@/lib/humanize";
 
 const ROLE_LABEL: Record<string, string> = {
   owner: "Owners",
@@ -62,7 +63,7 @@ async function RoleBreakdown({ orgId }: { orgId: string }) {
     <ul className="card-base flex flex-col divide-y divide-border p-0">
       {[...byRole].map(([role, n]) => (
         <li className="flex-between px-4 py-3 text-sm" key={role}>
-          <span className="text-muted-foreground">{ROLE_LABEL[role] ?? role}</span>
+          <span className="text-muted-foreground">{ROLE_LABEL[role] ?? humanizeKey(role)}</span>
           <span className="font-semibold tabular-nums">{n}</span>
         </li>
       ))}

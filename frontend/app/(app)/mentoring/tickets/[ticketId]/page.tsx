@@ -17,6 +17,8 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, truncateId, formatDateTime } from "@/lib/tickets/format";
 import { CHANGE_REQUEST_STATUS_VARIANT, REPORT_STATUS_VARIANT } from "@/lib/mentoring/format";
 import ROUTES from "@/lib/routes";
+import { apiGet } from "@/lib/server/api";
+import type { Ticket } from "@/lib/server/tickets";
 
 interface Props {
   params: Promise<{ ticketId: string }>;
@@ -24,7 +26,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { ticketId } = await params;
-  return { title: "Ticket detail", alternates: { canonical: `/mentoring/tickets/${ticketId}` } };
+  const ticket = await apiGet<Ticket>(`/api/tickets/${ticketId}`).catch(() => null);
+  return { title: ticket?.subject || `Ticket ${truncateId(ticketId)}`, alternates: { canonical: `/mentoring/tickets/${ticketId}` } };
 }
 
 interface LifecycleEvent {

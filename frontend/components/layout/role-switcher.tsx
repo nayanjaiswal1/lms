@@ -24,6 +24,7 @@ import {
 import { listMyRolesAction, setActiveRoleAction, type MyRole } from "@/app/actions/role-actions";
 import { useIsEntitled } from "@/lib/feature-context";
 import { FEATURES } from "@/lib/features";
+import { humanizeKey } from "@/lib/humanize";
 
 const ALL_ROLES = "all";
 
@@ -96,7 +97,7 @@ export function RoleSwitcher({ state }: { state: MyRolesState }) {
           return (
             <DropdownMenuRadioItem key={role.id} className="touch-target justify-start gap-2 capitalize" disabled={pending} value={role.id}>
               <Icon aria-hidden className={ICON_CLASS} />
-              {role.name.replaceAll("_", " ")}
+              {humanizeKey(role.name)}
             </DropdownMenuRadioItem>
           );
         })}

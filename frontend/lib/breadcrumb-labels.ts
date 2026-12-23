@@ -1,25 +1,6 @@
-const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
+import { humanizeKey } from "@/lib/humanize";
 
-const WORD_LABELS: Record<string, string> = {
-  ai: "AI",
-  api: "API",
-  css: "CSS",
-  devops: "DevOps",
-  faq: "FAQ",
-  html: "HTML",
-  jd: "JD",
-  k8s: "K8s",
-  llm: "LLM",
-  mcp: "MCP",
-  qa: "QA",
-  rbac: "RBAC",
-  sql: "SQL",
-  sso: "SSO",
-  ui: "UI",
-  ux: "UX",
-  whats: "What's",
-  xp: "XP",
-};
+const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
 
 const NO_PAGE = [
   "/admin",
@@ -58,11 +39,12 @@ const NO_PAGE = [
 
 export function humanizeSegment(segment: string): string {
   if (ID_SEGMENT.test(segment)) return "Details";
-  return decodeURIComponent(segment)
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map((word, i) => WORD_LABELS[word.toLowerCase()] ?? (i === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
-    .join(" ");
+  return humanizeKey(decodeURIComponent(segment));
+}
+
+export function pageTitleLabel(title: string, brand: string): string | null {
+  const suffix = ` | ${brand}`;
+  return title.endsWith(suffix) && title.length > suffix.length ? title.slice(0, -suffix.length) : null;
 }
 
 export function hasOwnPage(href: string): boolean {
