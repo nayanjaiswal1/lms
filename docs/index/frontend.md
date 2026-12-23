@@ -61,9 +61,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/courses/[slug]/revision` · `frontend/app/(app)/courses/[slug]/revision/page.tsx`
 - `/courses/[slug]/solve/[problem]` · `frontend/app/(app)/courses/[slug]/solve/[problem]/page.tsx`
 - `/courses/archived` · `frontend/app/(app)/courses/archived/page.tsx`
-- `/courses/browse` · `frontend/app/(app)/courses/browse/page.tsx`
 - `/courses/new` · `frontend/app/(app)/courses/new/page.tsx`
-- `/courses/v2` · `frontend/app/(app)/courses/v2/page.tsx`
 - `/courses/wishlist` · `frontend/app/(app)/courses/wishlist/page.tsx`
 - `/dashboard` · `frontend/app/(app)/dashboard/page.tsx`
 - `/demo` · `frontend/app/demo/page.tsx`
@@ -178,7 +176,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/orgs/join` · `frontend/app/orgs/join/page.tsx`
 - `/paths` · `frontend/app/(app)/paths/page.tsx`
 - `/paths/[slug]` · `frontend/app/(app)/paths/[slug]/page.tsx`
-- `/paths/discover` · `frontend/app/(app)/paths/discover/page.tsx`
 - `/paths/join/[slug]` · `frontend/app/(app)/paths/join/[slug]/page.tsx`
 - `/paths/new` · `frontend/app/(app)/paths/new/page.tsx`
 - `/paths/new/generate` · `frontend/app/(app)/paths/new/generate/page.tsx`
@@ -212,6 +209,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/platform/payments/revenue` · `frontend/app/platform/payments/(tabs)/revenue/page.tsx`
 - `/platform/payments/webhooks` · `frontend/app/platform/payments/(tabs)/webhooks/page.tsx`
 - `/platform/pricing` · `frontend/app/platform/pricing/page.tsx`
+- `/platform/queues/[kind]` · `frontend/app/platform/queues/[kind]/page.tsx`
 - `/platform/site-status` · `frontend/app/platform/site-status/page.tsx`
 - `/platform/staff` · `frontend/app/platform/staff/page.tsx`
 - `/platform/users` · `frontend/app/platform/users/page.tsx`
@@ -499,7 +497,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### components/courses/
 
-- `browse-more-card.tsx`: BrowseMoreCard
 - `catalog-page.tsx`: CatalogPage
 - `course-actions-menu.tsx`: CourseActionsMenu
 - `course-card-cover.tsx`: CourseCardCover
@@ -517,7 +514,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `course-progress-provider.tsx`: CourseProgressProvider
 - `course-progress.tsx`: CourseProgress
 - `course-reviews-list.tsx`: CourseReviewsList
-- `course-row-card-v2.tsx`: CourseRowCardV2
 - `course-sidebar-drawer.tsx`: CourseSidebarDrawer
 - `course-sidebar-rail.tsx`: CourseSidebarRail
 - `course-sidebar.tsx`: CourseSidebar
@@ -1308,7 +1304,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `access-gate.tsx`: AccessGate
 - `ai-tool-icons.tsx`: ClaudeIcon, OpenAIIcon, CodexIcon, CursorIcon
 - `app-motion-config.tsx`: AppMotionConfig
-- `audit-log-entry.tsx`: auditActionLabel, AuditLogEntry
+- `audit-log-entry.tsx`: AuditLogEntry
 - `back-guard.tsx`: BackGuard
 - `brand-loader.tsx`: BrandLoader
 - `brand-mark.tsx`: BrandMark
@@ -1320,9 +1316,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `faq-panel.tsx`: FAQPanel
 - `focus-check-dialog.tsx`: FocusCheckDialog
 - `go-back-button.tsx`: GoBackButton
+- `invite-next-steps.tsx`: InviteNextSteps
 - `labeled-checkbox-field.tsx`: LabeledCheckboxField
 - `last-opened-item.tsx`: LastOpenedItem
 - `lesson-floating-panel.tsx`: LessonFloatingPanel
+- `list-search.tsx`: ListSearch
 - `load-more-button.tsx`: LoadMoreButton
 - `mcq-question.tsx`: MCQQuestion
 - `mfa-enrollment.tsx`: MfaEnrollment
@@ -1646,7 +1644,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `branding-context.tsx`: Branding, BrandingProvider, useBranding
-- `breadcrumb-labels.ts`: humanizeWords, humanizeSegment, hasOwnPage
+- `breadcrumb-labels.ts`: humanizeSegment, pageTitleLabel, hasOwnPage
 
 ### lib/bundles/
 
@@ -1672,7 +1670,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/
 
-- `constants.ts`: DEFAULT_LANDING_PAGE_OPTIONS, LAST_PAGE_COOKIE, GUEST_SHELL_HEADER, REQUEST_PATH_HEADER, SIGNED_IN_REDIRECT_PATHS, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, ACTIVE_LAB_PILL_COPY, BROWSE_MORE_COPY, COURSE_CARD_HOVER_DELAY_MS, COURSE_CARD_LEAVE_DELAY_MS, COURSE_ENROLLMENT_COPY, CONTENT_REPORT_REASON_OPTIONS, CONTENT_REPORT_STATUS_OPTIONS, DURATION_UNIT_OPTIONS, DIFFICULTY_OPTIONS, ORG_MEMBER_STATUS_OPTIONS, CODE_LANGUAGE_OPTIONS, ORG_ROLE_OPTIONS, QUESTION_TYPE, QUESTION_TYPE_OPTIONS, ASSESSMENT_DIFFICULTY_OPTIONS, WHATS_NEW_ICON, WHATS_NEW_ICON_OPTIONS, ASSESSMENT_STATUS_OPTIONS, ASSESSMENT_MANUAL_STATUS_OPTIONS, ASSESSMENT_PARENT_TYPE, AssessmentParentType, EXPERIENCE_LEVEL_OPTIONS, SKILL_LEVEL_OPTIONS, levelLabel, ROADMAP_LIMITS, LEARNING_STYLE_OPTIONS, optionValues, LEARNING_GOAL_OPTIONS, LEARNING_DOMAIN_OPTIONS, MODULE_CONTENT_TYPE_OPTIONS, COURSE_DIFFICULTY_OPTIONS, MENTOR_REPORT_REASON, MentorReportReason, MENTOR_REPORT_REASON_OPTIONS, MentorReportStatus, MentorChangeRequestStatus, WARMUP_SOURCE_LABEL, WARM_POOL_MODE, ORG_TYPE, OrgType, ORG_TYPE_OPTIONS, SUGGESTED_SKILLS, RECAP_SNOOZE_COOKIE, RECAP_PROMPT_COPY, REVISION_MAX_STEPS, REVISION_MAX_DAYS, DEFAULT_REVISION_INTERVALS, REVISION_PRESETS, SRS_SOURCE_LABEL, SRS_SOURCE_FALLBACK_LABEL, SRS_MINUTES_PER_CARD, HIGHLIGHT_ADDED_TO_QUEUE_TOAST, PROJECT_VISIBILITY_OPTIONS, PROVISION_FAILED, PROVISION_STATUS_LABEL, PROVISION_VARIANT, CHECKPOINT_KIND_LABEL, CHECKPOINT_KIND_OPTIONS, CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI_STATUS_VARIANT, ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT, HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT, WEEKDAY_OPTIONS, SESSION_SLOT_LENGTH_OPTIONS, NOTE_COLOR_OPTIONS, NOTE_CATEGORY, NOTE_CATEGORY_FILTER_OPTIONS, HabitColorValue, HABIT_COLOR_OPTIONS, TICKET_KIND, TicketKind, TicketStatus, SUPPORT_STATUS_OPTIONS, TicketCategory, TICKET_CATEGORY_OPTIONS, TicketPriority, TICKET_PRIORITY_OPTIONS, DNS_VERIFICATION_LABEL, DNS_VERIFICATION_VALUE_PREFIX, PLACEHOLDER_DOMAIN, ANALYTICS_DEFAULT_DAYS, ANALYTICS_TREND_DAY_OPTIONS, AT_RISK_DEFAULT_INACTIVE_DAYS, AT_RISK_INACTIVE_DAY_OPTIONS, AT_RISK_DEFAULT_PROGRESS_PCT, AT_RISK_PROGRESS_OPTIONS, RISK_REASON_LABEL, ANALYTICS_PAGE_STEP, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_STUDENTS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT, ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_LESSONS_PAGE_STEP, ORG_COURSES_DEFAULT_LIMIT, DEBUG_UI_MODE, DebugUiMode, DEBUG_UI_OPTIONS, LANGUAGE_OPTIONS, NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_CHANNEL_OPTIONS, QUIET_HOUR_OPTIONS, NOTIFICATION_LABELS, UI_ACCENT_OPTIONS, UI_NAV_OPTIONS, UI_THEME_OPTIONS, UI_FONT_OPTIONS, UI_LEADING_OPTIONS, UI_RADIUS_OPTIONS, UI_MOTION_OPTIONS, UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, UI_FONT_SIZE_PRESETS, UiFont, UiPreferences, DEFAULT_UI_PREFERENCES, FOCUS_IN_PROGRESS_LIMIT, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY, LEARNING_LIMITS, LEARNING_COPY, BUDDY_COPY, BRAND_LOADER_COPY
+- `constants.ts`: DEFAULT_LANDING_PAGE_OPTIONS, LAST_PAGE_COOKIE, GUEST_SHELL_HEADER, REQUEST_PATH_HEADER, SIGNED_IN_REDIRECT_PATHS, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, ACTIVE_LAB_PILL_COPY, COURSE_CARD_HOVER_DELAY_MS, COURSE_CARD_LEAVE_DELAY_MS, COURSE_ENROLLMENT_COPY, CONTENT_REPORT_REASON_OPTIONS, CONTENT_REPORT_STATUS_OPTIONS, DURATION_UNIT_OPTIONS, DIFFICULTY_OPTIONS, ORG_MEMBER_STATUS_OPTIONS, USER_SORT_OPTIONS, CODE_LANGUAGE_OPTIONS, ORG_ROLE_OPTIONS, QUESTION_TYPE, QUESTION_TYPE_OPTIONS, ASSESSMENT_DIFFICULTY_OPTIONS, WHATS_NEW_ICON, WHATS_NEW_ICON_OPTIONS, ASSESSMENT_STATUS_OPTIONS, ASSESSMENT_MANUAL_STATUS_OPTIONS, ASSESSMENT_PARENT_TYPE, AssessmentParentType, EXPERIENCE_LEVEL_OPTIONS, SKILL_LEVEL_OPTIONS, levelLabel, ROADMAP_LIMITS, LEARNING_STYLE_OPTIONS, optionValues, LEARNING_GOAL_OPTIONS, LEARNING_DOMAIN_OPTIONS, MODULE_CONTENT_TYPE_OPTIONS, COURSE_DIFFICULTY_OPTIONS, MENTOR_REPORT_REASON, MentorReportReason, MENTOR_REPORT_REASON_OPTIONS, MentorReportStatus, MentorChangeRequestStatus, WARMUP_SOURCE_LABEL, WARM_POOL_MODE, ORG_TYPE, OrgType, ORG_TYPE_OPTIONS, SUGGESTED_SKILLS, RECAP_SNOOZE_COOKIE, RECAP_PROMPT_COPY, REVISION_MAX_STEPS, REVISION_MAX_DAYS, DEFAULT_REVISION_INTERVALS, REVISION_PRESETS, SRS_SOURCE_LABEL, SRS_SOURCE_FALLBACK_LABEL, SRS_MINUTES_PER_CARD, HIGHLIGHT_ADDED_TO_QUEUE_TOAST, PROJECT_VISIBILITY_OPTIONS, PROVISION_FAILED, PROVISION_STATUS_LABEL, PROVISION_VARIANT, CHECKPOINT_KIND_LABEL, CHECKPOINT_KIND_OPTIONS, CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI_STATUS_VARIANT, ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT, HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT, WEEKDAY_OPTIONS, SESSION_SLOT_LENGTH_OPTIONS, NOTE_COLOR_OPTIONS, NOTE_CATEGORY, NOTE_CATEGORY_FILTER_OPTIONS, HabitColorValue, HABIT_COLOR_OPTIONS, TICKET_KIND, TicketKind, TicketStatus, SUPPORT_STATUS_OPTIONS, TicketCategory, TICKET_CATEGORY_OPTIONS, TicketPriority, TICKET_PRIORITY_OPTIONS, DNS_VERIFICATION_LABEL, DNS_VERIFICATION_VALUE_PREFIX, PLACEHOLDER_DOMAIN, ANALYTICS_DEFAULT_DAYS, ANALYTICS_TREND_DAY_OPTIONS, AT_RISK_DEFAULT_INACTIVE_DAYS, AT_RISK_INACTIVE_DAY_OPTIONS, AT_RISK_DEFAULT_PROGRESS_PCT, AT_RISK_PROGRESS_OPTIONS, RISK_REASON_LABEL, ANALYTICS_PAGE_STEP, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_STUDENTS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT, ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_LESSONS_PAGE_STEP, ORG_COURSES_DEFAULT_LIMIT, DEBUG_UI_MODE, DebugUiMode, DEBUG_UI_OPTIONS, LANGUAGE_OPTIONS, NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_CHANNEL_OPTIONS, QUIET_HOUR_OPTIONS, NOTIFICATION_LABELS, UI_ACCENT_OPTIONS, UI_NAV_OPTIONS, UI_THEME_OPTIONS, UI_FONT_OPTIONS, UI_LEADING_OPTIONS, UI_RADIUS_OPTIONS, UI_MOTION_OPTIONS, UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, UI_FONT_SIZE_PRESETS, UiFont, UiPreferences, DEFAULT_UI_PREFERENCES, FOCUS_IN_PROGRESS_LIMIT, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY, LEARNING_LIMITS, LEARNING_COPY, BUDDY_COPY, BRAND_LOADER_COPY, LIST_SEARCH_DEBOUNCE_MS, LIST_SEARCH_MAX
 - `content-approval.ts`: CONTENT_APPROVAL, ContentApprovalMode, CONTENT_APPROVAL_OPTIONS, APPROVAL_COMMENT_MAX, PendingApproval, shortId
 
 ### lib/contests/
@@ -1741,9 +1739,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/finder/
 
 - `fuzzy.ts`: fuzzyScore
-- `groups.ts`: Row, RowGroup, Inside, finderLevels, siblingsOf, buildGroups
+- `groups.ts`: Row, RowGroup, Inside, mergeScope, finderLevels, siblingsOf, buildGroups
 - `page-highlight.ts`: clearPageHighlight, highlightInPage
-- `scope-actions.ts`: FinderObjectKind, FinderEntry, FinderGroup, getFinderScopeAction, getFinderObjectAction
+- `scope-actions.ts`: FinderObjectKind, FinderEntry, FinderGroup, getFinderScopeAction, searchFinderCoursesAction, getFinderObjectAction
 - `visit-actions.ts`: recordVisitsAction, getVisitListsAction
 - `visits.ts`: VisitLists, NO_VISITS, matchNavHref
 
@@ -1769,6 +1767,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `context.ts`: captureContextFromSelection
 - `mark-html.ts`: markHighlightsInHtml
 - `stop-words.ts`: isMeaningfulSelection
+
+### lib/
+
+- `humanize.ts`: humanizeKey
 
 ### lib/integrity/
 
@@ -1906,9 +1908,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `pending-invites.ts`: countPendingInvites
 - `reports.ts`: LearnerRow, CourseFunnel, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
 - `retention.ts`: retentionValue, retentionOptions, retentionDays
-- `server.ts`: getMyOrgs, getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, getAuditLogs, getOrgDomains, getOrgAuthConfig, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getOrgRetention
+- `server.ts`: getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, AuditLogFilters, getAuditLogs, getAuditLogActions, getOrgDomains, getOrgAuthConfig, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getOrgRetention
 - `sso-providers.ts`: SSO_PROVIDERS, ssoProviderLabel
-- `types.ts`: OrgRole, Org, OrgSummary, AdminOrgSummary, Member, MemberPage, Invite, InvitePage, BatchInviteResult, Domain, AuditLogPage, OrgAuthConfig, OrgSecurityPolicy, ScimConfig, OrgAIConnectorConfig, OnboardingState, OrgDataExport, OrgRetention
+- `types.ts`: OrgRole, Org, AdminOrgSummary, Member, MemberPage, Invite, InvitePage, BatchInviteResult, Domain, AuditLogPage, OrgAuthConfig, OrgSecurityPolicy, ScimConfig, OrgAIConnectorConfig, OnboardingState, OrgDataExport, OrgRetention
 - `usage.ts`: OrgUsage, USAGE_LABELS, usagePercent, nearLimit
 
 ### lib/output-questions/
@@ -2030,7 +2032,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `contests.ts`: getContests, getContest, getContestBoard, getContestProblems
 - `coupons.ts`: Coupon, getCoupons
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
-- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, EnrollmentProgress, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions, getWishlistIds
+- `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions, getWishlistIds
 - `csp-nonce.ts`: getCspNonce
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, LearningDaysFilter, getLearningDays
 - `design.ts`: getModuleDesign
@@ -2063,7 +2065,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `payments.ts`: getPaymentsCurrency
 - `permissions.ts`: getMyPermissions, requireAnyPermission
 - `platform-audit.ts`: getPlatformAuditLog, getPlatformAuditActions
-- `platform-overview.ts`: PlatformOverview, getPlatformOverview
+- `platform-overview.ts`: PlatformOverview, getPlatformOverview, PLATFORM_QUEUE_KINDS, PlatformQueueKind, PlatformQueuePage, getPlatformQueue
 - `practice.ts`: AIFeedback, PracticeItem, getPracticeSession
 - `presence.ts`: PresenceStats, getPresenceStats
 - `pricing.ts`: PricingTier, getPublicPricingTiers, getAdminPricingTiers
