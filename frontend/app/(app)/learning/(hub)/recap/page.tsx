@@ -28,7 +28,7 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
   const recap = await getWeeklyRecap((await searchParams).week);
   const windowDays = Math.max(1, Math.ceil((Date.parse(recap.end) - Date.parse(recap.start)) / 86_400_000));
   const first = recap.start.slice(0, 10);
-  const after = new Date(Date.parse(recap.end.slice(0, 10)) + 86_400_000).toISOString().slice(0, 10);
+  const after = new Date(Date.parse(recap.end) - 1 + 86_400_000).toISOString().slice(0, 10);
   const studied = await getLearningDays({ before: after })
     .then((pg) => pg.days.filter((d) => d.date >= first).length)
     .catch(() => null);

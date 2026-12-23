@@ -252,7 +252,8 @@ NewDigestUserHandler constructs a DigestUserHandler.
 
 Handle builds and sends one user's digest for one night. A d3/weekly/monthly
 cadence is due regardless of activity, so a night with nothing done today,
-nothing planned for tomorrow and no mistake pattern (digest.Sources.Empty) is
+nothing planned for tomorrow, no active path day, no fixed point and no
+mistake pattern (digest.Sources.Empty) is
 skipped before the AI call instead of mailing "0 done, 0 planned".
 
 Belt-and-suspenders re-check of the daily cap: DigestNightlyHandler's

@@ -248,7 +248,7 @@ func Render(sources Sources, ai AISections, appURL string) (subject, body string
 
 func (s Sources) Empty() bool {
 	_, done := doneToday(s)
-	return done == 0 && len(s.Mistakes) == 0 && len(buildTomorrow(s)) == 0
+	return done == 0 && len(s.Mistakes) == 0 && len(s.FixedPoints) == 0 && len(s.PathDays) == 0 && len(buildTomorrow(s)) == 0
 }
 
 func fallbackHeadline(done int) string {

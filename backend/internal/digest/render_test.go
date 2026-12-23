@@ -208,4 +208,9 @@ func TestSourcesEmpty(t *testing.T) {
 	if planned.Empty() {
 		t.Fatal("cards due tomorrow is not empty")
 	}
+	onPath := base
+	onPath.PathDays = []PathDay{{Plan: paths.DayPlan{Day: 2}}}
+	if onPath.Empty() {
+		t.Fatal("an active path day is not empty")
+	}
 }
