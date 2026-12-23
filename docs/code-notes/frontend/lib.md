@@ -1670,7 +1670,9 @@ never records an unknown path as the last visited page.
 ### `export function unavailableNotice(`
 
 Copy for /unavailable. Feature misses name the feature from FEATURE_META (unknown
-keys fall back to "This feature"). Org has it on: the account lacks it. Org has it
+keys fall back to "This feature"). Org has it on: the account lacks it (a per-member
+override); an org admin who can open Users (admin.manage_org plus view or manage
+members) is sent there, since Manage features sets member overrides. Org has it
 off: platform staff get a link to the org's feature switches; an org admin
 (admin.manage_org) is told the platform team turns features on and gets Contact
 support, since org admins cannot toggle org features; others are told to ask

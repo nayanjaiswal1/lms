@@ -24,6 +24,12 @@ describe("unavailableNotice", () => {
     expect(n.action).toBeUndefined();
   });
 
+  it("sends an org admin to member feature switches when the org has the feature on", () => {
+    const n = unavailableNotice({ ...base, orgFeatures: ["wiki"], permissions: [PERMISSIONS.ADMIN.MANAGE_ORG, PERMISSIONS.ADMIN.VIEW_MEMBERS] });
+    expect(n.description).not.toContain("organization's admin");
+    expect(n.action?.href).toBe(ROUTES.USERS);
+  });
+
   it("points a role manager at roles for a missing permission", () => {
     expect(unavailableNotice({ ...base, reason: "permission", permissions: [PERMISSIONS.ADMIN.MANAGE_ROLES] }).action?.href).toBe(ROUTES.ADMIN_RBAC_ROLES);
     expect(unavailableNotice({ ...base, reason: "permission" }).action).toBeUndefined();

@@ -36,6 +36,13 @@ export function unavailableNotice(v: UnavailableViewer): UnavailableNotice {
   const feature = featureOf(v.feature);
   const name = feature ? FEATURE_META[feature].label : "This feature";
   if (feature && v.orgFeatures.includes(feature)) {
+    const canOpenUsers = v.permissions.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS) || v.permissions.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS);
+    if (v.permissions.includes(PERMISSIONS.ADMIN.MANAGE_ORG) && canOpenUsers) {
+      return {
+        description: `${name} is on for your organization, but your account doesn't include it. Turn it on for yourself or a member under Users, Manage features.`,
+        action: { label: "Open users", href: ROUTES.USERS },
+      };
+    }
     return { description: `${name} is on for your organization, but your account doesn't include it. ${ASK_ADMIN}` };
   }
   if (v.platformStaff && v.orgId) {
