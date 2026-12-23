@@ -1345,9 +1345,12 @@ platform resource — the same `mindforge/lab-k8s` containers back every tenant'
 labs — so there is no per-org write that could be correct. `LABS_WARM_POOL_OVERRIDES`
 lets the operator pin or disable a specific image; there is no write endpoint.
 The admin page (`/admin/labs/warm-pools`) is read-only and renders the same matrix the
-planner used, including the human-readable reason for each target, so an org admin can
-answer "is the platform holding sandboxes ready for my students, and if not, why"
-without being able to resize infrastructure other tenants depend on.
+planner used, including the human-readable reason for each target, so platform staff can
+answer "is the platform holding sandboxes ready, and if not, why" without resizing
+infrastructure by hand. The pools are shared by every tenant, so the API
+(`GET /api/admin/labs/warm-pools`) is platform-staff only; the page, the Labs "Warm pools"
+tab and the usage page's sizing link are shown only to platform staff (QA #794: org owners
+were linked to it and landed on "Not available").
 `cleanup_dead_containers` reaps any `mindforge-warm-*` container older than 2 minutes
 with no `lab_warm_containers` row (see Background Jobs).
 

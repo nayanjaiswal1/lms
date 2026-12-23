@@ -9,10 +9,8 @@ import { LearningActions } from "./_components/learning-actions";
 import { EditorTabs } from "@/components/learning/notebook/editor-tabs";
 import { ActivityBar } from "@/components/learning/notebook/activity-bar";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
-import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { learningAccess } from "@/lib/server/questions";
-import { getMyPermissions } from "@/lib/server/permissions";
 import { getCurrentUser } from "@/lib/server/auth";
 import { NotebookSidebar } from "@/components/learning/notebook/notebook-sidebar";
 import { getConcepts, getNotebookPrefs } from "@/lib/server/concepts";
@@ -20,14 +18,13 @@ import { getConcepts, getNotebookPrefs } from "@/lib/server/concepts";
 export const metadata: Metadata = { title: "My learning" };
 
 export default async function LearningLayout({ children }: { children: React.ReactNode }) {
-  const [access, perms, user] = await Promise.all([learningAccess(), getMyPermissions(), getCurrentUser()]);
+  const [access, user] = await Promise.all([learningAccess(), getCurrentUser()]);
   const [concepts, prefs] = access.knowledge ? await Promise.all([getConcepts(), getNotebookPrefs()]) : [null, null];
-  const canRevise = perms.includes(PERMISSIONS.CONTENT.SRS);
+  const canRevise = access.revise;
   const tabs = [
-    // The overview is a modal (icon next to Start revision), not a tab.
     ...(access.questions
       ? [{ label: "Notebook", href: ROUTES.LEARNING_SUBJECTS, also: ["/learning/questions", ROUTES.LEARNING_JD, ROUTES.HIGHLIGHTS, ROUTES.LEARNING_MISTAKES, ROUTES.WEEKLY_RECAP] }]
-      : [{ label: "Mistakes", href: ROUTES.LEARNING_MISTAKES }, { label: "Highlights", href: ROUTES.HIGHLIGHTS }]),
+      : []),
     ...(canRevise && !access.questions ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP }] : []),
   ];
   // With the knowledge notebook, the topic explorer docks at the top-left (VS Code style) and the page runs full width.

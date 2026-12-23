@@ -40,10 +40,12 @@ export function LabUsageView({
   days,
   windowOptions,
   usage,
+  showWarmPools,
 }: {
   days: number
   windowOptions: readonly number[]
   usage: LabUsageResponse
+  showWarmPools: boolean
 }) {
   return (
     <div>
@@ -53,14 +55,14 @@ export function LabUsageView({
             Container time billed to your org over the last {usage.window_days} days — paused
             sessions don&apos;t count, since idle-pause stops CPU billing.
           </p>}
-        meta={
+        meta={showWarmPools && (
           <Link
             className="text-sm text-primary underline underline-offset-2 mt-2 inline-block"
             href={ROUTES.ADMIN_LABS_WARM_POOLS}
           >
             View warm pool sizing →
           </Link>
-        }>
+        )}>
         <WindowSwitcher days={days} options={windowOptions} />
         <Button asChild variant="outline">
           <a download href={`/api/lab-scores/export?days=${days}`}>Export scores CSV</a>
