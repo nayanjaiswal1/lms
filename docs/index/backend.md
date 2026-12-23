@@ -2229,7 +2229,7 @@ Tables: task_links, task_templates, tasks, user_profiles
 
 ### tickets
 
-Tables: conversations, jobs, messages, users
+Tables: conversations, courses, jobs, messages, users
 
 - `handler.go`: Handler, CreateSupportTicket, ListMine, ListQueue, Get, ListMessages, SendMessage, SetStatus, SetProperties
 - `models.go`: Ticket, Message, TicketDetail, Filter, IsValidStatus, IsValidCategory, IsValidPriority

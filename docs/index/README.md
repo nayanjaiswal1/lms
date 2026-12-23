@@ -115,7 +115,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | tasks | 5 | 21 | task_links, task_templates, tasks, user_profiles |
 | testdb | 1 | 0 |  |
 | testdomain | 1 | 0 |  |
-| tickets | 5 | 8 | conversations, jobs, messages, users |
+| tickets | 5 | 8 | conversations, courses, jobs, messages, users |
 | timeline | 2 | 1 | concept_attempts, concept_sections, srs_items |
 | topics | 1 | 0 | concept_links, concept_sections, learning_questions, path_items, paths, user_concept_state +1 |
 | tutormemory | 2 | 3 | course_modules, courses, system_design_chat_messages, tutor_memory |
