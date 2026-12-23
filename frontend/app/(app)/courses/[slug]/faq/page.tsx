@@ -1,12 +1,12 @@
 import { nullIfMissing } from "@/lib/server/api";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
 import { AskQuestion } from "@/components/messaging/ask-question";
 import { FAQPanel } from "@/components/shared/faq-panel";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getCourseFAQs } from "@/lib/server/messaging";
 import { getPaymentsCurrency } from "@/lib/server/payments";
-import ROUTES from "@/lib/routes";
+import { NotEnrolledNotice } from "../not-enrolled-notice";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -23,7 +23,13 @@ export default async function CourseFaqPage({ params, searchParams }: Props) {
   const { groupId } = await searchParams;
   const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
-  if (!course.is_enrolled) redirect(ROUTES.course(slug));
+  if (!course.is_enrolled) {
+    return (
+      <CourseTabPage active="faq" groupId={groupId} course={course} currency={await getPaymentsCurrency()}>
+        <NotEnrolledNotice course={course} feature="the FAQ" />
+      </CourseTabPage>
+    );
+  }
 
   const [faqs, currency] = await Promise.all([getCourseFAQs(course.id).catch(() => []), getPaymentsCurrency()]);
 

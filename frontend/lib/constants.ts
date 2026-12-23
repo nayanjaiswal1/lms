@@ -22,13 +22,6 @@ export const ACTIVE_LAB_PILL_COPY = {
   COLLAPSE_LABEL: "Collapse lab controls",
 };
 
-export const BROWSE_MORE_COPY = {
-  CTA: "Browse all courses",
-  title: (n: number) => (n === 1 ? "1 more course waiting" : `${n} more courses waiting`),
-  stats: (hours: number, free: number) =>
-    [hours > 0 && `${hours}h of content`, free > 0 && `${free} free`].filter(Boolean).join(" · ") || "Pick your next course",
-};
-
 export const COURSE_CARD_HOVER_DELAY_MS = 500
 export const COURSE_CARD_LEAVE_DELAY_MS = 200
 

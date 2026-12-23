@@ -32,10 +32,10 @@ Mirrors My Courses: page header with actions, filter row, then the card grid.
 
 ### `export default function CoursesPage({ searchParams }: { searchParams: SearchParams }) {`
 
-Instructors/admins manage the full catalog here. Students see only their
-enrolled courses, with a way out to the catalog; none enrolled -> straight
-to the catalog.
+One catalog for everyone (components/courses/catalog-page.tsx); signed-out visitors get the guest catalog. /courses/browse and /courses/v2 were duplicates and now redirect here permanently (next.config.ts).
 
-### `const matched = filterAndSortCourses(`
+## [slug]/not-enrolled-notice.tsx
 
-Default order is last activity; an explicit ?sort= switches to course ordering.
+### `export function NotEnrolledNotice({ course, feature }: NotEnrolledNoticeProps) {`
+
+The revision, FAQ, reviews and final-test pages render this for a signed-in viewer who is not enrolled, in place of a silent redirect to the course page: it says why the page is closed and offers enrolment (free) or checkout (paid) right there.

@@ -15,3 +15,7 @@ Accepts a group invitation, then lets the user pick the (possibly new) org.
 
 Landing page for group-import invite emails (/invitations/accept?token=…).
  Not public: signed-out visitors go through /login?next=… and return here.
+
+### `<InviteNextSteps returnTo=...`
+
+Every state (missing or invalid token, closed or declined invite, wrong account) keeps a way forward: sign in with another account and come back to this link, or go to the dashboard (components/shared/invite-next-steps.tsx).

@@ -106,5 +106,6 @@ export async function createOrgAction(
     return { error: msg ?? "Something went wrong. Please try again." };
   }
 
-  redirect(ROUTES.ORG_SETUP);
+  const createdId = asString(getField(body, "id"));
+  redirect(createdId ? ROUTES.orgSetup(createdId) : ROUTES.ORG_SETUP);
 }

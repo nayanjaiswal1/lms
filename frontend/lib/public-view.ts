@@ -5,10 +5,9 @@ interface PublicViewRoute {
 
 const PUBLIC_VIEW_ROUTES: readonly PublicViewRoute[] = [
   { pattern: "/courses" },
-  { pattern: "/courses/browse" },
-  { pattern: "/courses/:slug", except: ["browse", "new", "archived", "v2"] },
+  { pattern: "/courses/:slug", except: ["new", "archived", "wishlist"] },
   { pattern: "/paths" },
-  { pattern: "/paths/:slug", except: ["discover", "new", "join"] },
+  { pattern: "/paths/:slug", except: ["new", "join"] },
 ];
 
 function matches({ pattern, except = [] }: PublicViewRoute, pathname: string): boolean {

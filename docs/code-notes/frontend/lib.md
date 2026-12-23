@@ -105,10 +105,6 @@ Epoch-ms of the last DB sync of that page; throttles the cross-device write.
 ─────────────────────────────────────────────
 Floating running-lab pill shown outside the lab's own page (components/labs/active-labs-bar.tsx).
 
-### `export const BROWSE_MORE_COPY = {`
-
-Closing card of My Courses (components/courses/browse-more-card.tsx).
-
 ### `export const COURSE_CARD_HOVER_DELAY_MS = 500`
 
 Learner archive / unenroll copy (components/courses/course-actions-menu.tsx, archived list).

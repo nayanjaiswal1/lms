@@ -49,6 +49,14 @@ pending one answers 409; both land on settings, where the pending request shows.
 
 ─── Page ─────────────────────────────────────────────────────────────────────
 
+### `const orgId = orgParam || (await getCurrentOrgId());`
+
+The org being set up comes from `?org=` (org create redirects with the new id, and every step link and step action keeps it via `ROUTES.orgSetup`), else the session's current org. An org id the viewer cannot read (not a member, malformed, deleted) is a 404, not an error page. The settings "Complete Setup" link passes the org id too. Creating an org does not switch the session, so the old "first org I belong to" pick set up the wrong one.
+
+### `if (state.org && SETUP_DONE_STATUSES.has(state.org.status)) {`
+
+Setup runs once: an active, suspended or archived org shows "already set up" with links to settings and the dashboard instead of the wizard. An org still in onboarding keeps the wizard so a failed or pending activation can be retried.
+
 ## step-1-identity.tsx
 
 ### `const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;`

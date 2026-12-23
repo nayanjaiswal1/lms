@@ -5,6 +5,7 @@ import { getCourseDetailBySlug, getFinalTest } from "@/lib/server/courses";
 import { FinalTestClient } from "@/components/courses/final-test-client";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import ROUTES from "@/lib/routes";
+import { NotEnrolledNotice } from "../not-enrolled-notice";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -20,7 +21,20 @@ export default async function FinalTestPage({ params }: Props) {
 
   const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
-  if (!course.is_enrolled) redirect(ROUTES.course(slug));
+  if (!course.is_enrolled) {
+    return (
+      <div className="page-container-sm">
+        <Breadcrumb
+          items={[
+            { label: "Courses", href: ROUTES.COURSES },
+            { label: course.title, href: ROUTES.course(slug) },
+            { label: "Final Test" },
+          ]}
+        />
+        <NotEnrolledNotice course={course} feature="the final test" />
+      </div>
+    );
+  }
 
   const finalTest = await getFinalTest(course.id);
   if (!finalTest) redirect(ROUTES.course(slug));

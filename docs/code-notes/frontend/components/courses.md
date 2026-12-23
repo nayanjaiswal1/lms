@@ -78,32 +78,6 @@ logging in, see lib/courses/anon-progress.ts), this folds it into their
 real account and clears the local copy. Renders nothing; no-ops instantly
 when there's nothing pending or no one is logged in.
 
-## browse-more-card.tsx
-
-### `const FAN = [`
-
-Fanned left / centre / right; each spreads a little further on hover.
-
-### `const topicOf = (title: string) => title.split(":")[0]?.trim() || title;`
-
-"SQL Mastery: From Scratch to Interview-Ready" -> "SQL Mastery".
-
-### `courses: Course[];`
-
-Catalog courses the learner is not enrolled in (active or archived).
-
-### `export function BrowseMoreCard({ courses }: BrowseMoreCardProps) {`
-
-Last tile of My Courses: shows how much more the catalog holds and links to it. Renders nothing when there is nothing left to browse.
-
-### `const covers = [...courses]`
-
-Real covers first so the fan looks like the catalog, initials only fill the gaps.
-
-### `{covers[0]?.cover_url && (`
-
-Backdrop: the lead cover blurred for colour, a soft glow, and rings radiating behind the fan.
-
 ## catalog-page.tsx
 
 ### `async function CatalogFilters({`
@@ -116,9 +90,9 @@ fallback renders without them until the catalog loads.
 Own drafts don't appear in the published catalog `courses` already covers
 — append any owned course not already listed there.
 
-### `discovery?: boolean;`
+### `export async function CatalogPage({`
 
-Continue-learning row; off on the browse page, whose job is the catalog only.
+The one course catalog for every signed-in viewer at /courses (the old /courses/browse and /courses/v2 copies redirect here permanently from next.config.ts). Learners find their own list through "My courses" (`?status=enrolled`), the continue-learning row, Wishlist and Archived; course managers also get New bundle / New course.
 
 ## course-actions-menu.tsx
 
@@ -316,13 +290,6 @@ Every rating, written or not; the list below holds only the written ones.
 ### `export function CourseReviewsList({ reviews, avgRating, reviewCount }: CourseReviewsLis...`
 
 What every learner wrote about the course, newest first, under its average rating.
-
-## course-row-card-v2.tsx
-
-### `export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {`
-
-Horizontal course row: cover on the left, stats + CTA on the right, chips
-along the bottom. The CTA link is stretched over the whole card.
 
 ## course-sidebar-drawer.tsx
 
