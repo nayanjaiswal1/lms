@@ -270,6 +270,12 @@ into one slice at once on a large deployment.
 WarmLeaderboards rebuilds all Redis sorted sets from xp_events on startup.
 Runs in a background goroutine — never blocks the server start.
 
+Each board is replaced, not merged (`replaceBoard`: DEL + ZADD in one MULTI). Merging with
+ZADD left members whose XP no longer exists in PostgreSQL (a reset or restored database, a
+deleted account), so the leaderboard showed XP the profile's `user_stats.total_xp` did not
+(issue #794: 200 XP on the leaderboard, 0 / 500 on the profile). An empty board is deleted,
+and reads fall back to `leaderboardFromDB`.
+
 Global
 
 Per-org + per-org feature boards, keyset-paginated so a large org

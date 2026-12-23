@@ -84,7 +84,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
         <dl className="grid-stats mt-3">
           {[
             ["Active members", org.usage.active_members],
-            ["Active learners (30 days)", org.usage.active_learners_30d],
+            ["Active learners (learner role, 30 days)", org.usage.active_learners_30d],
             ["Courses", org.usage.courses],
             ["Groups", org.usage.groups],
           ].map(([label, value]) => (

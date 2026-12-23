@@ -25,7 +25,7 @@ export default async function JoinPathPage({ params }: { params: Promise<{ slug:
         <h1 className="page-title">{preview.name}</h1>
         {preview.description && <p className="text-sm text-muted-foreground">{preview.description}</p>}
         <p className="text-xs text-muted-foreground">
-          {preview.item_count} question{preview.item_count === 1 ? "" : "s"}
+          {preview.item_count} item{preview.item_count === 1 ? "" : "s"}
         </p>
         <JoinPathButton pathId={preview.id} title={preview.name} refs={items.map((i) => i.topic_tag)} slug={slug} />
         <Link className="text-sm text-muted-foreground hover:text-foreground" href={ROUTES.PATHS}>
