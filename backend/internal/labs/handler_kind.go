@@ -3,6 +3,7 @@ package labs
 import (
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -16,9 +17,18 @@ func (h *Handler) HandleCatalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	entries, err := h.repo.ListCatalog(r.Context(), claims.OrgID, claims.UserID,
-		strings.TrimSpace(q.Get("kind")), strings.TrimSpace(q.Get("stack")),
-		strings.TrimSpace(q.Get("category")), strings.TrimSpace(q.Get("difficulty")))
+	filter := CatalogFilter{
+		Kind:       strings.TrimSpace(q.Get("kind")),
+		Stack:      strings.TrimSpace(q.Get("stack")),
+		Category:   strings.TrimSpace(q.Get("category")),
+		Difficulty: strings.TrimSpace(q.Get("difficulty")),
+		Search:     strings.TrimSpace(q.Get("q")),
+	}
+	if utf8.RuneCountInString(filter.Search) > maxCatalogSearch {
+		httputil.WriteError(w, http.StatusBadRequest, "Search text is too long.")
+		return
+	}
+	entries, err := h.repo.ListCatalog(r.Context(), claims.OrgID, claims.UserID, filter)
 	if err != nil {
 		writeDomainError(w, err)
 		return

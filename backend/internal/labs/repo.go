@@ -788,7 +788,7 @@ func (r *Repo) UpdateSessionVariantKey(ctx context.Context, tx pgx.Tx, sessionID
 	return nil
 }
 
-func (r *Repo) ListCatalog(ctx context.Context, orgID, userID, kind, stack, category, difficulty string) ([]LabCatalogEntry, error) {
+func (r *Repo) ListCatalog(ctx context.Context, orgID, userID string, f CatalogFilter) ([]LabCatalogEntry, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT l.id, l.title, l.lab_type, m.stack, m.category, m.difficulty, m.skills, l.max_duration,
 		       COALESCE((
@@ -809,8 +809,9 @@ func (r *Repo) ListCatalog(ctx context.Context, orgID, userID, kind, stack, cate
 		  AND ($4 = '' OR m.stack = $4)
 		  AND ($5 = '' OR m.category = $5)
 		  AND ($6 = '' OR m.difficulty = $6)
+		  AND ($7 = '' OR l.title ILIKE '%' || $7 || '%' OR array_to_string(m.skills, ' ') ILIKE '%' || $7 || '%')
 		ORDER BY l.title`,
-		orgID, userID, kind, stack, category, difficulty)
+		orgID, userID, f.Kind, f.Stack, f.Category, f.Difficulty, f.Search)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Repo.ListCatalog: %w", err)
 	}

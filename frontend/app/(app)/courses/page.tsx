@@ -20,6 +20,8 @@ export const metadata = { title: "Courses" };
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
+const CATALOG_MATCH_LIMIT = 12;
+
 export default function CoursesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <ViewerSwitch
@@ -35,18 +37,25 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
     return <CatalogPage basePath={ROUTES.COURSES} searchParams={searchParams} />;
   }
 
-  const [enrollments, archivedEnrollments, catalog, currency] = await Promise.all([
+  const raw = await searchParams;
+  const filters = parseCourseFilters(raw);
+  const [enrollments, archivedEnrollments, catalog, currency, catalogMatches] = await Promise.all([
     getEnrollments(),
     getEnrollments({ archived: true }),
     getCourses(),
     getPaymentsCurrency(),
+    filters.q ? getCourses(`?q=${encodeURIComponent(filters.q)}&limit=${CATALOG_MATCH_LIMIT}`) : Promise.resolve([]),
   ]);
   if (enrollments.length === 0 && archivedEnrollments.length === 0) redirect(ROUTES.COURSES_BROWSE);
 
   const enrolledIds = new Set([...enrollments, ...archivedEnrollments].map((e) => e.course_id));
   const notEnrolled = catalog.filter((c) => !enrolledIds.has(c.id));
-  const raw = await searchParams;
-  const filters = parseCourseFilters(raw);
+  const otherMatches = filterAndSortCourses(
+    catalogMatches.filter((c) => !enrolledIds.has(c.id)),
+    filters,
+    enrolledIds,
+    currency,
+  );
   const byCourse = new Map(enrollments.map((e) => [e.course_id, e]));
   const matched = filterAndSortCourses(
     enrollments.map((e) => e.course),
@@ -99,6 +108,23 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
           ))}
           {!hasActiveFilters(filters) && <BrowseMoreCard courses={notEnrolled} />}
         </div>
+      )}
+      {otherMatches.length > 0 && (
+        <section aria-labelledby="catalog-matches" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="section-title" id="catalog-matches">
+              Other courses for “{filters.q}”
+            </h2>
+            <Link className="text-sm" href={`${ROUTES.COURSES_BROWSE}?q=${encodeURIComponent(filters.q)}`}>
+              See all in the catalog
+            </Link>
+          </div>
+          <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {otherMatches.map((c) => (
+              <CourseCard course={c} key={c.id} />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

@@ -52,19 +52,14 @@ export function RoleTable({ roles }: { roles: Role[] }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [permsByRole, setPermsByRole] = useState<Record<string, PermState>>({});
 
-  const [search] = useQueryState("search", { defaultValue: "" });
   const [type] = useQueryState("type", parseAsStringLiteral(ROLE_TYPE_FILTERS).withDefault("all"));
   const [status] = useQueryState("status", parseAsStringLiteral(ROLE_STATUS_FILTERS).withDefault("all"));
 
-  const query = search.trim().toLowerCase();
   const filtered = roles.filter((role) => {
     if (type === "system" && !role.is_system) return false;
     if (type === "custom" && role.is_system) return false;
     if (status === "active" && !role.is_active) return false;
     if (status === "disabled" && role.is_active) return false;
-    if (query && !role.name.toLowerCase().includes(query) && !role.description.toLowerCase().includes(query)) {
-      return false;
-    }
     return true;
   });
 

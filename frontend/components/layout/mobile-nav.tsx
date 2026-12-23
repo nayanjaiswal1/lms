@@ -10,7 +10,8 @@ import { WhatsNewDialog } from "@/components/shared/whats-new-dialog";
 import { NavLinkHint } from "@/components/layout/nav-link-hint";
 import { SidebarNavContent } from "@/components/layout/sidebar-nav-content";
 import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
-import { LEARN_HUB_GROUPS, useVisibleNavGroups } from "@/lib/nav";
+import { TopNavFinder } from "@/components/layout/top-nav-finder";
+import { LEARN_HUB_GROUPS, useSearchablePages, useVisibleNavGroups } from "@/lib/nav";
 import { primaryNavItems } from "@/lib/nav-strip";
 import { useFeatureFlags } from "@/lib/feature-context";
 import ROUTES from "@/lib/routes";
@@ -33,6 +34,7 @@ export function MobileNav({ user }: Props) {
   // Phones: the Learn tab opens My learning directly when the user has it.
   const myLearning = learnHub.flatMap((g) => g.items).find((i) => i.href === ROUTES.LEARNING);
   const { orgFeatures, entitlements } = useFeatureFlags();
+  const searchable = useSearchablePages(user);
 
   const isReady = (feature?: Feature) =>
     !feature || (orgFeatures.has(feature) && entitlements.has(feature));
@@ -51,11 +53,21 @@ export function MobileNav({ user }: Props) {
   return (
     <>
       <header className="app-header lg:hidden">
-        <Link aria-label="Go to dashboard" href={ROUTES.DASHBOARD}>
-          <BrandMark />
+        <Link aria-label="Go to dashboard" className="shrink-0" href={ROUTES.DASHBOARD}>
+          <BrandMark showName={false} />
         </Link>
         {user && (
-          <div className="ml-auto flex items-center">
+          <div className="mx-2 min-w-0 flex-1">
+            <TopNavFinder
+              allItems={searchable}
+              crumbs={false}
+              onPath={(item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href))}
+              sections={[{ items: searchable }]}
+            />
+          </div>
+        )}
+        {user && (
+          <div className="ml-auto flex shrink-0 items-center">
             <WhatsNewDialog />
             <NotificationBell />
           </div>

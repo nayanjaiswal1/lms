@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Home } from "lucide-react";
-import { buildGroups, finderLevels, siblingsOf } from "@/lib/finder/groups";
+import { buildGroups, finderLevels, mergeScope, siblingsOf } from "@/lib/finder/groups";
 import type { FinderEntry, FinderGroup } from "@/lib/finder/scope-actions";
 
 const entry = (label: string, over: Partial<FinderEntry> = {}): FinderEntry => ({
@@ -80,5 +80,11 @@ describe("finder groups", () => {
       ["Most visited", ["d"]],
     ]);
     expect(buildGroups({ ...args, query: "b", visits: { recent: ["/b"], frequent: [] } }).map((g) => g.label)).toEqual(["Results"]);
+  });
+
+  it("adds catalog courses to your enrolled ones without repeating a course you already have", () => {
+    const found: FinderGroup = { label: "Courses", entries: [entry("SQL Mastery"), entry("Go Basics")] };
+    expect(mergeScope(scope, found)[1].entries.map((e) => e.label)).toEqual(["SQL Mastery", "Go Basics"]);
+    expect(mergeScope([], found).map((g) => g.label)).toEqual(["Courses"]);
   });
 });

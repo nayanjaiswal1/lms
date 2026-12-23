@@ -9,6 +9,7 @@ import type { Member, OrgRole } from "@/lib/orgs/types";
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import ROUTES from "@/lib/routes"
 import { UserFilters } from "@/app/(app)/users/user-filters"
+import { ListSearch } from "@/components/shared/list-search"
 import { UserTable, type MergedUser, type RoleOption, type UserSummary } from "@/app/(app)/users/user-table"
 import { AddPeoplePanel } from "@/app/(app)/users/add-people-panel";
 import { InviteList } from "@/app/(app)/users/invite-list";
@@ -118,6 +119,7 @@ export default async function UsersPage({
       {(canViewMembers || canManageMembers) && (
         <div className="mt-8">
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2.5">
+            <ListSearch label="Search by name or email" param="search" />
             <UserFilters roleOptions={roles} />
             {canManageMembers && (
               <div className="ml-auto">

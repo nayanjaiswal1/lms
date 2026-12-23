@@ -336,6 +336,16 @@ type LabSession struct {
 	MissionStartedAt *time.Time `json:"mission_started_at"`
 }
 
+const maxCatalogSearch = 100
+
+type CatalogFilter struct {
+	Kind       string
+	Stack      string
+	Category   string
+	Difficulty string
+	Search     string
+}
+
 type LabCatalogEntry struct {
 	LabID       string   `json:"lab_id"`
 	Title       string   `json:"title"`
