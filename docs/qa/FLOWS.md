@@ -85,7 +85,7 @@ Breaks: recap switches default ON and the pop-up returns after "Not now" (#573).
 Breaks: header nav is empty for learners; only dashboard cards and Ctrl K (#569). Ctrl K search finds almost nothing (#620).
 
 ### L3. Browse and enrol ✅
-1. `/courses/browse` (11 courses) → open a course → Enroll.
+1. `/courses` (11 courses) → open a course → Enroll.
 2. "Enrolling…" guard stops double clicks.
 
 Minor: tab title and breadcrumbs from slugs (#616, #617); "solved" wording for readings (#630); "courses in progress" dialog promises a pause option that isn't there (#667).

@@ -51,7 +51,7 @@ pending one answers 409; both land on settings, where the pending request shows.
 
 ### `const orgId = orgParam || (await getCurrentOrgId());`
 
-The org being set up comes from `?org=` (org create redirects with the new id, and every step link and step action keeps it via `ROUTES.orgSetup`), else the session's current org. Creating an org does not switch the session, so the old "first org I belong to" pick set up the wrong one.
+The org being set up comes from `?org=` (org create redirects with the new id, and every step link and step action keeps it via `ROUTES.orgSetup`), else the session's current org. An org id the viewer cannot read (not a member, malformed, deleted) is a 404, not an error page. The settings "Complete Setup" link passes the org id too. Creating an org does not switch the session, so the old "first org I belong to" pick set up the wrong one.
 
 ### `if (state.org && SETUP_DONE_STATUSES.has(state.org.status)) {`
 

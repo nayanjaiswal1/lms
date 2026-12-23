@@ -6,6 +6,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 
 import { getOnboardingState } from "@/lib/orgs/server";
 import { getCurrentOrgId } from "@/lib/server/claims";
+import { nullIfMissing } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import { Step1Identity } from "@/app/org/setup/step-1-identity";
 import { Step2Auth } from "@/app/org/setup/step-2-auth";
@@ -96,7 +97,8 @@ export default async function OrgSetupPage({ searchParams }: OrgSetupPageProps) 
 
   const orgId = orgParam || (await getCurrentOrgId());
   if (!orgId) notFound();
-  const state = await getOnboardingState(orgId);
+  const state = await getOnboardingState(orgId).catch(nullIfMissing);
+  if (!state) notFound();
 
   if (state.org && SETUP_DONE_STATUSES.has(state.org.status)) {
     return (

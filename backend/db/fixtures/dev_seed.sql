@@ -1092,7 +1092,7 @@ END $$;
 -- ══════════════════════════════════════════════════════════════════════════
 -- Public Discover roadmaps — pulled from system-design-12-week.vercel.app
 -- and system-design-24-week.vercel.app, owned by the dev student account,
--- is_public so they render on the anonymous /paths/discover gallery.
+-- is_public so they render on the anonymous /paths gallery.
 -- A roadmap is a path generated from a goal: the nested phase->milestone->module
 -- tree below is staged as JSON in a temp table, then expanded by the DO block
 -- after it into path_items (group_path = [phase, milestone], topic_key
