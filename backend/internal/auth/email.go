@@ -11,6 +11,11 @@ import (
 	"github.com/nayanjaiswal1/kit/mailer"
 )
 
+const (
+	VerifyEmailSubject   = "Verify your MindForge account"
+	PasswordResetSubject = "Reset your MindForge password"
+)
+
 func SendVerification(cfg *config.Config, to, token, code string) error {
 	if !cfg.ShouldSendRealEmail(to) {
 		slog.Info("DEV EMAIL: verification email suppressed (dev)", "to", to)
@@ -18,7 +23,7 @@ func SendVerification(cfg *config.Config, to, token, code string) error {
 	}
 	link := cfg.FrontendURL + "/verify-email?token=" + token
 	if code == "" {
-		return sendSMTP(cfg, to, "Verify your MindForge account",
+		return sendSMTP(cfg, to, VerifyEmailSubject,
 			"Click the link below to verify your email address:\n\n"+link+
 				"\n\nThis link expires in 24 hours.")
 	}
@@ -34,7 +39,7 @@ func SendPasswordReset(cfg *config.Config, to, token string) error {
 		slog.Info("DEV EMAIL: password-reset email suppressed (dev)", "to", to)
 		return nil
 	}
-	subject := "Reset your MindForge password"
+	subject := PasswordResetSubject
 	link := cfg.FrontendURL + "/reset-password?token=" + token
 	body := "Click the link below to reset your password:\n\n" + link +
 		"\n\nThis link expires in 30 minutes. If you did not request a reset, ignore this email."

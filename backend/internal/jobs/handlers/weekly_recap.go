@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 )
 
@@ -35,7 +36,7 @@ func (h *WeeklyRecapHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	week := weeklyrecap.WeekKey(time.Now())
 	enqueued := 0
 	for _, r := range recipients {
-		if optedOut(r.Notifications, notifKeyWeeklyRecap) {
+		if optedOut(r.Notifications, notifications.KeyWeeklyRecap) {
 			continue
 		}
 		payload, err := json.Marshal(WeeklyRecapUserPayload{UserID: r.UserID, OrgID: r.OrgID, Week: week})
@@ -126,13 +127,15 @@ func (h *WeeklyRecapUserHandler) Handle(ctx context.Context, job jobs.Job) error
 		return fmt.Errorf("handlers.weekly_recap_user: user contact (user %s): %w", p.UserID, err)
 	}
 	pageURL := fmt.Sprintf("%s/learning/recap?week=%s", h.cfg.FrontendURL, p.Week)
+	unsubscribeURL := notifications.UnsubscribeURLFor(h.cfg.BackendURL, h.cfg.DigestUnsubscribeSecret, notifications.KeyWeeklyRecap, p.UserID)
+	body, headers := notifications.WithUnsubscribe(weeklyrecap.Render(recap, pageURL), unsubscribeURL)
 	idemKey := fmt.Sprintf("weekly_recap_email:%s:%s", p.Week, p.UserID)
 	_, err = jobs.Enqueue(ctx, h.pool, h.registry, jobs.EnqueueParams{
 		Handler:  HandlerEmailSend,
 		Priority: jobs.PriorityNormal,
 		Payload: EmailPayload{
 			Type: emailTypeNotification, To: email, ToName: name,
-			TemplateData: map[string]any{"subject": weeklyrecap.Subject, "body": weeklyrecap.Render(recap, pageURL)},
+			TemplateData: map[string]any{"subject": weeklyrecap.Subject, "body": body, "headers": headers},
 		},
 		OrgID:          &p.OrgID,
 		IdempotencyKey: &idemKey,

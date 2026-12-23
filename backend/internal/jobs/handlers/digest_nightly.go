@@ -11,6 +11,7 @@ import (
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/notifications"
 )
 
 const digestSendHourLocal = 21
@@ -44,7 +45,7 @@ func (h *DigestNightlyHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	enqueued := 0
 
 	for _, u := range users {
-		if optedOut(u.Notifications, notifKeyRevisionDigest) {
+		if optedOut(u.Notifications, notifications.KeyRevisionDigest) {
 			continue
 		}
 
@@ -144,11 +145,6 @@ func (h *DigestNightlyHandler) enqueue(ctx context.Context, u features.EntitledU
 	}
 	return int(tag.RowsAffected()), nil
 }
-
-const (
-	notifKeyRevisionDigest = "revision_digest"
-	notifKeyWeeklyRecap    = "weekly_recap"
-)
 
 func optedOut(notifications map[string]any, key string) bool {
 	v, ok := notifications[key]

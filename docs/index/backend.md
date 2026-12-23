@@ -1310,7 +1310,7 @@ Tables: course_modules, courses, learning_annotations, revision_digests, srs_ite
 - `cadence.go`: DueCadences, MergeCadences, ShouldSend, LocalMidnight, WindowFor
 - `mistakes.go`: ParseAISections
 - `models.go`: Cadence, Digest, HabitDay, Sources, PathDay, MistakeExample, MistakePattern, MistakeFix, AISections, PeriodDays
-- `render.go`: PromptContext, Render
+- `render.go`: PromptContext, Render, Empty
 - `repo.go`: Repo, NewRepo, AnchorDate, AlreadySent, MonthlyCostUSD, HasActivity, GatherSources, HasPlanTomorrow, HasDueCards, InsertDigest
 
 ### emaillog

@@ -250,7 +250,10 @@ NewDigestUserHandler constructs a DigestUserHandler.
 
 ### `func (DigestUserHandler) Handle`
 
-Handle builds and sends one user's digest for one night.
+Handle builds and sends one user's digest for one night. A d3/weekly/monthly
+cadence is due regardless of activity, so a night with nothing done today,
+nothing planned for tomorrow and no mistake pattern (digest.Sources.Empty) is
+skipped before the AI call instead of mailing "0 done, 0 planned".
 
 Belt-and-suspenders re-check of the daily cap: DigestNightlyHandler's
 own pre-check and this job actually running are not atomic, so a
@@ -362,7 +365,16 @@ Never sent, so scrub the single-use token like a delivered job.
 
 emailCategory is the email_log category for a payload: a digest-style
 notification carries List-Unsubscribe and is marketing, everything else is
-transactional (an unsubscribe never blocks it).
+transactional (an unsubscribe never blocks it). The weekly recap and the
+daily recap both carry the header, so both are marketing.
+
+### `func logSubject`
+
+logSubject is the subject written to email_log. Notification payloads carry
+their own; the other types build theirs at send time, so it is derived here
+from the same constants and message builders. The verification email logs
+the generic "Verify your MindForge account" subject, never the code-bearing
+one, so the one-time code is not stored in the log.
 
 ### `func (EmailHandler) beginLog`
 
