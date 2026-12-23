@@ -434,7 +434,7 @@ func (r *Repo) ClaimTicket(ctx context.Context, orgID, ticketID, mentorID string
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		row := tx.QueryRow(ctx,
 			`UPDATE conversations
-			 SET status = 'assigned', assigned_to = $1
+			 SET status = 'assigned', assigned_to = $1, assigned_at = now()
 			 WHERE id = $2 AND org_id = $3 AND kind = 'mentorship' AND status = 'open'
 			 RETURNING `+tickets.TicketColumns,
 			mentorID, ticketID, orgID)
@@ -462,7 +462,7 @@ func (r *Repo) AssignTicket(ctx context.Context, orgID, ticketID, mentorID, assi
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		row := tx.QueryRow(ctx,
 			`UPDATE conversations
-			 SET status = 'assigned', assigned_to = $1
+			 SET status = 'assigned', assigned_to = $1, assigned_at = now()
 			 WHERE id = $2 AND org_id = $3 AND kind = 'mentorship' AND status = 'open'
 			 RETURNING `+tickets.TicketColumns,
 			mentorID, ticketID, orgID)
@@ -855,12 +855,12 @@ func (r *Repo) ListDirectMessages(ctx context.Context, orgID, conversationID str
 }
 
 const changeRequestColumns = `id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-	reviewed_by, review_note, reviewed_at, created_at`
+	reviewed_by, review_note, reviewed_at, created_at, (SELECT u.name FROM users u WHERE u.id = requester_id)`
 
 func scanChangeRequest(row rowScanner) (ChangeRequest, error) {
 	var cr ChangeRequest
 	err := row.Scan(&cr.ID, &cr.OrgID, &cr.TicketID, &cr.StudentID, &cr.Reason, &cr.Status,
-		&cr.ReviewedBy, &cr.ReviewNote, &cr.ReviewedAt, &cr.CreatedAt)
+		&cr.ReviewedBy, &cr.ReviewNote, &cr.ReviewedAt, &cr.CreatedAt, &cr.StudentName)
 	return cr, err
 }
 
@@ -870,8 +870,7 @@ func (r *Repo) CreateChangeRequest(ctx context.Context, cr ChangeRequest) (Chang
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO change_requests (org_id, kind, requester_id, subject_type, subject_id, requested_change, status)
 		 VALUES ($1,'mentor_reassignment',$2,'mentor_ticket',$3,$4,$5)
-		 RETURNING id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-		          reviewed_by, review_note, reviewed_at, created_at`,
+		 RETURNING `+changeRequestColumns,
 		cr.OrgID, cr.StudentID, cr.TicketID, requestedChange, cr.Status)
 	created, err := scanChangeRequest(row)
 	if err != nil {
@@ -885,8 +884,7 @@ func (r *Repo) CreateChangeRequest(ctx context.Context, cr ChangeRequest) (Chang
 }
 
 func (r *Repo) ListChangeRequests(ctx context.Context, orgID string, status *string, p pagination.Params) (pagination.Page[ChangeRequest], error) {
-	query := `SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-		        reviewed_by, review_note, reviewed_at, created_at
+	query := `SELECT ` + changeRequestColumns + `
 		 FROM change_requests WHERE org_id = $1 AND kind = 'mentor_reassignment'`
 	args := []any{orgID}
 	if status != nil && *status != "" {
@@ -909,8 +907,7 @@ func (r *Repo) ListChangeRequests(ctx context.Context, orgID string, status *str
 
 func (r *Repo) ListChangeRequestsByTicket(ctx context.Context, ticketID string) ([]ChangeRequest, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-		        reviewed_by, review_note, reviewed_at, created_at
+		`SELECT `+changeRequestColumns+`
 		 FROM change_requests
 		 WHERE kind = 'mentor_reassignment' AND subject_type = 'mentor_ticket' AND subject_id = $1
 		 ORDER BY created_at DESC`, ticketID)
@@ -931,8 +928,7 @@ func (r *Repo) ListChangeRequestsByTicket(ctx context.Context, ticketID string) 
 
 func (r *Repo) GetChangeRequest(ctx context.Context, orgID, requestID string) (ChangeRequest, error) {
 	row := r.pool.QueryRow(ctx,
-		`SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-		        reviewed_by, review_note, reviewed_at, created_at
+		`SELECT `+changeRequestColumns+`
 		 FROM change_requests
 		 WHERE id = $1 AND org_id = $2 AND kind = 'mentor_reassignment'`, requestID, orgID)
 	cr, err := scanChangeRequest(row)
@@ -950,8 +946,7 @@ func (r *Repo) DenyChangeRequest(ctx context.Context, orgID, requestID, reviewed
 		`UPDATE change_requests
 		 SET status = $1, reviewed_by = $2, review_note = $3, reviewed_at = now()
 		 WHERE id = $4 AND org_id = $5 AND kind = 'mentor_reassignment' AND status = $6
-		 RETURNING id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-		          reviewed_by, review_note, reviewed_at, created_at`,
+		 RETURNING `+changeRequestColumns,
 		ChangeRequestStatusDenied, reviewedBy, note, requestID, orgID, ChangeRequestStatusPending)
 	cr, err := scanChangeRequest(row)
 	if err != nil {
@@ -971,8 +966,7 @@ func (r *Repo) ApproveChangeRequest(ctx context.Context, orgID, requestID, revie
 			`UPDATE change_requests
 			 SET status = $1, reviewed_by = $2, review_note = $3, reviewed_at = now()
 			 WHERE id = $4 AND org_id = $5 AND kind = 'mentor_reassignment' AND status = $6
-			 RETURNING id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
-			          reviewed_by, review_note, reviewed_at, created_at`,
+			 RETURNING `+changeRequestColumns,
 			ChangeRequestStatusApproved, reviewedBy, note, requestID, orgID, ChangeRequestStatusPending)
 		var txErr error
 		cr, txErr = scanChangeRequest(row)
@@ -985,7 +979,7 @@ func (r *Repo) ApproveChangeRequest(ctx context.Context, orgID, requestID, revie
 
 		ticketRow := tx.QueryRow(ctx,
 			`UPDATE conversations
-			 SET status = 'open', assigned_to = NULL, escalation_level = 0
+			 SET status = 'open', assigned_to = NULL, assigned_at = NULL, escalation_level = 0
 			 WHERE id = $1 AND org_id = $2 AND kind = 'mentorship'
 			 RETURNING `+tickets.TicketColumns,
 			cr.TicketID, orgID)

@@ -108,16 +108,17 @@ const (
 )
 
 type ChangeRequest struct {
-	ID         string     `json:"id"`
-	OrgID      string     `json:"org_id"`
-	TicketID   string     `json:"ticket_id"`
-	StudentID  string     `json:"student_id"`
-	Reason     string     `json:"reason"`
-	Status     string     `json:"status"`
-	ReviewedBy *string    `json:"reviewed_by"`
-	ReviewNote *string    `json:"review_note"`
-	ReviewedAt *time.Time `json:"reviewed_at"`
-	CreatedAt  time.Time  `json:"created_at"`
+	ID          string     `json:"id"`
+	OrgID       string     `json:"org_id"`
+	TicketID    string     `json:"ticket_id"`
+	StudentID   string     `json:"student_id"`
+	StudentName *string    `json:"student_name"`
+	Reason      string     `json:"reason"`
+	Status      string     `json:"status"`
+	ReviewedBy  *string    `json:"reviewed_by"`
+	ReviewNote  *string    `json:"review_note"`
+	ReviewedAt  *time.Time `json:"reviewed_at"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 type MentorDirectoryEntry struct {

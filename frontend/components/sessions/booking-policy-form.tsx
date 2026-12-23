@@ -55,7 +55,7 @@ export function BookingPolicyForm({ config }: BookingPolicyFormProps) {
       <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
         <FormSwitchField
           control={form.control}
-          description="Turn session booking off for the whole organization."
+          description="When on, students across the organization can book sessions with mentors."
           label="Enable session booking"
           name="enabled"
         />

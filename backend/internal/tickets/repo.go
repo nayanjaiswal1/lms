@@ -49,13 +49,17 @@ type RowScanner interface {
 }
 
 const TicketColumns = `id, org_id, kind, requester_id, course_id, purchase_id, subject, category, priority, status,
-	assigned_to, escalation_level, resolved_at, closed_at, created_at`
+	assigned_to, assigned_at, escalation_level, resolved_at, closed_at, created_at,
+	(SELECT u.name FROM users u WHERE u.id = requester_id),
+	(SELECT u.name FROM users u WHERE u.id = assigned_to),
+	(SELECT c.title FROM courses c WHERE c.id = course_id)`
 
 func ScanTicket(row RowScanner) (Ticket, error) {
 	var t Ticket
 	err := row.Scan(&t.ID, &t.OrgID, &t.Kind, &t.RequesterID, &t.CourseID, &t.PurchaseID,
 		&t.Subject, &t.Category, &t.Priority, &t.Status,
-		&t.AssignedTo, &t.EscalationLevel, &t.ResolvedAt, &t.ClosedAt, &t.CreatedAt)
+		&t.AssignedTo, &t.AssignedAt, &t.EscalationLevel, &t.ResolvedAt, &t.ClosedAt, &t.CreatedAt,
+		&t.RequesterName, &t.AssigneeName, &t.CourseTitle)
 	return t, err
 }
 
@@ -185,6 +189,7 @@ func (r *Repo) UpdateStatus(ctx context.Context, orgID, ticketID, status, actorI
 		`UPDATE conversations
 		 SET status = $1,
 		     assigned_to = COALESCE(assigned_to, $2),
+		     assigned_at = CASE WHEN assigned_to IS NULL THEN now() ELSE assigned_at END,
 		     resolved_at = CASE WHEN $3 THEN now() ELSE NULL END,
 		     closed_at = CASE WHEN $4 THEN now() ELSE NULL END
 		 WHERE id = $5 AND org_id = $6 AND kind = 'support'
