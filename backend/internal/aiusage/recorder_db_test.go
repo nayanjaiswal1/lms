@@ -138,3 +138,32 @@ func TestSetBudgetValidates(t *testing.T) {
 		t.Fatalf("unknown org: %v", err)
 	}
 }
+
+func TestByOrgReconcilesWithOverview(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.call(llm.OutcomeOK, 100)
+	f.call(llm.OutcomeError, 0)
+	f.rec.Record(ctx, llm.UsageEvent{Provider: "p", Model: "m", Feature: "feat", Outcome: llm.OutcomeError})
+	f.rec.Record(ctx, llm.UsageEvent{Provider: "p", Model: "m", Feature: "feat", Outcome: llm.OutcomeOK, InputTokens: 10})
+
+	over, err := f.svc.Overview(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byOrg, err := f.svc.ByOrg(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls, failures := byOrg.Unattributed.Calls, byOrg.Unattributed.Failures
+	for _, o := range byOrg.Items {
+		calls += o.Calls
+		failures += o.Failures
+	}
+	if calls != over.Totals.Calls || failures != over.Totals.Failures || calls != 4 || failures != 2 {
+		t.Fatalf("by org calls %d failures %d, overview %+v", calls, failures, over.Totals)
+	}
+	if byOrg.Unattributed.Calls != 2 || byOrg.Unattributed.Failures != 1 {
+		t.Fatalf("unattributed = %+v", byOrg.Unattributed)
+	}
+}

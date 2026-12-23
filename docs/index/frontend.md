@@ -1947,7 +1947,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `permission-modules.ts`: getModuleIcon
-- `platform-ai-usage.ts`: AI_USAGE_RANGE_OPTIONS, AI_USAGE_DEFAULT_DAYS, AI_BUDGET_MAX_USD, AiUsageSlice, AiUsageReport, AiUsageOrg, formatUsd, formatCount, budgetUsedPct
+- `platform-ai-usage.ts`: AI_USAGE_RANGE_OPTIONS, AI_USAGE_DEFAULT_DAYS, AI_BUDGET_MAX_USD, AiUsageSlice, AiUsageReport, AiUsageOrg, AiUsageOrgReport, formatUsd, formatCount, budgetUsedPct
 - `platform-audit.ts`: PlatformAuditPage, PlatformAuditFilters, AUDIT_FILTER_KEYS
 - `platform-email.ts`: EMAIL_SEARCH_MAX, EMAIL_STATUS_OPTIONS, EMAIL_CATEGORY_OPTIONS, emailCategoryLabel, emailStatusLabel, emailStatusVariant, suppressionReasonLabel, PlatformEmail, EmailSuppression
 - `platform-nav.ts`: platformGroupsFor

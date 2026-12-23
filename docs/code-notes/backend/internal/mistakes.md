@@ -179,7 +179,12 @@ transaction, so a mistake never exists without its card. Each mistake gets
 its own card, linked by annotation_id. The card starts with a naive
 templated front/back so it is servable right away; an async
 annotation_card_generate job (internal/jobs/handlers/llm.go) then rewrites
-it into an AI-authored card.
+it into an AI-authored card. The job is queued after the commit and carries
+the request's org, so it counts against that org's job quota; if queueing
+fails (quota full, DB error) the failure is logged and the mistake still
+succeeds with its templated card, as for highlights. Returning the error
+would report a failure for mistakes that were already saved and invite a
+duplicate retry.
 
 ### `const MaxBatch`
 

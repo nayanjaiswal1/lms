@@ -68,12 +68,12 @@ func (rt *Router) orgs(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"days": "Days must be between 1 and 366."})
 		return
 	}
-	items, err := rt.svc.ByOrg(r.Context(), days)
+	rep, err := rt.svc.ByOrg(r.Context(), days)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	httputil.WriteJSON(w, http.StatusOK, rep)
 }
 
 func (rt *Router) setBudget(w http.ResponseWriter, r *http.Request) {
