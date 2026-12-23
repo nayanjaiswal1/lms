@@ -85,7 +85,15 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
             onCheckedChange={(checked) => setAgeDeclared(checked === true)}
           />
           <label className="text-sm leading-relaxed text-muted-foreground" htmlFor="login-age-declared">
-            I confirm that I am 18 years of age or older.
+            I confirm that I am 18 years of age or older and agree to the{" "}
+            <Link className="font-medium" href={ROUTES.LEGAL_TERMS} target="_blank">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link className="font-medium" href={ROUTES.LEGAL_PRIVACY} target="_blank">
+              Privacy Policy
+            </Link>
+            .
           </label>
         </div>
       )}

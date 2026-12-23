@@ -32,7 +32,9 @@ group so related links don't float apart at the shell's section gap.
 
 The backend refused to create an account for a provider login that carried no
 18+ declaration. The login page then shows the same checkbox as /register and
-locks the providers until it is ticked, so the sign-up can finish here.
+locks the providers until it is ticked, so the sign-up can finish here. The
+label also links the Terms and Privacy Policy, because the backend records both
+as accepted (`legal_acceptances`) when it creates the social account.
 
 ### `adding?: boolean;`
 
