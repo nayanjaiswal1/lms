@@ -15,6 +15,7 @@ import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-w
 import { CAPTCHA_FORM_FIELD } from "@nayanjaiswal1/kit/lib/captcha";
 import { AUTH_COPY, loginSchema, type LoginInput } from "@/lib/validation/auth";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import ROUTES from "@/lib/routes";
@@ -38,7 +39,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   network: "Network error during social login. Please try again.",
   server_error: "A server error occurred. Please try again.",
   missing_token: "Session token missing. Please try again.",
-  age_required: "No MindForge account is linked to that login yet. Use \"Create an account\" below to sign up first.",
+  age_required: "No MindForge account is linked to that login yet. Confirm you are 18 or older above to create one, or use \"Create an account\" below.",
   mfa_expired: "Your sign-in expired. Please sign in again.",
   signup_closed: AUTH_COPY.signupClosed,
   config: "Authentication is not configured. Contact support.",
@@ -48,6 +49,8 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
   const [socialPending, setSocialPending] = useState(false);
   const locked = isPending || socialPending;
+  const signingUp = oauthError === "age_required";
+  const [ageDeclared, setAgeDeclared] = useState(false);
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -72,7 +75,26 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
   return (
     <div className="form-stack">
       <PasskeyAutofill next={next} />
-      <SocialLoginButtons adding={adding} disabled={locked} onProviderSelect={() => setSocialPending(true)} />
+      {signingUp && (
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            checked={ageDeclared}
+            className="mt-0.5"
+            disabled={locked}
+            id="login-age-declared"
+            onCheckedChange={(checked) => setAgeDeclared(checked === true)}
+          />
+          <label className="text-sm leading-relaxed text-muted-foreground" htmlFor="login-age-declared">
+            I confirm that I am 18 years of age or older.
+          </label>
+        </div>
+      )}
+      <SocialLoginButtons
+        adding={adding}
+        ageDeclared={signingUp ? ageDeclared : undefined}
+        disabled={locked}
+        onProviderSelect={() => setSocialPending(true)}
+      />
 
       <div className="divider-label">or continue with email</div>
 

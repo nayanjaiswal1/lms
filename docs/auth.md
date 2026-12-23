@@ -412,6 +412,8 @@ WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
 
 `POST /api/auth/register` requires `accept_terms: true` and `age_declared: true` (DPDP s.9: users must be 18+). A missing declaration is a `422` field error on `age_declared`. The moment of declaration is stored in `users.age_declared_at` (migration 057); the terms/privacy acceptance (version + truncated IP) goes to `legal_acceptances`, which erasure retains as proof of consent.
 
+Social sign-up is gated the same way, on every entry point. `GET /api/auth/{provider}?age_declared=1` sets a short-lived per-provider cookie; the callback reads it and `findOrCreateSocialUser` refuses to create a new account without it (`/login?error=age_required`, no row written) and stamps `age_declared_at` when it does. Signing in to, or linking a verified email to, an existing account needs no new declaration. In the UI, `/register` locks the provider buttons until the 18+ box is ticked; `/login` sends no declaration, so a first-time provider login comes back with `age_required` and the login page then shows the same 18+ checkbox, locking the providers until it is ticked.
+
 ## Security event trail (`auth_events`)
 
 Append-only table (migration 056) written only through `authevents.Emit`, which truncates the IP (IPv4 to /24, IPv6 to /48) and stores a hash of the User-Agent, never the raw value. A DB trigger rejects every UPDATE and DELETE; only the retention job may delete, by setting `mindforge.purge_auth_events=on` for its own transaction. `user_id` has no foreign key on purpose, so the trail survives account erasure.
