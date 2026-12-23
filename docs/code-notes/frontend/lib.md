@@ -657,6 +657,10 @@ Human-readable label for the upgrade/add-on button
 
 Short reason shown in the lock overlay
 
+### `export const INTERFACE_OPTIONS: ReadonlySet<Feature> = new Set<Feature>([`
+
+Rollout toggles for how the interface looks or behaves (lesson compiler dock, path split view, notebook timeline, multiple accounts, role switching). They are entitlements for gating, but not plan features, so the billing page leaves them out of "Included in your account" and "Locked on your plan".
+
 ### `export const FEATURE_META: Record<Feature, { label: string; description: string }> = {`
 
 ─────────────────────────────────────────────

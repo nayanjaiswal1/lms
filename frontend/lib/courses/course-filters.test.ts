@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { filterAndSortCourses, parseCourseFilters } from "@/components/courses/course-filters";
+import { catalogFacets, filterAndSortCourses, parseCourseFilters } from "@/components/courses/course-filters";
 import type { Course } from "@/lib/server/courses";
 
 const course = (id: string, over: Partial<Course>): Course =>
@@ -56,5 +56,21 @@ describe("course catalog facets", () => {
 
   it("ignores junk params instead of emptying the catalog", () => {
     expect(run(catalog, { duration: "bogus", price_min: "abc", price_max: "-3", sort: "nope" })).toHaveLength(4);
+  });
+});
+
+describe("catalog facet options", () => {
+  const facets = (courses: Course[], raw: Record<string, string> = {}) => catalogFacets(courses, parseCourseFilters(raw));
+
+  it("offers only levels present in the data, keeping an active one", () => {
+    expect(facets(catalog).levels).toEqual(["beginner"]);
+    expect(facets(catalog, { difficulty: "expert" }).levels).toEqual(["beginner", "expert"]);
+  });
+
+  it("hides price sorts and filters when every course is free", () => {
+    const free = facets([catalog[2], catalog[3]]);
+    expect(free.priced).toBe(false);
+    expect(free.sorts.map((s) => s.value)).not.toContain("price_asc");
+    expect(facets(catalog).sorts.map((s) => s.value)).toContain("price_desc");
   });
 });

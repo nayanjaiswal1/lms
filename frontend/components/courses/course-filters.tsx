@@ -68,10 +68,17 @@ function parsePriceRange(min: string | undefined, max: string | undefined) {
   return lo !== null && hi !== null && lo > hi ? { priceMin: hi, priceMax: lo } : { priceMin: lo, priceMax: hi };
 }
 
-export function collectTags(courses: Course[]): string[] {
+function collectTags(courses: Course[]): string[] {
   const counts = new Map<string, number>();
   for (const c of courses) for (const t of c.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
+}
+
+export function catalogFacets(courses: Course[], f: CourseFilterState) {
+  const levels = DIFFICULTIES.filter((d) => d === f.difficulty || courses.some((c) => c.difficulty === d));
+  const priced = Boolean(f.price || f.priceMin !== null || f.priceMax !== null) || courses.some((c) => !c.is_free);
+  const sorts = SORTS.filter((s) => priced || s.value === f.sort || !s.value.startsWith("price_"));
+  return { levels, priced, sorts, tags: collectTags(courses) };
 }
 
 export function hasActiveFilters(f: CourseFilterState) {
@@ -144,16 +151,17 @@ export function CourseFilters({
   filters,
   basePath,
   fields = ["difficulty", "tags", "price", "range", "duration", "status", "sort"],
-  tags = [],
+  courses = [],
   currency,
 }: {
   filters: CourseFilterState;
   basePath: string;
   fields?: FilterField[];
-  tags?: string[];
+  courses?: Course[];
   currency?: string;
 }) {
   const f = filters;
+  const { levels, priced, sorts, tags } = catalogFacets(courses, f);
   const to = (patch: Partial<CourseFilterState>) => href(basePath, f, patch);
   const all = (key: "difficulty" | "price" | "status" | "duration", value: string) => ({
     label: "All",
@@ -190,7 +198,7 @@ export function CourseFilters({
         ]}
       />
     ),
-    range: (
+    range: priced ? (
       <Popover key="range">
         <PopoverTrigger className={filterChipClass(hasRange)}>Price range</PopoverTrigger>
         <PopoverContent align="start" className="w-64">
@@ -210,26 +218,26 @@ export function CourseFilters({
           </form>
         </PopoverContent>
       </Popover>
-    ),
-    difficulty: (
+    ) : null,
+    difficulty: levels.length > 1 || f.difficulty ? (
       <FilterChip
         filtered={Boolean(f.difficulty)}
         key="difficulty"
         label="Level"
         options={[
           all("difficulty", f.difficulty),
-          ...DIFFICULTIES.map((d) => ({ label: d, href: to({ difficulty: d }), active: f.difficulty === d })),
+          ...levels.map((d) => ({ label: d, href: to({ difficulty: d }), active: f.difficulty === d })),
         ]}
       />
-    ),
-    price: (
+    ) : null,
+    price: priced ? (
       <FilterChip
         filtered={Boolean(f.price)}
         key="price"
         label="Price"
         options={[all("price", f.price), ...PRICES.map((p) => ({ label: p, href: to({ price: p }), active: f.price === p }))]}
       />
-    ),
+    ) : null,
     status: (
       <FilterChip
         filtered={Boolean(f.status)}
@@ -247,7 +255,7 @@ export function CourseFilters({
         filtered={f.sort !== "newest"}
         key="sort"
         label="Sort"
-        options={SORTS.map((o) => ({ label: o.label, href: to({ sort: o.value }), active: f.sort === o.value }))}
+        options={sorts.map((o) => ({ label: o.label, href: to({ sort: o.value }), active: f.sort === o.value }))}
       />
     ),
   };

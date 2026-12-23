@@ -509,7 +509,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `course-details.tsx`: CourseIncludes, CourseDetails
 - `course-docs-toggle.tsx`: CourseDocsToggle
 - `course-extras.tsx`: CourseExtras
-- `course-filters.tsx`: CourseFilterState, parseCourseFilters, collectTags, hasActiveFilters, filterAndSortCourses, CourseFilters
+- `course-filters.tsx`: CourseFilterState, parseCourseFilters, catalogFacets, hasActiveFilters, filterAndSortCourses, CourseFilters
 - `course-geo-rules-form.tsx`: CourseGeoRulesForm
 - `course-header.tsx`: CourseHeader
 - `course-module-row.tsx`: CourseModuleRow
@@ -1732,7 +1732,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `design.ts`: DesignScene, DesignAttemptSummary, DesignAttempt, DesignChatMessage
 - `feature-context.tsx`: FeatureFlagProvider, useIsOrgFeatureEnabled, useIsEntitled, useLockedInfo, useFeatureFlags
 - `feature-groups.ts`: FeatureGroup, FeatureGroupList, FeatureGroupMember, MEMBER_PAGE
-- `features.ts`: FEATURES, Feature, LockedFeatureInfo, FEATURE_META
+- `features.ts`: FEATURES, Feature, INTERFACE_OPTIONS, LockedFeatureInfo, FEATURE_META
 
 ### lib/feedback/
 

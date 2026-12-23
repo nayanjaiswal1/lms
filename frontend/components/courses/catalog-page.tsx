@@ -10,7 +10,6 @@ import {
 } from "@/components/bundles/bundle-grid";
 import {
   CourseFilters,
-  collectTags,
   filterAndSortCourses,
   hasActiveFilters,
   parseCourseFilters,
@@ -19,6 +18,7 @@ import {
 import {
   getCourses,
   getEnrollments,
+  getWishlistIds,
   type Course,
   type Enrollment,
 } from "@/lib/server/courses";
@@ -88,7 +88,7 @@ async function CatalogFilters({
   catalog: Promise<Course[]>;
 }) {
   const [courses, currency] = await Promise.all([catalog, getPaymentsCurrency()]);
-  return <CourseFilters basePath={basePath} currency={currency} filters={filters} tags={collectTags(courses)} />;
+  return <CourseFilters basePath={basePath} currency={currency} filters={filters} courses={courses} />;
 }
 
 interface CourseGridProps {
@@ -110,12 +110,14 @@ async function CourseGrid({
   canEdit,
   canViewAnalytics,
 }: CourseGridProps) {
-  const [courses, enrolled, ownCourses, currency] = await Promise.all([
+  const [courses, enrolled, ownCourses, currency, wishlistIds] = await Promise.all([
     catalog,
     enrollments,
     canManage ? getCourses("?role=instructor") : Promise.resolve([]),
     getPaymentsCurrency(),
+    getWishlistIds(),
   ]);
+  const wishlist = new Set(wishlistIds);
 
   const enrolledMap = new Map(enrolled.map((e) => [e.course_id, e]));
   const ownedIds = new Set(ownCourses.map((c) => c.id));
@@ -187,6 +189,7 @@ async function CourseGrid({
               owned={ownedIds.has(course.id)}
               progress={e?.progress}
               progressPct={e?.progress.pct}
+              wishlisted={wishlist.has(course.id)}
             />
           );
         })}

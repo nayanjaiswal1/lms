@@ -10,6 +10,7 @@ import { CourseCardHoverPanel } from "@/components/courses/course-card-hover-pan
 import { ProgressRing } from "@/components/courses/progress-ring";
 import { InstructorHover } from "@/components/courses/instructor-hover";
 import { ManageCourseMenu } from "@/components/courses/manage-course-menu";
+import { WishlistButton } from "@/components/courses/wishlist-button";
 import type { Course } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
@@ -28,6 +29,7 @@ interface CourseCardProps {
   progressPct?: number;
   progress?: { completed: number; total: number };
   href?: string;
+  wishlisted?: boolean;
 }
 
 export async function CourseCard({
@@ -39,6 +41,7 @@ export async function CourseCard({
   progressPct,
   progress,
   href,
+  wishlisted,
 }: CourseCardProps) {
   const currency = await getPaymentsCurrency();
   const showProgress = enrolled && progressPct !== undefined;
@@ -60,6 +63,11 @@ export async function CourseCard({
             courseTitle={course.title}
             published={course.status === "published"}
           />
+        </div>
+      )}
+      {showPrice && wishlisted !== undefined && (
+        <div className="absolute right-2 top-2 z-dropdown rounded-md bg-background/80 backdrop-blur-sm">
+          <WishlistButton courseId={course.id} initial={wishlisted} />
         </div>
       )}
       <CourseCardCover course={course} />
