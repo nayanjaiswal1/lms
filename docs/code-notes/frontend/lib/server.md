@@ -737,6 +737,15 @@ Combines both checks: org must have the feature enabled
 AND the user must have an entitlement.
 This is the most common guard for feature pages. Billing only when a plan
 unlocks it (lockedInfo); a member override that turned it off is a 404.
+Every feature miss redirects to `/unavailable?reason=feature&feature=<key>` so
+the page can name the feature (QA #794).
+
+## unavailable.ts
+
+### `export async function getUnavailableNotice(`
+
+Gathers what `unavailableNotice` (lib/unavailable.ts) needs: org features,
+permissions, platform role, current org. Used by /unavailable and the JD page.
 
 ## feedback.ts
 

@@ -22,7 +22,7 @@ export default async function ContentApprovalPage() {
   const orgId = await getCurrentOrgId();
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const canConfigure = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY);
+  const canConfigure = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG) && myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY);
   const [pending, setting] = await Promise.all([
     apiGetPage<PendingApproval>(`/api/orgs/${orgId}/content/approvals/pending`),
     canConfigure

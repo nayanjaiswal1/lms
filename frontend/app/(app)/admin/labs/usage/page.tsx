@@ -2,6 +2,8 @@ import { notFound } from "next/navigation"
 import { getMyPermissions } from "@/lib/server/permissions"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { getLabUsage } from "@/lib/server/lab-usage"
+import { getCurrentUser } from "@/lib/server/auth"
+import { isPlatformStaff } from "@/lib/platform"
 import { LabUsageView } from "./lab-usage-view"
 
 interface SearchParams {
@@ -27,11 +29,11 @@ export default async function LabUsagePage({
     ? parsedDays
     : DEFAULT_DAYS
 
-  const usage = await getLabUsage(days)
+  const [usage, user] = await Promise.all([getLabUsage(days), getCurrentUser()])
 
   return (
     <div className="page-container">
-      <LabUsageView days={days} usage={usage} windowOptions={WINDOW_OPTIONS} />
+      <LabUsageView days={days} showWarmPools={isPlatformStaff(user)} usage={usage} windowOptions={WINDOW_OPTIONS} />
     </div>
   )
 }

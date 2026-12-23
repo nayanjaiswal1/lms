@@ -2065,7 +2065,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `pricing.ts`: PricingTier, getPublicPricingTiers, getAdminPricingTiers
 - `projects.ts`: Project, listProjectsAction
 - `public.ts`: PublicTestInfo, PublicQuestion, PublicSession, PublicSubmitResult, PublicCandidate, getPublicTest
-- `questions.ts`: getQuestionsOverview, Learner, getLearner, listQuestions, countDuplicateQuestions, getQuestion, listJDAnalyses, getJDAnalysis, learningAccess
+- `questions.ts`: getQuestionsOverview, Learner, getLearner, listQuestions, countDuplicateQuestions, getQuestion, listJDAnalyses, getJDAnalysis, learningAccess, learningHome
 - `regional-pricing.ts`: RegionalPricingSettings, RegionalPricingCountry, RegionalPricingView, getRegionalPricing
 - `revision-content.ts`: getRevisionContent
 - `revision-plan.ts`: RevisionPlan, getRevisionPlan
@@ -2079,6 +2079,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `tasks.ts`: PlanTask, DayPlan, PlanToday, getDayPlanAction, getPlanInboxAction, SchedulePatch, scheduleTaskAction, reorderBacklogAction, LinkTargetType, TaskKind, BoardTask, TemplateFieldKind, TaskTemplate, getBoardAction, patchBoardTaskAction, captureBoardTaskAction, createLinkAction, deleteLinkAction, listTemplatesAction, createTemplateAction, instantiateTemplateAction
 - `tickets.ts`: Ticket, TicketMessage, TicketDetail, getMyTicketsPage, getMyTickets, getTicketQueuePage, getTicketQueue, queuePath, getTicket
 - `ui-prefs.ts`: getKnowledgeChecksHidden, getUiPreferences
+- `unavailable.ts`: getUnavailableNotice
 - `weekly-recap.ts`: RecapStat, WeeklyRecap, getWeeklyRecap
 - `whats-new.ts`: getAdminWhatsNewEntries
 - `wiki.ts`: WikiSpace, WikiPageTreeNode, WikiPage, WikiPageDetail, WikiPageVersionSummary, WikiComment, WikiCommentThread, WikiTemplate, WikiSearchResult, getWikiSpaces, getWikiSpace, getWikiPage, getWikiTemplates, resolvePageIdFromPath
@@ -2119,6 +2120,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `ui-accent.ts`: ACCENT_HEX, isCustomAccent, accentTriples, setAccent
 - `ui-prefs-actions.ts`: saveUiPreferencesAction
 - `ui-prefs-client.ts`: showUiPreferences
+- `unavailable.ts`: UnavailableNotice, UnavailableViewer, unavailableNotice
 - `use-avatar-upload.ts`: useAvatarUpload
 - `use-breadcrumb-trail.ts`: useBreadcrumbTrail
 - `use-infinite-page.ts`: LoadMorePage, useInfinitePage, apiFetchLoader

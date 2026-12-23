@@ -248,8 +248,12 @@ describe("filterNavGroups", () => {
 
   it("lists Interview Experiences on its own only when the Interview hub is not listed", () => {
     const { interview_prep, interview_exp } = ALL_NAV_ITEMS;
-    const listed = (practice: boolean) => {
-      const on = new Set<Feature>([FEATURES.INTERVIEW_EXP, ...(practice ? [FEATURES.INTERVIEW_PREP] : [])]);
+    const listed = (practice: boolean, ai = practice) => {
+      const on = new Set<Feature>([
+        FEATURES.INTERVIEW_EXP,
+        ...(practice ? [FEATURES.INTERVIEW_PREP] : []),
+        ...(ai ? [FEATURES.PRACTICE_AI] : []),
+      ]);
       const groups = [{ items: [interview_prep, interview_exp] }];
       const flags = { orgFeatures: on, entitlements: on, lockedInfo: {} };
       return filterNavGroups(groups, new Set(ROLES.member), resolveTerminology(null), flags).flatMap((g) =>
@@ -258,6 +262,7 @@ describe("filterNavGroups", () => {
     };
     expect(listed(true)).toEqual([interview_prep.label]);
     expect(listed(false)).toEqual([interview_exp.label]);
+    expect(listed(true, false)).toEqual([interview_exp.label]);
   });
 
   it("hideForPermission accepts an array (hide if ANY held)", () => {

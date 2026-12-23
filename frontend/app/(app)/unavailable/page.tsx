@@ -4,29 +4,26 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { GoBackButton } from "@/components/shared/go-back-button";
 import { NotFoundIllustration } from "@nayanjaiswal1/kit/ui/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";
+import { getUnavailableNotice } from "@/lib/server/unavailable";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Not available", robots: { index: false, follow: false } };
 
-const MESSAGES = {
-  permission: "Your role in this organization doesn't include this page. Ask your organization's admin if you need it.",
-  feature: "Your organization hasn't turned this on. Ask your organization's admin if you need it.",
-} as const;
-
-export default async function UnavailablePage({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
-  const { reason } = await searchParams;
-  const description = reason === "feature" ? MESSAGES.feature : MESSAGES.permission;
+export default async function UnavailablePage({ searchParams }: { searchParams: Promise<{ reason?: string; feature?: string }> }) {
+  const { reason, feature } = await searchParams;
+  const notice = await getUnavailableNotice(reason, feature);
+  const action = notice.action ?? { label: "Go to dashboard", href: ROUTES.DASHBOARD };
   return (
     <StatusPage
       actions={
         <>
           <GoBackButton />
           <Button asChild>
-            <Link href={ROUTES.DASHBOARD}>Go to dashboard</Link>
+            <Link href={action.href}>{action.label}</Link>
           </Button>
         </>
       }
-      description={description}
+      description={notice.description}
       illustration={<NotFoundIllustration />}
       title="Not available for your account"
     />
