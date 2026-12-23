@@ -7,7 +7,9 @@ Update the entry when you change the code it describes.
 
 ### `export default function StandaloneLayout({ children }: { children: React.ReactNode }) {`
 
-Routes here (What Now?, Habits) are self-contained side-tools with their
-own visual identity — deliberately outside the app shell, no sidebar/
-bottom-nav chrome. Auth is still enforced by proxy.ts; each page does
+Routes here (What Now?, Habits, Board, GitLab planning) are self-contained
+side-tools with their own visual identity — deliberately outside the app
+shell, no sidebar/bottom-nav chrome. They share one slim site header
+(brand link back to the dashboard plus the user menu, one --header-height
+tall) so no page is a dead end. Auth is still enforced by proxy.ts; each page does
 its own server-side entitlement guard where needed.

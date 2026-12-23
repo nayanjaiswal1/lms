@@ -321,7 +321,7 @@ export function DailyHabitWheel({
 
           {orderedHabits.length === 0 && (
             <text className="fill-muted-foreground text-xs" textAnchor="middle" x={CENTER_X + 20} y={CENTER_Y}>
-              <tspan dy="-0.3em" x={CENTER_X + 20}>Add a habit</tspan>
+              <tspan dy="-0.3em" x={CENTER_X + 20}>{"Add a habit "}</tspan>
               <tspan dy="1.2em" x={CENTER_X + 20}>to start</tspan>
             </text>
           )}

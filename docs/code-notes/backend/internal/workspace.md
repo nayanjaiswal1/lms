@@ -3751,7 +3751,11 @@ quadrants (contract-phase2.md): urgent/high priority due within 3 days is
 "do_now"; urgent/high otherwise is "plan" (schedule for later); anything
 else due within 3 days is "park" (delegate); everything remaining is
 "eliminate". Quadrant keys match the ones the original board.json fixture
-used, not the generic Eisenhower labels contract-phase2.md names them by.
+used, not the generic Eisenhower labels contract-phase2.md names them by;
+the titles shown are the Eisenhower ones (Do it Now, Schedule, Delegate,
+Eliminate). BuildPlanningBoard emits them in the 2x2 reading order the
+matrix axes assume (top: plan, do_now; bottom: eliminate, park), so
+"Urgent" is the right column and "Unimportant" the bottom row.
 
 ### `func stableIntID`
 
