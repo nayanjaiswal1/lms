@@ -995,7 +995,7 @@ Tables: access_requests, jobs, org_members, platform_admin_prefs
 
 ### activity
 
-Tables: assessment_attempts, assessments, completions, course_modules, courses, enrollments, lab_definitions, lab_sessions, learning_annotations, module_progress, path_items, srs_items, user_paths
+Tables: assessment_attempts, assessments, completions, course_modules, courses, enrollments, lab_definitions, lab_sessions, learning_annotations, module_progress, path_items, paths, srs_items, user_paths
 
 - `handler.go`: Handler, New, List
 - `models.go`: Entry, Page
