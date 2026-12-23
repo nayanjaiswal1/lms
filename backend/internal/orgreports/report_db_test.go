@@ -64,7 +64,7 @@ func seed(t *testing.T) (*fixture, context.Context) {
 
 	var quiz string
 	id(&quiz, `INSERT INTO assessments (org_id, title, slug, type, status, pass_percentage, max_attempts, created_by)
-		VALUES ($1, 'Loose quiz', 'loose-quiz', 'quiz', 'published', 50, 3, $2) RETURNING id`, f.org, admin)
+		VALUES ($1, 'Loose quiz', 'loose-quiz', 'mcq', 'published', 50, 3, $2) RETURNING id`, f.org, admin)
 	exec(`INSERT INTO assessment_attempts (assessment_id, user_id, org_id, attempt_number, status, started_at, submitted_at, percentage)
 		VALUES ($1, $2, $3, 1, 'evaluated', now(), now(), 100)`, quiz, f.l2, f.org)
 
