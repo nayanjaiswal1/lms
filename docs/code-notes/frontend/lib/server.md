@@ -561,12 +561,6 @@ first, else best fit for the student's interests and level). Returns null
 that's since been unpublished/archived won't appear there, only in
 `getEnrollments()`. Callers resolving a course by slug must check both.
 
-### `export async function getInstructorCourseBySlug(slug: string): Promise<Course | undefin...`
-
-Resolves the /courses/{slug}/edit* routes' slug param to a course, scoped
-to courses the caller instructs (role=instructor already covers drafts,
-unlike the plain published-only getCourses() the public catalog uses).
-
 ### `interface MCQOption {`
 
 ─── Final test + certificates ───────────────────────────────────────────────

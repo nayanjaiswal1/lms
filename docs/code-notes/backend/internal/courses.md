@@ -129,9 +129,12 @@ slug plus several more per-course round trips.
 
 ### `func (Handler) ListCourses`
 
-role=instructor means "courses I author" (the instructor-editor pages
-rely on this to scope drafts to their own owner — see
-getInstructorCourseBySlug in frontend/lib/server/courses.ts). Any other
+role=instructor means "courses I author" (pickers that list the caller's
+own courses). The /courses/{slug}/edit* pages do not use it: they resolve
+the slug with GET /api/courses/by-slug/{slug} (getCourseDetailBySlug),
+which returns drafts to anyone holding courses.edit, and gate on the
+permission code. Filtering by creator there 404'd editors on courses
+someone else created and on any course past the first page of 20. Any other
 value, including no role param, is the general browse listing, which
 ListCourses restricts to published courses regardless of filter.Status.
 
