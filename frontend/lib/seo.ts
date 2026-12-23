@@ -7,7 +7,8 @@ export function plainSummary(markdown: string | null | undefined, max = SUMMARY_
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^#{1,6}\s+.*$/gm, " ")
-    .replace(/[`*_>#|~-]+/g, " ")
+    .replace(/[`*>#|~]+/g, " ")
+    .replace(/(?<!\w)[_-]+|[_-]+(?!\w)/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (text.length <= max) return text;

@@ -10,9 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@nayanjaiswal1/kit/ui/accordion";
 import type { Category, Question, QuestionUsage } from "@/lib/assessments/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { plainSummary } from "@/lib/seo";
 
 interface Props {
   questions: Question[];
+  total: number;
   categories: Category[];
   usage: QuestionUsage[];
 }
@@ -25,10 +27,14 @@ const TYPE_FILTER_LABEL: Record<(typeof TYPE_FILTERS)[number], string> = {
   subjective: "Subjective",
 };
 
-const GROUP_MODES = ["category", "course", "test", "none"] as const;
+export function isQuestionTypeFilter(value: string | undefined): value is Exclude<(typeof TYPE_FILTERS)[number], "all"> {
+  return value !== undefined && value !== "all" && (TYPE_FILTERS as readonly string[]).includes(value);
+}
+
+const GROUP_MODES = ["course", "category", "test", "none"] as const;
 const GROUP_MODE_LABEL: Record<(typeof GROUP_MODES)[number], string> = {
-  category: "Group by category",
   course:   "Group by course",
+  category: "Group by category",
   test:     "Group by test",
   none:     "Flat list",
 };
@@ -36,6 +42,7 @@ const GROUP_MODE_LABEL: Record<(typeof GROUP_MODES)[number], string> = {
 const UNCATEGORIZED = "__uncategorized";
 const NOT_IN_A_TEST = "__no_test";
 const NOT_IN_A_COURSE = "__no_course";
+const VISIBLE_TAGS = 3;
 
 export function QuestionList({ page, loadMore, ...props }: Omit<Props, "questions"> & { page: Page<Question>; loadMore: LoadMorePage<Question> }) {
   const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
@@ -47,11 +54,10 @@ export function QuestionList({ page, loadMore, ...props }: Omit<Props, "question
   );
 }
 
-function QuestionListView({ questions, categories, usage }: Props) {
-  const [type, setType] = useQueryState("type", parseAsStringLiteral(TYPE_FILTERS).withDefault("all"));
-  const [group, setGroup] = useQueryState("group", parseAsStringLiteral(GROUP_MODES).withDefault("category"));
-
-  const filtered = type === "all" ? questions : questions.filter((q) => q.type === type);
+function QuestionListView({ questions, total, categories, usage }: Props) {
+  const [type, setType] = useQueryState("type", parseAsStringLiteral(TYPE_FILTERS).withDefault("all").withOptions({ shallow: false }));
+  const [group, setGroup] = useQueryState("group", parseAsStringLiteral(GROUP_MODES).withDefault("course"));
+  const shown = questions.length < total ? `Showing ${questions.length} of ${total} questions` : `${total} question${total === 1 ? "" : "s"}`;
 
   const controls = (
     <div className="flex items-center gap-2 flex-wrap">
@@ -78,7 +84,7 @@ function QuestionListView({ questions, categories, usage }: Props) {
     </div>
   );
 
-  if (filtered.length === 0) {
+  if (questions.length === 0) {
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
@@ -94,27 +100,25 @@ function QuestionListView({ questions, categories, usage }: Props) {
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            {filtered.length} question{filtered.length === 1 ? "" : "s"}
-          </p>
+          <p className="text-sm text-muted-foreground">{shown}</p>
           {controls}
         </div>
-        <QuestionTable questions={filtered} />
+        <QuestionTable questions={questions} />
       </div>
     );
   }
 
   const groups =
-    group === "category" ? groupByCategory(filtered, categories)
-    : group === "course" ? groupByCourse(filtered, usage)
-    : groupByTest(filtered, usage);
+    group === "category" ? groupByCategory(questions, categories)
+    : group === "course" ? groupByCourse(questions, usage)
+    : groupByTest(questions, usage);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} question{filtered.length === 1 ? "" : "s"} in {groups.length} group{groups.length === 1 ? "" : "s"}
+            {shown} in {groups.length} group{groups.length === 1 ? "" : "s"}
           </p>
           {(group === "test" || group === "course") && (
             <p className="text-xs text-muted-foreground">
@@ -247,17 +251,27 @@ function QuestionTable({ questions }: { questions: Question[] }) {
         <tbody>
           {questions.map((q) => (
             <tr className="whitespace-nowrap border-b border-border/60" key={q.id}>
-              <td className="py-3 pr-4 font-medium">{q.title}</td>
+              <td className="max-w-md truncate py-3 pr-4 font-medium" title={questionTitle(q)}>{questionTitle(q)}</td>
               <td className="py-3 pr-4">
                 <Badge variant="secondary">{q.type}</Badge>
               </td>
               <td className="py-3 pr-4 capitalize text-muted-foreground">{q.difficulty}</td>
               <td className="py-3 pr-4 tabular-nums">{q.default_points}</td>
-              <td className="py-3 pr-4 text-muted-foreground">{q.tags.join(", ") || "—"}</td>
+              <td className="py-3 pr-4 text-muted-foreground" title={q.tags.join(", ") || undefined}>{tagSummary(q.tags)}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </ResponsiveTable>
   );
+}
+
+function questionTitle(q: Question): string {
+  return plainSummary(q.title, 200) || q.title;
+}
+
+function tagSummary(tags: string[]): string {
+  if (tags.length === 0) return "—";
+  const rest = tags.length - VISIBLE_TAGS;
+  return tags.slice(0, VISIBLE_TAGS).join(", ") + (rest > 0 ? ` +${rest}` : "");
 }
