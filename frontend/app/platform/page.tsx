@@ -31,8 +31,8 @@ export default async function PlatformOverviewPage() {
 
       <h2 className="mt-6 text-sm font-semibold text-muted-foreground">Waiting for staff</h2>
       <div className="mt-2 grid-stats">
-        <StatCard highlighted={q.open_tickets > 0} icon={LifeBuoy} label="Open tickets" unit="support, all orgs" value={count(q.open_tickets)} />
-        <StatCard highlighted={q.open_content_reports > 0} icon={Flag} label="Content reports" unit="pending or in review" value={count(q.open_content_reports)} />
+        <StatCard highlighted={q.open_tickets > 0} href={ROUTES.PLATFORM_QUEUE_TICKETS} icon={LifeBuoy} label="Open tickets" unit="support, all orgs" value={count(q.open_tickets)} />
+        <StatCard highlighted={q.open_content_reports > 0} href={ROUTES.PLATFORM_QUEUE_REPORTS} icon={Flag} label="Content reports" unit="pending or in review" value={count(q.open_content_reports)} />
         <StatCard highlighted={q.pending_access_requests > 0} href={ROUTES.PLATFORM_ACCESS_REQUESTS} icon={UserPlus} label="Access requests" unit="pending" value={count(q.pending_access_requests)} />
         <StatCard highlighted={q.pending_change_requests > 0} href={ROUTES.PLATFORM_CHANGE_REQUESTS} icon={GitPullRequest} label="Change requests" unit="pending" value={count(q.pending_change_requests)} />
       </div>

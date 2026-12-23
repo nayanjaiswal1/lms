@@ -557,7 +557,9 @@ func (r *Repo) groupUserRankFromDB(ctx context.Context, groupID, userID string) 
 }
 
 const groupStudentIDsSQL = `SELECT gm.user_id::text FROM group_members gm
-			JOIN sub ON gm.group_id = sub.id WHERE gm.role = 'student'`
+			JOIN sub ON gm.group_id = sub.id
+			JOIN groups sg ON sg.id = sub.id AND sg.status = 'active'
+			WHERE gm.role = 'student'`
 
 func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset int) ([]LeaderboardEntry, error) {
 	scope, scopeID, featureType := parseLBKey(key)
@@ -842,20 +844,18 @@ func parseLBKey(key string) (scope, scopeID, featureType string) {
 	return "", "", ""
 }
 
-var scopeTables = map[string]string{
-	"group":  "groups",
-	"course": "courses",
+var scopeOwnerSQL = map[string]string{
+	"group":  "SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1::uuid AND org_id = $2::uuid AND status = 'active')",
+	"course": "SELECT EXISTS (SELECT 1 FROM courses WHERE id = $1::uuid AND org_id = $2::uuid)",
 }
 
 func (r *Repo) ScopeInOrg(ctx context.Context, scope, scopeID, orgID string) (bool, error) {
-	table, ok := scopeTables[scope]
+	q, ok := scopeOwnerSQL[scope]
 	if !ok {
 		return true, nil
 	}
 	var owned bool
-	err := r.pool.QueryRow(ctx,
-		"SELECT EXISTS (SELECT 1 FROM "+table+" WHERE id = $1::uuid AND org_id = $2::uuid)",
-		scopeID, orgID).Scan(&owned)
+	err := r.pool.QueryRow(ctx, q, scopeID, orgID).Scan(&owned)
 	if err != nil {
 		return false, fmt.Errorf("rewards: scope owner check: %w", err)
 	}

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Select,
@@ -10,35 +10,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@nayanjaiswal1/kit/ui/select";
-import { ORG_MEMBER_STATUS_OPTIONS } from "@/lib/constants";
+import { ORG_MEMBER_STATUS_OPTIONS, USER_SORT_OPTIONS } from "@/lib/constants";
 import type { RoleOption } from "@/app/(app)/users/user-table";
 
-export const STATUS_FILTERS = ["all", ...ORG_MEMBER_STATUS_OPTIONS.map((o) => o.value)] as const;
+const STATUS_FILTERS = ["all", ...ORG_MEMBER_STATUS_OPTIONS.map((o) => o.value)] as const;
 const STATUS_FILTER_LABEL: Record<(typeof STATUS_FILTERS)[number], string> = {
   all: "All statuses",
   ...Object.fromEntries(ORG_MEMBER_STATUS_OPTIONS.map((o) => [o.value, o.label])),
 } as Record<(typeof STATUS_FILTERS)[number], string>;
+const SORT_VALUES = USER_SORT_OPTIONS.map((o) => o.value);
+
+const FILTER_PARSERS = {
+  status: parseAsStringLiteral(STATUS_FILTERS).withDefault("all"),
+  role: parseAsString.withDefault("all"),
+  sort: parseAsStringLiteral(SORT_VALUES).withDefault("name"),
+  page: parseAsString,
+};
 
 interface Props {
   roleOptions: RoleOption[];
 }
 
 export function UserFilters({ roleOptions }: Props) {
-  const [status, setStatus] = useQueryState(
-    "status",
-    parseAsStringLiteral(STATUS_FILTERS).withDefault("all"),
-  );
-  const [roleName, setRoleName] = useQueryState("role", { defaultValue: "all" });
-  const hasActiveFilters = status !== "all" || roleName !== "all";
-
-  function clearFilters() {
-    void setStatus("all");
-    void setRoleName("all");
-  }
+  const [filters, setFilters] = useQueryStates(FILTER_PARSERS, { shallow: false });
+  const hasActiveFilters = filters.status !== "all" || filters.role !== "all";
 
   return (
     <>
-      <Select value={status} onValueChange={(v) => void setStatus(v as (typeof STATUS_FILTERS)[number])}>
+      <Select
+        value={filters.status}
+        onValueChange={(v) => void setFilters({ status: v as (typeof STATUS_FILTERS)[number], page: null })}
+      >
         <SelectTrigger aria-label="Filter by status" className="h-11 w-full sm:w-40">
           <SelectValue />
         </SelectTrigger>
@@ -51,7 +53,7 @@ export function UserFilters({ roleOptions }: Props) {
         </SelectContent>
       </Select>
 
-      <Select value={roleName} onValueChange={(v) => void setRoleName(v)}>
+      <Select value={filters.role} onValueChange={(v) => void setFilters({ role: v, page: null })}>
         <SelectTrigger aria-label="Filter by role" className="h-11 w-full sm:w-40">
           <SelectValue />
         </SelectTrigger>
@@ -65,8 +67,30 @@ export function UserFilters({ roleOptions }: Props) {
         </SelectContent>
       </Select>
 
+      <Select
+        value={filters.sort}
+        onValueChange={(v) => void setFilters({ sort: v as (typeof SORT_VALUES)[number], page: null })}
+      >
+        <SelectTrigger aria-label="Sort users" className="h-11 w-full sm:w-44">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {USER_SORT_OPTIONS.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
       {hasActiveFilters && (
-        <Button aria-label="Clear filters" className="gap-1" size="sm" variant="ghost" onClick={clearFilters}>
+        <Button
+          aria-label="Clear filters"
+          className="gap-1"
+          size="sm"
+          variant="ghost"
+          onClick={() => void setFilters({ status: null, role: null, page: null })}
+        >
           <X aria-hidden className="h-3.5 w-3.5" />
           Clear
         </Button>

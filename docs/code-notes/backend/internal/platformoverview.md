@@ -46,3 +46,23 @@ is included only for the owner. Caller must already be inside an authenticated g
 
 Load counts only open work and recent users, and the ops block (jobs,
 backups) exists only when asked for, so staff who are not the owner never get it.
+
+## queues.go
+
+### `var queues`
+
+The open support tickets and content reports behind the overview's first two
+tiles, across every org, with the same status filters as Load so the list
+and the tile count agree. Read-only: each org's support staff and moderators
+act on them in that org's own inbox.
+
+### `func ListQueue`
+
+ListQueue returns one keyset page (newest first) of a queue; ok is false for an
+unknown kind.
+
+## overview_db_test.go
+
+### `func TestQueueListMatchesTileCount`
+
+The tickets list holds exactly what the Open tickets tile counts; a closed ticket is in neither.

@@ -90,7 +90,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | payments | 6 | 1 |  |
 | platformaudit | 4 | 2 | platform_audit_logs, users |
 | platformorgs | 2 | 6 | audit_logs, courses, groups, org_members, organizations, pricing_tiers +1 |
-| platformoverview | 1 | 1 | access_requests, content_reports, conversations, jobs, org_change_requests, organizations +1 |
+| platformoverview | 2 | 2 | access_requests, content_reports, conversations, jobs, org_change_requests, organizations +1 |
 | platformpayments | 2 | 6 | courses, organizations, payment_events, purchases, session_credit_packs, users |
 | platformsettings | 2 | 0 | platform_settings |
 | platformstaff | 1 | 3 | users |
@@ -104,7 +104,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | project | 5 | 2 | projects |
 | qbank | 5 | 14 | concept_attempts, concept_sections, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions +2 |
 | revisionplan | 7 | 3 | assessment_attempts, assessment_questions, assessments, attempt_answers, course_modules, course_sections +6 |
-| rewards | 5 | 4 | certificates, coding_problem_submissions, enrollments, group_members, org_members, organizations +8 |
+| rewards | 5 | 4 | certificates, coding_problem_submissions, courses, enrollments, group_members, groups +10 |
 | scim | 10 | 18 | audit_logs, group_members, groups, org_domains, org_members, organizations +2 |
 | session | 2 | 0 | jti_blocklist, mcp_connections, refresh_tokens, users |
 | sessions | 8 | 23 | feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions +6 |
@@ -129,7 +129,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 
 ## Frontend pages by area (`frontend/app/`)
 
-`/` 1, `/achievements` 1, `/admin` 8, `/algo-visualizer` 1, `/assessments` 10, `/billing` 1, `/board` 1, `/bundles` 3, `/calendar` 3, `/captures` 1, `/certificates` 1, `/contact` 1, `/contests` 5, `/courses` 20, `/dashboard` 1, `/demo` 2, `/dev` 1, `/focus-wall` 1, `/forgot-password` 1, `/gitlab` 2, `/groups` 17, `/habits` 1, `/hire` 1, `/interview` 2, `/interview-exp` 4, `/interview-prep` 4, `/invitations` 1, `/join` 1, `/journal` 3, `/labs` 4, `/leaderboard` 1, `/learn` 1, `/learning` 16, `/legal` 9, `/library` 1, `/login` 2, `/mentoring` 8, `/mentors` 2, `/now` 2, `/onboarding` 1, `/org` 20, `/org-select` 1, `/orgs` 1, `/paths` 6, `/plan` 1, `/platform` 35, `/practice` 1, `/question-bank` 1, `/register` 1, `/reset-password` 1, `/sessions` 2, `/settings` 9, `/support` 2, `/teach` 11, `/tickets` 1, `/u` 1, `/unavailable` 1, `/users` 2, `/verify-email` 1, `/wiki` 4, `/workspaces` 23
+`/` 1, `/achievements` 1, `/admin` 8, `/algo-visualizer` 1, `/assessments` 10, `/billing` 1, `/board` 1, `/bundles` 3, `/calendar` 3, `/captures` 1, `/certificates` 1, `/contact` 1, `/contests` 5, `/courses` 20, `/dashboard` 1, `/demo` 2, `/dev` 1, `/focus-wall` 1, `/forgot-password` 1, `/gitlab` 2, `/groups` 17, `/habits` 1, `/hire` 1, `/interview` 2, `/interview-exp` 4, `/interview-prep` 4, `/invitations` 1, `/join` 1, `/journal` 3, `/labs` 4, `/leaderboard` 1, `/learn` 1, `/learning` 16, `/legal` 9, `/library` 1, `/login` 2, `/mentoring` 8, `/mentors` 2, `/now` 2, `/onboarding` 1, `/org` 20, `/org-select` 1, `/orgs` 1, `/paths` 6, `/plan` 1, `/platform` 36, `/practice` 1, `/question-bank` 1, `/register` 1, `/reset-password` 1, `/sessions` 2, `/settings` 9, `/support` 2, `/teach` 11, `/tickets` 1, `/u` 1, `/unavailable` 1, `/users` 2, `/verify-email` 1, `/wiki` 4, `/workspaces` 23
 
 ## Frontend code folders (files)
 

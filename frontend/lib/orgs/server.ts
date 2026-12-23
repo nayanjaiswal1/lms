@@ -68,8 +68,21 @@ export async function getOrgInvites(
   return apiGet<InvitePage>(`/api/orgs/${orgId}/invites${params}`);
 }
 
-export async function getAuditLogs(offset: number, limit: number): Promise<AuditLogPage> {
-  return apiGet<AuditLogPage>(`/api/admin/rbac/audit?limit=${limit}&offset=${offset}`);
+export interface AuditLogFilters {
+  action?: string;
+  actor_id?: string;
+}
+
+export async function getAuditLogs(offset: number, limit: number, filters: AuditLogFilters = {}): Promise<AuditLogPage> {
+  const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (filters.action) qs.set("action", filters.action);
+  if (filters.actor_id) qs.set("actor_id", filters.actor_id);
+  return apiGet<AuditLogPage>(`/api/admin/rbac/audit?${qs}`);
+}
+
+export async function getAuditLogActions(): Promise<string[]> {
+  const data = await apiGet<{ actions: string[] }>("/api/admin/rbac/audit/actions");
+  return data.actions ?? [];
 }
 
 export async function getOrgDomains(orgId: string): Promise<Domain[]> {

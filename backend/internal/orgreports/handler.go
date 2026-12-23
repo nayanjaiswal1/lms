@@ -80,6 +80,8 @@ func writeErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		httputil.WriteError(w, http.StatusNotFound, "Not found.")
+	case errors.Is(err, ErrBadCursor):
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid cursor.")
 	case errors.Is(err, ErrBadFilter):
 		httputil.WriteError(w, http.StatusBadRequest, "The end date is before the start date.")
 	default:
@@ -110,12 +112,8 @@ func (h *Handler) learners(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	p, err := pagination.ParseParams(r.URL.Query())
-	if err != nil {
-		httputil.WriteError(w, http.StatusBadRequest, "Invalid cursor.")
-		return
-	}
-	page, err := h.svc.Learners(r.Context(), claims.OrgID, f, p)
+	limit := httputil.QueryLimit(r, pagination.DefaultLimit, pagination.MaxLimit)
+	page, err := h.svc.Learners(r.Context(), claims.OrgID, f, r.URL.Query().Get("cursor"), limit)
 	if err != nil {
 		writeErr(w, err)
 		return

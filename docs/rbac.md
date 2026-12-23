@@ -461,7 +461,7 @@ Query params: `module`, `active` (bool), `limit`, `offset`
 
 | Method | Path | Required permission |
 |---|---|---|
-| GET | `/api/admin/rbac/roles` | `admin.manage_roles` OR `admin.manage_permissions` for full records; `admin.view_members` alone gets `{id, name}` only (Users page role filter) |
+| GET | `/api/admin/rbac/roles` | `admin.manage_roles` OR `admin.manage_permissions` for full records; `admin.view_members` alone gets `{id, name}` only (Users page role filter). Every row carries `member_count`: org members (not removed) holding the role, the same set the Users page role filter returns, so the admin dashboard's "Members by role" counts match it |
 | POST | `/api/admin/rbac/roles` | `admin.manage_roles` (all) |
 | GET | `/api/admin/rbac/roles/{roleID}` | `admin.manage_roles` OR `admin.manage_permissions` |
 | PUT | `/api/admin/rbac/roles/{roleID}` | `admin.manage_roles` (all) |
@@ -473,6 +473,7 @@ Query params: `module`, `active` (bool), `limit`, `offset`
 
 | Method | Path | Required permission |
 |---|---|---|
+| GET | `/api/admin/rbac/users` | `admin.manage_members` OR `admin.view_members`. Query: `search`, `status` (org membership status), `role` (RBAC role name), `sort` (`name` default, `email`, `joined`; name and email compare case-insensitively), `dir` (`asc`/`desc`), `limit`, `offset`. Filters run in SQL so `total` and pages agree with them |
 | GET | `/api/admin/rbac/users/{userID}/roles` | `admin.manage_members` OR `admin.view_members` |
 | POST | `/api/admin/rbac/users/{userID}/roles` | `admin.manage_members` (all) |
 | DELETE | `/api/admin/rbac/users/{userID}/roles/{roleID}` | `admin.manage_members` (all) |
@@ -495,8 +496,12 @@ POST body: `{ "permission_id": "<uuid>" }`
 | Method | Path | Required permission |
 |---|---|---|
 | GET | `/api/admin/rbac/audit` | `admin.view_audit_log` (all) |
+| GET | `/api/admin/rbac/audit/actions` | `admin.view_audit_log` (all) |
 
-Query params: `entity_type`, `entity_id`, `limit`, `offset`
+Query params: `entity_type`, `entity_id`, `action` (exact), `actor_id` (uuid), `limit`, `offset`.
+`/audit/actions` returns `{actions: []}`, the distinct actions this org's log holds (max 500), for the
+action filter on Org settings > Audit log; clicking a person there filters to `actor_id`.
+Reads are not audited: the AI connector logs only writing operations (see ai-connector.md).
 
 `subject_id=<user>` returns entries done to that user (`target_id`, or via their `org_members` row) and done by
 them. A user's tab (#203) has two sections: this org's audit trail and the account security trail from

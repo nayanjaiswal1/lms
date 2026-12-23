@@ -192,15 +192,19 @@ and that the caller outranks this member.
 ### `export function UserFilters({ roleOptions }: Props) {`
 
 Lives in the same toolbar row as the search input, next to the role
-legend. Reads/writes the `status`/`role` URL params — UserTable reads the
-same params (via nuqs, which keeps every subscriber in sync) to filter.
+legend. Writes the `status`, `role` and `sort` URL params with
+`shallow: false`, so the server page refetches: filtering and sorting run in
+SQL (`GET /api/admin/rbac/users`), so the page count, `total` and every page
+agree with them. Changing any of them drops `page`. Sort options live in
+`USER_SORT_OPTIONS` (lib/constants.ts); a leading `-` means descending.
 
-### `const [roleName, setRoleName] = useQueryState("role", { defaultValue: "all" });`
+### `role: parseAsString.withDefault("all"),`
 
-Value is the role NAME, not its id — `UserSummary.role_names` (user-table.tsx)
-only exposes names per user row, so that's the only thing this filter can match against.
+Value is the role NAME, not its id: the backend matches it against the
+names of the active RBAC roles a member holds, the same set the dashboard's
+"Members by role" counts (role `member_count`).
 
-### `<Select value={status} onValueChange={(v) => void setStatus(v as (typeof STATUS_FILTERS...`
+### `<SelectTrigger aria-label="Filter by status" className="h-11 w-full sm:w-40">`
 
 h-11 matches the search Input next to it — the Select primitive's
 own default is h-10, and this row previously clipped it to h-9,
@@ -245,19 +249,13 @@ One row of the merged table: org membership (role/status) + RBAC roles, keyed by
 
 null when the caller can't see org-membership data (no MANAGE_ORG/VIEW_MEMBERS).
 
-### `export function UserTable({ users, orgId, grantableOrgRoles }: Props) {`
+### `export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {`
 
-Search already narrows `users` server-side (see page.tsx); status/role stay
-as client-side filters over that same result set, matching the pattern in
-app/(app)/groups/[groupId]/people-list.tsx. The filter controls themselves live
-in UserFilters (same toolbar row as search) — both read the same `status`/
-`role` URL params via nuqs, which keeps every subscriber in sync.
+Renders one server page as given: search, status, role and sort were all
+applied by the API (see page.tsx and user-filters.tsx). `total` is the
+filtered count across pages.
 
-### `const [roleName] = useQueryState("role", { defaultValue: "all" });`
-
-URL param is the role NAME, not its id — see user-filters.tsx.
-
-### `const selection = useRowSelection(filtered.filter((u) => u.manageable).map((u) => u.id));`
+### `const selection = useRowSelection(users.filter((u) => u.manageable).map((u) => u.id));`
 
 Only rows the caller may act on can be bulk-selected.
 

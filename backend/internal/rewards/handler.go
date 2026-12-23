@@ -159,7 +159,7 @@ func (h *Handler) resolveLBKey(w http.ResponseWriter, r *http.Request, scope, sc
 		httputil.WriteError(w, http.StatusBadRequest, "Invalid leaderboard scope or missing scope_id.")
 		return "", false
 	}
-	if _, ok := scopeTables[scope]; ok {
+	if _, ok := scopeOwnerSQL[scope]; ok {
 		if _, err := uuid.Parse(scopeID); err != nil {
 			httputil.WriteError(w, http.StatusBadRequest, "Invalid scope_id.")
 			return "", false

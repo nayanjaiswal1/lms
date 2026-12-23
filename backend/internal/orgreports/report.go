@@ -2,13 +2,16 @@ package orgreports
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/csv"
 	"errors"
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -20,6 +23,8 @@ import (
 var ErrNotFound = errors.New("orgreports: not found")
 
 var ErrBadFilter = errors.New("orgreports: bad filter")
+
+var ErrBadCursor = errors.New("orgreports: bad cursor")
 
 const exportBatch = 500
 
@@ -42,7 +47,6 @@ type Row struct {
 	LastActiveAt      *time.Time `json:"last_active_at"`
 	BestScorePercent  *float64   `json:"best_score_percent"`
 	AssessmentSeconds int64      `json:"assessment_seconds"`
-	joinedAt          time.Time
 }
 
 type FunnelModule struct {
@@ -109,28 +113,65 @@ func (s *Service) inOrg(ctx context.Context, q, id, orgID string) error {
 	return nil
 }
 
-func (s *Service) Learners(ctx context.Context, orgID string, f Filter, p pagination.Params) (pagination.Page[Row], error) {
-	if err := s.validate(ctx, orgID, f); err != nil {
-		return pagination.Page[Row]{}, err
-	}
-	sql, a := learnerSQL(orgID, f)
-	page, err := pagination.Query(ctx, s.pool, p, pagination.Keyset[Row]{
-		Select:  sql,
-		Args:    a,
-		TimeCol: "om.joined_at",
-		IDCol:   "om.user_id",
-		Scan:    scanRow,
-		Key:     func(r Row) (time.Time, string) { return r.joinedAt, r.UserID },
-	})
+type Page struct {
+	Items      []Row  `json:"items"`
+	NextCursor string `json:"next_cursor,omitempty"`
+}
+
+func encodeCursor(r Row) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(r.Name + "\x00" + r.UserID))
+}
+
+func decodeCursor(c string) (name, id string, err error) {
+	raw, err := base64.RawURLEncoding.DecodeString(c)
 	if err != nil {
-		return pagination.Page[Row]{}, fmt.Errorf("orgreports: learners: %w", err)
+		return "", "", ErrBadCursor
+	}
+	name, id, ok := strings.Cut(string(raw), "\x00")
+	if !ok || uuid.Validate(id) != nil {
+		return "", "", ErrBadCursor
+	}
+	return name, id, nil
+}
+
+func (s *Service) Learners(ctx context.Context, orgID string, f Filter, cursor string, limit int) (Page, error) {
+	if err := s.validate(ctx, orgID, f); err != nil {
+		return Page{}, err
+	}
+	if limit <= 0 || limit > pagination.MaxLimit {
+		limit = pagination.DefaultLimit
+	}
+	q, a := learnerSQL(orgID, f)
+	if cursor != "" {
+		name, id, err := decodeCursor(cursor)
+		if err != nil {
+			return Page{}, err
+		}
+		q += " AND (lower(u.name), u.id) > (lower(" + a.add(name) + "), " + a.add(id) + "::uuid)"
+	}
+	q += " ORDER BY lower(u.name), u.id LIMIT " + a.add(limit+1)
+	rows, err := s.pool.Query(ctx, q, a...)
+	if err != nil {
+		return Page{}, fmt.Errorf("orgreports: learners: %w", err)
+	}
+	items, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Row, error) { return scanRow(r) })
+	if err != nil {
+		return Page{}, fmt.Errorf("orgreports: learners: %w", err)
+	}
+	page := Page{Items: items}
+	if len(items) > limit {
+		page.Items = items[:limit]
+		page.NextCursor = encodeCursor(page.Items[limit-1])
+	}
+	if page.Items == nil {
+		page.Items = []Row{}
 	}
 	return page, nil
 }
 
 func dayEnd(t time.Time) time.Time { return t.AddDate(0, 0, 1) }
 
-func learnerSQL(orgID string, f Filter) (string, []any) {
+func learnerSQL(orgID string, f Filter) (string, args) {
 	var a args
 	org := a.add(orgID)
 
@@ -187,7 +228,7 @@ func learnerSQL(orgID string, f Filter) (string, []any) {
 			WHERE e.user_id = om.user_id` + enrolScope + `)`
 	}
 
-	sql := `SELECT u.id::text, u.name, u.email::text, om.joined_at,
+	sql := `SELECT u.id::text, u.name, u.email::text,
 		COALESCE((SELECT array_agg(g.name ORDER BY g.name)
 			FROM group_members gm JOIN groups g ON g.id = gm.group_id AND g.org_id = om.org_id
 			WHERE gm.user_id = om.user_id AND gm.role = 'student'), '{}'::text[]),
@@ -209,18 +250,22 @@ func learnerSQL(orgID string, f Filter) (string, []any) {
 	LEFT JOIN LATERAL (
 		SELECT max(a.percentage) AS best, COALESCE(sum(a.duration_seconds), 0) AS secs
 		FROM assessment_attempts a
-		WHERE a.user_id = om.user_id AND a.org_id = om.org_id AND a.status <> 'created'` + attemptScope + `
+		WHERE a.user_id = om.user_id AND a.org_id = om.org_id AND a.status <> 'created'
+			AND a.assessment_id IN (SELECT cm.assessment_id FROM enrollments e
+				JOIN courses c ON c.id = e.course_id AND c.org_id = om.org_id
+				JOIN course_modules cm ON cm.course_id = e.course_id AND cm.assessment_id IS NOT NULL AND cm.deleted_at IS NULL
+				WHERE e.user_id = om.user_id)` + attemptScope + `
 	) t ON true
 	WHERE om.org_id = ` + org + ` AND om.status = 'active' AND om.role = 'learner'` + groupScope + enrolFilter + activity
 	return sql, a
 }
 
-func scanRow(rows pgx.Rows) (Row, error) {
+func scanRow(rows pgx.Row) (Row, error) {
 	var r Row
 	var enrolled, total, done int64
 	var best *float64
 	var secs int64
-	if err := rows.Scan(&r.UserID, &r.Name, &r.Email, &r.joinedAt, &r.Groups,
+	if err := rows.Scan(&r.UserID, &r.Name, &r.Email, &r.Groups,
 		&enrolled, &total, &done, &r.LastActiveAt, &best, &secs); err != nil {
 		return Row{}, err
 	}
@@ -247,9 +292,9 @@ func (s *Service) ExportCSV(ctx context.Context, orgID string, f Filter, w io.Wr
 	if err := cw.Write(csvHeader); err != nil {
 		return fmt.Errorf("orgreports: write header: %w", err)
 	}
-	p := pagination.Params{Limit: exportBatch}
+	cursor := ""
 	for {
-		page, err := s.Learners(ctx, orgID, f, p)
+		page, err := s.Learners(ctx, orgID, f, cursor, exportBatch)
 		if err != nil {
 			return err
 		}
@@ -265,11 +310,7 @@ func (s *Service) ExportCSV(ctx context.Context, orgID string, f Filter, w io.Wr
 		if page.NextCursor == "" {
 			return nil
 		}
-		at, id, err := pagination.DecodeCursor(page.NextCursor, "orgreports")
-		if err != nil {
-			return fmt.Errorf("orgreports: next page: %w", err)
-		}
-		p.After, p.AfterID = &at, id
+		cursor = page.NextCursor
 	}
 }
 

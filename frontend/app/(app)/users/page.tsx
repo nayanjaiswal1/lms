@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { Member, OrgRole } from "@/lib/orgs/types";
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
+import { USER_SORT_OPTIONS } from "@/lib/constants"
 import ROUTES from "@/lib/routes"
 import { UserFilters } from "@/app/(app)/users/user-filters"
 import { UserTable, type MergedUser, type RoleOption, type UserSummary } from "@/app/(app)/users/user-table"
@@ -63,7 +64,7 @@ function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; page?: string }>
+  searchParams: Promise<{ search?: string; page?: string; status?: string; role?: string; sort?: string }>
 }) {
   const myPerms = await getMyPermissions()
   const canViewMembers = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS)
@@ -73,10 +74,20 @@ export default async function UsersPage({
   const orgId = await getCurrentOrgId()
   if (!orgId) redirect(ROUTES.ORG_SELECT)
 
-  const { search, page } = await searchParams
+  const { search, page, status, role, sort } = await searchParams
   const pageNumber = Math.max(1, Math.trunc(Number(page)) || 1)
   const query = search?.trim() ?? ""
-  const qs = query ? `&search=${encodeURIComponent(query)}` : ""
+  const sortOption = USER_SORT_OPTIONS.find((o) => o.value === sort)?.value ?? USER_SORT_OPTIONS[0].value
+  const listFilters: Record<string, string> = {
+    ...(query ? { search: query } : {}),
+    ...(status && status !== "all" ? { status } : {}),
+    ...(role && role !== "all" ? { role } : {}),
+  }
+  const qs = `&${new URLSearchParams({
+    ...listFilters,
+    sort: sortOption.replace(/^-/, ""),
+    dir: sortOption.startsWith("-") ? "desc" : "asc",
+  })}`
 
   const [usersData, orgData] = await Promise.all([
     canViewMembers
@@ -94,7 +105,8 @@ export default async function UsersPage({
   const members = orgData?.[0] ?? []
   const total = usersData?.[0].total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / USERS_PAGE_SIZE))
-  const pageHref = (n: number) => `?${new URLSearchParams({ ...(query ? { search: query } : {}), page: String(n) })}`
+  const pageHref = (n: number) =>
+    `?${new URLSearchParams({ ...listFilters, ...(sort ? { sort: sortOption } : {}), page: String(n) })}`
   const invitePage = orgData?.[1]
   const pendingCount = invitePage
     ? invitePage.invites.filter((inv) => inv.accepted_at === null && inv.revoked_at === null).length
@@ -132,7 +144,7 @@ export default async function UsersPage({
                 <p className="text-muted-foreground">No users found.</p>
               </div>
             ) : (
-              <UserTable grantableOrgRoles={grantableOrgRoles} orgId={orgId} users={mergedUsers} />
+              <UserTable grantableOrgRoles={grantableOrgRoles} orgId={orgId} total={total || mergedUsers.length} users={mergedUsers} />
             )}
             {pageCount > 1 && (
               <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-4">

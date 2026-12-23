@@ -10,6 +10,14 @@ Update the entry when you change the code it describes.
 One KPI row; each tile is fetched in parallel and silently dropped when its
 backend call fails or the caller lacks the permission.
 
+### `async function RoleBreakdown() {`
+
+Members by RBAC role, from the roles list's `member_count`: the same roles and
+the same member set the Users page role filter returns, so each row's count
+equals the list it links to (`/users?role=<name>`). It used to count
+`org_members.role`, which drifts from the RBAC roles a member actually holds.
+Hidden when the caller cannot list roles (no `admin.view_members`).
+
 ## age-chip.tsx
 
 ### `const TONE_CLASS = {`

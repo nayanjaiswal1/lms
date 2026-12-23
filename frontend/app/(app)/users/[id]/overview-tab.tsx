@@ -19,7 +19,10 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
   return (
     <div className="flex items-start gap-3 py-3 border-b border-border last:border-0">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground truncate">{entry.title}</p>
+        <p className="text-sm font-medium text-foreground truncate">
+          {entry.title}
+          {(entry.count ?? 0) > 1 && <span className="ml-1.5 text-xs text-muted-foreground">×{entry.count}</span>}
+        </p>
         {entry.summary && <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{entry.summary}</p>}
       </div>
       <span className="shrink-0 text-xs text-muted-foreground whitespace-nowrap">

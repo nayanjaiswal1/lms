@@ -91,6 +91,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/orgs/" + orgID + "/feature-flags",
 		"/api/admin/platform/lab-economics",
 		"/api/admin/platform/overview",
+		"/api/admin/platform/queues/tickets",
 		"/api/admin/platform/email/log",
 		"/api/admin/platform/email/suppressions",
 		"/api/admin/labs/warm-pools",

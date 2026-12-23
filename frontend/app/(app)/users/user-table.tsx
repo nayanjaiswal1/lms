@@ -1,6 +1,5 @@
 "use client";
 
-import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { UserLink } from "@/components/shared/user-link";
@@ -10,7 +9,6 @@ import { UserRowControls } from "@/app/(app)/users/user-row-controls";
 import { RoleBadges } from "@/app/(app)/users/role-badges";
 import { RoleLegend } from "@/app/(app)/users/role-legend";
 import { UserBulkActions } from "@/app/(app)/users/user-bulk-actions";
-import { STATUS_FILTERS } from "@/app/(app)/users/user-filters";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 export interface UserSummary {
@@ -49,6 +47,7 @@ export interface MergedUser {
 
 interface Props {
   users: MergedUser[];
+  total: number;
   orgId: string;
   grantableOrgRoles: OrgRole[];
 }
@@ -61,25 +60,16 @@ function orgRoleBadgeClass(role: string): string {
   }
 }
 
-export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
-  const [status] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
-  const [roleName] = useQueryState("role", { defaultValue: "all" });
-
-  const filtered = users.filter((u) => {
-    if (status !== "all" && u.status !== status) return false;
-    if (roleName !== "all" && !u.roleNames.includes(roleName)) return false;
-    return true;
-  });
-
-  const selection = useRowSelection(filtered.filter((u) => u.manageable).map((u) => u.id));
-  const selectedMemberIds = filtered
+export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
+  const selection = useRowSelection(users.filter((u) => u.manageable).map((u) => u.id));
+  const selectedMemberIds = users
     .filter((u) => selection.isSelected(u.id))
     .map((u) => u.memberId);
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        {filtered.length} of {users.length} {users.length === 1 ? "user" : "users"}
+        {total} {total === 1 ? "user" : "users"}
       </p>
 
       <UserBulkActions
@@ -89,11 +79,6 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
         onDone={selection.clear}
       />
 
-      {filtered.length === 0 ? (
-        <div className="empty-state">
-          <p className="text-muted-foreground">No users match these filters.</p>
-        </div>
-      ) : (
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
@@ -118,7 +103,7 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((user) => (
+              {users.map((user) => (
                 <tr className="border-b border-border last:border-0 whitespace-nowrap" key={user.id}>
                   <td className="py-3 pr-6">
                     <div className="flex items-center gap-3 min-w-0">
@@ -208,7 +193,6 @@ export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
             </tbody>
           </table>
         </ResponsiveTable>
-      )}
     </div>
   );
 }

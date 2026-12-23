@@ -51,6 +51,23 @@ var toolSpecs = []toolSpec{
 	}},
 }
 
+func readOnlyOp(op string) bool {
+	for _, s := range toolSpecs {
+		if !s.ReadOnly {
+			continue
+		}
+		if s.Actions == nil && s.Name == op {
+			return true
+		}
+		for _, a := range s.Actions {
+			if a.Op == op {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func findSpec(name string) (toolSpec, bool) {
 	for _, s := range toolSpecs {
 		if s.Name == name {
