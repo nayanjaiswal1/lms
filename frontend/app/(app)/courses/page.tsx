@@ -87,7 +87,7 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
           </Button>
         )}
       </PageHeader>
-      <CourseFilters basePath={ROUTES.COURSES} fields={["difficulty", "sort"]} filters={filters} />
+      <CourseFilters basePath={ROUTES.COURSES} courses={enrollments.map((e) => e.course)} fields={["difficulty", "sort"]} filters={filters} />
       {mine.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
           No enrolled course matches{hasActiveFilters(filters) ? " these filters" : ""}.

@@ -116,7 +116,7 @@ export function PublicOverview({ course, currency, faqs, guest = false, wishlist
             </div>
           )}
 
-          <FAQPanel faqs={faqs} />
+          {faqs.length > 0 && <FAQPanel faqs={faqs} />}
         </section>
 
         <aside className="w-full lg:w-80 lg:shrink-0">

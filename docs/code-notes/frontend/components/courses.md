@@ -108,8 +108,8 @@ Backdrop: the lead cover blurred for colour, a soft glow, and rings radiating be
 
 ### `async function CatalogFilters({`
 
-Filter bar with the tag menu built from the catalog; renders without tags
-until the catalog loads.
+Filter bar whose options (tags, levels, price) come from the catalog; the
+fallback renders without them until the catalog loads.
 
 ### `const merged = filterAndSortCourses(`
 
@@ -153,6 +153,10 @@ React-cached, so a grid of cards still resolves it once per render.
 ### `const expandable = enrolled && !owned;`
 
 Netflix-style: a learner's own enrolled cards open into a larger card on hover.
+
+### `{showPrice && wishlisted !== undefined && (`
+
+Heart on a card the viewer can still buy or enroll in. Callers pass `wishlisted` only for a signed-in viewer (the guest catalog leaves it out).
 
 ### `<div className="flex-1" />`
 
@@ -216,17 +220,23 @@ Unknown values fall back to "all" so a hand-edited URL never yields an empty pag
 
 An inverted range is swapped rather than emptying the catalog.
 
-### `export function collectTags(courses: Course[]): string[] {`
+### `function collectTags(courses: Course[]): string[] {`
 
 Distinct tags across a course list, most used first, for the tag filter menu.
+
+### `export function catalogFacets(courses: Course[], f: CourseFilterState) {`
+
+Options come from the courses in view: only levels some course has, and the
+price filter, price range and price sorts only when a course is paid. An
+option already in the URL stays listed so it can be cleared.
 
 ### `const byNewest = (a: Course, b: Course) => b.created_at.localeCompare(a.created_at) || ...`
 
 Stable total order: every sort falls back to newest, then id, so pages never reshuffle.
 
-### `tags?: string[];`
+### `courses?: Course[];`
 
-Tags offered by the tag filter; the chip is hidden when none are available.
+Courses the options are derived from; the Tags chip is hidden when none carry tags and the Level chip when fewer than two levels exist.
 
 ### `const tagOptions = [...new Set([...f.tags, ...tags])];`
 

@@ -2,7 +2,7 @@
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import * as React from "react";
-import { X, Lightbulb, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import { X, Lightbulb, Clock, AlertCircle } from "lucide-react";
 
 interface TimeBlockingGuideProps {
   onDismiss?: () => void;
@@ -35,16 +35,6 @@ export function TimeBlockingGuide({ onDismiss }: TimeBlockingGuideProps) {
 
             <div className="flex gap-3">
               <div className="mt-0.5 flex-shrink-0">
-                <CheckCircle2 className="h-4 w-4 text-ai" />
-              </div>
-              <div>
-                <p className="font-medium">Create tasks for routine work</p>
-                <p className="text-xs text-muted-foreground">Tasks can be reused and marked complete when done</p>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <div className="mt-0.5 flex-shrink-0">
                 <AlertCircle className="h-4 w-4 text-ai" />
               </div>
               <div>
@@ -67,11 +57,11 @@ export function TimeBlockingGuide({ onDismiss }: TimeBlockingGuideProps) {
           <div className="rounded-md bg-background/50 p-3">
             <p className="text-xs font-medium text-muted-foreground mb-2">Quick start:</p>
             <ol className="space-y-1.5 text-xs text-muted-foreground">
-              <li>1. Click any time slot on the calendar</li>
-              <li>2. Choose Event or Task</li>
-              <li>3. Add a title and optional notes</li>
-              <li>4. Use preset durations or set custom times</li>
-              <li>5. Click Create to add to your schedule</li>
+              <li>1. Type a task in the capture box and press Catch. It lands in the Inbox.</li>
+              <li>2. Press Plan it to move an Inbox task into the Backlog.</li>
+              <li>3. Drag Backlog tasks to rank them, most important first.</li>
+              <li>4. Drag a task onto the timeline, or click an empty time slot to add a block there.</li>
+              <li>5. Drag a block&apos;s bottom edge to change its length, or drag it back to the Backlog to unschedule it.</li>
             </ol>
           </div>
         </div>

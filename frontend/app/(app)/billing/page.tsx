@@ -8,7 +8,7 @@ import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyUsage } from "@/lib/server/entitlements";
 import { getPublicPricingTiers, type PricingTier } from "@/lib/server/pricing";
-import { FEATURE_META, type Feature, type LockedFeatureInfo } from "@/lib/features";
+import { FEATURE_META, INTERFACE_OPTIONS, type Feature, type LockedFeatureInfo } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "Billing & Plans",
@@ -27,6 +27,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     getPublicPricingTiers("individual"),
   ]);
   const highlighted = feature && feature in FEATURE_META ? (feature as Feature) : undefined;
+  const planFeatures = entitlements.filter((f) => !INTERFACE_OPTIONS.has(f));
   const lockedFeatures = Object.entries(lockedInfo) as [Feature, LockedFeatureInfo][];
 
   return (
@@ -61,11 +62,11 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         ))}
       </section>
 
-      {entitlements.length > 0 && (
+      {planFeatures.length > 0 && (
         <section className="mt-10">
           <h2 className="section-title mb-4">Included in your account</h2>
           <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {entitlements.map((f) => (
+            {planFeatures.map((f) => (
               <li className="flex items-center gap-2" key={f}>
                 <Check aria-hidden className="h-4 w-4 shrink-0 text-primary" />
                 <span className={f === highlighted ? "font-medium text-ai" : undefined}>
