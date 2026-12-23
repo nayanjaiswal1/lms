@@ -228,7 +228,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
   request.headers.set(REQUEST_PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search)
   const response = await authProxy(request, event)
   response.headers.set("Content-Security-Policy", csp)
-  if (isPageRequest(request) && !response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-cache")
+  if (isPageRequest(request) && !response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-cache, no-transform")
   return response
 }
 

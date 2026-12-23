@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Monitor } from "lucide-react";
+import { ipNetwork } from "@/lib/ip-network";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
@@ -67,7 +68,7 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
                   {s.current && <Badge className="ml-2" variant="secondary">This device</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {s.ip ? `${s.ip}.x · ` : ""}Signed in {formatOptionalDate(s.started_at)} · Active {formatOptionalDate(s.last_active_at)}
+                  {s.ip ? `${ipNetwork(s.ip)} · ` : ""}Signed in {formatOptionalDate(s.started_at)} · Active {formatOptionalDate(s.last_active_at)}
                 </p>
               </div>
             </div>

@@ -342,6 +342,7 @@ from it and stamps its own scripts) and on the response (the browser enforces it
 
 Next marks every dynamic page and its RSC payload `no-store`, which stops the browser restoring the page from the back/forward cache.
 The HTML is per-user and private either way; `no-cache` still revalidates on a normal visit. Next keeps a Cache-Control that is already set.
+`no-transform` stops Cloudflare Email Address Obfuscation rewriting addresses in the HTML to "[email protected]" (it skips responses carrying it, per Cloudflare's Scrape Shield docs); Next compresses the response itself (QA #794).
 
 ### `function isPageRequest(request: NextRequest): boolean {`
 

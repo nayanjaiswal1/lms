@@ -44,6 +44,13 @@ GET /api/admin/rbac/users/{userID}/overview
 
 The client reads .length on both lists, so an empty result must encode as [] not null.
 
+The activity feed goes through activity.OrgVisible before it is returned: the
+shared feed also carries highlights, mistakes and flashcard reviews (personal,
+not org-scoped) and reflection text, which is the learner's own writing. The
+admin sees that a reflection happened on a module, never its text. Filtering
+after the 30-row limit can return fewer rows; the overview is a recap, not a
+history (QA #794).
+
 ## models.go
 
 ### `package`

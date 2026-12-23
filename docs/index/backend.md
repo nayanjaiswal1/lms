@@ -998,7 +998,7 @@ Tables: access_requests, jobs, org_members, platform_admin_prefs
 Tables: assessment_attempts, assessments, completions, course_modules, courses, enrollments, lab_definitions, lab_sessions, learning_annotations, module_progress, path_items, paths, srs_items, user_paths
 
 - `handler.go`: Handler, New, List
-- `models.go`: Entry, Page
+- `models.go`: Entry, Page, OrgVisible
 - `repo.go`: Repo, NewRepo, UserLocation, List, ListWindow, CountByKind
 - `routes.go`: RegisterRoutes
 
@@ -1561,6 +1561,7 @@ Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questio
 - `handlers/workspace_manager_digest.go`: WorkspaceManagerDigestHandler, NewWorkspaceManagerDigestHandler, Handle
 - `handlers/workspace_purge.go`: WorkspacePurgeHandler, NewWorkspacePurgeHandler, Handle
 - `quota.go`: CheckEnqueueQuota, EnforcePriorityFloor
+- `redact.go`
 - `registry.go`: DeadLetterHook, Registry, NewRegistry, SetMaxConcurrent, SetResumable, Register, Get, OnDead, OnAnyDead, MustGet, All
 - `scheduler.go`: CronJobDef, Scheduler, NewScheduler, Start
 - `store.go`: Enqueue, ActivateDue, ClaimOne, ClaimOneCapped, InsertJobRun, Heartbeat, Complete, Fail, Requeue, Cancel, ForceRetry, List, GetByID, GetRuns, OrgStats, PlatformStats, PlatformJobCounts, GetQuota, UpdateQuota, SetNextCronRun, RegisterWorker, ListWorkers, GetSchedulerLeader
