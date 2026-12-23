@@ -228,7 +228,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
               autoComplete="off"
               aria-label={placeholder}
               className={cn(
-                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-28 text-base shadow-none",
+                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-10 text-base shadow-none lg:pr-28",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
                 open ? "bg-background" : cn("bg-muted text-transparent caret-transparent", crumbs.length > 0 && "placeholder:text-transparent"),
               )}
@@ -255,7 +255,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
             )}
             <span className={cn("pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground", vscode && "hidden")}>
               {!query && (
-                <kbd aria-hidden className="kbd">
+                <kbd aria-hidden className="kbd hidden lg:inline-flex">
                   {KEY_HINT}
                 </kbd>
               )}
