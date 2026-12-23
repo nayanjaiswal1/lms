@@ -19,7 +19,7 @@ export interface LabKindCatalogConfig {
   groups: CatalogGroup[]
 }
 
-export const LAB_KIND_CATALOG: Partial<Record<LabType, LabKindCatalogConfig>> = {
+const LAB_KIND_CATALOG: Partial<Record<LabType, LabKindCatalogConfig>> = {
   debug: DEBUG_CATALOG,
 }
 

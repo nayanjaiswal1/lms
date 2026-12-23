@@ -1826,7 +1826,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/labs/kinds/
 
-- `catalog.ts`: CatalogOption, LabKindCatalogConfig, LAB_KIND_CATALOG, CATALOG_DIFFICULTIES, catalogOptions, groupCatalog
+- `catalog.ts`: CatalogOption, LabKindCatalogConfig, CATALOG_DIFFICULTIES, catalogOptions, groupCatalog
 - `debug-mission.ts`: MISSION_AUTO_SUBMIT_LEAD_SECONDS, MISSION_WARNING_SECONDS, ACTIVITY_FLUSH_INTERVAL_MS, ACTIVITY_MAX_BATCH, ACTIVITY_MIN_AWAY_MS, ACTIVITY_TYPE, ActivityEventInput, ActivitySummary, ACTIVITY_DISCLOSURE, MISSION_BUILD_STEPS, formatMissionClock
 - `debug-results.ts`: CheckFailure, parseCheckFailures
 - `debug-ticket.ts`: RESTART_COMMAND, RESTART_NOTE, parseTicketMeta
