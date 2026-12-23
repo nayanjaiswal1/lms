@@ -9,7 +9,7 @@ export const AI_USAGE_DEFAULT_DAYS = "30";
 
 export const AI_BUDGET_MAX_USD = 1_000_000;
 
-interface AiUsageTotals {
+export interface AiUsageTotals {
   calls: number;
   failures: number;
   quota_hits: number;
@@ -42,6 +42,11 @@ export interface AiUsageOrg extends AiUsageTotals {
   org_name: string;
   budget_micros: number | null;
   month_spent_micros: number;
+}
+
+export interface AiUsageOrgReport {
+  items: AiUsageOrg[];
+  unattributed: AiUsageTotals;
 }
 
 export function formatUsd(micros: number): string {

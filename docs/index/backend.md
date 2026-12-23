@@ -1013,7 +1013,7 @@ Tables: ai_org_budgets, ai_org_month_spend, ai_usage_daily, ai_usage_events, org
 
 - `prices.go`: Price, Prices, ParsePrices, CostMicros
 - `recorder.go`: Alerter, Recorder, NewRecorder, SetAlerts, CheckBudget, Record
-- `report.go`: Service, Totals, DayPoint, Slice, Report, OrgUsage, NewService, Overview, ByOrg, SetBudget
+- `report.go`: Service, Totals, DayPoint, Slice, Report, OrgUsage, OrgReport, NewService, Overview, ByOrg, SetBudget
 - `routes.go`: Router, NewRouter, RegisterPlatformRoutes
 
 ### api

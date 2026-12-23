@@ -130,15 +130,19 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
               {jobs.map((job) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0 hover:bg-muted/30 transition-colors" key={job.id}>
                   <td className="py-3 pr-6">
-                    {job.org_id ? (
-                      <Link
-                        className="font-mono text-xs hover:text-primary hover:underline"
-                        href={ROUTES.platformJob(job.id)}
-                      >
-                        {job.handler}
-                      </Link>
-                    ) : (
-                      <span className="font-mono text-xs">{job.handler}</span>
+                    <Link
+                      className="font-mono text-xs hover:text-primary hover:underline"
+                      href={ROUTES.platformJob(job.id)}
+                    >
+                      {job.handler}
+                    </Link>
+                    {typeof job.payload.task === "string" && (
+                      <span className="ml-2 text-xs text-muted-foreground">{job.payload.task}</span>
+                    )}
+                    {(job.status === "failed" || job.status === "dead") && job.last_error && (
+                      <p className="mt-1 max-w-md truncate font-mono text-xs text-destructive" title={job.last_error}>
+                        {job.last_error}
+                      </p>
                     )}
                   </td>
                   <td className="py-3 pr-4 text-muted-foreground">

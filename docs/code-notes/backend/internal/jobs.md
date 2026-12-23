@@ -33,7 +33,10 @@ task; the worker still accepts it so jobs queued before the rename drain.
 
 EnqueueAnnotationCard queues the one AI call that polishes the card linked to
 annotationID. Callers commit the annotation and its templated card first, so
-a failed or skipped AI call leaves a working card behind.
+a failed or skipped AI call leaves a working card behind. The job carries the
+org of the request that created it (`llm.OrgFrom(ctx)`, set by the LLM quota
+middleware and MCP auth), so the worker attributes its AI usage and failures to
+that org on /platform/ai-usage/orgs instead of "No organization".
 
 ## capacity_test.go
 
