@@ -27,3 +27,8 @@ test('M4 conversations speak to mentors as mentors', issue(656), async ({ page }
   await page.goto('/mentoring/conversations');
   await expect(page.getByRole('main')).not.toContainText(/message a mentor/i);
 });
+
+test('M5 the mentor home leads to mentor questions', issue(794), async ({ page }) => {
+  await page.goto('/mentoring');
+  await expect(page).toHaveURL(/\/tickets\?kind=mentorship/);
+});

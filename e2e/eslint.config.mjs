@@ -18,7 +18,7 @@ export default tseslint.config(
     rules: {
       ...playwright.configs['flat/recommended'].rules,
       // Page objects hold the assertions for multi-step checks; tests call them.
-      'playwright/expect-expect': ['error', { assertFunctionNames: ['expectPageAt', 'saveAndReload', 'signIn'] }],
+      'playwright/expect-expect': ['error', { assertFunctionNames: ['expectPageAt', 'expectRefused', 'expectSpecificTitle', 'saveAndReload', 'signIn'] }],
       // test.skip(condition, reason) is how a test says it has nothing to check here; a bare skip is still flagged.
       'playwright/no-skipped-test': ['warn', { allowConditional: true }],
     },

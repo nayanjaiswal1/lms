@@ -33,3 +33,22 @@ export const LEGAL_PAGES = [
 ] as const;
 
 export const TEST_MARK = 'QA-TEST';
+
+export const NAMED_ADMIN_PAGES = [
+  '/users',
+  '/admin/rbac/roles',
+  '/admin/rbac/permissions',
+  '/admin/content-reports',
+  '/admin/coupons',
+  '/admin/regional-pricing',
+  '/admin/labs/usage',
+  '/teach/code-similarity',
+] as const;
+
+export const LEARNING_VIEWS = ['/learning/subjects', '/learning/mistakes', '/learning/recap', '/learning/highlights'] as const;
+
+export const ORG_ONLY_PAGES = ['/users', '/admin/rbac/roles', '/org/settings', '/org/reports', '/courses/docker/edit'] as const;
+
+export const GATED_FEATURES = ['captures', 'interview-prep', 'interview-exp', 'wiki'] as const;
+
+export const ENROLMENT_TABS = ['revision', 'faq', 'reviews', 'final-test'] as const;
