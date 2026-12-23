@@ -118,6 +118,14 @@ export const ORG_MEMBER_STATUS_OPTIONS = [
   { label: "Suspended", value: ORG_MEMBER_STATUS.SUSPENDED },
 ] as const;
 
+export const USER_SORT_OPTIONS = [
+  { label: "Name A-Z",      value: "name" },
+  { label: "Name Z-A",      value: "-name" },
+  { label: "Email A-Z",     value: "email" },
+  { label: "Newest joined", value: "-joined" },
+  { label: "Oldest joined", value: "joined" },
+] as const;
+
 const CODE_LANGUAGE = {
   PYTHON:     "python",
   JAVASCRIPT: "javascript",

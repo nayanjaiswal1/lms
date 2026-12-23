@@ -5,13 +5,13 @@ import (
 	"context"
 	"encoding/csv"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"github.com/nayanjaiswal1/kit/pagination"
 )
 
 type fixture struct {
@@ -62,6 +62,12 @@ func seed(t *testing.T) (*fixture, context.Context) {
 
 	exec(`INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2)`, foreign, f.otherCourse)
 
+	var quiz string
+	id(&quiz, `INSERT INTO assessments (org_id, title, slug, type, status, pass_percentage, max_attempts, created_by)
+		VALUES ($1, 'Loose quiz', 'loose-quiz', 'quiz', 'published', 50, 3, $2) RETURNING id`, f.org, admin)
+	exec(`INSERT INTO assessment_attempts (assessment_id, user_id, org_id, attempt_number, status, started_at, submitted_at, percentage)
+		VALUES ($1, $2, $3, 1, 'evaluated', now(), now(), 100)`, quiz, f.l2, f.org)
+
 	id(&f.group, `INSERT INTO groups (org_id, name, slug, created_by) VALUES ($1, 'Cohort', 'cohort', $2) RETURNING id`, f.org, admin)
 	id(&f.otherGroup, `INSERT INTO groups (org_id, name, slug, created_by) VALUES ($1, 'Theirs', 'theirs', $2) RETURNING id`, f.otherOrg, foreign)
 	exec(`INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)`, f.group, f.l1)
@@ -78,9 +84,9 @@ func ids(rows []Row) []string {
 
 func TestLearners_ScopeFiltersAndPaging(t *testing.T) {
 	f, ctx := seed(t)
-	p := pagination.Params{Limit: 50}
+	const p = 50
 
-	all, err := f.svc.Learners(ctx, f.org, Filter{}, p)
+	all, err := f.svc.Learners(ctx, f.org, Filter{}, "", p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,52 +102,54 @@ func TestLearners_ScopeFiltersAndPaging(t *testing.T) {
 	if alice.EnrolledCourses != 1 || alice.PercentComplete != 50 || len(alice.Groups) != 1 || alice.Groups[0] != "Cohort" {
 		t.Fatalf("progress row wrong: %+v", alice)
 	}
+	for _, r := range all.Items {
+		if r.UserID == f.l2 && r.BestScorePercent != nil {
+			t.Fatalf("a learner with no courses must have no best score, got %v", *r.BestScorePercent)
+		}
+	}
 
-	if got, _ := f.svc.Learners(ctx, f.org, Filter{GroupID: f.group}, p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
+	if got, _ := f.svc.Learners(ctx, f.org, Filter{GroupID: f.group}, "", p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
 		t.Fatalf("group filter: %v", ids(got.Items))
 	}
-	if got, _ := f.svc.Learners(ctx, f.org, Filter{CourseID: f.course}, p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
+	if got, _ := f.svc.Learners(ctx, f.org, Filter{CourseID: f.course}, "", p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
 		t.Fatalf("course filter: %v", ids(got.Items))
 	}
 	for name, flt := range map[string]Filter{"group": {GroupID: f.otherGroup}, "course": {CourseID: f.otherCourse}} {
-		if _, err := f.svc.Learners(ctx, f.org, flt, p); !errors.Is(err, ErrNotFound) {
+		if _, err := f.svc.Learners(ctx, f.org, flt, "", p); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("another org's %s must be not found, got %v", name, err)
 		}
 	}
 
 	today := time.Now().UTC().Truncate(24 * time.Hour)
-	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &today, To: &today}, p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
+	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &today, To: &today}, "", p); len(got.Items) != 1 || got.Items[0].UserID != f.l1 {
 		t.Fatalf("range with activity: %v", ids(got.Items))
 	}
 	past := today.AddDate(0, 0, -30)
-	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &past, To: &past}, p); len(got.Items) != 0 {
+	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &past, To: &past}, "", p); len(got.Items) != 0 {
 		t.Fatalf("range without activity: %v", ids(got.Items))
 	}
-	if _, err := f.svc.Learners(ctx, f.org, Filter{From: &today, To: &past}, p); !errors.Is(err, ErrBadFilter) {
+	if _, err := f.svc.Learners(ctx, f.org, Filter{From: &today, To: &past}, "", p); !errors.Is(err, ErrBadFilter) {
 		t.Fatalf("inverted range: %v", err)
 	}
 
-	seen := map[string]bool{}
-	p = pagination.Params{Limit: 1}
+	var seen []string
+	cursor := ""
 	for pages := 0; pages < 5; pages++ {
-		page, err := f.svc.Learners(ctx, f.org, Filter{}, p)
+		page, err := f.svc.Learners(ctx, f.org, Filter{}, cursor, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, r := range page.Items {
-			if seen[r.UserID] {
-				t.Fatalf("learner %s repeated across pages", r.UserID)
-			}
-			seen[r.UserID] = true
+			seen = append(seen, r.Name)
 		}
 		if page.NextCursor == "" {
 			break
 		}
-		at, id, _ := pagination.DecodeCursor(page.NextCursor, "t")
-		p.After, p.AfterID = &at, id
+		cursor = page.NextCursor
 	}
-	if len(seen) != 2 {
-		t.Fatalf("paging saw %d learners, want 2", len(seen))
+	want := []string{all.Items[0].Name, all.Items[1].Name}
+	if !slices.Equal(seen, want) {
+		t.Fatalf("paging by name saw %v, want %v", seen, want)
 	}
 }
 

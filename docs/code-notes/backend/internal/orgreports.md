@@ -46,6 +46,10 @@ ErrNotFound is a group or course that does not exist in the caller's org.
 
 ErrBadFilter is a filter value the API rejects (bad range).
 
+### `var ErrBadCursor`
+
+ErrBadCursor is a page cursor that does not decode to a name and user id.
+
 ### `const exportBatch`
 
 exportBatch is how many rows one keyset page of the CSV export reads.
@@ -65,7 +69,9 @@ includes its sub-groups. From and To are inclusive calendar days.
 
 Row is one learner. Percent complete covers the enrolled courses in scope
 (all of the org's, or the filtered course). Assessment figures cover
-attempts in the date range; the platform records no per-lesson reading time,
+attempts in the date range on assessments of courses the learner is enrolled
+in, so a learner with no courses has no best score (QA #794: lesson knowledge
+checks and loose quizzes used to show 100% next to 0 courses); the platform records no per-lesson reading time,
 so assessment time is the only time measure.
 
 ### `type FunnelModule`
@@ -100,9 +106,18 @@ args collects positional query arguments and returns each one's placeholder.
 
 validate checks the filter's range and that its group and course belong to orgID.
 
+### `type Page`
+
+Page is one page of learner rows and the cursor of the next one.
+
+### `func encodeCursor`
+
+encodeCursor is the lowercased name and user id of the last row, base64url.
+
 ### `func (Service) Learners`
 
-Learners returns one keyset page of the learner table, newest member first.
+Learners returns one keyset page of the learner table sorted by name
+(case-insensitive, then user id), so the table reads alphabetically across pages.
 
 ### `func dayEnd`
 
@@ -110,7 +125,8 @@ dayEnd is the exclusive upper bound that makes To an inclusive day.
 
 ### `func learnerSQL`
 
-learnerSQL builds the learner SELECT (ending in a WHERE, for pagination.Query).
+learnerSQL builds the learner SELECT ending in a WHERE; Learners appends the
+name keyset and ORDER BY.
 
 ### `var csvHeader`
 
@@ -144,4 +160,5 @@ A foreign-org learner enrolled in a foreign course must never appear.
 
 The date range keeps only learners with activity inside it.
 
-Keyset paging visits every learner once.
+Name keyset paging visits every learner once, in the same order as one full page.
+A learner whose only attempt is on an assessment outside their courses has no best score.

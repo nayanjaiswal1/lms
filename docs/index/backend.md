@@ -75,6 +75,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/admin/platform/payments/purchases/{purchaseID}` → `rt.getPurchase` · `backend/internal/platformpayments/routes.go`
 - `POST /api/admin/platform/payments/purchases/{purchaseID}/refund` → `rt.refund` · `backend/internal/platformpayments/routes.go`
 - `GET /api/admin/platform/payments/revenue` → `rt.revenue` · `backend/internal/platformpayments/routes.go`
+- `GET /api/admin/platform/queues/{kind}` → `rt.queue` · `backend/internal/platformoverview/overview.go`
 - `GET /api/admin/platform/staff` → `rt.list` · `backend/internal/platformstaff/staff.go`
 - `GET /api/admin/platform/staff/lookup` → `rt.lookup` · `backend/internal/platformstaff/staff.go`
 - `PUT /api/admin/platform/staff/{userID}` → `rt.setRole` · `backend/internal/platformstaff/staff.go`
@@ -1104,12 +1105,12 @@ Tables: auth_events
 
 Tables: audit_logs, auth_events, org_members, organizations, permissions, project_members, role_permissions, roles, user_permission_overrides, user_roles, users, workspace_projects
 
-- `admin_repo.go`: AdminRepo, NewAdminRepo, ListPermissions, GetPermissionsByIDs, ListRoles, GetRole, CreateRole, UpdateRole, DisableRole, EnableRole, GetRolePermissions, SetRolePermissions, ListUsers, GetUser, GetUserRoles, AssignRole, RevokeRole, AnyOwnerOnly, CountOtherOwnersWithRole, GetUserPermissionOverrides, GrantUserPermission, RevokeUserPermission, SetUserStatus, SetAccountStatus, IsSuperAdmin, SetMemberStatus
+- `admin_repo.go`: AdminRepo, NewAdminRepo, ListPermissions, GetPermissionsByIDs, ListRoles, RoleMemberCounts, GetRole, CreateRole, UpdateRole, DisableRole, EnableRole, GetRolePermissions, SetRolePermissions, ListUsers, GetUser, GetUserRoles, AssignRole, RevokeRole, AnyOwnerOnly, CountOtherOwnersWithRole, GetUserPermissionOverrides, GrantUserPermission, RevokeUserPermission, SetUserStatus, SetAccountStatus, IsSuperAdmin, SetMemberStatus
 - `admin_service.go`: AdminService, NewAdminService, CreateRole, UpdateRole, DisableRole, EnableRole, SetRolePermissions, AssignRole, RevokeRole, GrantUserPermission, RevokeUserPermission, ValidUserStatus, SetUserStatus
-- `audit_repo.go`: AuditRepo, NewAuditRepo, Write, List, ListSecurityEvents
+- `audit_repo.go`: AuditRepo, NewAuditRepo, Write, List, ListActions, ListSecurityEvents
 - `cache.go`: Cache, NewCache, Get, Set, Invalidate
 - `handler.go`: Handler, New, Service
-- `handler_admin.go`: HandleListPermissions, HandleListRoles, HandleCreateRole, HandleGetRole, HandleUpdateRole, HandleDisableRole, HandleEnableRole, HandleGetRolePermissions, HandleSetRolePermissions, HandleListUsers, HandleGetUser, HandleGetUserRoles, HandleAssignRole, HandleRevokeRole, HandleGetUserPermissions, HandleGetUserPermissionOverrides, HandleGrantUserPermission, HandleRevokeUserPermission, HandleSetUserStatus, HandleListAudit, HandleListUserSecurityEvents
+- `handler_admin.go`: HandleListPermissions, HandleListRoles, HandleCreateRole, HandleGetRole, HandleUpdateRole, HandleDisableRole, HandleEnableRole, HandleGetRolePermissions, HandleSetRolePermissions, HandleListUsers, HandleGetUser, HandleGetUserRoles, HandleAssignRole, HandleRevokeRole, HandleGetUserPermissions, HandleGetUserPermissionOverrides, HandleGrantUserPermission, HandleRevokeUserPermission, HandleSetUserStatus, HandleListAudit, HandleListAuditActions, HandleListUserSecurityEvents
 - `handler_me.go`: HandleGetMyPermissions
 - `handler_me_role.go`: HandleGetMyRoles, HandleSetActiveRole
 - `middleware.go`: RequirePermission, RequireAnyPermission, RequireOrgCtxPermission
@@ -1913,7 +1914,7 @@ Tables: org_auth_config, refresh_tokens, user_mfa
 Tables: assessment_attempts, course_modules, course_sections, courses, enrollments, group_members, groups, module_progress, org_members, users
 
 - `handler.go`: Handler, NewHandler, RegisterRoutes
-- `report.go`: Filter, Row, FunnelModule, Funnel, Option, Options, Service, NewService, Learners, ExportCSV
+- `report.go`: Filter, Row, FunnelModule, Funnel, Option, Options, Service, Page, NewService, Learners, ExportCSV
 
 ### orgs
 
@@ -2009,6 +2010,7 @@ Tables: audit_logs, courses, groups, org_members, organizations, pricing_tiers, 
 Tables: access_requests, content_reports, conversations, jobs, org_change_requests, organizations, users
 
 - `overview.go`: Queues, Growth, Ops, Overview, Router, Load, New, RegisterPlatformRoutes
+- `queues.go`: QueueItem, ListQueue
 
 ### platformpayments
 
@@ -2132,7 +2134,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 
 ### rewards
 
-Tables: certificates, coding_problem_submissions, enrollments, group_members, org_members, organizations, path_items, reward_definitions, user_achievements, user_paths, user_profiles, user_stats, users, xp_events
+Tables: certificates, coding_problem_submissions, courses, enrollments, group_members, groups, org_members, organizations, path_items, reward_definitions, user_achievements, user_paths, user_profiles, user_stats, users, xp_events
 
 - `handler.go`: Handler, NewHandler, ListDefinitions, GetMyProfile, GetLeaderboard, GetMyRank
 - `models.go`: RewardDefinition, UserAchievement, UserLevel, XPEvent, UserRewardProfile, LeaderboardEntry, AwardResult, AwardXPRequest, ComputeLevel

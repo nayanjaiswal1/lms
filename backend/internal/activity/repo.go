@@ -30,6 +30,7 @@ WITH ev AS (
 	  JOIN course_modules cm ON cm.id = mp.module_id
 	  JOIN courses c         ON c.id  = mp.course_id
 	 WHERE mp.user_id = $1 AND mp.status = 'completed' AND mp.completed_at IS NOT NULL AND c.org_id = $2
+	   AND cm.type <> 'assessment'
 
 	UNION ALL
 	SELECT e.completed_at, '` + KindCourseCompleted + `', '` + KindCourseCompleted + `:'||e.id,
@@ -40,11 +41,11 @@ WITH ev AS (
 	UNION ALL
 	SELECT aa.submitted_at, '` + KindQuizAttempt + `', '` + KindQuizAttempt + `:'||aa.id,
 	       a.title,
-	       COALESCE(aa.percentage::text || '%', '') ||
+	       COALESCE(round(aa.percentage)::int::text || '%', '') ||
 	         CASE WHEN aa.passed IS TRUE THEN ' - Passed' WHEN aa.passed IS FALSE THEN ' - Not passed' ELSE '' END,
 	       aa.id::text, 'assessment_attempt', NULL
 	  FROM assessment_attempts aa JOIN assessments a ON a.id = aa.assessment_id
-	 WHERE aa.user_id = $1 AND aa.org_id = $2 AND aa.submitted_at IS NOT NULL
+	 WHERE aa.user_id = $1 AND aa.org_id = $2 AND aa.submitted_at IS NOT NULL AND a.type <> 'knowledge_check'
 
 	UNION ALL
 	SELECT lr.created_at, '` + KindReflection + `', '` + KindReflection + `:'||lr.id,

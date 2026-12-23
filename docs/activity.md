@@ -24,9 +24,9 @@ inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 
 | `kind` | Source table | Timestamp | Notes |
 |---|---|---|---|
-| `module_completed` | `module_progress` | `completed_at` | `status = 'completed'` only |
+| `module_completed` | `module_progress` | `completed_at` | `status = 'completed'` only; quiz (`type = 'assessment'`) modules are left out because their `quiz_attempt` row already shows them |
 | `course_completed` | `enrollments` | `completed_at` | |
-| `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + score in the summary |
+| `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + whole-number score (`80%`) in the summary; lesson knowledge checks (`type = 'knowledge_check'`, one attempt per answered question) are left out |
 | `reflection` | `lesson_reflections` | `created_at` | written by the MCP `save_lesson` tool (action `understanding`) (or the in-app Reflect box) |
 | `path_problem_solved` | `user_topics` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
 | `lab_completed` | `lab_sessions` | `completed_at` | |

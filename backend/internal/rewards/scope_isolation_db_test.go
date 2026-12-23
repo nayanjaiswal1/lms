@@ -34,4 +34,10 @@ func TestScopeInOrg_RejectsOtherTenantsGroup(t *testing.T) {
 	if ok, err := repo.ScopeInOrg(ctx, "group", groupID, orgB); err != nil || ok {
 		t.Fatalf("other org: ok=%v err=%v, want false", ok, err)
 	}
+	if _, err := pool.Exec(ctx, `UPDATE groups SET status = 'archived' WHERE id = $1`, groupID); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := repo.ScopeInOrg(ctx, "group", groupID, orgA); err != nil || ok {
+		t.Fatalf("archived group: ok=%v err=%v, want false", ok, err)
+	}
 }

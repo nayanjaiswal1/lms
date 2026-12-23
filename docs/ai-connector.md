@@ -78,7 +78,8 @@ gate; ops are separate writes, so a failure reports how many were applied).
 `delete` holds the destructive actions and needs `confirm=true`. `tools/list`
 lists each tool's actions as one line with their argument names, and offers
 only the actions the caller may run. The operation name is what the action log
-records and reverts by. Wiki writing and the system-design whiteboard are
+records and reverts by. Only writing and deleting operations are logged; reads
+(`get_learning_context`, every `get` action) write no `audit_logs` row. Wiki writing and the system-design whiteboard are
 web-only: their former scopes (`wiki:write`, `system_design:manage`) are
 ignored in an authorization request. `tools/list` sets `readOnlyHint` and
 `destructiveHint` annotations per tool.

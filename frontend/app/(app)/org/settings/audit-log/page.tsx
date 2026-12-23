@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AuditLogEntry } from "@/components/shared/audit-log-entry";
-import { UserLink } from "@/components/shared/user-link";
-import { getAuditLogs } from "@/lib/orgs/server";
+import { getAuditLogActions, getAuditLogs } from "@/lib/orgs/server";
+import ROUTES from "@/lib/routes";
+import { AuditLogFilters } from "./audit-log-filters";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
@@ -20,16 +21,24 @@ export const metadata: Metadata = {
 export default async function AuditLogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ offset?: string }>;
+  searchParams: Promise<{ offset?: string; action?: string; actor?: string }>;
 }) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_AUDIT_LOG)) {
     notFound();
   }
 
-  const { offset: rawOffset } = await searchParams;
+  const { offset: rawOffset, action, actor } = await searchParams;
   const offset = Math.max(0, Number(rawOffset) || 0);
-  const { entries: logs, total } = await getAuditLogs(offset, PAGE_SIZE);
+  const [{ entries: logs, total }, actions] = await Promise.all([
+    getAuditLogs(offset, PAGE_SIZE, { action, actor_id: actor }),
+    getAuditLogActions(),
+  ]);
+  const pageHref = (n: number) =>
+    `?${new URLSearchParams({ ...(action ? { action } : {}), ...(actor ? { actor } : {}), offset: String(n) })}`;
+  const actorHref = (id: string) => `${ROUTES.ORG_SETTINGS_AUDIT}?${new URLSearchParams({ ...(action ? { action } : {}), actor: id })}`;
+  const actorRow = actor ? logs.find((l) => l.actor_id === actor) : undefined;
+  const actorName = actorRow ? (actorRow.actor_name ?? actorRow.actor_email ?? null) : null;
 
   return (
     <div className="space-y-6">
@@ -38,14 +47,20 @@ export default async function AuditLogPage({
           <div>
             <h2 className="subsection-title text-foreground">Audit Log</h2>
             <p className="text-sm text-muted-foreground">
-              A record of all actions taken within your organization.
+              Every change made within your organization. Click a person to see only their actions.
             </p>
           </div>
         </div>
 
+        <div className="mb-4">
+          <AuditLogFilters actions={actions} actorName={actorName} />
+        </div>
+
         {logs.length === 0 ? (
           <div className="empty-state py-12">
-            <p className="text-sm text-muted-foreground">No audit events recorded yet.</p>
+            <p className="text-sm text-muted-foreground">
+              {action || actor ? "No audit events match these filters." : "No audit events recorded yet."}
+            </p>
           </div>
         ) : (
           <div>
@@ -54,9 +69,13 @@ export default async function AuditLogPage({
                 action={log.action}
                 actor={
                   log.actor_id ? (
-                    <UserLink className="font-medium text-foreground" userId={log.actor_id}>
+                    <Link
+                      className="font-medium text-foreground hover:underline"
+                      href={actorHref(log.actor_id)}
+                      title="Show only this person's actions"
+                    >
                       {log.actor_name ?? log.actor_email ?? log.actor_id.slice(0, 8)}
-                    </UserLink>
+                    </Link>
                   ) : (
                     <span className="font-medium text-foreground">System</span>
                   )
@@ -71,12 +90,12 @@ export default async function AuditLogPage({
             <div className="flex justify-center gap-2 pt-4">
               {offset > 0 && (
                 <Button asChild variant="outline">
-                  <Link href={`?offset=${Math.max(0, offset - PAGE_SIZE)}`}>Newer</Link>
+                  <Link href={pageHref(Math.max(0, offset - PAGE_SIZE))}>Newer</Link>
                 </Button>
               )}
               {offset + PAGE_SIZE < total && (
                 <Button asChild variant="outline">
-                  <Link href={`?offset=${offset + PAGE_SIZE}`}>Older</Link>
+                  <Link href={pageHref(offset + PAGE_SIZE)}>Older</Link>
                 </Button>
               )}
             </div>

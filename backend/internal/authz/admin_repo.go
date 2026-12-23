@@ -141,6 +141,32 @@ func (r *AdminRepo) ListRoles(ctx context.Context, params ListRolesParams) ([]Ro
 	return roles, total, nil
 }
 
+func (r *AdminRepo) RoleMemberCounts(ctx context.Context, orgID string) (map[string]int, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT ur.role_id::text, COUNT(DISTINCT ur.user_id)
+		FROM user_roles ur
+		JOIN org_members m ON m.user_id = ur.user_id AND m.org_id = ur.org_id AND m.status <> 'removed'
+		WHERE ur.org_id = $1
+		GROUP BY ur.role_id`, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("admin: role member counts: %w", err)
+	}
+	defer rows.Close()
+	counts := map[string]int{}
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("admin: role member counts: scan: %w", err)
+		}
+		counts[id] = n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("admin: role member counts: %w", err)
+	}
+	return counts, nil
+}
+
 func (r *AdminRepo) GetRole(ctx context.Context, id string) (*Role, error) {
 	const q = `
 		SELECT id, org_id, name, description, is_system, is_editable, is_active, created_at, updated_at
@@ -380,6 +406,15 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 		args = append(args, "%"+params.Search+"%")
 		where += fmt.Sprintf(" AND (u.name ILIKE $%d OR u.email ILIKE $%d)", len(args), len(args))
 	}
+	if params.Status != "" {
+		args = append(args, params.Status)
+		where += fmt.Sprintf(" AND m.status = $%d", len(args))
+	}
+	if params.Role != "" {
+		args = append(args, params.Role)
+		where += fmt.Sprintf(` AND EXISTS (SELECT 1 FROM user_roles fr JOIN roles frr ON frr.id = fr.role_id AND frr.is_active = true
+			WHERE fr.user_id = u.id AND fr.org_id = $1 AND frr.name = $%d)`, len(args))
+	}
 
 	countQ := "SELECT COUNT(*) FROM org_members m JOIN users u ON u.id = m.user_id " + where
 	var total int
@@ -408,8 +443,8 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 			GROUP BY ur.user_id
 		) ur ON ur.user_id = u.id
 		%s
-		ORDER BY u.name ASC
-		LIMIT $%d OFFSET $%d`, len(args)-2, where, len(args)-1, len(args))
+		ORDER BY %s
+		LIMIT $%d OFFSET $%d`, len(args)-2, where, userOrderBy(params.Sort, params.Desc), len(args)-1, len(args))
 
 	rows, err := r.pool.Query(ctx, listQ, args...)
 	if err != nil {
@@ -417,7 +452,7 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 	}
 	defer rows.Close()
 
-	var users []UserSummary
+	users := []UserSummary{}
 	for rows.Next() {
 		var u UserSummary
 		if err := rows.Scan(&u.ID, &u.MemberID, &u.Name, &u.Email, &u.AvatarURL, &u.OrgRole, &u.JoinedAt, &u.Status, &u.AccountStatus, &u.Title, &u.RoleNames); err != nil {
@@ -429,6 +464,24 @@ func (r *AdminRepo) ListUsers(ctx context.Context, params ListUsersParams) ([]Us
 		return nil, 0, fmt.Errorf("admin: list users: rows: %w", err)
 	}
 	return users, total, nil
+}
+
+var userSortColumns = map[string]string{
+	"name":   "lower(u.name)",
+	"email":  "lower(u.email)",
+	"joined": "m.created_at",
+}
+
+func userOrderBy(sort string, desc bool) string {
+	col, ok := userSortColumns[sort]
+	if !ok {
+		col = userSortColumns["name"]
+	}
+	dir := "ASC"
+	if desc {
+		dir = "DESC"
+	}
+	return col + " " + dir + ", u.id " + dir
 }
 
 func (r *AdminRepo) GetUser(ctx context.Context, userID, orgID string) (*UserSummary, error) {

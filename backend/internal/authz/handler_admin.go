@@ -32,8 +32,14 @@ func (h *Handler) HandleListPermissions(w http.ResponseWriter, r *http.Request) 
 }
 
 type roleChoice struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	MemberCount int    `json:"member_count"`
+}
+
+type roleWithCount struct {
+	Role
+	MemberCount int `json:"member_count"`
 }
 
 func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
@@ -64,17 +70,26 @@ func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to verify permissions.")
 		return
 	}
+	counts, err := h.adminRepo.RoleMemberCounts(r.Context(), claims.OrgID)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to list roles.")
+		return
+	}
 	if !full {
 		choices := make([]roleChoice, 0, len(roles))
 		for _, role := range roles {
-			choices = append(choices, roleChoice{ID: role.ID, Name: role.Name})
+			choices = append(choices, roleChoice{ID: role.ID, Name: role.Name, MemberCount: counts[role.ID]})
 		}
 		httputil.WriteJSON(w, http.StatusOK, map[string]any{"roles": choices, "total": total})
 		return
 	}
 
+	withCounts := make([]roleWithCount, 0, len(roles))
+	for _, role := range roles {
+		withCounts = append(withCounts, roleWithCount{Role: role, MemberCount: counts[role.ID]})
+	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"roles": roles,
+		"roles": withCounts,
 		"total": total,
 	})
 }
@@ -264,9 +279,23 @@ func (h *Handler) HandleListUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	sort := h.queryString(r, "sort")
+	if _, ok := userSortColumns[sort]; sort != "" && !ok {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid sort.")
+		return
+	}
+	dir := h.queryString(r, "dir")
+	if dir != "" && dir != "asc" && dir != "desc" {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid dir.")
+		return
+	}
 	params := ListUsersParams{
 		OrgID:  claims.OrgID,
 		Search: h.queryString(r, "search"),
+		Status: h.queryString(r, "status"),
+		Role:   h.queryString(r, "role"),
+		Sort:   sort,
+		Desc:   dir == "desc",
 		Limit:  h.queryInt(r, "limit", 20),
 		Offset: h.queryInt(r, "offset", 0),
 	}
@@ -534,11 +563,19 @@ func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	actorID := h.queryString(r, "actor_id")
+	if actorID != "" && !isValidUUID(actorID) {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid actor_id.")
+		return
+	}
+
 	params := ListAuditParams{
 		OrgID:      claims.OrgID,
 		EntityType: h.queryString(r, "entity_type"),
 		EntityID:   h.queryString(r, "entity_id"),
 		SubjectID:  subjectID,
+		Action:     h.queryString(r, "action"),
+		ActorID:    actorID,
 		Limit:      h.queryInt(r, "limit", 20),
 		Offset:     h.queryInt(r, "offset", 0),
 	}
@@ -553,6 +590,20 @@ func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 		"entries": entries,
 		"total":   total,
 	})
+}
+
+func (h *Handler) HandleListAuditActions(w http.ResponseWriter, r *http.Request) {
+	claims, ok := h.getClaims(r)
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	actions, err := h.auditRepo.ListActions(r.Context(), claims.OrgID)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to fetch audit actions.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"actions": actions})
 }
 
 func (h *Handler) HandleListUserSecurityEvents(w http.ResponseWriter, r *http.Request) {
