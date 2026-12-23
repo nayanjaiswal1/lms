@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { monthLabels } from "@/lib/profile/activity-calendar"
 
 const week = (date: string) => [{ date, count: 0 }]
