@@ -7,6 +7,7 @@ import { useBranding } from "@/lib/branding-context";
 import { hasOwnPage, humanizeSegment, pageTitleLabel } from "@/lib/breadcrumb-labels";
 
 const NAV_HREFS = new Set(Object.values(ALL_NAV_ITEMS).map((i) => i.href));
+const SEEN_PAGE_NAMES = new Map<string, string>();
 
 function subscribeTitle(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -19,7 +20,9 @@ function usePageName(pathname: string): string | null {
   const title = useSyncExternalStore(subscribeTitle, () => document.title, () => "");
   const [nav, setNav] = useState({ pathname, staleTitle: "" });
   if (nav.pathname !== pathname) setNav({ pathname, staleTitle: title });
-  return title && title !== nav.staleTitle ? pageTitleLabel(title, name) : null;
+  const label = title && title !== nav.staleTitle ? pageTitleLabel(title, name) : null;
+  if (label) SEEN_PAGE_NAMES.set(pathname, label);
+  return label;
 }
 
 export function useBreadcrumbTrail(pathname: string) {
@@ -31,7 +34,7 @@ export function useBreadcrumbTrail(pathname: string) {
     .map((segment, i) => {
       const href = "/" + segments.slice(0, i + 1).join("/");
       const current = i === segments.length - 1;
-      return { href, label: navLabels.get(href) ?? (current ? pageName : null) ?? humanizeSegment(segment), current };
+      return { href, label: navLabels.get(href) ?? (current ? pageName : SEEN_PAGE_NAMES.get(href)) ?? humanizeSegment(segment), current };
     })
     .filter((crumb) => crumb.current || (hasOwnPage(crumb.href) && (navLabels.has(crumb.href) || !NAV_HREFS.has(crumb.href))));
 }

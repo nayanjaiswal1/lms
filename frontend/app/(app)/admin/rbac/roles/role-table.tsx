@@ -194,7 +194,7 @@ export function RoleTable({ roles }: { roles: Role[] }) {
 
 function actionLabel(code: string): string {
   const action = code.split(".")[1] ?? code;
-  return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return humanizeKey(action);
 }
 
 function PermissionSummary({ permissions }: { permissions: Permission[] }) {

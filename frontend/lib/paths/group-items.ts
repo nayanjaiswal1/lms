@@ -1,4 +1,5 @@
 import type { GroupMeta, PathItem } from "@/lib/server/paths";
+import { humanizeKey } from "@/lib/humanize";
 
 export type GroupBy = string;
 
@@ -25,7 +26,7 @@ const metaValue = (item: PathItem, key: string): string | number | null => {
   const value = item.metadata?.[key];
   return typeof value === "string" || typeof value === "number" ? value : null;
 };
-const metaLabel = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+const metaLabel = (key: string) => humanizeKey(key);
 
 export const hasDay = (item: PathItem) => typeof item.day_offset === "number";
 

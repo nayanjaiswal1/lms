@@ -16,6 +16,7 @@ import { DOC_STATUS_LABEL } from "@/lib/workspace/items-constants";
 import { reviewDocAction, submitDocAction } from "@/lib/workspace/phase3-actions";
 import type { DocView, ItemDetail, Member, ReviewVerdict } from "@/lib/workspace/types";
 import ROUTES from "@/lib/routes";
+import { humanizeKey } from "@/lib/humanize";
 
 interface DocTabProps {
   workspaceId: string;
@@ -156,7 +157,7 @@ export function DocTab({ workspaceId, item, doc, members }: DocTabProps) {
                 <li className="flex flex-col gap-0.5 text-sm" key={r.id}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{r.reviewer_name}</span>
-                    <Badge variant={REVIEW_VERDICT_VARIANT[r.verdict]}>{r.verdict.replace("_", " ")}</Badge>
+                    <Badge variant={REVIEW_VERDICT_VARIANT[r.verdict]}>{humanizeKey(r.verdict)}</Badge>
                   </div>
                   {r.comment && <p className="text-muted-foreground">{r.comment}</p>}
                   <span className="text-xs text-muted-foreground">{formatDateTime(r.created_at)}</span>

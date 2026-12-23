@@ -10,6 +10,7 @@ import { TicketStatusSelect } from "@/components/tickets/ticket-status-select";
 import { TicketPropertiesSelect } from "@/components/tickets/ticket-properties-select";
 import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel } from "@/lib/tickets/format";
 import type { TicketDetail } from "@/lib/server/tickets";
+import { humanizeKey } from "@/lib/humanize";
 
 interface TicketChatPanelProps {
   ticket: TicketDetail | null;
@@ -42,7 +43,7 @@ export function TicketChatPanel({ ticket, currentUserId, canManage, basePath }: 
       headerExtra={
         !canManage && (
           <Badge className="h-5 px-1.5 text-xs" variant={TICKET_STATUS_VARIANT[ticket.status]}>
-            {ticket.status.replace("_", " ")}
+            {humanizeKey(ticket.status)}
           </Badge>
         )
       }

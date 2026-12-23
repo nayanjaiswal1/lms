@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import type { RunResult } from "@/lib/assessments/types";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { humanizeKey } from "@/lib/humanize";
 interface SampleCase {
   stdin: string;
   expected: string;
@@ -118,7 +119,7 @@ export function CodingConsole({ sampleCases, tab, running, result, error, onTabC
                     c.passed ? "text-ai" : "text-destructive",
                   )}
                 >
-                  Case {i + 1} — {c.passed ? "Passed" : c.status.replace("_", " ")}
+                  Case {i + 1} — {c.passed ? "Passed" : humanizeKey(c.status)}
                 </p>
                 {sampleCases[i] && <OutputBox label="Input" text={sampleCases[i].stdin} />}
                 {sampleCases[i] && <OutputBox label="Expected" text={sampleCases[i].expected} />}

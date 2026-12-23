@@ -20,6 +20,7 @@ import { ConfirmActionButton } from "./confirm-action-button";
 import { StatusControl } from "./status-control";
 import { ViewAsButton } from "./view-as-button";
 import { EmailText } from "@/components/shared/email-text";
+import { humanizeKey } from "@/lib/humanize";
 
 export const metadata: Metadata = { title: "User · Platform" };
 export const dynamic = "force-dynamic";
@@ -211,7 +212,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
           <ul className="stack-sm mt-3">
             {user.auth_events.map((e) => (
               <li className="card-base flex flex-wrap justify-between gap-2 p-4 text-sm" key={`${e.ts}-${e.event}`}>
-                <span className="font-medium">{e.event.replaceAll("_", " ")}</span>
+                <span className="font-medium">{humanizeKey(e.event)}</span>
                 <span className="text-muted-foreground">
                   {e.ip ? `${e.ip} · ` : ""}
                   {formatDateTime(e.ts)}

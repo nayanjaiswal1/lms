@@ -9,6 +9,7 @@ import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreSupportQueueAction } from "@/lib/tickets/actions";
 import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
+import { humanizeKey } from "@/lib/humanize";
 
 interface SupportQueueTableProps {
   page: Page<Ticket>;
@@ -51,7 +52,7 @@ export function SupportQueueTable({ page, status, basePath }: SupportQueueTableP
                   <Badge variant={TICKET_PRIORITY_VARIANT[t.priority ?? "normal"]}>{t.priority}</Badge>
                 </td>
                 <td className="py-2.5 pr-4">
-                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{t.status.replace("_", " ")}</Badge>
+                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
                 </td>
                 <td className="py-2.5 text-muted-foreground">{formatDate(t.created_at)}</td>
               </tr>

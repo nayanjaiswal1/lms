@@ -22,6 +22,7 @@ import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
+import { humanizeKey } from "@/lib/humanize";
 
 const RESULT_VALUES = ["all", "passed", "failed"] as const;
 type ResultFilter = (typeof RESULT_VALUES)[number];
@@ -175,7 +176,7 @@ export function AttemptsTable({ page, loadMore }: Props) {
                     {a.attempt_number}
                   </td>
                   <td className="py-3 pr-4 capitalize text-muted-foreground">
-                    {a.status.replace(/_/g, " ")}
+                    {humanizeKey(a.status)}
                   </td>
                   <td className="py-3 pr-4 tabular-nums font-medium">
                     {a.percentage !== null ? `${Math.round(a.percentage)}%` : "—"}

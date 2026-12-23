@@ -1586,7 +1586,7 @@ Owns the select → crop → upload flow for a single avatar input.
 Trail derived from the URL: Home / Segment / … / Current. Labels come from
 the sidebar nav where a segment is a nav destination; the current crumb otherwise uses the page's own `<title>` minus the
 ` | <brand>` suffix (so a slug or id shows as the entity name, e.g. "LeetCode 150 Roadmap", not "Leetcode 150 roadmap"
-or "Details"), else the humanized slug. A title left over from the previous page is ignored until the new one lands. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
+or "Details"), else the humanized slug. A title left over from the previous page is ignored until the new one lands. Names read this way are remembered per href for the session (SEEN_PAGE_NAMES), so an id ancestor the user already opened shows its entity name instead of "Details"; a deep link to a child still shows "Details" for the unseen parent. An ancestor that is a nav destination the user cannot see (missing permission or feature) is left out, so the bar never links to a page they cannot open; the parent link replaced the old back arrow.
 
 ## use-infinite-page.ts
 
@@ -1672,5 +1672,5 @@ never records an unknown path as the last visited page.
 ### `export function humanizeKey(key: string): string {`
 
 The one place that turns a stored key into a label for people: role names (org_owner → "Org owner"), audit actions
-(course.enrolled → "Course enrolled"), OAuth scopes (courses:read → "Courses read") and URL segments for breadcrumbs.
+(course.enrolled → "Course enrolled"), OAuth scopes (courses:read → "Courses read"), ticket, attempt and plan statuses, permission actions, MCP tool names, path metadata keys and URL segments for breadcrumbs.
 Splits on - _ . : and keeps known acronyms (WORD_LABELS) in capitals.
