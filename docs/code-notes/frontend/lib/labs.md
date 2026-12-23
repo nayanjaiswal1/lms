@@ -28,10 +28,6 @@ True when any filter narrows the catalog (empty state wording depends on it).
 
 GET /api/labs/catalog query string; "all" filters are omitted.
 
-### `export function humanizeSlug(slug: string): string {`
-
-"react-hooks" -> "React hooks".
-
 ### `const GENERIC_SKILLS = new Set([`
 
 Plumbing skills shared by (almost) every lab of a stack; they don't tell labs apart.

@@ -102,15 +102,23 @@ func mustTarget(t *testing.T, in warmPoolInputs) int {
 	return target
 }
 
-func TestEffectiveWarmupSeconds_FallsBackUntilMeasured(t *testing.T) {
-	assert.Equal(t, WarmPoolDefaultWarmupSeconds,
-		effectiveWarmupSeconds(WarmPoolImage{WarmupSamples: 0, WarmupSeconds: 0}),
-		"never measured → pessimistic default")
-	assert.Equal(t, WarmPoolDefaultWarmupSeconds,
-		effectiveWarmupSeconds(WarmPoolImage{WarmupSamples: 5, WarmupSeconds: 0}),
+func TestWarmupEstimate_FallsBackUntilMeasured(t *testing.T) {
+	secs, src := warmupEstimate(WarmPoolImage{})
+	assert.Equal(t, WarmPoolDefaultWarmupSeconds, secs, "never measured → default")
+	assert.Equal(t, WarmupSourceDefault, src)
+
+	secs, src = warmupEstimate(WarmPoolImage{WarmupSamples: 5, WarmupSeconds: 0})
+	assert.Equal(t, WarmPoolDefaultWarmupSeconds, secs,
 		"samples but a nonsense zero average → default, not a 0s warmup that zeroes every target")
-	assert.Equal(t, 42.0,
-		effectiveWarmupSeconds(WarmPoolImage{WarmupSamples: 5, WarmupSeconds: 42}))
+	assert.Equal(t, WarmupSourceDefault, src)
+
+	secs, src = warmupEstimate(WarmPoolImage{ColdStartSamples: 30, ColdStartSeconds: 91})
+	assert.Equal(t, 91.0, secs, "no pool ever warmed → use measured cold starts, not the default")
+	assert.Equal(t, WarmupSourceColdStart, src)
+
+	secs, src = warmupEstimate(WarmPoolImage{WarmupSamples: 5, WarmupSeconds: 42, ColdStartSamples: 30, ColdStartSeconds: 91})
+	assert.Equal(t, 42.0, secs)
+	assert.Equal(t, WarmupSourceMeasured, src)
 }
 
 func TestParseWarmPoolOverrides(t *testing.T) {

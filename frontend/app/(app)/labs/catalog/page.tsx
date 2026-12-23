@@ -10,7 +10,7 @@ import {
   hasActiveCatalogFilters,
   labCatalogParsers,
 } from "@/lib/labs/catalog-params"
-import { groupCatalog } from "@/lib/labs/kinds/catalog"
+import { catalogOptions, groupCatalog } from "@/lib/labs/kinds/catalog"
 import type { LabCatalogEntry } from "@/lib/labs"
 
 export const metadata: Metadata = {
@@ -27,7 +27,12 @@ interface PageProps {
 export default async function LabCatalogPage({ searchParams }: PageProps) {
   await requireAnyPermission(ACCESS.LABS)
   const filters = await loadFilters(searchParams)
-  const entries = await apiGet<LabCatalogEntry[]>(`/api/labs/catalog${catalogQuery(filters)}`)
+  const query = catalogQuery(filters)
+  const [entries, allEntries] = await Promise.all([
+    apiGet<LabCatalogEntry[]>(`/api/labs/catalog${query}`),
+    query ? apiGet<LabCatalogEntry[]>("/api/labs/catalog") : null,
+  ])
+  const optionSource = allEntries ?? entries
   const groups = groupCatalog(entries)
 
   return (
@@ -39,7 +44,11 @@ export default async function LabCatalogPage({ searchParams }: PageProps) {
         </p>
       </header>
 
-      <CatalogFilters count={entries.length} />
+      <CatalogFilters
+        categoryOptions={catalogOptions(optionSource, "category")}
+        count={entries.length}
+        stackOptions={catalogOptions(optionSource, "stack")}
+      />
 
       {groups.length === 0 ? (
         <div className="empty-state">

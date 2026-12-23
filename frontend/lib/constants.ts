@@ -388,6 +388,11 @@ export type MentorReportStatus = (typeof MENTOR_REPORT_STATUS)[keyof typeof MENT
 export type MentorChangeRequestStatus =
   (typeof MENTOR_CHANGE_REQUEST_STATUS)[keyof typeof MENTOR_CHANGE_REQUEST_STATUS];
 
+export const WARMUP_SOURCE_LABEL: Record<string, string> = {
+  cold_start: "avg cold start",
+  default:    "default, no starts yet",
+};
+
 export const WARM_POOL_MODE = {
   AUTO:  "auto",
   FIXED: "fixed",
