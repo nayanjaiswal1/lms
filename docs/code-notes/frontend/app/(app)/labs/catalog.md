@@ -16,7 +16,7 @@ The title link stretches over the card, so the whole card is one click target; t
 Stack / category / difficulty filters in the URL (server re-fetches on change), with result count and reset.
 Stack and category options come from the published catalog itself (`catalogOptions` over the unfiltered
 list), so no option can return zero labs; a hardcoded list drifted from the block taxonomy (QA #794:
-"React ssr", "Cross stack" matched nothing). Labels go through `humanizeWords` for acronyms (SSR, API, CORS).
+"React ssr", "Cross stack" matched nothing). Labels go through `humanizeKey` (`lib/humanize.ts`) for acronyms (SSR, API, CORS).
 
 ## page.tsx
 
