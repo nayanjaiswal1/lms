@@ -156,7 +156,7 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
   return (
     <>
     <div className="flex flex-col gap-6 print:hidden">
-      <div className="flex items-center justify-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-4">
         <Button asChild aria-label="Previous month" className="touch-target" size="icon" variant="ghost">
           <Link href={`/habits?month=${shiftMonth(month, -1)}`}>
             <ChevronLeft aria-hidden className="size-4" />
@@ -168,9 +168,10 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
             <ChevronRight aria-hidden className="size-4" />
           </Link>
         </Button>
+        <AddHabitInline onAdd={handleAdd} />
       </div>
 
-      {(grid || allTags.length > 0) && (
+      {allTags.length > 0 && (
         <div
           className={cn(
             "flex flex-wrap gap-1.5",
@@ -200,11 +201,6 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
             >
               Clear
             </Button>
-          )}
-          {grid && (
-            <div className="ml-auto">
-              <AddHabitInline onAdd={handleAdd} />
-            </div>
           )}
         </div>
       )}

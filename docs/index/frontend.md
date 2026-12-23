@@ -152,7 +152,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/mentors` · `frontend/app/(app)/mentors/page.tsx`
 - `/mentors/[mentorId]` · `frontend/app/(app)/mentors/[mentorId]/page.tsx`
 - `/now` · `frontend/app/(standalone)/now/page.tsx`
-- `/now/(...)focus-wall` · `frontend/app/(standalone)/now/(...)focus-wall/page.tsx`
+- `/now/focus-wall` · `frontend/app/(standalone)/now/focus-wall/page.tsx`
 - `/onboarding` · `frontend/app/onboarding/page.tsx`
 - `/org` · `frontend/app/(landing)/org/page.tsx`
 - `/org-select` · `frontend/app/org-select/page.tsx`

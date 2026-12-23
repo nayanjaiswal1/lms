@@ -115,6 +115,7 @@ const ROUTES = {
   SUPPORT_QUEUE:       "/tickets?kind=support",
 
   FOCUS_WALL:          "/focus-wall",
+  NOW_FOCUS_WALL:      "/now/focus-wall",
 
   SETTINGS_PROFILE:               "/settings/profile",
   settingsProfileTab:             (tab: string) => (tab === "overview" ? "/settings/profile" : `/settings/profile/${tab}`),
