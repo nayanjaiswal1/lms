@@ -9,7 +9,7 @@ export const AI_USAGE_DEFAULT_DAYS = "30";
 
 export const AI_BUDGET_MAX_USD = 1_000_000;
 
-export interface AiUsageTotals {
+interface AiUsageTotals {
   calls: number;
   failures: number;
   quota_hits: number;
