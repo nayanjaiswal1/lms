@@ -185,3 +185,32 @@ func TestPathDayLinesPaused(t *testing.T) {
 		t.Fatalf("paused block:\n%s", got)
 	}
 }
+
+func TestSourcesEmpty(t *testing.T) {
+	loc := time.UTC
+	now := time.Date(2026, 3, 10, 21, 0, 0, 0, loc)
+	base := Sources{Loc: loc, WindowStart: now.AddDate(0, 0, -7), WindowEnd: now}
+	if !base.Empty() {
+		t.Fatal("no activity and no plan should be empty")
+	}
+	old := base
+	old.Activity = []activity.Entry{{Kind: activity.KindModuleCompleted, Title: "Old", OccurredAt: now.AddDate(0, 0, -3)}}
+	if !old.Empty() {
+		t.Fatal("activity before today is not done today")
+	}
+	done := base
+	done.Activity = []activity.Entry{{Kind: activity.KindModuleCompleted, Title: "Intro", OccurredAt: now.Add(-time.Hour)}}
+	if done.Empty() {
+		t.Fatal("activity today is not empty")
+	}
+	planned := base
+	planned.DueCards = []srs.Card{{Front: "q"}}
+	if planned.Empty() {
+		t.Fatal("cards due tomorrow is not empty")
+	}
+	onPath := base
+	onPath.PathDays = []PathDay{{Plan: paths.DayPlan{Day: 2}}}
+	if onPath.Empty() {
+		t.Fatal("an active path day is not empty")
+	}
+}

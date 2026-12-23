@@ -111,7 +111,13 @@ in-progress period never breaks a streak).
 - `weekly_recap.user` sends nothing when there is zero activity in the window
   and no active streak; otherwise it enqueues `email.send` (type
   `notification`, key `weekly_recap_email:{week}:{userID}`), which honors
-  `cfg.ShouldSendRealEmail`.
+  `cfg.ShouldSendRealEmail`. The email carries the one-click unsubscribe footer
+  and `List-Unsubscribe` headers (key `weekly_recap`), so the email log files it
+  as marketing and an unsubscribe suppresses it.
 - Opt-out: `user_profiles.notifications.weekly_recap` (`false` = off, absent =
-  on). Toggled in Settings > Profile > Preferences.
+  on). Toggled in Settings > Profile > Preferences, or by the email's
+  unsubscribe link.
+- The `/learning/recap` page counts studied days out of the days the week has
+  run so far (a week two days old reads "of 2 days"); per-course counts use a
+  rolling last-7-days window and say so.
 - Streak lookback is capped at 366 days.

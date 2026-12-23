@@ -308,10 +308,10 @@ UnsubscribePath is the public one-click unsubscribe endpoint (POST for mail
 clients' List-Unsubscribe-Post, GET for the footer link). Under /api/public/
 so the public rate limit applies; no auth, since the signed token is the proof.
 
-### `const KeyRevisionDigest, KeyPathReminder, unsubscribeKeyArg, ...`
+### `const KeyRevisionDigest, KeyPathReminder, KeyWeeklyRecap, unsubscribeKeyArg, ...`
 
 Preference keys under user_profiles.notifications that an unsubscribe link
-can switch off: these two, plus `email.<category>` for every category in
+can switch off: these three (daily recap, path reminder, weekly recap), plus `email.<category>` for every category in
 prefs.go (see `unsubscribable`). KeyRevisionDigest is the default for links
 with no key. Moved here from internal/digest so Notify can mint category
 links (digest imports notifications, so the reverse import would cycle). The
