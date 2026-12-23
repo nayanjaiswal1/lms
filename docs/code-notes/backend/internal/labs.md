@@ -881,9 +881,10 @@ Response: {"data": <raw kubectl List JSON as returned by the apiserver>}
 
 ### `func (Handler) HandleCatalog`
 
-HandleCatalog serves GET /api/labs/catalog?kind=&stack=&category=&difficulty=
+HandleCatalog serves GET /api/labs/catalog?kind=&stack=&category=&difficulty=&q=
 — published, org-visible labs carrying catalog tags, with the caller's best
-status. Generic across lab types (kind filters lab_type).
+status. Generic across lab types (kind filters lab_type). q (at most 100
+characters, 400 above) matches the title or a skill, case-insensitive.
 
 ### `func (Handler) HandleDebrief`
 

@@ -1016,3 +1016,6 @@ export const BUDDY_COPY = {
 export const BRAND_LOADER_COPY = {
   srLabel: "Loading",
 } as const;
+
+export const LIST_SEARCH_DEBOUNCE_MS = 300;
+export const LIST_SEARCH_MAX = 100;

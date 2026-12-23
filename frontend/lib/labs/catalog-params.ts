@@ -8,20 +8,23 @@ export const labCatalogParsers = {
   stack: parseAsString.withDefault(CATALOG_ALL),
   category: parseAsString.withDefault(CATALOG_ALL),
   difficulty: parseAsString.withDefault(CATALOG_ALL),
+  q: parseAsString.withDefault(""),
 }
+
+const isActive = (value: string) => value !== CATALOG_ALL && value !== ""
 
 type LabCatalogFilters = {
   [K in keyof typeof labCatalogParsers]: string
 }
 
 export function hasActiveCatalogFilters(filters: LabCatalogFilters): boolean {
-  return Object.values(filters).some((value) => value !== CATALOG_ALL)
+  return Object.values(filters).some(isActive)
 }
 
 export function catalogQuery(filters: LabCatalogFilters): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
-    if (value !== CATALOG_ALL) params.set(key, value)
+    if (isActive(value)) params.set(key, value)
   }
   const qs = params.toString()
   return qs ? `?${qs}` : ""

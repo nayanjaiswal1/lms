@@ -3,7 +3,8 @@
 import ROUTES from "@/lib/routes";
 import { pathRowId } from "@/lib/paths/row-id";
 import { apiGet, type ActionResult } from "@/lib/server/api";
-import { getCourseDetailBySlug, getEnrollments } from "@/lib/server/courses";
+import { getCourseDetailBySlug, getCourses, getEnrollments, type Course } from "@/lib/server/courses";
+import { LIST_SEARCH_MAX } from "@/lib/constants";
 import { displayTitle } from "@/lib/labs/catalog-params";
 import { humanizeWords } from "@/lib/breadcrumb-labels";
 import type { LabCatalogEntry } from "@/lib/labs";
@@ -36,6 +37,17 @@ const PATHS_LABEL = "Paths";
 const THIS_PATH_LABEL = "This path";
 const THIS_COURSE_LABEL = "This course";
 const LOAD_ERROR = "Could not load the finder";
+const CATALOG_SEARCH_LIMIT = 20;
+
+const courseEntry = (course: Course, onCourse?: string): FinderEntry => ({
+  label: course.title,
+  description: course.description ?? undefined,
+  href: ROUTES.course(course.slug),
+  kind: "course",
+  parent: ROUTES.COURSES,
+  current: course.slug === onCourse,
+  object: { kind: "course", slug: course.slug },
+});
 
 const pathItemEntries = async (slug: string): Promise<FinderEntry[]> => {
   const detail = await getPathItems(slug);
@@ -80,15 +92,7 @@ export async function getFinderScopeAction(pathname: string): Promise<ActionResu
       { label: THIS_COURSE_LABEL, entries: courseModules, browse: true },
       {
         label: COURSES_LABEL,
-        entries: enrollments.map((e) => ({
-          label: e.course.title,
-          description: e.course.description ?? undefined,
-          href: ROUTES.course(e.course.slug),
-          kind: "course",
-          parent: ROUTES.COURSES,
-          current: e.course.slug === onCourse,
-          object: { kind: "course", slug: e.course.slug },
-        })),
+        entries: enrollments.map((e) => courseEntry(e.course, onCourse)),
       },
       {
         label: PATHS_LABEL,
@@ -105,6 +109,17 @@ export async function getFinderScopeAction(pathname: string): Promise<ActionResu
       },
     ];
     return { ok: true, data: groups.filter((g) => g.entries.length > 0) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : LOAD_ERROR };
+  }
+}
+
+export async function searchFinderCoursesAction(query: string): Promise<ActionResult<FinderGroup>> {
+  const q = query.trim().slice(0, LIST_SEARCH_MAX);
+  if (!q) return { ok: true, data: { label: COURSES_LABEL, entries: [] } };
+  try {
+    const courses = await getCourses(`?q=${encodeURIComponent(q)}&limit=${CATALOG_SEARCH_LIMIT}`);
+    return { ok: true, data: { label: COURSES_LABEL, entries: courses.map((c) => courseEntry(c)) } };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : LOAD_ERROR };
   }

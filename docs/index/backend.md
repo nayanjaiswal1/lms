@@ -1696,7 +1696,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `hint_context.go`
 - `mission.go`: ActivityEventInput, ActivityEvent, ActivityFile, ActivitySummary, DebugUIFor, StartMission, RecordActivity, GetActivity, GetOrgActivity, SetDebugUI
 - `mission_ide.go`
-- `models.go`: TaskSnapshot, LabOrgConfig, LabDefinition, LabTask, LabTaskVersion, LabSession, LabCatalogEntry, ActiveLabSession, LabTaskCompletion, LabAIInteraction, LabEgressRule, LabUsageEvent, LabAnalytics, VerifyTimeout
+- `models.go`: TaskSnapshot, LabOrgConfig, LabDefinition, LabTask, LabTaskVersion, LabSession, CatalogFilter, LabCatalogEntry, ActiveLabSession, LabTaskCompletion, LabAIInteraction, LabEgressRule, LabUsageEvent, LabAnalytics, VerifyTimeout
 - `piston.go`: Execute
 - `profile.go`: ImageProfile, DebugIDEProfile, AbuseCPUPercent
 - `profile_catalog.go`: ResolveImageProfiles

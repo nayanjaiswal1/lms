@@ -480,3 +480,11 @@ don't change mid-session, so one fetch on first mount is enough.
 Derived, not stored: the dot is only shown once entries have loaded (an
 idle list has no latestId), and by then the render is client-only, so
 localStorage can be read fresh on every render.
+
+## list-search.tsx
+
+### `export function ListSearch({ label, param = "q", refresh = true, className }: ListSearchProps) {`
+
+Search box for one list page. Writes the text to the URL param the page's backend query reads (debounced 300 ms,
+`refresh` re-renders the server page; `refresh={false}` when the list is fully loaded and filtered on the client,
+like a group's people) and drops `page` so a new search starts at page 1.

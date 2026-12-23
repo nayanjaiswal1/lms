@@ -65,6 +65,15 @@ const search = (rows: Row[], q: string) =>
     .sort((a, b) => b.score - a.score)
     .map((r) => r.row);
 
+export const mergeScope = (scope: FinderGroup[], extra: FinderGroup): FinderGroup[] => {
+  if (extra.entries.length === 0) return scope;
+  const at = scope.findIndex((g) => g.label === extra.label);
+  if (at < 0) return [...scope, extra];
+  const have = new Set(scope[at].entries.map((e) => e.href));
+  const added = extra.entries.filter((e) => !have.has(e.href));
+  return scope.map((g, i) => (i === at ? { ...g, entries: [...g.entries, ...added] } : g));
+};
+
 export const finderLevels = (scope: FinderGroup[]): string[] =>
   scope.length > 0 ? [ALL_LABEL, ...scope.map((g) => g.label), PAGES_LABEL] : [];
 

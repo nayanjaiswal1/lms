@@ -14,6 +14,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@nayanjaiswal1/kit/ui/accordion";
 import { AssessmentCardMenu } from "@/app/(app)/assessments/assessment-card-menu";
+import { ListSearch } from "@/components/shared/list-search";
 import { ASSESSMENT_PARENT_TYPE, ASSESSMENT_STATUS_OPTIONS } from "@/lib/constants";
 import type { Assessment } from "@/lib/assessments/types";
 import type { Group } from "@/lib/server/groups";
@@ -66,6 +67,7 @@ function AssessmentListView({ assessments, targetGroups }: Props) {
 
   const controls = (
     <div className="flex items-center gap-2 flex-wrap">
+      <ListSearch label="Search assessments by title" param="search" />
       <Select value={status} onValueChange={(v) => void setStatus(v as (typeof STATUS_FILTERS)[number])}>
         <SelectTrigger aria-label="Filter by status" className="h-8 w-36">
           <SelectValue />
@@ -98,7 +100,7 @@ function AssessmentListView({ assessments, targetGroups }: Props) {
           <p className="text-sm text-muted-foreground">0 assessments</p>
           {controls}
         </div>
-        <p className="py-6 text-center text-sm text-muted-foreground">No assessments match this filter.</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">No assessments match these filters.</p>
       </div>
     );
   }
