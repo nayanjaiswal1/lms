@@ -83,6 +83,11 @@ appear in the feed regardless of which org the session is currently scoped
 to. This is intentional, not a leak: don't "fix" it by adding an org filter
 to those two sources.
 
+The same feed backs the admin user overview (`GET /api/admin/rbac/users/{userID}/overview`),
+but only through `activity.OrgVisible`: highlights, mistakes and flashcard reviews are dropped
+and a reflection shows its module, never its text. An org admin sees what a member did in the
+org's courses, not what they wrote.
+
 ## Adding a new source
 
 Each source is one `UNION ALL` branch in `backend/internal/activity/repo.go`

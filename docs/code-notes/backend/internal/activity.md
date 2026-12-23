@@ -67,6 +67,13 @@ YYYY-MM-DD in the requester's tz offset (see repo.go List)
 
 course slug, for deep links
 
+### `func OrgVisible`
+
+The part of a member's feed an org admin may see (admin user overview): drops
+highlights, mistakes and flashcard reviews (personal, not org-scoped, and
+their titles are the learner's own text) and blanks a reflection's summary
+(the reflection text). The learner's own /activity feed is unfiltered.
+
 ## repo.go
 
 ### `const eventsCTE`

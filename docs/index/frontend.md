@@ -1783,6 +1783,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `actions.ts`: submitCodingItemAction
 
+### lib/
+
+- `ip-network.ts`: ipNetwork
+
 ### lib/jobs/
 
 - `admin-server.ts`: AdminJobsFilter, WorkerHealthResponse, adminJobsPath, fetchAdminJobs, fetchAdminJobDetail, fetchWorkerHealth, fetchPlatformStats, updateOrgQuota, pauseAllOrgJobs, forceRetryJob, cancelAdminJob

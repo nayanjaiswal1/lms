@@ -414,7 +414,7 @@ WEBAUTHN_RP_DISPLAY_NAME=MindForge      # optional, defaults to "MindForge"
 
 ## Security event trail (`auth_events`)
 
-Append-only table (migration 056) written only through `authevents.Emit`, which truncates the IP (IPv4 to /24, IPv6 to /48) and stores a hash of the User-Agent, never the raw value. A DB trigger rejects every UPDATE and DELETE; only the retention job may delete, by setting `mindforge.purge_auth_events=on` for its own transaction. `user_id` has no foreign key on purpose, so the trail survives account erasure.
+Append-only table (migration 056) written only through `authevents.Emit`, which truncates the IP (IPv4 to /24, IPv6 to /48; the admin audit tab and the sessions card show it as that network, e.g. `203.0.113.0/24`, via `lib/ip-network.ts`) and stores a hash of the User-Agent, never the raw value. A DB trigger rejects every UPDATE and DELETE; only the retention job may delete, by setting `mindforge.purge_auth_events=on` for its own transaction. `user_id` has no foreign key on purpose, so the trail survives account erasure.
 
 Events: `login`, `login_failed`, `password_reset`, `password_changed`, `passkey_added`, `passkey_removed`, `logout_all`, `session_revoked`, `session_evicted`, `mcp_connected`, `mcp_revoked`, `data_export`, `account_deletion`, `mfa_enabled`, `mfa_disabled`, `mfa_verified`, `mfa_failed`, `mfa_recovery_used`, `mfa_recovery_regenerated`. Retention: `RETENTION_AUTH_EVENTS_DAYS` (default 365).
 
