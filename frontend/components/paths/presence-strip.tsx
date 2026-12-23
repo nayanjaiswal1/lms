@@ -8,7 +8,7 @@ export function PresenceStrip({ stats, questions }: { stats: PresenceStats | nul
   const tiles = [
     { value: formatCount(stats.learners), label: "learners" },
     { value: formatCount(stats.active_7d), label: "active (7d)" },
-    { value: formatCount(questions), label: "questions" },
+    { value: formatCount(questions), label: "items" },
     { value: `${stats.median_progress}%`, label: "median done" },
   ];
   const total = Math.max(stats.learners, 1);

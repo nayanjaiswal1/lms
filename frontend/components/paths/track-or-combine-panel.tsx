@@ -153,7 +153,7 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
                       {path.name}
                     </Label>
                     <span className="text-xs text-muted-foreground">
-                      {path.item_count} question{path.item_count === 1 ? "" : "s"}
+                      {path.item_count} item{path.item_count === 1 ? "" : "s"}
                     </span>
                   </li>
                 ))}

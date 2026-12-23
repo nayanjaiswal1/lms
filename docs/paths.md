@@ -12,6 +12,8 @@ Not DSA-specific — works for any topic list (System Design, Frontend, Backend,
 
 Platform ships with four system-seeded paths (`is_system = true`): Striver's A2Z, NeetCode 150, Blind 75, Grind 169. These can be subscribed or forked but not edited.
 
+A path's `item_count` counts every item, not only problems: the LeetCode 150 Roadmap has 150 problems plus 12 review days and a final mock (163 items). Cards, the join page and the presence strip therefore say "items". The path page ring and the /paths cards both take the percentage from `percentOf` (rounded down).
+
 ---
 
 ## UI Layout

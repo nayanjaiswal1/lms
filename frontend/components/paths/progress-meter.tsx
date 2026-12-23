@@ -1,4 +1,5 @@
 import { ProgressRing } from "@nayanjaiswal1/kit/ui/progress-ring";
+import { percentOf } from "@/lib/paths/guest-progress";
 
 interface ProgressMeterProps {
   done: number;
@@ -7,7 +8,7 @@ interface ProgressMeterProps {
 }
 
 export function ProgressMeter({ done, total, medianProgress = null }: ProgressMeterProps) {
-  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const pct = percentOf(done, total);
   return (
     <section aria-label="Your progress" className="flex shrink-0 items-center gap-3">
       <ProgressRing className="stroke-success" pct={pct} size={32} />

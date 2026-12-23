@@ -34,7 +34,7 @@ export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: P
     }))
 
   return (
-    <section aria-label="Problems solved by difficulty" className="card-base p-6 flex-1">
+    <section aria-label="Test questions solved by difficulty" className="card-base p-6 flex-1">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
         <div className="relative w-full max-w-24 shrink-0">
           <svg className="w-full h-auto -rotate-90" viewBox="0 0 100 100">

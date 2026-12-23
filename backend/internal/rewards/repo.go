@@ -717,20 +717,9 @@ func (r *Repo) WarmLeaderboards(ctx context.Context) {
 func (r *Repo) rebuildGlobal(ctx context.Context) error {
 	rows, err := r.pool.Query(ctx, `SELECT user_id, total_xp FROM user_stats WHERE total_xp > 0`)
 	if err != nil {
-		return err
+		return fmt.Errorf("rewards: rebuild global board: %w", err)
 	}
-	defer rows.Close()
-	pipe := r.rdb.Pipeline()
-	for rows.Next() {
-		var userID string
-		var totalXP int
-		if err := rows.Scan(&userID, &totalXP); err != nil {
-			return err
-		}
-		pipe.ZAdd(ctx, "leaderboard:global", redis.Z{Score: float64(totalXP), Member: userID})
-	}
-	_, err = pipe.Exec(ctx)
-	return err
+	return r.replaceBoard(ctx, "leaderboard:global", rows)
 }
 
 func (r *Repo) rebuildScope(ctx context.Context, key, scope, scopeID, _ string) error {
@@ -746,20 +735,35 @@ func (r *Repo) rebuildScope(ctx context.Context, key, scope, scopeID, _ string) 
 	rows, err := r.pool.Query(ctx, fmt.Sprintf(`
 		SELECT user_id, SUM(xp_amount)::int FROM xp_events WHERE %s = $1 GROUP BY user_id`, col), scopeID)
 	if err != nil {
-		return err
+		return fmt.Errorf("rewards: rebuild board %s: %w", key, err)
 	}
+	return r.replaceBoard(ctx, key, rows)
+}
+
+func (r *Repo) replaceBoard(ctx context.Context, key string, rows pgx.Rows) error {
 	defer rows.Close()
-	pipe := r.rdb.Pipeline()
+	members := []redis.Z{}
 	for rows.Next() {
 		var userID string
 		var xp int
 		if err := rows.Scan(&userID, &xp); err != nil {
-			return err
+			return fmt.Errorf("rewards: scan board %s: %w", key, err)
 		}
-		pipe.ZAdd(ctx, key, redis.Z{Score: float64(xp), Member: userID})
+		members = append(members, redis.Z{Score: float64(xp), Member: userID})
 	}
-	_, err = pipe.Exec(ctx)
-	return err
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("rewards: read board %s: %w", key, err)
+	}
+	if _, err := r.rdb.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+		pipe.Del(ctx, key)
+		if len(members) > 0 {
+			pipe.ZAdd(ctx, key, members...)
+		}
+		return nil
+	}); err != nil {
+		return fmt.Errorf("rewards: replace board %s: %w", key, err)
+	}
+	return nil
 }
 
 func (r *Repo) listActiveOrgIDs(ctx context.Context, afterID string, limit int) ([]string, error) {
@@ -796,21 +800,7 @@ func (r *Repo) rebuildFeatureBoard(ctx context.Context, orgID, featureType strin
 	if err != nil {
 		return fmt.Errorf("rewards: rebuild feature board %s: %w", key, err)
 	}
-	defer rows.Close()
-	pipe := r.rdb.Pipeline()
-	for rows.Next() {
-		var userID string
-		var xp int
-		if err := rows.Scan(&userID, &xp); err != nil {
-			return err
-		}
-		pipe.ZAdd(ctx, key, redis.Z{Score: float64(xp), Member: userID})
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	_, err = pipe.Exec(ctx)
-	return err
+	return r.replaceBoard(ctx, key, rows)
 }
 
 func joinStrings(ss []string, sep string) string {

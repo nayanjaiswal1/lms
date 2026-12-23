@@ -3,6 +3,13 @@
 Design notes moved out of code comments. Keyed by file and the line of code each note sat above.
 Update the entry when you change the code it describes.
 
+## Two "solved" counts
+
+The profile overview's "Test questions solved" (and this chart) is `solved_total`: distinct coding
+questions answered correctly in assessments (`GetDifficultyBreakdown`). The Activity tab's
+"Path Items Done" is `stats.problems_solved`: done topics on paths the user tracks (`GetStats`).
+They measure different things, so they carry different labels (issue #794: "0 solved" vs 3).
+
 ## difficulty-solved-chart.tsx
 
 ### `const segments = difficulty`

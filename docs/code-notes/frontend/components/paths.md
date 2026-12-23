@@ -988,7 +988,7 @@ Community median in percent, shown as a comparison line.
 
 ### `export function ProgressMeter({ done, total, medianProgress = null }: ProgressMeterProp...`
 
-The path's progress inline with the title: a small ring (the percentage is its aria-label) and the solved count.
+The path's progress inline with the title: a small ring (the percentage is its aria-label) and the solved count. The percentage comes from `percentOf`, the same helper the /paths cards use, so the two never disagree by a rounding step (issue #794: 1% vs 2%).
 
 ## progress-sync-context.tsx
 
