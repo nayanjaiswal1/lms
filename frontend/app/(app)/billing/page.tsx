@@ -28,7 +28,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   ]);
   const highlighted = feature && feature in FEATURE_META ? (feature as Feature) : undefined;
   const planFeatures = entitlements.filter((f) => !INTERFACE_OPTIONS.has(f));
-  const lockedFeatures = Object.entries(lockedInfo) as [Feature, LockedFeatureInfo][];
+  const lockedFeatures = (Object.entries(lockedInfo) as [Feature, LockedFeatureInfo][]).filter(([f]) => !INTERFACE_OPTIONS.has(f));
 
   return (
     <div>
