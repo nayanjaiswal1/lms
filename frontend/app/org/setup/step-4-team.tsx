@@ -169,7 +169,7 @@ export function Step4Team({ orgId }: Step4TeamProps) {
           type="button"
           variant="outline"
         >
-          <Link href={`${ROUTES.ORG_SETUP}?step=3`}>
+          <Link href={ROUTES.orgSetup(orgId, 3)}>
             <ArrowLeft aria-hidden className="h-4 w-4" />
             Back
           </Link>

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpen, Library, Plus } from "lucide-react";
+import { Archive, BookOpen, Heart, Library, Plus } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { CourseCard } from "@/components/courses/course-card";
@@ -25,6 +25,7 @@ import {
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { COURSE_ENROLLMENT_COPY } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
@@ -208,13 +209,9 @@ function CourseGridSkeleton() {
 export async function CatalogPage({
   searchParams,
   basePath,
-  title = "Courses",
-  discovery = true,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
   basePath: string;
-  title?: string;
-  discovery?: boolean;
 }) {
   const filters = parseCourseFilters(await searchParams);
   const permissions = await getMyPermissions();
@@ -231,34 +228,52 @@ export async function CatalogPage({
     <div className="page-container">
       <PageHeader
         description="Browse the catalog and pick up where you left off."
-        title={title}
+        title="Courses"
       >
-        {canManage && (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link href={ROUTES.BUNDLE_NEW}>
-                <Library aria-hidden className="mr-2 h-4 w-4" />
-                New bundle
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link href={ROUTES.COURSE_NEW}>
-                <Plus aria-hidden className="mr-2 h-4 w-4" />
-                New course
-              </Link>
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={`${ROUTES.COURSES}?status=enrolled`}>
+              <BookOpen aria-hidden className="mr-2 h-4 w-4" />
+              My courses
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={ROUTES.COURSES_WISHLIST}>
+              <Heart aria-hidden className="mr-2 h-4 w-4" />
+              Wishlist
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={ROUTES.COURSES_ARCHIVED}>
+              <Archive aria-hidden className="mr-2 h-4 w-4" />
+              {COURSE_ENROLLMENT_COPY.ARCHIVED_LINK}
+            </Link>
+          </Button>
+          {canManage && (
+            <>
+              <Button asChild variant="outline">
+                <Link href={ROUTES.BUNDLE_NEW}>
+                  <Library aria-hidden className="mr-2 h-4 w-4" />
+                  New bundle
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href={ROUTES.COURSE_NEW}>
+                  <Plus aria-hidden className="mr-2 h-4 w-4" />
+                  New course
+                </Link>
+              </Button>
+            </>
+          )}
+        </div>
       </PageHeader>
-      {discovery && (
-        <Suspense fallback={null}>
-          <ContinueLearning enrollments={enrollments} />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <ContinueLearning enrollments={enrollments} />
+      </Suspense>
       <Suspense fallback={<BundleGridSkeleton />}>
         <BundleGrid canManage={canManage} />
       </Suspense>
-      {discovery && <h2 className="section-title mb-4">All courses</h2>}
+      <h2 className="section-title mb-4">All courses</h2>
       <Suspense fallback={<CourseFilters basePath={basePath} filters={filters} />}>
         <CatalogFilters basePath={basePath} catalog={catalog} filters={filters} />
       </Suspense>

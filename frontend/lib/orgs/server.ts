@@ -19,7 +19,6 @@ import {
 import { apiGet, apiGetPage } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 import type {
-  OrgSummary,
   OnboardingState,
   MemberPage,
   InvitePage,
@@ -30,10 +29,6 @@ import type {
   OrgAIConnectorConfig,
   ScimConfig,
 } from "@/lib/orgs/types";
-
-export async function getMyOrgs(): Promise<OrgSummary[]> {
-  return apiGet<OrgSummary[]>("/api/orgs/me");
-}
 
 export async function getCurrentOrgType(): Promise<string | null> {
   return (await getBootstrap()).org?.org_type ?? null;

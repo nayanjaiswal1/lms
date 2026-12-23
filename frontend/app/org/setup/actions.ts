@@ -43,7 +43,7 @@ export async function saveStep1Action(
   });
 
   if (!result.ok) return { error: result.error };
-  redirect(`${ROUTES.ORG_SETUP}?step=2`);
+  redirect(ROUTES.orgSetup(orgId, 2));
 }
 
 export async function saveStep2Action(
@@ -66,7 +66,7 @@ export async function saveStep2Action(
   });
 
   if (!result.ok) return { error: result.error };
-  redirect(`${ROUTES.ORG_SETUP}?step=3`);
+  redirect(ROUTES.orgSetup(orgId, 3));
 }
 
 export async function saveStep3Action(
@@ -89,7 +89,7 @@ export async function saveStep3Action(
   });
 
   if (!result.ok) return { error: result.error };
-  redirect(`${ROUTES.ORG_SETUP}?step=4`);
+  redirect(ROUTES.orgSetup(orgId, 4));
 }
 
 export async function saveStep4Action(

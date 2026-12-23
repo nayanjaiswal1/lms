@@ -113,7 +113,7 @@ function FirstSteps() {
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <Button asChild><Link href={ROUTES.COURSES_BROWSE}>Browse courses</Link></Button>
+        <Button asChild><Link href={ROUTES.COURSES}>Browse courses</Link></Button>
         <Button asChild variant="outline"><Link href={ROUTES.PATHS}>Explore paths</Link></Button>
       </div>
     </div>

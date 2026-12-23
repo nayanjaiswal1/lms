@@ -26,13 +26,6 @@ export interface Org {
   updated_at: string;
 }
 
-export interface OrgSummary {
-  id: string;
-  slug: string;
-  name: string;
-  role: OrgRole;
-}
-
 export interface AdminOrgSummary {
   id: string;
   slug: string;

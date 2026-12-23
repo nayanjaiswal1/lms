@@ -2,7 +2,6 @@ const ROUTES = {
   HOME:                "/",
   ORG_LANDING:         "/org",
   COURSES:             "/courses",
-  COURSES_BROWSE:      "/courses/browse",
   COURSES_ARCHIVED:    "/courses/archived",
   COURSES_WISHLIST:    "/courses/wishlist",
   DEMO:                "/demo",
@@ -177,6 +176,7 @@ const ROUTES = {
 
   ORG_CREATE:              "/org/create",
   ORG_SETUP:               "/org/setup",
+  orgSetup:                (orgId: string, step = 1) => `/org/setup?org=${encodeURIComponent(orgId)}&step=${step}`,
   ORG_SETTINGS:            "/org/settings",
   ORG_SETTINGS_DOMAINS:    "/org/settings/domains",
   ORG_SETTINGS_AUTH:       "/org/settings/authentication",

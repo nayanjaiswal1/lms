@@ -105,7 +105,7 @@ export function Step2Auth({ orgId, authConfig }: Step2AuthProps) {
           type="button"
           variant="outline"
         >
-          <Link href={`${ROUTES.ORG_SETUP}?step=1`}>
+          <Link href={ROUTES.orgSetup(orgId, 1)}>
             <ArrowLeft aria-hidden className="h-4 w-4" />
             Back
           </Link>

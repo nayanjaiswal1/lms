@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { GraduationCap } from "lucide-react";
 import { InvitationResponseForm } from "@/app/invitations/accept/invitation-response-form";
+import { InviteNextSteps } from "@/components/shared/invite-next-steps";
 import { apiAction } from "@/lib/server/api";
+import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Group invitation" };
 
@@ -58,6 +60,7 @@ export default async function GroupInvitationPage({ searchParams }: GroupInvitat
             )}
           </>
         )}
+        <InviteNextSteps returnTo={token ? `${ROUTES.GROUP_INVITATION}?token=${encodeURIComponent(token)}` : ROUTES.GROUP_INVITATION} />
       </div>
     </main>
   );

@@ -1,5 +1,5 @@
 import { nullIfMissing } from "@/lib/server/api";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Download, ListChecks } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -14,6 +14,7 @@ import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getRevisionContent } from "@/lib/server/revision-content";
 import { getRevisionPlan } from "@/lib/server/revision-plan";
 import ROUTES from "@/lib/routes";
+import { NotEnrolledNotice } from "../not-enrolled-notice";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -28,7 +29,13 @@ export default async function CourseRevisionPage({ params }: Props) {
   const { slug } = await params;
   const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
-  if (!course.is_enrolled) redirect(ROUTES.course(slug));
+  if (!course.is_enrolled) {
+    return (
+      <CourseTabPage active="revision" course={course} currency={await getPaymentsCurrency()}>
+        <NotEnrolledNotice course={course} feature="revision" />
+      </CourseTabPage>
+    );
+  }
 
   const ids = course.sections.flatMap((s) => s.modules.map((m) => m.id));
   const { completed, total } = computeCompletion(ids, course.progress?.modules ?? []);

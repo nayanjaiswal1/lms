@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 
-import { getMyOrgs, getOnboardingState } from "@/lib/orgs/server";
+import { getOnboardingState } from "@/lib/orgs/server";
+import { getCurrentOrgId } from "@/lib/server/claims";
+import ROUTES from "@/lib/routes";
 import { Step1Identity } from "@/app/org/setup/step-1-identity";
 import { Step2Auth } from "@/app/org/setup/step-2-auth";
 import { Step3Plan } from "@/app/org/setup/step-3-plan";
@@ -11,6 +15,8 @@ import { Step4Team } from "@/app/org/setup/step-4-team";
 export const metadata: Metadata = { title: "Organization Setup" };
 
 const STEPS = ["Identity", "Authentication", "Plan & Limits", "Team"] as const;
+
+const SETUP_DONE_STATUSES = new Set(["active", "suspended", "archived"]);
 
 interface SetupProgressProps {
   currentStep: number;
@@ -82,17 +88,38 @@ function SetupProgress({ currentStep }: SetupProgressProps) {
 }
 
 interface OrgSetupPageProps {
-  searchParams: Promise<{ step?: string }>;
+  searchParams: Promise<{ step?: string; org?: string }>;
 }
 
 export default async function OrgSetupPage({ searchParams }: OrgSetupPageProps) {
-  const { step: stepParam } = await searchParams;
+  const { step: stepParam, org: orgParam } = await searchParams;
 
-  const orgs = await getMyOrgs();
-  if (!orgs.length) notFound();
-
-  const orgId = orgs[0].id;
+  const orgId = orgParam || (await getCurrentOrgId());
+  if (!orgId) notFound();
   const state = await getOnboardingState(orgId);
+
+  if (state.org && SETUP_DONE_STATUSES.has(state.org.status)) {
+    return (
+      // eslint-disable-next-line no-restricted-syntax -- standalone onboarding flow outside the (app) shell, no .app-content ancestor to supply vertical padding
+      <main className="page-container-sm py-12">
+        <div className="card-base mx-auto flex max-w-2xl flex-col items-start gap-3 p-6">
+          <CheckCircle2 aria-hidden className="h-6 w-6 text-success" />
+          <h1 className="page-title">{state.org.name} is already set up</h1>
+          <p className="text-muted-foreground">
+            Setup only runs once. Change the name, sign-in options, seats and invites from the organization settings.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href={ROUTES.ORG_SETTINGS}>Open organization settings</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={ROUTES.DASHBOARD}>Go to dashboard</Link>
+            </Button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   const requestedStep = parseInt(stepParam ?? "1", 10);
   const currentStep = Math.min(Math.max(Number.isNaN(requestedStep) ? 1 : requestedStep, 1), 4);

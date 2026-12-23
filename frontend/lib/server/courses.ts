@@ -75,7 +75,7 @@ export interface CourseTree extends Course {
   sections: CourseSection[];
 }
 
-export interface EnrollmentProgress {
+interface EnrollmentProgress {
   completed: number;
   total: number;
   pct: number;
