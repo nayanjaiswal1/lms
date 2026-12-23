@@ -923,3 +923,10 @@ org list and detail responses replace every string value with "[redacted]"
 except under keys named id, ids, *_id or *_ids, which stay so an admin can
 still tell jobs apart; numbers and booleans are kept. Platform super-admin
 routes (/api/admin/jobs) return the raw payload for debugging (QA #794).
+
+### `func redactError`
+
+A send failure wraps the recipient (`send notification (to=a@b.c): ...`), and
+org admins see `last_error` on the job and `error` on each run. The org list and
+detail responses replace email addresses in both with "[redacted]"; the rest of
+the message stays so an admin can still see why the job failed (QA #794).
