@@ -2,6 +2,6 @@ import { FocusWallPageContent } from "@/components/focus-wall/focus-wall-page-co
 
 export const metadata = { title: "Focus Wall" };
 
-export default function FocusWallInterceptedFromNow() {
+export default function NowFocusWallPage() {
   return <FocusWallPageContent standalone />;
 }

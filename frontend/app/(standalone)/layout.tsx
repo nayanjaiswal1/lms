@@ -10,13 +10,13 @@ export default async function StandaloneLayout({ children }: { children: React.R
   return (
     <>
       <SkipToContent />
-      <header className="flex h-(--header-height) items-center justify-between gap-3 border-b border-border bg-background px-4 print:hidden sm:px-6">
+      <header className="safe-top box-content flex h-(--header-height) items-center justify-between gap-3 border-b border-border bg-background px-4 print:hidden sm:px-6">
         <Link aria-label="Back to dashboard" href={ROUTES.DASHBOARD}>
           <BrandMark nameClassName="sr-only sm:not-sr-only" />
         </Link>
         {user && <TopUserMenu user={user} />}
       </header>
-      <main className="min-h-dvh focus:outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
+      <main className="min-h-[calc(100dvh-var(--header-height))] focus:outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
         {children}
       </main>
     </>

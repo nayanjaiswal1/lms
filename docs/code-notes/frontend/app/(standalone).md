@@ -5,11 +5,14 @@ Update the entry when you change the code it describes.
 
 ## layout.tsx
 
-### `export default function StandaloneLayout({ children }: { children: React.ReactNode }) {`
+### `export default async function StandaloneLayout({ children }: { children: React.ReactNode }) {`
 
 Routes here (What Now?, Habits, Board, GitLab planning) are self-contained
 side-tools with their own visual identity — deliberately outside the app
 shell, no sidebar/bottom-nav chrome. They share one slim site header
 (brand link back to the dashboard plus the user menu, one --header-height
 tall) so no page is a dead end. Auth is still enforced by proxy.ts; each page does
-its own server-side entitlement guard where needed.
+its own server-side entitlement guard where needed. The header is not sticky
+(each page has its own sticky toolbar at top-0); pages size themselves to
+`100dvh - --header-height` (main, GitLab layout, What Now? `.wn-scope`, Focus
+Wall) so short pages do not scroll by the header height.

@@ -18,8 +18,8 @@
 .wn-scope {
   position: relative;
   border-radius: 20px;
-  /* No app-header/bottom-nav chrome on this standalone route — full viewport. */
-  min-height: 100dvh;
+  /* Standalone route: only the slim site header above, no bottom-nav. */
+  min-height: calc(100dvh - var(--header-height));
   padding: clamp(24px, 4vw, 56px) clamp(16px, 3vw, 40px);
   font-family: var(--wn-sans);
   color: var(--wn-ink);
