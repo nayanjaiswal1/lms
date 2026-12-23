@@ -84,7 +84,7 @@ Three tools under the `journal:manage` scope — `list_journal_entries`, `save_j
 
 ## Paths and the notebook share one key
 
-A path item's `topic_tag` is the notebook's `concept_key`. `GET /api/concepts/{key}` returns `paths`: every followed path that holds an item with that tag, with the user's done state (the topic's `user_topics` status). A tag with a followed path item but no notes or points still opens as a topic named after the path. Path progress and notebook state share one `user_topics` row per topic (see [paths-notebook-merge-plan.md](paths-notebook-merge-plan.md)); `idx_path_items_topic_key` serves the lookup.
+A path item's `topic_tag` is the notebook's `concept_key`. `GET /api/concepts/{key}` returns `paths`: every followed path that holds an item with that tag, with the user's done state (the topic's `user_topics` status). A tag with a followed path item but no notes or points still opens as a topic named after the path. A topic held by a followed path is labelled with that path item's title (a problem shows "Two Sum", not `two-sum`) in the notebook tree, the subject list and the page heading; a topic in no followed path shows its key. Path progress and notebook state share one `user_topics` row per topic (see [paths-notebook-merge-plan.md](paths-notebook-merge-plan.md)); `idx_path_items_topic_key` serves the lookup.
 
 ## Restructuring the notebook, and undo
 
@@ -100,4 +100,4 @@ The MCP connector gets the same two things: `get_notebook` without a subject lis
 
 ## Images and diagrams in notes and answers
 
-`JournalMarkdown` renders every notebook answer and note. `![alt](https://…)` shows an image (https only; other schemes are dropped), and a fenced block tagged `mermaid` renders as a diagram through the shared `MermaidDiagram` (strict security level, theme-aware). Images are linked, not uploaded: there is no per-user image storage yet.
+`JournalMarkdown` renders every notebook answer and note, including each block of a topic page in Read view. A topic page opens in Read view unless the user picked Edit (saved per account, `?view=` overrides); Edit shows the block controls (kind, reorder, delete). `![alt](https://…)` shows an image (https only; other schemes are dropped), and a fenced block tagged `mermaid` renders as a diagram through the shared `MermaidDiagram` (strict security level, theme-aware). Images are linked, not uploaded: there is no per-user image storage yet.

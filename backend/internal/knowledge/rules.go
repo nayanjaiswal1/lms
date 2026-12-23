@@ -370,7 +370,7 @@ type Prefs struct {
 }
 
 func DefaultPrefs() Prefs {
-	return Prefs{DailyReviewCap: 20, SessionTargets: 5, MaxConsecutiveFails: 2, ReturningAfterDays: 60, NotebookView: ViewEdit, NotebookGroup: GroupSubject}
+	return Prefs{DailyReviewCap: 20, SessionTargets: 5, MaxConsecutiveFails: 2, ReturningAfterDays: 60, NotebookView: ViewRead, NotebookGroup: GroupSubject}
 }
 
 const (

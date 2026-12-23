@@ -28,7 +28,7 @@ inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 | `course_completed` | `enrollments` | `completed_at` | |
 | `quiz_attempt` | `assessment_attempts` | `submitted_at` | includes pass/fail + score in the summary |
 | `reflection` | `lesson_reflections` | `created_at` | written by the MCP `save_lesson` tool (action `understanding`) (or the in-app Reflect box) |
-| `path_problem_solved` | `user_topics` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
+| `path_problem_solved` | `user_topics` | `solved_at` | keyed by `topic_tag`, shared across every path containing it; titled with the item's title from the user's first followed path (by path name), so a problem shows its title, not its slug |
 | `lab_completed` | `lab_sessions` | `completed_at` | |
 | `card_reviewed` | `completions` | `reviewed_at` | new table, see above |
 | `annotation:highlight`, `annotation:mistake` | `learning_annotations` | `created_at` | unified branch with `annotation_type` filter; replaced separate `highlights`/`mistake_entries` branches |

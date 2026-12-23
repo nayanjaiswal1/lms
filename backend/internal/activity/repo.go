@@ -56,11 +56,14 @@ WITH ev AS (
 
 	UNION ALL
 	SELECT ut.solved_at, '` + KindPathSolved + `', '` + KindPathSolved + `:'||ut.topic_key,
-	       COALESCE((SELECT si.title FROM path_items si WHERE ut.topic_key LIKE 'rm:%' AND si.topic_key = ut.topic_key LIMIT 1), ut.topic_key),
-	       NULL, NULL, 'path_item', NULL
+	       it.title, NULL, NULL, 'path_item', NULL
 	  FROM user_topics ut
+	  JOIN LATERAL (SELECT si.title FROM path_items si
+	                  JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id
+	                  JOIN paths p ON p.id = si.path_id
+	                 WHERE si.topic_key = ut.topic_key
+	                 ORDER BY p.name, si.order_index LIMIT 1) it ON true
 	 WHERE ut.user_id = $1 AND ut.solved_at IS NOT NULL AND ` + topics.SolvedSQL("ut") + `
-	   AND EXISTS (SELECT 1 FROM path_items si JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = ut.user_id WHERE si.topic_key = ut.topic_key)
 
 	UNION ALL
 	SELECT ls.completed_at, '` + KindLabCompleted + `', '` + KindLabCompleted + `:'||ls.id,
