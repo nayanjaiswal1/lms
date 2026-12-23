@@ -145,6 +145,11 @@ func (rt *Router) ListMyActionLog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	for i := range entries {
+		if isReadOnlyOp(entries[i].ToolName) {
+			entries[i].AfterState = nil
+		}
+	}
 	page := ActionLogPage{Entries: entries}
 	if page.Entries == nil {
 		page.Entries = []ActionLogEntry{}

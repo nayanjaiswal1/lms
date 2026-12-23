@@ -2088,7 +2088,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/settings/
 
-- `action-log-changes.ts`: FieldChange, formatStateValue, stateChanges
+- `action-log-changes.ts`: FieldChange, stateChanges
 - `mcp-setup-prompt.ts`: sanitizeBrandName, buildSetupPrompt, buildAgentSetupDoc
 
 ### lib/
