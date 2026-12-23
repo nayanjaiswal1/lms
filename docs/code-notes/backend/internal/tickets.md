@@ -166,6 +166,11 @@ TicketColumns is the column list (in scan order) for a conversations row —
 exported so internal/mentoring can reuse it in the bespoke UPDATE ...
 RETURNING queries backing claim/hand-assign/close, which have precondition
 semantics (must currently be 'open', etc.) too specific to live here.
+The trailing scalar subqueries resolve requester_name, assignee_name and
+course_title so queue and detail views show names instead of ids; they use
+unqualified outer columns so the same list works in SELECT, INSERT ... RETURNING
+and UPDATE ... RETURNING. assigned_at is set whenever assigned_to is first set
+(claim, hand-assign, support status change) and cleared on reopen.
 
 ### `func ScanTicket`
 

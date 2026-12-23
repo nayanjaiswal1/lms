@@ -93,10 +93,14 @@ type Ticket struct {
 	Priority        *string    `json:"priority"`
 	Status          string     `json:"status"`
 	AssignedTo      *string    `json:"assigned_to"`
+	AssignedAt      *time.Time `json:"assigned_at"`
 	EscalationLevel int        `json:"escalation_level"`
 	ResolvedAt      *time.Time `json:"resolved_at"`
 	ClosedAt        *time.Time `json:"closed_at"`
 	CreatedAt       time.Time  `json:"created_at"`
+	RequesterName   *string    `json:"requester_name"`
+	AssigneeName    *string    `json:"assignee_name"`
+	CourseTitle     *string    `json:"course_title"`
 }
 
 type Message struct {

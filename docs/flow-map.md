@@ -162,11 +162,11 @@ The largest backend package in the repo — question bank, test authoring, batch
 **Notable hops:** Save scene → AI analyzes nodes/edges → guidance; scoped to course modules only (no standalone canvas yet)
 
 ### Mentoring
-**Frontend:** `app/(app)/mentoring/tickets`, `.../tickets/[ticketId]/chat`, `app/(app)/mentors`
+**Frontend:** `app/(app)/mentoring` (redirects: holders of `mentoring.view_tickets` to the mentorship queue, everyone else to `/mentors`), `app/(app)/mentoring/tickets`, `.../tickets/[ticketId]/chat`, `app/(app)/mentors`
 **API:** `GET/POST /api/mentor-tickets*` (claim, assign, close, change-request, messages) · `GET/POST /api/mentor-change-requests*` · `GET /api/mentors`, `POST /{mentorID}/report` · `GET/PATCH /api/mentor-reports*`
 **Handlers:** `backend/internal/mentoring/handler.go`
 **Service:** `mentoring/{service.go, repo.go}`
-**DB:** `mentor_tickets`, `mentor_ticket_assignments`, `mentor_change_requests`, `mentor_chat_messages`, `mentor_reports`
+**DB:** `conversations` (kind `mentorship`; `assigned_at` is stamped on claim/assign and cleared when a change request reopens the ticket, and feeds the ticket lifecycle), `change_requests`, `messages`, `mentor_reports`
 **Notable hops:** Ticket resolution can trigger paid-course enrollment via `courses.CreateEnrollmentTx` · gated by `mentoring.assign_tickets`/`mentoring.manage_reports` permissions
 
 ### Messaging & FAQs
