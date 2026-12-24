@@ -105,7 +105,7 @@ function restoreAnswer(saved: SavedAnswer): AnswerValue | undefined {
   return undefined;
 }
 
-export function restoreState(saved: SavedAnswer[]): Pick<AnswersState, "answers" | "markedForReview"> {
+function restoreState(saved: SavedAnswer[]): Pick<AnswersState, "answers" | "markedForReview"> {
   const answers: Record<string, AnswerValue> = {};
   const markedForReview: Record<string, boolean> = {};
   for (const row of saved) {
