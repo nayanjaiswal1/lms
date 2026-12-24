@@ -563,6 +563,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `DELETE /api/modules/{moduleID}/translations/{locale}` → `h.DeleteModuleTranslation` · `backend/internal/courses/routes.go`
 - `PUT /api/modules/{moduleID}/translations/{locale}` → `h.PutModuleTranslation` · `backend/internal/courses/routes.go`
 - `GET /api/my/analytics` → `h.MyAnalytics` · `backend/internal/assessment/routes.go`
+- `GET /api/my/assessment-results` → `h.ListMyResults` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessments` → `h.ListMyAssessments` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessments/{assessmentID}/attempts` → `h.ListMyAssessmentAttempts` · `backend/internal/assessment/routes.go`
 - `GET /api/my/groups` → `h.ListMine` · `backend/internal/groups/routes.go`
@@ -1029,7 +1030,7 @@ Tables: ai_org_budgets, ai_org_month_spend, ai_usage_daily, ai_usage_events, org
 
 ### assessment
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions, content_assignments, course_modules, course_sections, courses, enrollments, group_invitations, group_member_details, group_members, groups, interview_evaluations, interview_skill_scores, lab_ai_interactions, lab_definitions, lab_sessions, lab_task_completions, org_members, organizations, question_categories, question_versions, questions, test_templates, users, xp_events
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, attempt_events, coding_submissions, content_assignments, course_modules, course_sections, courses, enrollments, group_invitations, group_member_details, group_members, groups, interview_evaluations, interview_skill_scores, lab_ai_interactions, lab_definitions, lab_sessions, lab_task_completions, org_members, organizations, path_items, paths, question_categories, question_versions, questions, test_templates, user_paths, users, xp_events
 
 - `eval_bridge.go`: EvalQuestionRow, CandidateContext, EvalQuestion, EvalOverall, BuildSkillScores
 - `evaluator.go`: EvaluationResult, BuildQuestionPrompt, BuildOverallPrompt
@@ -1038,7 +1039,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `grading.go`: GradeMCQ, GradeCoding
 - `grading_queue.go`: GradingQueueItem, GradingQueue, GetGradingQueue
 - `handler.go`: Handler, NewHandler, CreateCategory, ListCategories, ListQuestionUsage, CreateQuestion, UpdateQuestion, GetQuestion, ListQuestions, ListQuestionTags, ArchiveQuestion
-- `handler_analytics.go`: AssessmentAnalytics, ListAssessmentAttempts, ListMyAssessmentAttempts, AttemptProctoringLog, MyAnalytics, OrgAnalytics
+- `handler_analytics.go`: AssessmentAnalytics, ListAssessmentAttempts, ListMyAssessmentAttempts, AttemptProctoringLog, MyAnalytics, ListMyResults, OrgAnalytics
 - `handler_assessment.go`: CreateAssessment, UpdateAssessment, ListAssessments, GetAssessment, AddAssessmentQuestion, AutoSelectAssessmentQuestions, RemoveAssessmentQuestion, SetAssessmentStatus, CreateAssignment, ListAssignments, DeleteAssignment
 - `handler_attempt.go`: ListMyAssessments, StartAttempt, ResumeAttempt, SaveMarks, SaveAnswer, SubmitAttempt, OverrideAnswerScore, RunCode, RecordEvent, GetAttemptResult
 - `handler_dashboard.go`: GetGroupAnalytics
@@ -1053,7 +1054,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `models.go`: ProctoringConfig, MCQOption, MCQContent, TestCase, CodingContent, SubjectiveContent, Category, Question, QuestionUsage, Assessment, Attempt, DefaultProctoring, PracticeProctoring
 - `reaper.go`: AutoSubmitExpiredAttempts
 - `repo.go`: Repo, NewRepo
-- `repo_analytics.go`: AssessmentAnalytics, QuestionStat, StudentAnalytics, RecentResult, OrgAnalytics, AttemptRow, ListAssessmentAttempts
+- `repo_analytics.go`: AssessmentAnalytics, QuestionStat, StudentAnalytics, OrgAnalytics, AttemptRow, ListAssessmentAttempts
 - `repo_assessment.go`: AssessmentFilter, AssessmentQuestion, AssessmentQuestionFilter, Assignment, CreateAssessment, UpdateAssessment, GetAssessment, ListAssessments, SetStatus, AddQuestion, AutoSelectQuestions, RemoveQuestion, ListAssessmentQuestions, ListAttemptQuestions, CreateAssignments, ListAssignments, DeleteAssignment, IsUserAssigned
 - `repo_attempt.go`: AssignedAssessment, ExpiredAttemptRef, SavedAnswer, AttemptView, AnswerRow, AttemptQuestionContent, GradedAnswer, ReviewItem, ReviewOption, EventTally, ProctoringEvent, ListAssignedForUser, CountFinalAttempts, FindActiveAttempt, CreateAttempt, GetAttempt, GetAssessmentTitle, RotateSessionToken, ListExpiredInProgressAttempts, SetAttemptRewardResult, SaveAnswer, ListSavedAnswers, SaveMarks, ListAnswersForGrading, GetAttemptQuestionContent, FinalizeAttempt, OverrideAnswerScore, RecordCodingSubmission, AttemptReview, InsertEvent, TallyEvents, ListEvents
 - `repo_dashboard.go`: ClassHealth, ChapterMasteryCell, ChapterHintStat, BlockerBucket, BlockersBreakdown, EngagementPoint, GroupAnalytics, ChapterMastery, ChapterHintRanking, EngagementScatter
@@ -1063,6 +1064,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `repo_offline_tests.go`: TestTemplate, OfflineTestScoreEntry, OfflineTestSummary, OfflineTestScoreRow, OfflineTestDetail, CreateTestTemplate, ListTestTemplates, CreateOfflineTestScores, ListOfflineTests, GetOfflineTestScores, UpdateOfflineTestScore
 - `repo_public.go`: PublicAttempt, GetAssessmentByShortCode, CreatePublicAttempt, GetPublicAttemptByToken, FinalizePublicAttempt, OverridePublicAttemptScore, ListPublicAttempts
 - `repo_question.go`: QuestionFilter, CreateCategory, ListCategories, CreateQuestion, UpdateQuestion, GetQuestion, ListQuestions, ListQuestionTags, ListQuestionUsage, ArchiveQuestion
+- `repo_results.go`: ResultSourceType, ResultAttempt, ResultPath, ResultSource, AssessmentResult, ListResultsForUser
 - `routes.go`: New, RegisterRoutes, RegisterPublicRoutes
 - `sanitize.go`: StudentQuestion, StudentCodingView, SampleOnly
 - `sanitize_transcript.go`: SanitizeTranscript

@@ -302,7 +302,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/admin/regional-pricing/actions.ts`: saveRegionalPricingAction
 - `frontend/app/(app)/assessments/[id]/results/actions.ts`: loadMoreAttemptsAction, loadMoreCandidatesAction
 - `frontend/app/(app)/assessments/[id]/take/actions.ts`: ActionResult, saveAnswerAction, saveMarksAction, recordEventAction, submitAttemptAction, runCodeAction
-- `frontend/app/(app)/assessments/actions.ts`: createAssessmentAction, updateAssessmentAction, addAssessmentQuestionAction, removeAssessmentQuestionAction, publishAssessmentAction, setAssessmentStatusAction, assignAssessmentAction, loadMoreAssessmentsAction
+- `frontend/app/(app)/assessments/actions.ts`: createAssessmentAction, updateAssessmentAction, addAssessmentQuestionAction, removeAssessmentQuestionAction, publishAssessmentAction, setAssessmentStatusAction, assignAssessmentAction, loadMoreAssessmentsAction, loadMoreResultsAction
 - `frontend/app/(app)/captures/actions.ts`: uploadCapturesAction, createCapturesAction, retryCaptureAction, dismissCaptureAction, promoteCaptureAction
 - `frontend/app/(app)/courses/actions.ts`: SnippetResult, runSnippetAction, archiveCourseAction, unenrollCourseAction
 - `frontend/app/(app)/focus-wall/actions.ts`: createNoteAction, updateNoteAction, deleteNoteAction, createCategoryAction, deleteCategoryAction
@@ -1632,8 +1632,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `answer-sync.ts`: SendAnswer, AnswerSync
 - `card-fields-settings.ts`: CardFieldKey, CARD_FIELD_LABELS, CardFieldsSettings, CARD_FIELDS_DEFAULTS, getCardFieldsSettings, toggleCardField, subscribeCardFieldsSettings
 - `config-schema.ts`: ASSESSMENT_SCOPE_OPTIONS, FULLSCREEN_EXIT_OPTIONS, ASSESSMENT_MODE_OPTIONS, AssessmentConfigSchema, AssessmentConfigFormData, SETTING_TOGGLES, PROCTOR_TOGGLES, modeFromProctoring, buildProctoringPayload
-- `server.ts`: ProctoringEvent, getMyAssessments, getAttemptResult, getMyAnalytics, getAssessments, getAssessment, AssessmentQuestionFull, getQuestions, getCategories, getQuestionUsage, getQuestionTags, getAssessmentAnalytics, getAssessmentAttempts, getMyAssessmentAttempts, getAssessmentCandidates, getAttemptProctoringLog, getOrgAnalytics, startAttempt, getEvaluation, getStudentProgress, getSkillTrends, getReviewQueue, getGradingQueue
-- `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, SavedAnswer, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
+- `server.ts`: ProctoringEvent, getMyAssessments, getAttemptResult, getMyAnalytics, getMyResults, getAssessments, getAssessment, AssessmentQuestionFull, getQuestions, getCategories, getQuestionUsage, getQuestionTags, getAssessmentAnalytics, getAssessmentAttempts, getMyAssessmentAttempts, getAssessmentCandidates, getAttemptProctoringLog, getOrgAnalytics, startAttempt, getEvaluation, getStudentProgress, getSkillTrends, getReviewQueue, getGradingQueue
+- `student-view.ts`: ResultSection, groupResultsBySource, AssignedState, assignedState, sortAssigned
+- `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, ResultSourceType, AssessmentResult, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, SavedAnswer, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
 - `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, AnswerValue, isAnswered, useAnswers
 - `use-camera-setup.ts`: PermissionStatus, UseCameraSetup, useCameraSetup
 - `use-devtools-detector.ts`: useDevToolsDetector

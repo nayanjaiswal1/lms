@@ -111,6 +111,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Group(func(r chi.Router) {
 		r.Get("/api/my/assessments", h.ListMyAssessments)
 		r.Get("/api/my/analytics", h.MyAnalytics)
+		r.Get("/api/my/assessment-results", h.ListMyResults)
 		r.Get("/api/my/assessments/{assessmentID}/attempts", h.ListMyAssessmentAttempts)
 
 		r.Post("/api/invitations/accept", h.AcceptInvitation)

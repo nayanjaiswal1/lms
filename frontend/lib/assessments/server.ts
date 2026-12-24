@@ -5,6 +5,7 @@ import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { PublicCandidate } from "@/lib/server/public";
 import type {
   AssignedAssessment,
+  AssessmentResult,
   Assessment,
   Question,
   Category,
@@ -49,9 +50,12 @@ export async function getMyAnalytics(): Promise<{
   passed: number;
   avg_percentage: number;
   total_time_sec: number;
-  recent: { attempt_id: string; title: string; percentage: number; passed: boolean; evaluated_at: string | null }[] | null;
 }> {
   return apiGet("/api/my/analytics");
+}
+
+export async function getMyResults(): Promise<Page<AssessmentResult>> {
+  return apiGetPage<AssessmentResult>("/api/my/assessment-results");
 }
 
 export async function getAssessments(query = ""): Promise<Assessment[]> {
