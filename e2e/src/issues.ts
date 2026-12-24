@@ -11,6 +11,16 @@ export function issue(...numbers: number[]): TestDetails {
   };
 }
 
+export const STILL_OPEN = 'still-open';
+
+export function stillOpen(n: number, part: string): TestDetails {
+  return details(issue(n), { annotation: { type: STILL_OPEN, description: part } });
+}
+
+export function stillOpenParts(annotations: ReadonlyArray<{ type: string; description?: string }>): string[] {
+  return annotations.flatMap((a) => (a.type === STILL_OPEN && a.description ? [a.description] : []));
+}
+
 export function issueNumbers(annotations: ReadonlyArray<{ type: string; description?: string }>): number[] {
   return annotations
     .flatMap((a) => (a.type === 'issue' && a.description?.startsWith(ISSUES_URL) ? [Number(a.description.slice(ISSUES_URL.length + 1))] : []));
