@@ -25,14 +25,14 @@ func TestListResultsForUser_OneRowPerQuizWithItsSource(t *testing.T) {
 		}
 		return id
 	}
-	student := mentorSeedUser(t, f.pool, f.orgID, "student", "results-student")
-	other := mentorSeedUser(t, f.pool, f.orgID, "student", "results-other")
+	student := mentorSeedUser(t, f.pool, f.orgID, "learner", "results-student")
+	other := mentorSeedUser(t, f.pool, f.orgID, "learner", "results-other")
 	quiz := func(slug string) string {
 		return one(`INSERT INTO assessments (org_id, title, slug, created_by) VALUES ($1, $2, $2, $3) RETURNING id`, f.orgID, slug, f.instructor)
 	}
 	attempt := func(quizID, userID string, n, pct, minutesAgo int) {
 		exec(`INSERT INTO assessment_attempts (assessment_id, user_id, org_id, attempt_number, status, percentage, passed, evaluated_at)
-		      VALUES ($1, $2, $3, $4, 'evaluated', $5, $5 >= 60, now() - make_interval(mins => $6))`, quizID, userID, f.orgID, n, pct, minutesAgo)
+		      VALUES ($1, $2, $3, $4, 'evaluated', $5, $6, now() - make_interval(mins => $7))`, quizID, userID, f.orgID, n, pct, pct >= 60, minutesAgo)
 	}
 
 	course := one(`INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'SQL', 'sql') RETURNING id`, f.orgID, f.instructor)
