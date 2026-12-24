@@ -31,7 +31,7 @@ export default async function ErasedAccountsPage({ searchParams }: { searchParam
         {page.items.length === 0 ? (
           <p className="empty-state">No accounts have been erased.</p>
         ) : (
-          <ul className="stack-sm">
+          <ul className="list-stack">
             {page.items.map((a) => (
               <li className="flex flex-wrap justify-between gap-2 text-sm" key={a.id}>
                 <code className="break-all">{a.id}</code>

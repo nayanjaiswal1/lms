@@ -873,6 +873,8 @@ html.dark[data-accent="amber"] {
   .stack-sm { @apply flex flex-col sm:flex-row gap-3; }
   .stack-md { @apply flex flex-col md:flex-row gap-4; }
   .stack-lg { @apply flex flex-col lg:flex-row gap-6; }
+  /* Vertical list at every width; stack-* switch to a row and must not wrap lists */
+  .list-stack { @apply flex min-w-0 flex-col gap-3; }
 
   /* ── Responsive grids (override card-grid for specific needs) ────── */
   /* 1 col → 2 col → 3 col */

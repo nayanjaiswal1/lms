@@ -128,7 +128,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         {user.passkeys.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No passkeys.</p>
         ) : (
-          <ul className="stack-sm mt-3">
+          <ul className="list-stack mt-3">
             {user.passkeys.map((p) => (
               <li className="card-base flex flex-wrap items-center justify-between gap-3 p-4" key={p.id}>
                 <div className="min-w-0">
@@ -188,7 +188,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         {user.tier_history.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No plan changes yet.</p>
         ) : (
-          <ul className="stack-sm mt-3">
+          <ul className="list-stack mt-3">
             {user.tier_history.map((c) => (
               <li className="card-base p-4 text-sm" key={`${c.changed_at}-${c.new_tier_id}`}>
                 <p className="font-medium">
@@ -209,7 +209,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         {user.auth_events.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No recorded activity.</p>
         ) : (
-          <ul className="stack-sm mt-3">
+          <ul className="list-stack mt-3">
             {user.auth_events.map((e) => (
               <li className="card-base flex flex-wrap justify-between gap-2 p-4 text-sm" key={`${e.ts}-${e.event}`}>
                 <span className="font-medium">{humanizeKey(e.event)}</span>

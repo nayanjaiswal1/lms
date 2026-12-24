@@ -40,7 +40,7 @@ export default async function CodeSimilarityPage({ params, searchParams }: CodeS
           <p className="text-sm">{status === "open" ? "No open flags." : `No ${status} flags.`}</p>
         </div>
       ) : (
-        <ul className="stack-sm">
+        <ul className="list-stack">
           {page.items.map((f) => (
             <li key={f.id}>
               <Link className="card-interactive flex flex-wrap items-center gap-3 p-4" href={ROUTES.codeSimilarityFlag(f.id)}>
