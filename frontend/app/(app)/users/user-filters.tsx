@@ -43,7 +43,7 @@ export function UserFilters({ roleOptions }: Props) {
         onValueChange={(v) => void setFilters({ status: v as (typeof STATUS_FILTERS)[number], page: null })}
       >
         <SelectTrigger aria-label="Filter by status" className="h-11 w-full sm:w-40">
-          <SelectValue />
+          <SelectValue>{STATUS_FILTER_LABEL[filters.status]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {STATUS_FILTERS.map((f) => (
@@ -56,7 +56,7 @@ export function UserFilters({ roleOptions }: Props) {
 
       <Select value={filters.role} onValueChange={(v) => void setFilters({ role: v, page: null })}>
         <SelectTrigger aria-label="Filter by role" className="h-11 w-full sm:w-40">
-          <SelectValue />
+          <SelectValue>{filters.role === "all" ? "All roles" : humanizeKey(filters.role)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All roles</SelectItem>
@@ -73,7 +73,7 @@ export function UserFilters({ roleOptions }: Props) {
         onValueChange={(v) => void setFilters({ sort: v as (typeof SORT_VALUES)[number], page: null })}
       >
         <SelectTrigger aria-label="Sort users" className="h-11 w-full sm:w-44">
-          <SelectValue />
+          <SelectValue>{USER_SORT_OPTIONS.find((o) => o.value === filters.sort)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {USER_SORT_OPTIONS.map((o) => (

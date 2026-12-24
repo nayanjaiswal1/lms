@@ -186,6 +186,10 @@ const (
 
 	NoCapacityMessage = "No lab capacity right now: other labs are using all the available CPU. Please try again in a minute."
 
+	LabFilesMissingMessage = "This lab can't start because its files are missing. Please try another lab for now."
+
+	ProvisionFailedMessage = "The lab environment could not be provisioned. This is usually a temporary infrastructure issue. Please try again."
+
 	EndReasonResetFailed = "reset_failed"
 
 	EndReasonCPUAbuse = "cpu_abuse"

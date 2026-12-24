@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, useTransition, type Rea
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
-import { startLabSessionQueued } from "@/lib/labs/start-with-queue"
+import { useStartLab } from "@/lib/labs/use-start-lab"
 import { isLabAuthError, type LabVerifyBridge } from "@/components/labs/lab-workspace-content"
 import { useLabProvisioning } from "@/lib/labs/provisioning-context"
 import { isLabSessionAlreadyEnded, type GetSessionResponse, type Lab } from "@/lib/labs"
@@ -38,7 +38,8 @@ interface LessonLabProviderProps {
 
 export function LessonLabProvider({ lab, initialSession, children }: LessonLabProviderProps) {
   const router = useRouter()
-  const { session: activeSession, track, clear, registerCurrentPageLab, unregisterCurrentPageLab } = useLabProvisioning()
+  const { session: activeSession, clear, registerCurrentPageLab, unregisterCurrentPageLab } = useLabProvisioning()
+  const startLab = useStartLab()
   const [isStarting, startStarting] = useTransition()
   const [isEnding, startEnding] = useTransition()
   const [verifyBridge, setVerifyBridge] = useState<LabVerifyBridge | null>(null)
@@ -59,22 +60,7 @@ export function LessonLabProvider({ lab, initialSession, children }: LessonLabPr
     }
 
     startStarting(async () => {
-      const result = await startLabSessionQueued(lab.id, crypto.randomUUID())
-      if (result.error || !result.data) {
-        toast.error(result.error ?? "Failed to start lab session.")
-        return
-      }
-      track({
-        session_id: result.data.id,
-        lab_id: lab.id,
-        lab_title: lab.title,
-        lab_type: lab.lab_type,
-        status: result.data.status,
-        started_at: result.data.started_at,
-        expires_at: result.data.expires_at,
-        last_active_at: result.data.last_active_at,
-      })
-      router.refresh()
+      if (await startLab(lab)) router.refresh()
     })
   }
 

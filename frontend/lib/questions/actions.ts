@@ -29,6 +29,12 @@ export async function updateQuestionAction(
   return res;
 }
 
+export async function deleteQuestionAction(id: string): Promise<ActionResult<null>> {
+  const res = await apiAction<null>("DELETE", `${BASE}/${encodeURIComponent(id)}`);
+  if (res.ok) refresh();
+  return res;
+}
+
 export async function attemptAction(
   id: string,
   input: { answer: string; score?: number },

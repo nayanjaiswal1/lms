@@ -1939,3 +1939,9 @@ a max of 0 gives 0, never NaN. Ties break by title so the list is stable between
 Embeds the source and every candidate through `embedcache`, which only calls the provider for texts whose hash
 changed (rule 4: cached first). Any failure logs and returns nil so the caller ranks without similarity;
 `ErrUnavailable` (no provider configured) is expected and not logged.
+
+## handler.go (course by id or slug)
+
+### `if uuid.Validate(courseID) != nil`
+
+`/api/courses/{x}` accepts a slug as well as an id: QA #816 hit it with a slug and got a 500.

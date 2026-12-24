@@ -111,6 +111,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Group(func(r chi.Router) {
 		r.Get("/api/my/assessments", h.ListMyAssessments)
 		r.Get("/api/my/analytics", h.MyAnalytics)
+		r.Get("/api/my/assessments/{assessmentID}/attempts", h.ListMyAssessmentAttempts)
 
 		r.Post("/api/invitations/accept", h.AcceptInvitation)
 		r.Post("/api/invitations/decline", h.DeclineInvitation)
@@ -118,6 +119,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/assessments/{assessmentID}/attempts", h.StartAttempt)
 		r.Get("/api/attempts/{attemptID}", h.ResumeAttempt)
 		r.Put("/api/attempts/{attemptID}/answers", h.SaveAnswer)
+		r.Put("/api/attempts/{attemptID}/marks", h.SaveMarks)
 		r.Post("/api/attempts/{attemptID}/questions/{assessmentQuestionID}/run", h.RunCode)
 		r.Post("/api/attempts/{attemptID}/events", h.RecordEvent)
 		r.Post("/api/attempts/{attemptID}/submit", h.SubmitAttempt)

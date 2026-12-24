@@ -28,7 +28,7 @@ export function AnonModuleCompleteButton({ completed, onToggle, className }: Ano
       ) : (
         <>
           <Check aria-hidden className="mr-2 h-4 w-4" />
-          Mark as Complete
+          Mark as complete
         </>
       )}
     </Button>

@@ -29,7 +29,24 @@ func (h *Handler) ListAssessmentAttempts(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	page, err := h.repo.ListAssessmentAttempts(r.Context(), claims.OrgID, httputil.URLParam(r, "assessmentID"), p)
+	page, err := h.repo.ListAssessmentAttempts(r.Context(), claims.OrgID, httputil.URLParam(r, "assessmentID"), "", p)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, page)
+}
+
+func (h *Handler) ListMyAssessmentAttempts(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.repo.ListAssessmentAttempts(r.Context(), claims.OrgID, httputil.URLParam(r, "assessmentID"), claims.UserID, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return

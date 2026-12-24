@@ -25,7 +25,7 @@ import { AppMotionConfig } from '@/components/shared/app-motion-config'
 import { LabProvisioningWatcher } from '@/components/labs/lab-provisioning-watcher'
 import { SiteBanner } from '@/components/layout/site-banner'
 import { ActiveLabsBar } from '@/components/labs/active-labs-bar'
-import Loading from './loading'
+import { PageSkeleton } from '@/components/shared/page-skeleton'
 import './globals.css'
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -130,7 +130,7 @@ export default async function RootLayout({
           defaultTheme="system"
         >
           <NuqsAdapter>
-            <Suspense fallback={<Loading />}>
+            <Suspense fallback={<PageSkeleton />}>
               <AppProviders>{children}</AppProviders>
             </Suspense>
           </NuqsAdapter>

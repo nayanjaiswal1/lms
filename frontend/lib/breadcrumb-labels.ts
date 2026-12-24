@@ -37,9 +37,12 @@ const NO_PAGE = [
   "/workspaces/[^/]+/members/[^/]+",
 ].map((pattern) => new RegExp(`^${pattern}$`));
 
-export function humanizeSegment(segment: string): string {
+const VERBATIM_UNDER = ["/learning/subjects/"];
+
+export function humanizeSegment(segment: string, href = ""): string {
   if (ID_SEGMENT.test(segment)) return "Details";
-  return humanizeKey(decodeURIComponent(segment));
+  const decoded = decodeURIComponent(segment);
+  return VERBATIM_UNDER.some((p) => href.startsWith(p)) ? decoded : humanizeKey(decoded);
 }
 
 export function pageTitleLabel(title: string, brand: string): string | null {

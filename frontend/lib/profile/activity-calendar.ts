@@ -14,7 +14,7 @@ export function monthLabels(weeks: (Cell | null)[][]): (string | null)[] {
     labels.push(null)
     const cells = week.filter((c): c is Cell => c !== null)
     if (cells.length === 0) return
-    const month = new Date(cells[cells.length - 1].date).getMonth()
+    const month = new Date(cells[cells.length - 1].date).getUTCMonth()
     if (month === lastMonth) return
     lastMonth = month
     if (lastShown >= 0 && i - lastShown < MIN_WEEKS_BETWEEN_LABELS) labels[lastShown] = null

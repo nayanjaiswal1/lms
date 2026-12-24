@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/rewards"
@@ -34,6 +35,8 @@ func (h *Handler) ListMyAssessments(w http.ResponseWriter, r *http.Request) {
 type attemptPayload struct {
 	Attempt      Attempt           `json:"attempt"`
 	Questions    []StudentQuestion `json:"questions"`
+	Answers      []SavedAnswer     `json:"answers"`
+	Resumed      bool              `json:"resumed"`
 	Proctoring   ProctoringConfig  `json:"proctoring"`
 	Meta         attemptMeta       `json:"meta"`
 	SessionToken string            `json:"session_token"`
@@ -48,23 +51,21 @@ type attemptMeta struct {
 	PassPercentage  float64 `json:"pass_percentage"`
 }
 
-func (h *Handler) StartAttempt(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.RequireClaims(w, r)
-	if !ok {
-		return
-	}
-	att, questions, a, err := h.service.StartAttempt(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "assessmentID"))
+func writeAttemptPayload(w http.ResponseWriter, v AttemptView, err error) {
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	sessionToken := ""
-	if att.ActiveSessionToken != nil {
-		sessionToken = *att.ActiveSessionToken
+	if v.Attempt.ActiveSessionToken != nil {
+		sessionToken = *v.Attempt.ActiveSessionToken
 	}
+	a := v.Assessment
 	httputil.WriteJSON(w, http.StatusOK, attemptPayload{
-		Attempt:    att,
-		Questions:  questions,
+		Attempt:    v.Attempt,
+		Questions:  v.Questions,
+		Answers:    v.Answers,
+		Resumed:    v.Resumed,
 		Proctoring: a.Proctoring,
 		Meta: attemptMeta{
 			Title:           a.Title,
@@ -78,34 +79,55 @@ func (h *Handler) StartAttempt(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *Handler) StartAttempt(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	v, err := h.service.StartAttempt(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "assessmentID"))
+	writeAttemptPayload(w, v, err)
+}
+
 func (h *Handler) ResumeAttempt(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	att, questions, a, err := h.service.ResumeAttempt(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "attemptID"))
-	if err != nil {
+	v, err := h.service.ResumeAttempt(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "attemptID"))
+	writeAttemptPayload(w, v, err)
+}
+
+type saveMarksRequest struct {
+	Marks        map[string]bool `json:"marks"`
+	SessionToken string          `json:"session_token"`
+}
+
+const maxMarksPerRequest = 500
+
+func (h *Handler) SaveMarks(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req saveMarksRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if len(req.Marks) == 0 || len(req.Marks) > maxMarksPerRequest {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"marks": "Send between 1 and 500 marks."})
+		return
+	}
+	for id := range req.Marks {
+		if uuid.Validate(id) != nil {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"marks": "Each mark needs a question id."})
+			return
+		}
+	}
+	if err := h.service.SaveMarks(r.Context(), claims.UserID, httputil.URLParam(r, "attemptID"), req.SessionToken, req.Marks); err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	sessionToken := ""
-	if att.ActiveSessionToken != nil {
-		sessionToken = *att.ActiveSessionToken
-	}
-	httputil.WriteJSON(w, http.StatusOK, attemptPayload{
-		Attempt:    att,
-		Questions:  questions,
-		Proctoring: a.Proctoring,
-		Meta: attemptMeta{
-			Title:           a.Title,
-			DurationMinutes: a.DurationMinutes,
-			AllowBacktrack:  a.AllowBacktrack,
-			MockMode:        a.MockMode,
-			TotalPoints:     a.TotalPoints,
-			PassPercentage:  a.PassPercentage,
-		},
-		SessionToken: sessionToken,
-	})
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "Saved."})
 }
 
 type saveAnswerRequest struct {
@@ -385,7 +407,7 @@ func (h *Handler) GetAttemptResult(w http.ResponseWriter, r *http.Request) {
 			writeDomainError(w, err)
 			return
 		}
-		resp["review"] = review
+		resp["review"] = orderReview(review, att.Snapshot, optionSeed(a, att.ID))
 	}
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }

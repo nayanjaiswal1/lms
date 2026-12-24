@@ -32,7 +32,7 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const countdown = useCountdown(readyAt);
   const readSecondsLeft = hydrated ? countdown : readyAt > 0 ? minReadSeconds : 0;
-  const readPending = readSecondsLeft > 0;
+  const readPending = readSecondsLeft > 0 && (hideChecks || requiredIds.length === 0);
   const locked = !completed && (checkPending || labPending || readPending);
   const missing = [
     checkPending && "answer the knowledge check",
@@ -62,7 +62,7 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
       ) : (
         <>
           {locked ? <Lock aria-hidden className="mr-2 h-4 w-4" /> : <Check aria-hidden className="mr-2 h-4 w-4" />}
-          Mark as Complete
+          Mark as complete
         </>
       )}
     </Button>
@@ -88,9 +88,6 @@ function subscribeNever(): () => void {
 }
 
 function formatWait(seconds: number): string {
-  if (seconds >= 60) {
-    const minutes = Math.ceil(seconds / 60);
-    return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-  }
+  if (seconds >= 60) return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
 }

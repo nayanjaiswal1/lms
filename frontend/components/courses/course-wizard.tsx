@@ -327,7 +327,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
         <p className="text-xs text-muted-foreground">
           {wiz.draft.sections.length} section{wiz.draft.sections.length !== 1 ? "s" : ""} · {totalModules} lesson{totalModules !== 1 ? "s" : ""}
         </p>
-        <Button disabled={pending} onClick={handleSubmit}>
+        <Button disabled={pending || !wiz.draft.info.title.trim()} onClick={handleSubmit}>
           {pending
             ? (course ? "Saving…" : "Creating…")
             : (course ? "Save changes" : "Create course")}

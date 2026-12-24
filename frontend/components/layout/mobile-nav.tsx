@@ -129,7 +129,7 @@ export function MobileNav({ user }: Props) {
             <X aria-hidden className="h-5 w-5" />
           </Button>
         </div>
-        <SidebarNavContent user={user} onNavigate={() => setOpen(false)} />
+        <SidebarNavContent drawer user={user} onNavigate={() => setOpen(false)} />
         {user && <SidebarUserMenu user={user} onNavigate={() => setOpen(false)} />}
       </aside>
 

@@ -2,6 +2,7 @@ package labs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -374,13 +375,19 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 		}
 	}
 
+	workspace, err := s.kindWorkspace(provisionCtx, lab, session)
+	if err != nil {
+		fail("load lab files", err)
+		return
+	}
+
 	containerID, containerHost, err := s.acquireSandbox(provisionCtx, session, lab)
 	if err != nil {
 		fail("acquire sandbox", err)
 		return
 	}
 
-	if err := s.prepareLabEnvironment(provisionCtx, containerID, lab, session); err != nil {
+	if err := s.prepareLabEnvironment(provisionCtx, containerID, lab, session, workspace); err != nil {
 		_ = s.container.Kill(context.Background(), containerID)
 		fail("prepare lab environment", err)
 		return
@@ -405,7 +412,10 @@ func provisionFailure(err error) (endReason, detail string) {
 	if errors.Is(err, ErrUnschedulable) {
 		return EndReasonNoCapacity, NoCapacityMessage
 	}
-	return EndReasonProvisionFailed, err.Error()
+	if errors.Is(err, storage.ErrObjectNotFound) || errors.Is(err, ErrBundleCorrupt) {
+		return EndReasonProvisionFailed, LabFilesMissingMessage
+	}
+	return EndReasonProvisionFailed, ProvisionFailedMessage
 }
 
 func (s *Service) acquireSandbox(ctx context.Context, session *LabSession, lab *LabDefinition) (containerID, containerHost string, err error) {
@@ -452,9 +462,20 @@ func (s *Service) acquireSandbox(ctx context.Context, session *LabSession, lab *
 	return containerID, containerHost, nil
 }
 
-func (s *Service) prepareLabEnvironment(ctx context.Context, containerID string, lab *LabDefinition, session *LabSession) error {
+func (s *Service) kindWorkspace(ctx context.Context, lab *LabDefinition, session *LabSession) ([]byte, error) {
+	if _, isKind := kindFor(lab); !isKind {
+		return nil, nil
+	}
+	v, err := s.sessionVariant(ctx, lab, session, true, false)
+	if err != nil {
+		return nil, fmt.Errorf("labs.Service.kindWorkspace: %w", err)
+	}
+	return v.WorkspaceBundle, nil
+}
+
+func (s *Service) prepareLabEnvironment(ctx context.Context, containerID string, lab *LabDefinition, session *LabSession, workspace []byte) error {
 	if _, isKind := kindFor(lab); isKind {
-		if err := s.seedKindWorkspace(ctx, containerID, lab, session); err != nil {
+		if err := s.seedKindWorkspace(ctx, containerID, workspace, session); err != nil {
 			return fmt.Errorf("labs.Service.prepareLabEnvironment: %w", err)
 		}
 	}
@@ -795,7 +816,13 @@ func (s *Service) resetContainerSession(ctx context.Context, session *LabSession
 		_ = s.container.Kill(context.Background(), newContainerID)
 		return nil, nil, ErrResetFailed
 	}
-	if err := s.prepareLabEnvironment(ctx, newContainerID, lab, session); err != nil {
+	workspace, err := s.kindWorkspace(ctx, lab, session)
+	if err != nil {
+		slog.Error("labs.Service.resetContainerSession: load lab files", "session_id", session.ID, "error", err)
+		_ = s.container.Kill(context.Background(), newContainerID)
+		return nil, nil, ErrResetFailed
+	}
+	if err := s.prepareLabEnvironment(ctx, newContainerID, lab, session, workspace); err != nil {
 		slog.Error("labs.Service.resetContainerSession: prepare replacement", "session_id", session.ID, "error", err)
 		_ = s.container.Kill(context.Background(), newContainerID)
 		return nil, nil, ErrResetFailed
@@ -1113,6 +1140,11 @@ func (s *Service) finalizeTaskPass(ctx context.Context, session *LabSession, lab
 
 const waitForReadinessDeadline = time.Duration(ProvisionTimeoutSeconds+ProvisionReapGraceSeconds+30) * time.Second
 
+type readinessEvent struct {
+	Type    string `json:"type"`
+	Message string `json:"message,omitempty"`
+}
+
 func (s *Service) WaitForReadiness(ctx context.Context, w http.ResponseWriter, sessionID string) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -1128,7 +1160,22 @@ func (s *Service) WaitForReadiness(ctx context.Context, w http.ResponseWriter, s
 	w.Header().Set("Connection", "keep-alive")
 
 	emit := func(eventType string) {
-		fmt.Fprintf(w, "data: {\"type\":%q}\n\n", eventType)
+		event := readinessEvent{Type: eventType}
+		if eventType == "failed" {
+			event.Message = ProvisionFailedMessage
+			if session, err := s.repo.GetSessionByID(context.WithoutCancel(ctx), sessionID); err == nil && session.ProvisionError != nil {
+				event.Message = *session.ProvisionError
+			}
+		}
+		data, err := json.Marshal(event)
+		if err != nil {
+			slog.Error("labs.Service.WaitForReadiness: marshal event", "session_id", sessionID, "error", err)
+			return
+		}
+		if _, err := fmt.Fprintf(w, "data: %s\n\n", data); err != nil {
+			slog.Debug("labs.Service.WaitForReadiness: client gone", "session_id", sessionID, "error", err)
+			return
+		}
 		flusher.Flush()
 	}
 

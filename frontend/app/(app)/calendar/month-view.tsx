@@ -27,6 +27,7 @@ interface MonthViewProps {
     isTask: boolean,
     notes?: string,
     priority?: CalendarEventPriority,
+    guests?: string[],
   ) => void;
   onCreateCancel: () => void;
 }
@@ -140,6 +141,7 @@ export function MonthView({
                 {isCreatingHere && (
                   <PopoverContent
                     align="start"
+                    aria-label="New event"
                     className="w-96 max-w-[calc(100vw-2rem)]"
                     collisionPadding={16}
                     onClick={(e) => e.stopPropagation()}

@@ -85,7 +85,7 @@ export function ResultConsole({
   const { label, tone, Icon } = STATUS[status];
   const stats = [
     ["Lines run", String(linesRun)],
-    ["Printed", `${printed} / ${lines.length}`],
+    ["Output", status === "finished" ? `${lines.length} ${lines.length === 1 ? "line" : "lines"}` : `${printed} of ${lines.length} lines`],
   ];
   const entries = Object.entries(locals);
   return (
@@ -115,7 +115,7 @@ export function ResultConsole({
         </dl>
         {sample && (
           <>
-            <span className="shrink-0 rounded-pill border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold uppercase tracking-wide text-primary">
+            <span className="shrink-0 rounded-pill border border-terminal-border bg-terminal-chrome px-2 py-0.5 font-semibold uppercase tracking-wide text-terminal-foreground">
               {sample.tag}
             </span>
             <p

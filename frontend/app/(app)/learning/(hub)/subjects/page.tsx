@@ -119,7 +119,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-muted-foreground tabular-nums">{offset > 0 || page.has_more ? `Showing ${offset + 1}–${offset + page.questions.length}` : page.questions.length === 1 ? "1 question" : `${page.questions.length} questions`}</span>
+          <span className="text-muted-foreground tabular-nums">{page.questions.length === 0 ? null : offset > 0 || page.has_more ? `Showing ${offset + 1}–${offset + page.questions.length}` : page.questions.length === 1 ? "1 question" : `${page.questions.length} questions`}</span>
           {dups.extra > 0 && <MergeDuplicatesButton extra={dups.extra} />}
         </div>
 

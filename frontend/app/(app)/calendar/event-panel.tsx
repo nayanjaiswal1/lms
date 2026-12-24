@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { formatTimeLabel } from "@/app/(app)/calendar/calendar-math";
 import { layerMetaFor, primaryLayerFor } from "@/app/(app)/calendar/event-block";
 import { EditEventForm } from "@/app/(app)/calendar/edit-event-form";
@@ -48,6 +49,7 @@ interface EventPanelProps {
   onOpenChange: (open: boolean) => void;
   onAttendeeChanged: (attendee: Attendee) => void;
   onInvited: (invite: EventInvite) => void;
+  onCancelled: (id: string) => void;
   onEventChanged: (event: CalendarEvent) => void;
   onRefetchNeeded: () => void;
 }
@@ -60,12 +62,14 @@ export function EventPanel({
   open,
   onOpenChange,
   onAttendeeChanged,
+  onCancelled,
   onInvited,
   onEventChanged,
   onRefetchNeeded,
 }: EventPanelProps) {
   const [notes, setNotes] = React.useState(event.notes ?? "");
   const [isEditing, setIsEditing] = React.useState(false);
+  const [confirmScope, setConfirmScope] = React.useState<"single" | "series" | null>(null);
   const readOnly = event.is_virtual;
 
   async function saveNotes() {
@@ -103,6 +107,8 @@ export function EventPanel({
       return;
     }
     toast.success("Event cancelled.");
+    setConfirmScope(null);
+    onCancelled(event.id);
     onRefetchNeeded();
     onOpenChange(false);
   }
@@ -156,17 +162,17 @@ export function EventPanel({
                 <DropdownMenuContent align="end">
                   {event.recurrence_rule ? (
                     <>
-                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void handleCancel("single")}>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmScope("single")}>
                         <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
                         Cancel this event
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void handleCancel("series")}>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmScope("series")}>
                         <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
                         Cancel entire series
                       </DropdownMenuItem>
                     </>
                   ) : (
-                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void handleCancel("single")}>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmScope("single")}>
                       <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
                       Cancel event
                     </DropdownMenuItem>
@@ -263,6 +269,16 @@ export function EventPanel({
           <EventAttendees attendees={attendees} eventId={event.id} pendingInvites={pendingInvites} onInvited={onInvited} />
         )}
       </SheetContent>
+      <ConfirmDialog
+        cancelLabel="Keep event"
+        confirmLabel={confirmScope === "series" ? "Cancel series" : "Cancel event"}
+        description={confirmScope === "series" ? "Every event in this series is cancelled and guests are told." : "Guests are told the event is off."}
+        destructive
+        onConfirm={() => confirmScope && void handleCancel(confirmScope)}
+        onOpenChange={(o) => !o && setConfirmScope(null)}
+        open={confirmScope !== null}
+        title={confirmScope === "series" ? `Cancel every “${event.title}”?` : `Cancel “${event.title}”?`}
+      />
     </Sheet>
   );
 }

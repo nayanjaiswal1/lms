@@ -6,6 +6,7 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { LabReadinessInline } from "@/components/labs/lab-readiness-inline"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"
+import { showLabFailedToast } from "@/lib/labs/lab-failed-toast"
 
 interface LessonLabHeroProps {
   pageTitle?: string
@@ -19,7 +20,10 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
     return (
       <LabReadinessInline
         sessionId={initialSession.session.id}
-        onFailed={() => router.refresh()}
+        onFailed={(message) => {
+          showLabFailedToast(initialSession.session.id, message, handleStart)
+          router.refresh()
+        }}
         onReady={() => router.refresh()}
       />
     )

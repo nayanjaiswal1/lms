@@ -13,7 +13,7 @@ import {
   updateHabitAppearanceAction,
   updateHabitColorAction,
   updateHabitCompletionMetadataAction,
-} from "@/app/(standalone)/habits/actions";
+} from "@/app/(app)/habits/actions";
 import { AddHabitInline } from "@/components/habits/add-habit-inline";
 import { DailyHabitWheel } from "@/components/habits/daily-habit-wheel";
 import { GymPerformanceCard } from "@/components/habits/gym-performance-card";
@@ -69,15 +69,32 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
     setHabits((prev) => [...prev, result.data as Habit]);
   }
 
-  async function handleDelete(habitId: string) {
+  function handleDelete(habitId: string) {
     const index = habits.findIndex((h) => h.id === habitId);
     const removed = habits[index];
+    if (!removed) return;
     setHabits((prev) => prev.filter((h) => h.id !== habitId));
-    const result = await deleteHabitAction(habitId);
-    if (!result.ok) {
-      toast.error(result.error ?? "Couldn't delete habit.");
-      if (removed) setHabits((prev) => prev.toSpliced(index, 0, removed));
-    }
+    let undone = false;
+    const commit = async () => {
+      if (undone) return;
+      const result = await deleteHabitAction(habitId);
+      if (!result.ok) {
+        toast.error(result.error ?? "Couldn't delete habit.");
+        setHabits((prev) => prev.toSpliced(index, 0, removed));
+      }
+    };
+    toast(`Deleted ${removed.name}`, {
+      duration: 5000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          undone = true;
+          setHabits((prev) => prev.toSpliced(index, 0, removed));
+        },
+      },
+      onAutoClose: () => void commit(),
+      onDismiss: () => void commit(),
+    });
   }
 
   async function handleColorChange(habitId: string, color: HabitColorValue) {

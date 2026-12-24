@@ -71,9 +71,9 @@ export function NewPageDialog({ folder, subject, pages, trigger, open: openProp,
     start(async () => {
       const result = await createPageAction(page);
       if (!result.ok) return setError(result.error ?? "Couldn't create the page.");
-      setOpen(false);
+      router.push(notesHref(result.subject ?? page.subject.trim(), result.concept ?? page.concept.trim()));
       toast.success(`Created ${page.concept.trim()}`);
-      router.push(notesHref(page.subject.trim(), page.concept.trim()));
+      setOpen(false);
     });
   }
 

@@ -36,11 +36,11 @@ export function HabitEntryForm({ habit, period, initialMetadata, onClose, onSave
   }
 
   return (
-    <section className="journal-input-panel rounded-lg border border-dashed border-border bg-muted/30 p-4">
+    <section className="rounded-lg border border-dashed border-border bg-muted/30 p-4">
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-2">
           <Icon aria-hidden className="size-4 text-primary" />
-          <h3 className="habits-journal-headline text-sm font-semibold uppercase tracking-widest text-primary">
+          <h3 className="text-sm font-semibold uppercase tracking-widest text-primary">
             {habit.name}
           </h3>
           <span className="text-xs text-muted-foreground">{period}</span>

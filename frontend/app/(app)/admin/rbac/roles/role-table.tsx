@@ -3,7 +3,8 @@
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { Lock, UserCog, Eye, GraduationCap, Handshake, Crown, type LucideIcon } from "lucide-react";
+import { UserCog, type LucideIcon } from "lucide-react";
+import { roleIcon } from "@/lib/auth/role-icons";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
@@ -16,17 +17,10 @@ import { ROLE_TYPE_FILTERS, ROLE_STATUS_FILTERS } from "./role-filters";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { humanizeKey } from "@/lib/humanize";
 
-const SYSTEM_ROLE_ICONS: Record<string, LucideIcon> = {
-  viewer: Eye,
-  member: GraduationCap,
-  instructor: GraduationCap,
-  mentor: Handshake,
-  tenant_admin: Crown,
-};
 
 function getRoleIcon(role: Role): LucideIcon {
   if (!role.is_system) return UserCog;
-  return SYSTEM_ROLE_ICONS[role.name] ?? Lock;
+  return roleIcon(role.name);
 }
 
 export interface Role {

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { StudentQuestion } from "@/lib/assessments/types";
+import type { SavedAnswer, StudentQuestion } from "@/lib/assessments/types";
 
 export type MCQAnswer = { selected: string[] };
 export type CodingAnswer = { language: string; code: string };
@@ -90,13 +90,38 @@ function reducer(state: AnswersState, action: Action): AnswersState {
   }
 }
 
-export function useAnswers(questions: StudentQuestion[]) {
-  const [state, dispatch] = React.useReducer(reducer, {
-    answers: {},
-    markedForReview: {},
+function restoreAnswer(saved: SavedAnswer): AnswerValue | undefined {
+  const raw = saved.answer;
+  if (raw && typeof raw === "object") {
+    const value = raw as Record<string, unknown>;
+    if (Array.isArray(value.selected)) {
+      return { selected: value.selected.filter((id): id is string => typeof id === "string") };
+    }
+    if (typeof value.code === "string" && typeof value.language === "string") {
+      return { code: value.code, language: value.language };
+    }
+  }
+  if (saved.transcript !== null) return { transcript: saved.transcript };
+  return undefined;
+}
+
+function restoreState(saved: SavedAnswer[]): Pick<AnswersState, "answers" | "markedForReview"> {
+  const answers: Record<string, AnswerValue> = {};
+  const markedForReview: Record<string, boolean> = {};
+  for (const row of saved) {
+    const value = restoreAnswer(row);
+    if (value) answers[row.assessment_question_id] = value;
+    if (row.marked) markedForReview[row.assessment_question_id] = true;
+  }
+  return { answers, markedForReview };
+}
+
+export function useAnswers(questions: StudentQuestion[], saved: SavedAnswer[]) {
+  const [state, dispatch] = React.useReducer(reducer, saved, (rows) => ({
+    ...restoreState(rows),
     index: 0,
     submitting: false,
-  });
+  }));
 
   const answeredCount = React.useMemo(
     () => questions.filter((q) => isAnswered(state.answers[q.assessment_question_id])).length,

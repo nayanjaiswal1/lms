@@ -103,6 +103,7 @@ export function JournalEntryForm({
       if (similar)
         toast.info(`You've written about this before: ${similar.entry_date} · ${similar.title}`);
       toast.success("Entry added.");
+      form.reset({ entry_date: todayLocalISODate(), category: "", subcategory: "", title: "", content: "" });
     }
     if (onSaved) onSaved();
     else router.push(ROUTES.JOURNAL);
@@ -185,7 +186,7 @@ export function JournalEntryForm({
                 ? "Suggesting…"
                 : entry
                   ? "Save changes"
-                  : "Add Learning"}
+                  : "Add learning"}
           </Button>
         </div>
       </form>

@@ -256,7 +256,12 @@ func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	tree, err := h.service.GetCourseTree(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "courseID"))
+	courseID := httputil.URLParam(r, "courseID")
+	if uuid.Validate(courseID) != nil {
+		h.writeCourseBySlug(w, r, claims.OrgID, claims.UserID, courseID)
+		return
+	}
+	tree, err := h.service.GetCourseTree(r.Context(), claims.OrgID, claims.UserID, courseID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -269,7 +274,11 @@ func (h *Handler) GetCourseBySlug(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	detail, err := h.service.GetCourseDetailForViewer(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "slug"))
+	h.writeCourseBySlug(w, r, claims.OrgID, claims.UserID, httputil.URLParam(r, "slug"))
+}
+
+func (h *Handler) writeCourseBySlug(w http.ResponseWriter, r *http.Request, orgID, userID, slug string) {
+	detail, err := h.service.GetCourseDetailForViewer(r.Context(), orgID, userID, slug)
 	if err != nil {
 		writeDomainError(w, err)
 		return

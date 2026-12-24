@@ -12,6 +12,7 @@ import {
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { RoleSwitcher, useMyRoles } from "@/components/layout/role-switcher";
+import { ActingAsChip } from "@/components/layout/acting-as-chip";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
@@ -29,7 +30,8 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
   const myRoles = useMyRoles();
 
   return (
-    <div className="border-t border-sidebar-border p-3">
+    <div className="flex flex-col gap-2 border-t border-sidebar-border p-3">
+      {!collapsed && <ActingAsChip state={myRoles} />}
       <DropdownMenu onOpenChange={(open) => open && load()}>
         <DropdownMenuTrigger asChild>
           <Button aria-label="User menu"

@@ -4,7 +4,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { parseAsArrayOf, parseAsBoolean, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
-import { createEventAction, getEventAction, getIcsFeedUrlAction, listEventsAction, setEventCompletedAction, updateEventAction } from "@/lib/server/calendar";
+import { createEventAction, getEventAction, inviteAction, getIcsFeedUrlAction, listEventsAction, setEventCompletedAction, updateEventAction } from "@/lib/server/calendar";
 import { CALENDAR_LAYER, CALENDAR_VIEW } from "@/lib/calendar/types";
 import type { Attendee, CalendarEvent, CalendarEventDetail, CalendarEventPriority, CalendarLayer, CalendarView, EventInvite } from "@/lib/calendar/types";
 import {
@@ -42,6 +42,7 @@ interface GridState {
 type GridAction =
   | { type: "setEvents"; events: CalendarEvent[]; error?: string }
   | { type: "patchEvent"; event: CalendarEvent }
+  | { type: "removeEvent"; id: string }
   | { type: "setEventDetail"; detail: CalendarEventDetail | null }
   | { type: "patchAttendee"; attendee: Attendee }
   | { type: "addPendingInvite"; invite: EventInvite }
@@ -64,6 +65,8 @@ function gridReducer(state: GridState, action: GridAction): GridState {
           : [...state.events, action.event],
       };
     }
+    case "removeEvent":
+      return { ...state, events: state.events.filter((e) => e.id !== action.id) };
     case "setEventDetail":
       return { ...state, eventDetail: action.detail };
     case "patchAttendee": {
@@ -217,6 +220,7 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
     isTask: boolean,
     notes?: string,
     priority?: CalendarEventPriority,
+    guests?: string[],
   ) {
     const result = await createEventAction({
       event_type: isTask ? "task" : "custom",
@@ -233,6 +237,10 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
       return;
     }
     dispatch({ type: "patchEvent", event: result.data });
+    const eventId = result.data.id;
+    const invites = await Promise.all((guests ?? []).map((email) => inviteAction(eventId, email, "viewer")));
+    const failed = (guests ?? []).filter((_, i) => !invites[i].ok);
+    if (failed.length > 0) toast.error(`Couldn't invite ${failed.join(", ")}. Open the event to try again.`);
   }
 
   async function handleEventDropOnDay(eventId: string, day: Date) {
@@ -353,7 +361,7 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
           currentUserId={currentUserId}
           events={visibleEvents}
           onCreateCancel={() => dispatch({ type: "clearInteraction" })}
-          onCreateSubmit={(title, start, end, isTask, notes, priority) => void commitCreate(title, start, end, isTask, notes, priority)}
+          onCreateSubmit={(title, start, end, isTask, notes, priority, guests) => void commitCreate(title, start, end, isTask, notes, priority, guests)}
           onDayClick={(day) => dispatch({ type: "startCreateDay", day: day.toISOString() })}
           onEventClick={handleEventClick}
           onEventDropOnDay={(eventId, day) => void handleEventDropOnDay(eventId, day)}
@@ -368,7 +376,7 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
           events={visibleEvents}
           resizePreview={resizePreview}
           onCreateCancel={() => dispatch({ type: "clearInteraction" })}
-          onCreateSubmit={(title, start, end, isTask, notes, priority) => void commitCreate(title, start, end, isTask, notes, priority)}
+          onCreateSubmit={(title, start, end, isTask, notes, priority, guests) => void commitCreate(title, start, end, isTask, notes, priority, guests)}
           onEventClick={handleEventClick}
           onEventDropOnSlot={(eventId, start) => void handleEventDropOnSlot(eventId, start)}
           onResizeCommit={(eventId, newEnd) => void handleResizeCommit(eventId, newEnd)}
@@ -398,6 +406,7 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
           open={Boolean(selectedEvent)}
           pendingInvites={state.eventDetail?.id === selectedEvent.id ? state.eventDetail.pending_invites : null}
           onAttendeeChanged={(attendee) => dispatch({ type: "patchAttendee", attendee })}
+          onCancelled={(id) => dispatch({ type: "removeEvent", id })}
           onEventChanged={(event) => dispatch({ type: "patchEvent", event })}
           onInvited={(invite) => dispatch({ type: "addPendingInvite", invite })}
           onOpenChange={(open) => {

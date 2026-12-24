@@ -2,6 +2,7 @@ package assessment
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 )
@@ -69,7 +70,7 @@ func TestToStudentView_StripsAnswers(t *testing.T) {
 			Explanation: "secret reasoning",
 		}),
 	}
-	sq, err := toStudentView(aq, false)
+	sq, err := toStudentView(aq, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +103,7 @@ func TestToStudentView_HidesHiddenTestCases(t *testing.T) {
 			},
 		}),
 	}
-	sq, err := toStudentView(aq, false)
+	sq, err := toStudentView(aq, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,5 +162,37 @@ func TestDecodeProctoring(t *testing.T) {
 				t.Fatalf("decodeProctoring = %+v, want %+v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestOrderReviewFollowsAttemptOrderAndOptionShuffle(t *testing.T) {
+	opts := []ReviewOption{{ID: "a"}, {ID: "b"}, {ID: "c"}, {ID: "d"}}
+	items := []ReviewItem{
+		{AssessmentQuestionID: "q1", Position: 0, Options: opts},
+		{AssessmentQuestionID: "q2", Position: 1},
+		{AssessmentQuestionID: "q3", Position: 2},
+	}
+	got := orderReview(items, []byte(`{"order":["q3","q1","q2"]}`), "attempt-1")
+	ids := []string{got[0].AssessmentQuestionID, got[1].AssessmentQuestionID, got[2].AssessmentQuestionID}
+	if !slices.Equal(ids, []string{"q3", "q1", "q2"}) {
+		t.Fatalf("order = %v, want q3 q1 q2", ids)
+	}
+
+	view, err := toStudentView(AssessmentQuestion{ID: "q1", Type: QuestionTypeMCQ, Content: []byte(`{"options":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]}`)}, "attempt-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shown struct {
+		Options []struct {
+			ID string `json:"id"`
+		} `json:"options"`
+	}
+	if err := json.Unmarshal(view.Content, &shown); err != nil {
+		t.Fatal(err)
+	}
+	for i, o := range shown.Options {
+		if got[1].Options[i].ID != o.ID {
+			t.Fatalf("review options %v differ from attempt options %v", got[1].Options, shown.Options)
+		}
 	}
 }

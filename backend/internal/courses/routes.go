@@ -94,6 +94,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Post("/api/modules/{moduleID}/reflection", h.SubmitReflection)
 	r.Get("/api/modules/{moduleID}/reflection/me", h.GetMyReflection)
 	r.Put("/api/modules/{moduleID}/notes", h.SaveLessonNote)
+	r.Delete("/api/modules/{moduleID}/notes", h.DeleteLessonNote)
 	r.Get("/api/modules/{moduleID}/notes/me", h.GetMyLessonNote)
 	r.Get("/api/courses/{courseID}/progress/me", h.GetMyProgress)
 	r.Get("/api/bundles", h.ListBundles)

@@ -30,6 +30,7 @@ interface ProctorPreflightProps {
   meta: AttemptMeta;
   proctoring: ProctoringConfig;
   setup: UseCameraSetup;
+  resumed: boolean;
   onBegin: () => void;
 }
 
@@ -91,13 +92,24 @@ export function ProctorPreflight({
   meta,
   proctoring,
   setup,
+  resumed,
   onBegin,
 }: ProctorPreflightProps) {
   const devToolsOpen = useDevToolsDetector(proctoring.block_devtools);
   const cameraReady = !proctoring.require_camera || setup.canProceed || setup.camera === "denied";
   const canBegin = cameraReady && !(proctoring.block_devtools && devToolsOpen);
-  const beginLabel =
-    proctoring.require_fullscreen ? "Enter Fullscreen & Begin" : "Begin Test";
+  const hasRules =
+    proctoring.require_fullscreen ||
+    proctoring.block_copy_paste ||
+    proctoring.block_devtools ||
+    proctoring.max_tab_switches > 0;
+  const verb = resumed ? "Resume" : "Begin";
+  const beginLabel = proctoring.require_fullscreen ? `Enter fullscreen & ${verb.toLowerCase()}` : `${verb} test`;
+  const intro = resumed
+    ? "Your answers are saved. The timer kept running while you were away."
+    : hasRules
+      ? "Review the rules below, then begin your test."
+      : "Begin when you're ready.";
 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
@@ -141,9 +153,7 @@ export function ProctorPreflight({
             </div>
             <div className="flex flex-col gap-1.5">
               <p className="text-base font-semibold">{meta.title}</p>
-              <p className="text-sm text-muted-foreground">
-                Review the rules below and begin when you&apos;re ready.
-              </p>
+              <p className="text-sm text-muted-foreground">{intro}</p>
             </div>
           </div>
         )}
@@ -174,7 +184,7 @@ export function ProctorPreflight({
           <p className="page-description">
             {proctoring.require_camera || proctoring.allow_secondary_camera
               ? "Complete setup before starting. Your session will be monitored."
-              : "Review the rules below, then begin your test."}
+              : intro}
           </p>
         </div>
 
@@ -333,10 +343,7 @@ export function ProctorPreflight({
           </section>
         )}
 
-        {(proctoring.require_fullscreen ||
-          proctoring.block_copy_paste ||
-          proctoring.block_devtools ||
-          proctoring.max_tab_switches > 0) && (
+        {hasRules && (
           <section
             aria-label="Test rules"
             className={cn(

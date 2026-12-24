@@ -8,6 +8,7 @@ describe("humanizeSegment", () => {
     expect(humanizeSegment("ai-usage")).toBe("AI usage");
     expect(humanizeSegment("whats-new")).toBe("What's new");
     expect(humanizeSegment("qa-test-user")).toBe("QA test user");
+    expect(humanizeSegment("ci-cd", "/learning/subjects/ci-cd")).toBe("ci-cd");
   });
 
   it("names id segments as details", () => {

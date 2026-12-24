@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { ConfirmDialog } from "@nayanjaiswal1/kit/ui/confirm-dialog";
 import { closeTicketAction } from "@/lib/mentoring/actions";
 
 interface CloseTicketButtonProps {
@@ -10,12 +11,12 @@ interface CloseTicketButtonProps {
 }
 
 export function CloseTicketButton({ ticketId }: CloseTicketButtonProps) {
-  const [pending, setPending] = useState(false);
+  const [state, setState] = useState<"idle" | "confirm" | "pending">("idle");
 
   async function handleClose() {
-    setPending(true);
+    setState("pending");
     const result = await closeTicketAction(ticketId);
-    setPending(false);
+    setState("idle");
     if (result.error) {
       toast.error(result.error);
       return;
@@ -24,8 +25,20 @@ export function CloseTicketButton({ ticketId }: CloseTicketButtonProps) {
   }
 
   return (
-    <Button disabled={pending} size="sm" variant="outline" onClick={handleClose}>
-      {pending ? "Closing…" : "Close"}
-    </Button>
+    <>
+      <Button className="text-destructive hover:text-destructive" disabled={state === "pending"} size="sm" variant="ghost" onClick={() => setState("confirm")}>
+        {state === "pending" ? "Closing…" : "Close ticket"}
+      </Button>
+      <ConfirmDialog
+        destructive
+        confirmLabel="Close ticket"
+        description="The learner can no longer reply in this chat. You can't reopen it from here."
+        open={state !== "idle"}
+        pending={state === "pending"}
+        title="Close this ticket?"
+        onConfirm={() => void handleClose()}
+        onOpenChange={(open) => !open && state !== "pending" && setState("idle")}
+      />
+    </>
   );
 }

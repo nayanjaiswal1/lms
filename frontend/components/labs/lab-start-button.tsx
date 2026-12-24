@@ -6,7 +6,7 @@ import { Loader2, Terminal } from "lucide-react"
 import { Button, type ButtonProps } from "@nayanjaiswal1/kit/ui/button"
 import { toast } from "sonner"
 import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
-import { startLabSessionQueued } from "@/lib/labs/start-with-queue"
+import { useStartLab } from "@/lib/labs/use-start-lab"
 import { useLabProvisioning } from "@/lib/labs/provisioning-context"
 import { cn } from "@/lib/utils"
 import ROUTES from "@/lib/routes"
@@ -23,7 +23,8 @@ interface LabStartButtonProps {
 export function LabStartButton({ lab, className, label = "Launch Lab", idleVariant, size = "lg" }: LabStartButtonProps) {
   const [isStarting, setIsStarting] = useState(false)
   const router = useRouter()
-  const { session, track, clear } = useLabProvisioning()
+  const { session, clear } = useLabProvisioning()
+  const startLab = useStartLab()
 
   const isThisLab = session?.lab_id === lab.id
   const isOtherLabActive = session !== null && !isThisLab
@@ -33,36 +34,12 @@ export function LabStartButton({ lab, className, label = "Launch Lab", idleVaria
 
   const startThisLab = async () => {
     setIsStarting(true)
-    const idempotencyKey = crypto.randomUUID()
-
-    try {
-      const result = await startLabSessionQueued(lab.id, idempotencyKey)
-      if (result.error || !result.data) {
-        toast.error(result.error ?? "Failed to start lab session.")
-        setIsStarting(false)
-        return
-      }
-
-      if (result.data.status === "running") {
-        router.push(ROUTES.labSession(result.data.id))
-        return
-      }
-
-      track({
-        session_id: result.data.id,
-        lab_id: lab.id,
-        lab_title: lab.title,
-        lab_type: lab.lab_type,
-        status: result.data.status,
-        started_at: result.data.started_at,
-        expires_at: result.data.expires_at,
-        last_active_at: result.data.last_active_at,
-      })
-      setIsStarting(false)
-    } catch {
-      toast.error("Something went wrong. Please try again.")
-      setIsStarting(false)
+    const started = await startLab(lab)
+    if (started?.status === "running") {
+      router.push(ROUTES.labSession(started.id))
+      return
     }
+    setIsStarting(false)
   }
 
   const endOtherAndSwitch = async () => {
@@ -116,7 +93,7 @@ export function LabStartButton({ lab, className, label = "Launch Lab", idleVaria
 
   return (
     <Button
-      aria-label={isBusy ? buttonLabel : `Start ${lab.title}`}
+      aria-label={buttonLabel === label ? `${label}: ${lab.title}` : `${buttonLabel}. ${lab.title}`}
       className={cn("w-full sm:w-auto", className)}
       disabled={isBusy}
       size={size}

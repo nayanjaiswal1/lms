@@ -89,56 +89,51 @@ func (s *Service) Publish(ctx context.Context, orgID, assessmentID string) (Asse
 	return a, nil
 }
 
-func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID string) (Attempt, []StudentQuestion, Assessment, error) {
+func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID string) (AttemptView, error) {
 	a, err := s.repo.GetAssessment(ctx, orgID, assessmentID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 
 	assigned, err := s.repo.IsUserAssigned(ctx, assessmentID, userID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 	if !assigned {
-		return Attempt{}, nil, Assessment{}, ErrNotAssigned
+		return AttemptView{}, ErrNotAssigned
 	}
 	if err := assertOpen(a); err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 
 	if activeID, ok, err := s.repo.FindActiveAttempt(ctx, assessmentID, userID); err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	} else if ok {
 		activeAtt, err := s.repo.GetAttempt(ctx, activeID)
 		if err != nil {
-			return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+			return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 		}
-		qs, err := s.attemptState(ctx, activeAtt, a)
+		view, err := s.resumeView(ctx, activeAtt, a)
 		if err != nil {
-			return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+			return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 		}
-		token, err := s.repo.RotateSessionToken(ctx, activeAtt.ID)
-		if err != nil {
-			return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
-		}
-		activeAtt.ActiveSessionToken = &token
-		return activeAtt, qs, a, nil
+		return view, nil
 	}
 
 	used, err := s.repo.CountFinalAttempts(ctx, assessmentID, userID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 	if used >= a.MaxAttempts {
-		return Attempt{}, nil, Assessment{}, ErrNoAttemptsLeft
+		return AttemptView{}, ErrNoAttemptsLeft
 	}
 
 	questions, err := s.repo.ListAssessmentQuestions(ctx, assessmentID, AssessmentQuestionFilter{})
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 	if len(questions) == 0 {
-		return Attempt{}, nil, Assessment{}, ErrNoQuestions
+		return AttemptView{}, ErrNoQuestions
 	}
 
 	if a.ShuffleQuestions {
@@ -151,7 +146,7 @@ func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID 
 	}
 	snapshot, err := json.Marshal(map[string]any{"order": order})
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment: marshal snapshot: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment: marshal snapshot: %w", err)
 	}
 
 	now := time.Now()
@@ -167,44 +162,56 @@ func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID 
 	}
 	att, err = s.repo.CreateAttempt(ctx, att, questions)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 	token, err := s.repo.RotateSessionToken(ctx, att.ID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
 	att.ActiveSessionToken = &token
 
-	views, err := buildStudentViews(questions, order, a.ShuffleOptions)
+	views, err := buildStudentViews(questions, order, optionSeed(a, att.ID))
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.StartAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
-	return att, views, a, nil
+	return AttemptView{Attempt: att, Questions: views, Answers: []SavedAnswer{}, Assessment: a}, nil
 }
 
-func (s *Service) ResumeAttempt(ctx context.Context, orgID, userID, attemptID string) (Attempt, []StudentQuestion, Assessment, error) {
+func (s *Service) ResumeAttempt(ctx context.Context, orgID, userID, attemptID string) (AttemptView, error) {
 	att, err := s.repo.GetAttempt(ctx, attemptID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
 	}
 	if att.UserID != userID {
-		return Attempt{}, nil, Assessment{}, ErrNotAttemptOwner
+		return AttemptView{}, ErrNotAttemptOwner
 	}
 	a, err := s.repo.GetAssessment(ctx, orgID, att.AssessmentID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
+		return AttemptView{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
 	}
 
+	view, err := s.resumeView(ctx, att, a)
+	if err != nil {
+		return AttemptView{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
+	}
+	return view, nil
+}
+
+func (s *Service) resumeView(ctx context.Context, att Attempt, a Assessment) (AttemptView, error) {
 	views, err := s.attemptState(ctx, att, a)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
+		return AttemptView{}, err
+	}
+	saved, err := s.repo.ListSavedAnswers(ctx, att.ID)
+	if err != nil {
+		return AttemptView{}, err
 	}
 	token, err := s.repo.RotateSessionToken(ctx, att.ID)
 	if err != nil {
-		return Attempt{}, nil, Assessment{}, fmt.Errorf("assessment.ResumeAttempt: %w", err)
+		return AttemptView{}, err
 	}
 	att.ActiveSessionToken = &token
-	return att, views, a, nil
+	return AttemptView{Attempt: att, Questions: views, Answers: saved, Assessment: a, Resumed: true}, nil
 }
 
 func (s *Service) attemptState(ctx context.Context, att Attempt, a Assessment) ([]StudentQuestion, error) {
@@ -227,7 +234,7 @@ func (s *Service) attemptState(ctx context.Context, att Attempt, a Assessment) (
 		}
 	}
 
-	return buildStudentViews(questions, order, a.ShuffleOptions)
+	return buildStudentViews(questions, order, optionSeed(a, att.ID))
 }
 
 func (s *Service) SaveAnswer(ctx context.Context, userID, attemptID, sessionToken, assessmentQuestionID string, answer json.RawMessage, transcript *string, timeSpent int) error {
@@ -248,6 +255,23 @@ func (s *Service) SaveAnswer(ctx context.Context, userID, attemptID, sessionToke
 		return ErrAttemptExpired
 	}
 	return s.repo.SaveAnswer(ctx, attemptID, assessmentQuestionID, answer, transcript, timeSpent)
+}
+
+func (s *Service) SaveMarks(ctx context.Context, userID, attemptID, sessionToken string, marks map[string]bool) error {
+	att, err := s.repo.GetAttempt(ctx, attemptID)
+	if err != nil {
+		return fmt.Errorf("assessment.SaveMarks: %w", err)
+	}
+	if att.UserID != userID {
+		return ErrNotAttemptOwner
+	}
+	if err := checkSession(att, sessionToken); err != nil {
+		return fmt.Errorf("assessment.SaveMarks: %w", err)
+	}
+	if att.Status != AttemptInProgress {
+		return ErrAttemptClosed
+	}
+	return s.repo.SaveMarks(ctx, attemptID, marks)
 }
 
 func (s *Service) RunSample(ctx context.Context, userID, attemptID, sessionToken, assessmentQuestionID, language, code string) (RunResult, error) {
@@ -619,7 +643,7 @@ func breachedHardCap(p ProctoringConfig, tally EventTally) bool {
 	return false
 }
 
-func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleOptions bool) ([]StudentQuestion, error) {
+func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleSeed string) ([]StudentQuestion, error) {
 	byID := make(map[string]AssessmentQuestion, len(questions))
 	for _, q := range questions {
 		byID[q.ID] = q
@@ -631,7 +655,7 @@ func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleOp
 		if !ok {
 			continue
 		}
-		view, err := toStudentView(q, shuffleOptions)
+		view, err := toStudentView(q, shuffleSeed)
 		if err != nil {
 			return nil, fmt.Errorf("assessment.buildStudentViews: %w", err)
 		}

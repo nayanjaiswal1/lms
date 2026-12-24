@@ -105,6 +105,10 @@ export async function getAssessmentAttempts(id: string, cursor?: string): Promis
   return apiGetPage<AttemptRow>(`/api/assessments/${id}/attempts`, cursor);
 }
 
+export async function getMyAssessmentAttempts(id: string): Promise<Page<AttemptRow>> {
+  return apiGetPage<AttemptRow>(`/api/my/assessments/${id}/attempts`);
+}
+
 export async function getAssessmentCandidates(id: string): Promise<Page<PublicCandidate>> {
   return apiGetPage<PublicCandidate>(`/api/assessments/${id}/candidates`);
 }

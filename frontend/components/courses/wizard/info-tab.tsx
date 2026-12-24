@@ -99,7 +99,7 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile, titleError }: 
   return (
     <div className="form-stack max-w-2xl">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="title">Course title <span className="text-destructive">*</span></Label>
+        <Label htmlFor="title">Course title<span aria-hidden className="text-destructive">*</span><span className="sr-only">(required)</span></Label>
         <Input
           aria-describedby={titleError ? "title-error" : undefined}
           aria-invalid={Boolean(titleError)}

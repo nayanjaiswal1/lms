@@ -22,7 +22,7 @@ export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardPr
   if (!habit) {
     return (
       <section className="rounded-lg border border-border p-6">
-        <h2 className="habits-journal-headline mb-4 border-b border-border pb-2 section-label">
+        <h2 className="mb-4 border-b border-border pb-2 section-label">
           Sleep Quality
         </h2>
         <div className="empty-state py-8">
@@ -40,7 +40,7 @@ export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardPr
 
   return (
     <section className="rounded-lg border border-border p-6">
-      <h2 className="habits-journal-headline mb-4 border-b border-border pb-2 section-label">
+      <h2 className="mb-4 border-b border-border pb-2 section-label">
         Sleep Quality
       </h2>
       {hasData ? (

@@ -6,15 +6,18 @@ import { toast } from "sonner";
 import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions";
 import { useLabProvisioning } from "@/lib/labs/provisioning-context";
 import { isLabSessionAlreadyEnded } from "@/lib/labs";
+import { showLabFailedToast } from "@/lib/labs/lab-failed-toast";
+import { useStartLab } from "@/lib/labs/use-start-lab";
 import ROUTES from "@/lib/routes";
 
 const REDIRECT_COUNTDOWN_SECONDS = 3;
 const PROVISION_SAFETY_TIMEOUT_MS = 200_000;
 
-type ReadinessEvent = { type: "ready" | "failed" };
+type ReadinessEvent = { type: "ready" | "failed"; message?: string };
 
 export function LabProvisioningWatcher() {
   const { session, updateStatus, clear, currentPageLabId } = useLabProvisioning();
+  const startLab = useStartLab();
   const router = useRouter();
   const isInlineHosted = currentPageLabId !== null && currentPageLabId === session?.lab_id;
 
@@ -44,15 +47,11 @@ export function LabProvisioningWatcher() {
       router.push(ROUTES.labSession(sessionId));
     };
 
-    const reportFailed = () => {
+    const retryLab = { id: labId, title: session.lab_title, lab_type: session.lab_type };
+    const reportFailed = (message?: string) => {
       stopTimers();
-      toast.error("Lab failed to start", {
-        id: toastId,
-        description:
-          "The lab environment could not be provisioned. This is usually a temporary infrastructure issue.",
-        duration: 8000,
-        action: { label: "Try again", onClick: () => router.push(ROUTES.lab(labId)) },
-      });
+      toast.dismiss(toastId);
+      if (!isInlineHosted) showLabFailedToast(sessionId, message, () => void startLab(retryLab));
       clear(sessionId);
     };
 
@@ -135,18 +134,18 @@ export function LabProvisioningWatcher() {
         }
       } else if (data.type === "failed") {
         es.close();
-        reportFailed();
+        reportFailed(data.message);
       }
     };
 
-    safetyTimer = setTimeout(reportFailed, PROVISION_SAFETY_TIMEOUT_MS);
+    safetyTimer = setTimeout(() => reportFailed(), PROVISION_SAFETY_TIMEOUT_MS);
 
     return () => {
       stopTimers();
       es.close();
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, router, updateStatus, clear, isInlineHosted]);
+  }, [sessionId, router, updateStatus, clear, isInlineHosted, startLab]);
 
   return null;
 }

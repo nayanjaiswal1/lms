@@ -6,7 +6,7 @@ import { useLabReadiness } from "@/lib/labs/use-lab-readiness"
 interface LabReadinessInlineProps {
   sessionId: string
   onReady: () => void
-  onFailed: () => void
+  onFailed: (message?: string) => void
 }
 
 export function LabReadinessInline({ sessionId, onReady, onFailed }: LabReadinessInlineProps) {

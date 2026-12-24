@@ -183,7 +183,7 @@ describe("sidebar per role", () => {
     expect(l).toEqual(expect.arrayContaining(["Paths", "My learning", "Workspaces"]));
     // Revision, Notebook, Highlights and the journal are tabs and views of My learning, not menu items.
     expect(l).not.toEqual(expect.arrayContaining(["Revision"]));
-    expect(l).not.toContain("Saved Highlights");
+    expect(l).not.toContain("Saved highlights");
     expect(l).not.toContain("Journal");
   });
 
@@ -192,9 +192,9 @@ describe("sidebar per role", () => {
     expect(l).toEqual(expect.arrayContaining(["Instructor", "Groups", "Learn"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Overview");
-    expect(l).not.toContain("Roles & Permissions");
+    expect(l).not.toContain("Roles & permissions");
     expect(hub("instructor", TEACHING_HUB_GROUPS)).toEqual(
-      expect.arrayContaining(["Library", "Labs", "Question Bank"]),
+      expect.arrayContaining(["Library", "Labs", "Question bank"]),
     );
   });
 
@@ -210,12 +210,12 @@ describe("sidebar per role", () => {
     expect(l).toEqual(
       expect.arrayContaining([
         "Calendar", "Instructor", "Groups", "Tickets",
-        "Roles & Permissions", "Users", "Coupons", "Content Reports", "Organization Settings",
+        "Roles & permissions", "Users", "Coupons", "Content reports", "Organization settings",
       ]),
     );
     expect(l).not.toContain("Mentors");
     const learn = hub("tenant_admin", LEARN_HUB_GROUPS);
-    for (const tool of ["Revision", "Journal", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
+    for (const tool of ["Revision", "Journal", "Captures", "Saved highlights", "Algorithm visualizer", "Paths", "Interview experiences"]) {
       expect(learn).not.toContain(tool);
     }
   });
@@ -402,7 +402,7 @@ describe("searchablePages", () => {
   };
 
   it("covers account settings and help next to the learner pages", () => {
-    expect(pages("member")).toEqual(expect.arrayContaining(["Courses", "Paths", "Preferences", "Security", "Help & Support"]));
+    expect(pages("member")).toEqual(expect.arrayContaining(["Courses", "Paths", "Preferences", "Security", "Help & support"]));
   });
 
   it("adds organization settings only with their permission, and platform pages only for staff", () => {

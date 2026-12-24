@@ -9,7 +9,7 @@ interface LabReadinessWaitProps {
   sessionId: string
   missionTitle?: string
   onReady: () => void
-  onFailed: () => void
+  onFailed: (message?: string) => void
 }
 
 export function LabReadinessWait({

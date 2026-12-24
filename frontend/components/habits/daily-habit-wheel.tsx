@@ -142,7 +142,7 @@ export function DailyHabitWheel({
               const midR = (innerR + outerR) / 2;
               const midAngle = (startAngle + endAngle) / 2;
               const countPos = showCount ? polarToCartesian(CENTER_X, CENTER_Y, midR, midAngle) : null;
-              const clickable = cell.interactive && editable;
+              const clickable = cell.interactive;
               return (
                 <g key={`${habit.id}-${cell.period}`}>
                   <path

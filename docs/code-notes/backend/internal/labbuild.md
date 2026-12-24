@@ -342,7 +342,15 @@ GCBuilds first fails stuck in-flight builds (in flight longer than
 stuckBuildGrace with no live render/verify job, Repo.FailStuck), then deletes
 unpublished builds older than gcRetentionDays that are failed, or verified
 but superseded by a newer build of the same recipe. A build a lab or a task
-version points at is never touched.
+version points at is never touched. Deleted bundle keys go to the
+`lab_bundle_retired` tombstone table, and lab.bundle_gc deletes only
+tombstoned keys: it never lists the bucket and deletes what no row
+references. QA #816 found 190 of 238 referenced prod bundles gone after a
+backend pointed at the wrong bucket ran the old list-and-diff GC.
+
+ponytail: an upload that was never committed to a build row is no longer
+reclaimed. If orphan uploads add up, tombstone the key when the upload
+starts and clear it on commit.
 
 ## labset.go
 

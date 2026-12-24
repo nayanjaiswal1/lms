@@ -48,6 +48,7 @@ export function CreateProjectForm() {
   const router = useRouter();
   const form = useForm<FormData>({
     resolver: zodResolver(Schema),
+    mode: "onTouched",
     defaultValues: {
       title: "",
       requirement: "",
@@ -60,6 +61,7 @@ export function CreateProjectForm() {
   });
 
   const titleValue = useWatch({ control: form.control, name: "title" });
+  const requirementValue = useWatch({ control: form.control, name: "requirement" });
 
   const onSubmit = async (data: FormData) => {
     const result = await createWorkspaceAction({
@@ -82,11 +84,12 @@ export function CreateProjectForm() {
   return (
     <Form {...form}>
       <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
-        <FormInputField control={form.control} label="Title" name="title" placeholder="Real-time collaborative whiteboard" />
+        <FormInputField required control={form.control} label="Title" name="title" placeholder="Real-time collaborative whiteboard" />
 
         <FormTextareaField
           control={form.control}
           description="At least 50 characters — this becomes v1 of the requirement history."
+          required
           label="Requirement"
           name="requirement"
           placeholder="What the project is, what the team will build, and how success is judged…"
@@ -109,8 +112,8 @@ export function CreateProjectForm() {
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormInputField control={form.control} label="Min team size" name="team_size_min" type="number" />
-          <FormInputField control={form.control} label="Max team size" name="team_size_max" type="number" />
+          <FormInputField required control={form.control} label="Min team size" name="team_size_min" type="number" />
+          <FormInputField required control={form.control} label="Max team size" name="team_size_max" type="number" />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -136,7 +139,7 @@ export function CreateProjectForm() {
           />
         </div>
 
-        <Button className="self-end px-5 py-2.5" disabled={form.formState.isSubmitting} type="submit">
+        <Button className="self-end px-5 py-2.5" disabled={form.formState.isSubmitting || !titleValue.trim() || !requirementValue.trim()} type="submit">
           {form.formState.isSubmitting ? "Creating…" : "Create workspace"}
         </Button>
       </form>

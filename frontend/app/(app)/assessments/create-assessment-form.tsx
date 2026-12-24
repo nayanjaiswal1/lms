@@ -34,6 +34,7 @@ export function CreateAssessmentForm() {
   const [parentType, setParentType] = useState<AssessmentParentType>(ASSESSMENT_PARENT_TYPE.STANDALONE);
   const form = useForm<AssessmentConfigFormData>({
     resolver: zodResolver(AssessmentConfigSchema),
+    mode: "onTouched",
     defaultValues: {
       mode: "proctored",
       title: "",
@@ -58,6 +59,7 @@ export function CreateAssessmentForm() {
     },
   });
   const mode = useWatch({ control: form.control, name: "mode" });
+  const title = useWatch({ control: form.control, name: "title" });
   const requireFullscreen = useWatch({ control: form.control, name: "require_fullscreen" });
   const isProctored = mode === "proctored";
 
@@ -160,7 +162,7 @@ export function CreateAssessmentForm() {
               title="Basics"
             />
             <div className="form-stack">
-              <FormInputField control={form.control} label="Title" name="title" placeholder="Midterm — Data Structures" />
+              <FormInputField required control={form.control} label="Title" name="title" placeholder="Midterm — Data Structures" />
 
               <FormField
                 control={form.control}
@@ -186,9 +188,9 @@ export function CreateAssessmentForm() {
               title="Timing & scoring"
             />
             <div className="grid gap-4 sm:grid-cols-3">
-              <FormInputField control={form.control} label="Duration (min)" name="duration_minutes" type="number" />
-              <FormInputField control={form.control} label="Pass %" name="pass_percentage" type="number" />
-              <FormInputField control={form.control} label="Max attempts" name="max_attempts" type="number" />
+              <FormInputField required control={form.control} label="Duration (min)" name="duration_minutes" type="number" />
+              <FormInputField required control={form.control} label="Pass %" name="pass_percentage" type="number" />
+              <FormInputField required control={form.control} label="Max attempts" name="max_attempts" type="number" />
             </div>
           </section>
 
@@ -261,7 +263,7 @@ export function CreateAssessmentForm() {
           )}
         </div>
 
-        <Button className="self-end px-5 py-2.5" disabled={form.formState.isSubmitting} type="submit">
+        <Button className="self-end px-5 py-2.5" disabled={form.formState.isSubmitting || !title.trim()} type="submit">
           {form.formState.isSubmitting ? "Creating…" : "Create assessment"}
         </Button>
       </form>

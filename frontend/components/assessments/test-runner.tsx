@@ -38,8 +38,10 @@ import {
   type CodingAnswer,
   type TranscriptAnswer,
 } from "@/lib/assessments/use-answers";
+import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import {
   saveAnswerAction,
+  saveMarksAction,
   submitAttemptAction,
   recordEventAction,
 } from "@/app/(app)/assessments/[id]/take/actions";
@@ -61,13 +63,18 @@ interface TestRunnerProps {
 type Stage = "camera" | "active";
 type Confirming = "none" | "submit" | "exit" | "rules" | "superseded";
 
+function questionPrompt(q: StudentQuestion): string {
+  const prompt = (q.content as { prompt?: unknown }).prompt;
+  return typeof prompt === "string" ? prompt.trim() : "";
+}
+
 function proctorDurationSeconds(expiresAt: string | null, fallbackMinutes: number): number {
   if (!expiresAt) return fallbackMinutes * 60;
   return Math.max(1, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
 }
 
 export function TestRunner({ payload }: TestRunnerProps) {
-  const { attempt, questions: rawQuestions, proctoring, meta, session_token: sessionToken } = payload;
+  const { attempt, questions: rawQuestions, answers: savedAnswers, resumed, proctoring, meta, session_token: sessionToken } = payload;
   const router = useRouter();
 
   const orderedQuestions = React.useMemo(() => {
@@ -90,7 +97,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
     return out;
   }, [orderedQuestions]);
 
-  const { state, dispatch, answeredCount, markedCount } = useAnswers(orderedQuestions);
+  const { state, dispatch, answeredCount, markedCount } = useAnswers(orderedQuestions, savedAnswers);
   const cameraSetup = useCameraSetup(proctoring.require_camera);
 
   const [stage, setStage] = React.useState<Stage>("camera");
@@ -125,6 +132,22 @@ export function TestRunner({ payload }: TestRunnerProps) {
       ),
   );
 
+  const markSaverRef = React.useRef<DebouncedSaver<Record<string, boolean>> | null>(null);
+
+  const toggleMark = (qid: string) => {
+    const next = !state.markedForReview[qid];
+    dispatch({ kind: "toggleMark", qid });
+    markSaverRef.current ??= new DebouncedSaver<Record<string, boolean>>(
+      (marks) => saveMarksAction(attempt.id, sessionToken, marks as Record<string, boolean>),
+      {
+        onError: (message) => {
+          if (!markSupersededIfNeeded(message)) toast.error("Your review marks aren't saved yet.", { id: "marks-unsaved" });
+        },
+      },
+    );
+    markSaverRef.current.queue({ [qid]: next });
+  };
+
   const flush = React.useCallback(
     async (qid: string, value: AnswerValue | undefined) => {
       if (!value) return;
@@ -148,6 +171,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
       if (current) {
         await flush(current.assessment_question_id, state.answers[current.assessment_question_id]);
       }
+      await markSaverRef.current?.flush();
       const unsaved = await answerSync.settle();
       if (supersededRef.current) return;
       if (unsaved > 0 && !automatic) {
@@ -249,6 +273,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
           <ProctorPreflight
             meta={meta}
             proctoring={proctoring}
+            resumed={resumed}
             setup={cameraSetup}
             onBegin={() => {
               if (proctoring.require_fullscreen) proctor.requestFullscreen();
@@ -385,7 +410,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                     <Button
                       className="flex-1"
                       disabled={state.submitting || proctor.secondsLeft === 0}
-                      onClick={() => void submit("Test submitted. Good job!")}
+                      onClick={() => void submit("Test submitted.")}
                     >
                       {state.submitting ? (
                         "Submitting…"
@@ -426,9 +451,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge className="capitalize" variant="secondary">
-                          {current.type.replace("_", " ")}
-                        </Badge>
+                        <Badge variant="secondary">{QUESTION_TYPE_LABELS[current.type]}</Badge>
                         <Badge className="capitalize" variant="secondary">
                           {current.difficulty}
                         </Badge>
@@ -445,9 +468,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                           )}
                           size="sm"
                           variant="outline"
-                          onClick={() =>
-                            dispatch({ kind: "toggleMark", qid: current.assessment_question_id })
-                          }
+                          onClick={() => toggleMark(current.assessment_question_id)}
                         >
                           <Bookmark
                             aria-hidden
@@ -469,7 +490,9 @@ export function TestRunner({ payload }: TestRunnerProps) {
                       </div>
                     </div>
                   </div>
-                  <p className="text-sm font-medium text-muted-foreground">{current.title}</p>
+                  {!questionPrompt(current).startsWith(current.title.trim()) && (
+                    <p className="text-sm font-medium text-muted-foreground">{current.title}</p>
+                  )}
                 </div>
 
                 {isMCQQuestion(current) || isSubjectiveQuestion(current) ? (

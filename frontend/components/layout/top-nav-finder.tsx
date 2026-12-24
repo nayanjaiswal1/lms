@@ -215,7 +215,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
   return (
     <Popover onOpenChange={onOpenChange} open={open}>
       <Command
-        className={cn("relative h-auto max-w-full overflow-visible bg-transparent", vscode ? "w-full" : "w-64 lg:w-96 xl:w-120")}
+        className={cn("relative h-auto max-w-full overflow-visible bg-transparent", vscode ? "w-full" : "w-full lg:w-96 xl:w-120")}
         onValueChange={(href) => setSearch((s) => ({ ...s, picked: href }))}
         shouldFilter={false}
         value={selected}

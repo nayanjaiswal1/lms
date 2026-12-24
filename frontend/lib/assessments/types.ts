@@ -205,9 +205,18 @@ export interface AttemptMeta {
   pass_percentage: number;
 }
 
+export interface SavedAnswer {
+  assessment_question_id: string;
+  answer: unknown;
+  transcript: string | null;
+  marked: boolean;
+}
+
 export interface AttemptPayload {
   attempt: Attempt;
   questions: StudentQuestion[];
+  answers: SavedAnswer[];
+  resumed: boolean;
   proctoring: ProctoringConfig;
   meta: AttemptMeta;
   session_token: string;

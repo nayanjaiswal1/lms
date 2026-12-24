@@ -7,7 +7,7 @@ Update the entry when you change the code it describes.
 
 ### `export default async function StandaloneLayout({ children }: { children: React.ReactNode }) {`
 
-Routes here (What Now?, Habits, Board, GitLab planning) are self-contained
+Routes here (What Now?, Board, GitLab planning; Habits moved into the app shell in #816) are self-contained
 side-tools with their own visual identity — deliberately outside the app
 shell, no sidebar/bottom-nav chrome. They share one slim site header
 (brand link back to the dashboard plus the user menu, one --header-height

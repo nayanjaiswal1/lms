@@ -27,6 +27,18 @@ export async function saveAnswerAction(
   return { ok: !!result.ok, error: result.error };
 }
 
+export async function saveMarksAction(
+  attemptId: string,
+  sessionToken: string,
+  marks: Record<string, boolean>,
+): Promise<ActionResult> {
+  const result = await apiAction("PUT", `/api/attempts/${attemptId}/marks`, {
+    marks,
+    session_token: sessionToken,
+  });
+  return { ok: !!result.ok, error: result.error };
+}
+
 export async function recordEventAction(
   attemptId: string,
   sessionToken: string,

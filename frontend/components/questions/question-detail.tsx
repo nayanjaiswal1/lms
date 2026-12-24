@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { CopyButton } from "@nayanjaiswal1/kit/ui/copy-button";
 import { askClaudePrompt, DueBadge, HiddenAnswer, ImportanceBadge, StatusBadge, topicHref } from "@/components/questions/bits";
 import { QuestionDocument } from "@/components/questions/question-document";
+import { DeleteQuestionButton } from "@/components/questions/delete-question-button";
 import { GenerateAnswerButton, NotesEditor, PracticeForm, StarButton } from "@/components/questions/question-controls";
 import type { QuestionDetail as Detail } from "@/lib/questions/types";
 import { isDue } from "@/lib/questions/types";
@@ -37,6 +38,7 @@ export function QuestionDetail({ q, access, flat = false }: { q: Detail; access:
           <div className="flex shrink-0 items-center gap-2">
             <StarButton id={q.id} starred={q.starred} />
             <CopyButton label="Ask Claude" value={askClaudePrompt(q)} />
+            <DeleteQuestionButton id={q.id} title={q.title} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

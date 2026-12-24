@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/labs"
@@ -27,47 +28,38 @@ func NewLabBundleGCHandler(pool *pgxpool.Pool, store storage.PrivateStore) *LabB
 }
 
 func (h *LabBundleGCHandler) Handle(ctx context.Context, _ jobs.Job) error {
-	objects, err := h.store.List(ctx, labs.BundleKeyPrefix)
-	if err != nil {
-		return fmt.Errorf("lab.bundle_gc: list: %w", err)
-	}
-	if len(objects) == 0 {
-		return nil
-	}
 	rows, err := h.pool.Query(ctx, `
-		SELECT workspace_bundle_key FROM lab_build_variants
-		UNION SELECT grader_bundle_key FROM lab_build_variants
-		UNION SELECT payload->>'verify_bundle_key' FROM lab_build_variants WHERE payload ? 'verify_bundle_key'
-		UNION SELECT payload_key FROM lab_block_versions WHERE payload_key IS NOT NULL`)
+		SELECT r.key FROM lab_bundle_retired r
+		WHERE r.retired_at < now() - make_interval(secs => $1)
+		  AND NOT EXISTS (SELECT 1 FROM lab_build_variants v
+		                  WHERE v.workspace_bundle_key = r.key OR v.grader_bundle_key = r.key
+		                     OR v.payload->>'verify_bundle_key' = r.key)
+		  AND NOT EXISTS (SELECT 1 FROM lab_block_versions bv WHERE bv.payload_key = r.key)`,
+		labBundleGCGrace.Seconds())
 	if err != nil {
-		return fmt.Errorf("lab.bundle_gc: load references: %w", err)
+		return fmt.Errorf("lab.bundle_gc: load retired: %w", err)
 	}
-	defer rows.Close()
-	referenced := map[string]bool{}
-	for rows.Next() {
-		var k string
-		if err := rows.Scan(&k); err != nil {
-			return fmt.Errorf("lab.bundle_gc: scan: %w", err)
-		}
-		referenced[k] = true
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("lab.bundle_gc: rows: %w", err)
+	keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("lab.bundle_gc: scan: %w", err)
 	}
 
 	deleted := 0
-	for _, o := range objects {
-		if !strings.HasPrefix(o.Key, labs.BundleKeyPrefix) || referenced[o.Key] || time.Since(o.LastModified) < labBundleGCGrace {
+	for _, key := range keys {
+		if !strings.HasPrefix(key, labs.BundleKeyPrefix) {
 			continue
 		}
-		if err := h.store.Delete(ctx, o.Key); err != nil {
-			slog.Error("lab.bundle_gc: delete", "key", o.Key, "error", err)
+		if err := h.store.Delete(ctx, key); err != nil {
+			slog.Error("lab.bundle_gc: delete", "key", key, "error", err)
 			continue
+		}
+		if _, err := h.pool.Exec(ctx, `DELETE FROM lab_bundle_retired WHERE key = $1`, key); err != nil {
+			return fmt.Errorf("lab.bundle_gc: forget %s: %w", key, err)
 		}
 		deleted++
 	}
 	if deleted > 0 {
-		slog.Info("lab.bundle_gc: removed orphaned bundles", "count", deleted)
+		slog.Info("lab.bundle_gc: removed retired bundles", "count", deleted)
 	}
 	return nil
 }

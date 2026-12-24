@@ -44,6 +44,7 @@ export function BasicInfoForm({ profile, updateAction }: Props) {
               name="display_name"
               pattern="[A-Za-z0-9._\-]{3,30}"
               placeholder="handle"
+              title="3 to 30 letters, numbers, dots, dashes or underscores, with no spaces."
             />
             <p className="text-xs text-muted-foreground" id="display_name-hint">
               Your @handle on your public profile: 3 to 30 letters, numbers, dots, dashes or underscores.

@@ -121,7 +121,7 @@ export function EventBlock({
       >
         <span aria-hidden className={cn("absolute inset-y-0 left-0 w-0.5", meta.swatchClassName)} />
         <span className="truncate">
-          {!event.all_day && <span className="mr-1 tabular-nums opacity-80">{formatTimeLabel(start)}</span>}
+          {!event.all_day && <span className="tabular-nums opacity-80">{formatTimeLabel(start)} </span>}
           <span className="font-medium">{event.title}</span>
         </span>
       </Button>

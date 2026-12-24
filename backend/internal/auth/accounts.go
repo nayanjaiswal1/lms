@@ -210,8 +210,12 @@ func (h *Handler) HandleDeviceAccounts(w http.ResponseWriter, r *http.Request) {
 	hash := requestDeviceHash(r)
 	accounts := []deviceAccount{}
 	if hash != "" {
+		current := ""
+		if claims, ok := GetClaims(r.Context()); ok {
+			current = claims.UserID
+		}
 		var err error
-		if accounts, err = h.listDeviceAccounts(r.Context(), hash, ""); err != nil {
+		if accounts, err = h.listDeviceAccounts(r.Context(), hash, current); err != nil {
 			slog.Error("auth: device accounts", "error", err)
 			httputil.WriteError(w, http.StatusInternalServerError, "Could not load accounts.")
 			return

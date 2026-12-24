@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
-import { NotebookPen, Loader2, CheckCircle2 } from "lucide-react";
-import { saveLessonNoteAction } from "@/lib/courses/actions";
+import { NotebookPen, Loader2, CheckCircle2, Trash2 } from "lucide-react";
+import { deleteLessonNoteAction, saveLessonNoteAction } from "@/lib/courses/actions";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -37,6 +37,33 @@ export function LessonNotes({ moduleId, initialContent, className }: LessonNotes
       } else {
         toast.error(result.error ?? "Couldn't save your note — try again.");
       }
+    });
+  }
+
+  function remove() {
+    const previous = content.trim();
+    startTransition(async () => {
+      const result = await deleteLessonNoteAction(moduleId);
+      if (!result.ok) {
+        toast.error(result.error ?? "Couldn't delete your note — try again.");
+        return;
+      }
+      setContent("");
+      setSaved(false);
+      toast.success("Note deleted.", {
+        action: {
+          label: "Undo",
+          onClick: () =>
+            void saveLessonNoteAction({ moduleID: moduleId, content: previous }).then((res) => {
+              if (!res.ok) {
+                toast.error(res.error ?? "Couldn't restore your note.");
+                return;
+              }
+              setContent(previous);
+              setSaved(true);
+            }),
+        },
+      });
     });
   }
 
@@ -74,7 +101,14 @@ export function LessonNotes({ moduleId, initialContent, className }: LessonNotes
                 setSaved(false);
               }}
             />
-            <Button className="w-fit self-end" disabled={isPending || !content.trim()} size="sm" onClick={save}>
+            <div className="flex items-center justify-end gap-2">
+            {(saved || content.trim() !== "") && (
+              <Button disabled={isPending} size="sm" variant="ghost" onClick={remove}>
+                <Trash2 aria-hidden className="mr-1 h-3.5 w-3.5" />
+                Delete note
+              </Button>
+            )}
+            <Button className="w-fit" disabled={isPending || !content.trim()} size="sm" onClick={save}>
               {isPending ? (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               ) : saved ? (
@@ -86,6 +120,7 @@ export function LessonNotes({ moduleId, initialContent, className }: LessonNotes
                 "Save note"
               )}
             </Button>
+            </div>
           </div>
         </LessonFloatingPanel>
       )}

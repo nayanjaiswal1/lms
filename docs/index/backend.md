@@ -141,6 +141,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/attempts/{attemptID}/evaluation` → `h.HandleGetEvaluation` · `backend/internal/assessment/routes.go`
 - `GET /api/attempts/{attemptID}/evaluation/status` → `h.HandleGetEvaluationStatus` · `backend/internal/assessment/routes.go`
 - `POST /api/attempts/{attemptID}/events` → `h.RecordEvent` · `backend/internal/assessment/routes.go`
+- `PUT /api/attempts/{attemptID}/marks` → `h.SaveMarks` · `backend/internal/assessment/routes.go`
 - `GET /api/attempts/{attemptID}/proctoring` → `h.AttemptProctoringLog` · `backend/internal/assessment/routes.go`
 - `POST /api/attempts/{attemptID}/questions/{assessmentQuestionID}/run` → `h.RunCode` · `backend/internal/assessment/routes.go`
 - `GET /api/attempts/{attemptID}/result` → `h.GetAttemptResult` · `backend/internal/assessment/routes.go`
@@ -551,6 +552,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/modules/{moduleID}/lab` → `h.HandleGetLabByModule` · `backend/internal/labs/routes.go`
 - `PUT /api/modules/{moduleID}/lab` → `h.SetNotesModuleLab` · `backend/internal/courses/routes.go`
 - `PATCH /api/modules/{moduleID}/lab-required` → `h.UpdateModuleLabRequired` · `backend/internal/courses/routes.go`
+- `DELETE /api/modules/{moduleID}/notes` → `h.DeleteLessonNote` · `backend/internal/courses/routes.go`
 - `PUT /api/modules/{moduleID}/notes` → `h.SaveLessonNote` · `backend/internal/courses/routes.go`
 - `GET /api/modules/{moduleID}/notes/me` → `h.GetMyLessonNote` · `backend/internal/courses/routes.go`
 - `GET /api/modules/{moduleID}/problems` → `h.list` · `backend/internal/codingpractice/handler.go`
@@ -562,6 +564,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `PUT /api/modules/{moduleID}/translations/{locale}` → `h.PutModuleTranslation` · `backend/internal/courses/routes.go`
 - `GET /api/my/analytics` → `h.MyAnalytics` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessments` → `h.ListMyAssessments` · `backend/internal/assessment/routes.go`
+- `GET /api/my/assessments/{assessmentID}/attempts` → `h.ListMyAssessmentAttempts` · `backend/internal/assessment/routes.go`
 - `GET /api/my/groups` → `h.ListMine` · `backend/internal/groups/routes.go`
 - `GET /api/my/workspace-interests` → `h.ListMyInterests` · `backend/internal/workspace/routes.go`
 - `POST /api/notebook/restructure` → `s.handleRestructure` · `backend/internal/knowledge/routes.go`
@@ -1035,9 +1038,9 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `grading.go`: GradeMCQ, GradeCoding
 - `grading_queue.go`: GradingQueueItem, GradingQueue, GetGradingQueue
 - `handler.go`: Handler, NewHandler, CreateCategory, ListCategories, ListQuestionUsage, CreateQuestion, UpdateQuestion, GetQuestion, ListQuestions, ListQuestionTags, ArchiveQuestion
-- `handler_analytics.go`: AssessmentAnalytics, ListAssessmentAttempts, AttemptProctoringLog, MyAnalytics, OrgAnalytics
+- `handler_analytics.go`: AssessmentAnalytics, ListAssessmentAttempts, ListMyAssessmentAttempts, AttemptProctoringLog, MyAnalytics, OrgAnalytics
 - `handler_assessment.go`: CreateAssessment, UpdateAssessment, ListAssessments, GetAssessment, AddAssessmentQuestion, AutoSelectAssessmentQuestions, RemoveAssessmentQuestion, SetAssessmentStatus, CreateAssignment, ListAssignments, DeleteAssignment
-- `handler_attempt.go`: ListMyAssessments, StartAttempt, ResumeAttempt, SaveAnswer, SubmitAttempt, OverrideAnswerScore, RunCode, RecordEvent, GetAttemptResult
+- `handler_attempt.go`: ListMyAssessments, StartAttempt, ResumeAttempt, SaveMarks, SaveAnswer, SubmitAttempt, OverrideAnswerScore, RunCode, RecordEvent, GetAttemptResult
 - `handler_dashboard.go`: GetGroupAnalytics
 - `handler_group.go`: AssignGroupCourse, UnassignGroupCourse, ListGroupCourses, BulkInvite, ListInvitations, RevokeInvitation, ResendInvitation, AcceptInvitation, DeclineInvitation, PreviewInvitation, GetGroupProgress
 - `handler_import.go`: HandleImportParse, HandleImportValidate, HandleImportConfirm, HandleImportReport
@@ -1052,7 +1055,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `repo.go`: Repo, NewRepo
 - `repo_analytics.go`: AssessmentAnalytics, QuestionStat, StudentAnalytics, RecentResult, OrgAnalytics, AttemptRow, ListAssessmentAttempts
 - `repo_assessment.go`: AssessmentFilter, AssessmentQuestion, AssessmentQuestionFilter, Assignment, CreateAssessment, UpdateAssessment, GetAssessment, ListAssessments, SetStatus, AddQuestion, AutoSelectQuestions, RemoveQuestion, ListAssessmentQuestions, ListAttemptQuestions, CreateAssignments, ListAssignments, DeleteAssignment, IsUserAssigned
-- `repo_attempt.go`: AssignedAssessment, ExpiredAttemptRef, AnswerRow, AttemptQuestionContent, GradedAnswer, ReviewItem, ReviewOption, EventTally, ProctoringEvent, ListAssignedForUser, CountFinalAttempts, FindActiveAttempt, CreateAttempt, GetAttempt, GetAssessmentTitle, RotateSessionToken, ListExpiredInProgressAttempts, SetAttemptRewardResult, SaveAnswer, ListAnswersForGrading, GetAttemptQuestionContent, FinalizeAttempt, OverrideAnswerScore, RecordCodingSubmission, AttemptReview, InsertEvent, TallyEvents, ListEvents
+- `repo_attempt.go`: AssignedAssessment, ExpiredAttemptRef, SavedAnswer, AttemptView, AnswerRow, AttemptQuestionContent, GradedAnswer, ReviewItem, ReviewOption, EventTally, ProctoringEvent, ListAssignedForUser, CountFinalAttempts, FindActiveAttempt, CreateAttempt, GetAttempt, GetAssessmentTitle, RotateSessionToken, ListExpiredInProgressAttempts, SetAttemptRewardResult, SaveAnswer, ListSavedAnswers, SaveMarks, ListAnswersForGrading, GetAttemptQuestionContent, FinalizeAttempt, OverrideAnswerScore, RecordCodingSubmission, AttemptReview, InsertEvent, TallyEvents, ListEvents
 - `repo_dashboard.go`: ClassHealth, ChapterMasteryCell, ChapterHintStat, BlockerBucket, BlockersBreakdown, EngagementPoint, GroupAnalytics, ChapterMastery, ChapterHintRanking, EngagementScatter
 - `repo_eval.go`: EvaluationStatus, FullEvaluation, EvaluationRow, SkillScore, SkillTrend, ReviewQueueItem, StudentProgress, SaveEvaluation, GetEvaluationStatus, GetEvaluation, SavedQuestionResults, SaveSkillScores, GetSkillTrends, FlagIfAnomaly, GetReviewQueue, GetStudentProgress, LoadSubjectiveAnswers, LoadCandidateContext, SetAttemptEvalStatus, RecoverStuckAttempts, GetEvalEmailInfo
 - `repo_group.go`: GroupCourse, GroupInvitation, MemberProgress, InvitationToken, InvitationPreview, MemberStatus, AssignGroupCourse, UnassignGroupCourse, ListGroupCourses, CreateGroupInvitations, ListGroupInvitations, RevokeInvitation, ResendInvitation, GetInvitationPreview, AcceptInvitation, DeclineInvitation, GetGroupProgress
@@ -1063,7 +1066,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `routes.go`: New, RegisterRoutes, RegisterPublicRoutes
 - `sanitize.go`: StudentQuestion, StudentCodingView, SampleOnly
 - `sanitize_transcript.go`: SanitizeTranscript
-- `service.go`: Service, NewService, SetStatus, Publish, StartAttempt, ResumeAttempt, SaveAnswer, RunSample, SubmitPublicAttempt, Submit, RecordEvent
+- `service.go`: Service, NewService, SetStatus, Publish, StartAttempt, ResumeAttempt, SaveAnswer, SaveMarks, RunSample, SubmitPublicAttempt, Submit, RecordEvent
 
 ### assignments
 
@@ -1279,7 +1282,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler_analytics_export.go`: ExportCourseAnalytics
 - `handler_anon.go`: MigrateAnonProgress
 - `handler_bundles.go`: CreateBundle, UpdateBundle, DeleteBundle, SetBundleCourses, ListBundles, GetBundleBySlug, EnrollInBundle
-- `handler_notes.go`: SaveLessonNote, GetMyLessonNote
+- `handler_notes.go`: SaveLessonNote, GetMyLessonNote, DeleteLessonNote
 - `handler_output_questions.go`: OutputQuestion, ListOutputQuestions, GetOutputQuestions
 - `handler_reflections.go`: SubmitReflection, GetMyReflection
 - `handler_reviews.go`: SubmitReview, GetMyReview
@@ -1506,7 +1509,7 @@ Tables: interview_prep_plans, interview_prep_rounds
 
 ### jobs
 
-Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events, audit_logs, auth_events, auth_tokens, backup_runs, captures, concept_attempts, concept_sections, content_embeddings, conversations, course_modules, course_sections, courses, device_accounts, idempotency_keys, job_runs, jobs, jti_blocklist, lab_abuse_flags, lab_ai_interactions, lab_block_versions, lab_build_variants, lab_definitions, lab_sessions, learning_annotations, mcp_connections, org_invites, org_members, org_settings, organizations, path_items, refresh_tokens, srs_items, user_profiles, users, xp_events
+Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questions, attempt_answers, attempt_events, audit_logs, auth_events, auth_tokens, backup_runs, captures, concept_attempts, concept_sections, content_embeddings, conversations, course_modules, course_sections, courses, device_accounts, idempotency_keys, job_runs, jobs, jti_blocklist, lab_abuse_flags, lab_ai_interactions, lab_block_versions, lab_build_variants, lab_bundle_retired, lab_definitions, lab_sessions, learning_annotations, mcp_connections, org_invites, org_members, org_settings, organizations, path_items, refresh_tokens, srs_items, user_profiles, users, xp_events
 
 - `annotation_card.go`: EnqueueAnnotationCard
 - `errors.go`: PermanentError, RetryAfterError, Permanent, Error, Unwrap, RetryAfter, RetryAfterLimited

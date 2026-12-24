@@ -1,0 +1,45 @@
+@page {
+  margin: 0.4in;
+}
+@page habit-landscape {
+  size: landscape;
+  margin: 0.4in;
+}
+.habit-print-fill {
+  display: flex;
+  flex-direction: column;
+  height: 7.47in;
+}
+.habit-print-fill-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.habit-print-fill-body table {
+  width: max-content !important;
+}
+.habit-print-landscape .table-responsive {
+  overflow: visible;
+}
+.habit-print-landscape th.sticky,
+.habit-print-landscape td.sticky {
+  position: static;
+}
+.habit-print-landscape table tr > :nth-last-child(1),
+.habit-print-landscape table tr > :nth-last-child(3) {
+  display: none;
+}
+.habit-print-landscape .h-9 {
+  height: var(--habit-print-row-height, 52px);
+}
+@media print {
+  .habit-print-page {
+    break-after: page;
+  }
+  .habit-print-landscape {
+    page: habit-landscape;
+  }
+}

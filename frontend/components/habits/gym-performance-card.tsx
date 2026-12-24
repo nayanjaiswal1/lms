@@ -15,7 +15,7 @@ export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCa
 
   return (
     <section className="rounded-lg border border-border p-6">
-      <h2 className="habits-journal-headline mb-4 border-b border-border pb-2 section-label">
+      <h2 className="mb-4 border-b border-border pb-2 section-label">
         Gym Performance
       </h2>
       {!habit ? (

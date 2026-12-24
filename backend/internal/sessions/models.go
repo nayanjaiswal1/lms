@@ -35,6 +35,8 @@ const PermissionManageRefunds = "payments.manage_refunds"
 
 const PermissionManageBooking = "mentoring.manage_session_booking"
 
+const PermissionHostSessions = "mentoring.view_students"
+
 const FeatureKey = "session_booking"
 
 type Config struct {
