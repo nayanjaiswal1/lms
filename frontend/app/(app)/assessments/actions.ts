@@ -1,9 +1,9 @@
 "use server";
 
-import type { Assessment } from "@/lib/assessments/types";
+import type { Assessment, AssessmentResult } from "@/lib/assessments/types";
 import { OFFSET_PAGE_SIZE, offsetPage, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { revalidatePath } from "next/cache";
-import { apiAction } from "@/lib/server/api";
+import { apiAction, apiActionPage } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import type { ProctoringConfig } from "@/lib/assessments/types";
@@ -92,4 +92,8 @@ export async function loadMoreAssessmentsAction(search: string, cursor: string):
   const res = await apiAction<{ assessments: Assessment[] }>("GET", `/api/assessments?${params}`);
   if (!res.ok || !res.data) return { error: res.error };
   return { ok: true, data: offsetPage(res.data.assessments, Number(cursor)) };
+}
+
+export async function loadMoreResultsAction(cursor: string): Promise<ActionResult<Page<AssessmentResult>>> {
+  return apiActionPage<AssessmentResult>("/api/my/assessment-results", cursor);
 }

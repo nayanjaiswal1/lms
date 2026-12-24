@@ -44,7 +44,7 @@ export default async function ContestsPage({ searchParams }: ContestsPageProps) 
           <p className="text-sm">{canManage ? "No contests yet. Create one from your course problems." : "No contests yet. Check back soon."}</p>
         </div>
       ) : (
-        <ul className="stack-sm">
+        <ul className="list-stack">
           {page.items.map((c) => (
             <li key={c.id}>
               <Link className="card-interactive flex flex-wrap items-center gap-3 p-4" href={ROUTES.contest(c.id)}>

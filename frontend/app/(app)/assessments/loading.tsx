@@ -4,15 +4,12 @@ import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 export default function AssessmentsLoading() {
   return (
     <div className="page-container">
-      <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-72" />
-      <div className="grid-stats mt-4 grid gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton className="h-20" key={i} />
-        ))}
-      </div>
-      <div className="card-grid mt-8">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton className="h-48" key={i} />
+      <PageHeaderSkeleton descriptionWidth="w-72" titleWidth="w-48" />
+      <Skeleton className="h-5 w-36" />
+      <Skeleton className="mt-4 h-20 w-full rounded-xl" />
+      <div className="mt-4 flex flex-col gap-5">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton className="h-48 w-full rounded-xl" key={i} />
         ))}
       </div>
     </div>

@@ -20,7 +20,7 @@ export async function StaffSection({ ownerId }: StaffSectionProps) {
       <div className="mt-4">
         <AddStaffForm />
       </div>
-      <ul className="stack-sm mt-4">
+      <ul className="list-stack mt-4">
         {staff.map((member) => (
           <li className="card-base flex items-center justify-between gap-3 p-4" key={member.id}>
             <div className="min-w-0">

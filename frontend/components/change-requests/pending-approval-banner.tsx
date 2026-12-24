@@ -17,7 +17,7 @@ export function PendingApprovalBanner({ orgId, requests }: PendingApprovalBanner
         <Hourglass aria-hidden className="size-4 text-muted-foreground" />
         <h2 className="text-sm font-medium text-foreground">Awaiting platform approval</h2>
       </div>
-      <ul className="stack-sm">
+      <ul className="list-stack">
         {requests.map((r) => (
           <li className="flex flex-wrap items-center justify-between gap-2" key={r.id}>
             <div className="min-w-0">

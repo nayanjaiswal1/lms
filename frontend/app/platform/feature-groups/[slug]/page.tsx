@@ -53,7 +53,7 @@ export default async function FeatureGroupPage({
             <p className="text-muted-foreground">No members yet. Features in this group are open to no one through it.</p>
           </div>
         ) : (
-          <ul className="stack-sm mt-4">
+          <ul className="list-stack mt-4">
             {members.items.map((member) => (
               <li className="card-base flex items-center justify-between gap-3 p-4" key={member.user_id}>
                 <div className="min-w-0">

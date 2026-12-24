@@ -20,7 +20,7 @@ export function ChangeRequestHistory({ requests, showOrg = false, heading = "Rec
   return (
     <section aria-label="Recent decisions" className="stack-sm">
       {heading && <h2 className="text-sm font-medium text-foreground">{heading}</h2>}
-      <ul className="stack-sm">
+      <ul className="list-stack">
         {requests.map((r) => (
           <li className="card-base p-4" key={r.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">

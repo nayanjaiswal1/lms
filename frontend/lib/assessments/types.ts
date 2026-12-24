@@ -50,6 +50,26 @@ export interface AssignedAssessment extends Assessment {
   evaluating_attempt_id: string | null;
 }
 
+export type ResultSourceType = "course" | "group" | "direct";
+
+export interface AssessmentResult {
+  assessment_id: string;
+  title: string;
+  pass_percentage: number;
+  attempt_count: number;
+  best_percentage: number;
+  passed: boolean;
+  last_at: string;
+  attempts: { id: string; percentage: number; passed: boolean }[];
+  source: {
+    type: ResultSourceType;
+    id: string | null;
+    title: string | null;
+    slug: string | null;
+    path: { name: string; slug: string } | null;
+  };
+}
+
 export interface Question {
   id: string;
   type: "mcq" | "coding" | "subjective";

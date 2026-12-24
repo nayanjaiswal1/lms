@@ -41,7 +41,7 @@ export function TierHistoryDialog({ userId, userName }: TierHistoryDialogProps) 
             <DialogTitle>Plan history — {userName}</DialogTitle>
           </DialogHeader>
           {items?.length === 0 && <p className="text-sm text-muted-foreground">No plan changes yet.</p>}
-          <ul className="stack-sm">
+          <ul className="list-stack">
             {items?.map((c) => (
               <li className="card-base p-4 text-sm" key={`${c.changed_at}-${c.new_tier_id}`}>
                 <p className="font-medium">

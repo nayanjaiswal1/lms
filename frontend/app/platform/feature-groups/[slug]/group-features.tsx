@@ -62,7 +62,7 @@ export function GroupFeatures({ group, available, heldElsewhere }: GroupFeatures
       {group.features.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">No features in preview.</p>
       ) : (
-        <ul className="stack-sm mt-4">
+        <ul className="list-stack mt-4">
           {group.features.map((key) => (
             <li className="card-base flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between" key={key}>
               <div className="min-w-0">

@@ -49,7 +49,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
       </section>
       <section className="stack-sm">
         <h2 className="section-title">Problems</h2>
-        <ol className="stack-sm">
+        <ol className="list-stack">
           {contest.problems.map((p) => (
             <li className="flex items-center gap-3 text-sm" key={p.id}>
               <span className="w-6 font-semibold text-muted-foreground">{problemLetter(p.position)}</span>

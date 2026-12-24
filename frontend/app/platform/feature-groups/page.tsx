@@ -25,7 +25,7 @@ export default async function FeatureGroupsPage() {
           <p className="text-muted-foreground">No feature groups yet.</p>
         </div>
       ) : (
-        <ul className="stack-sm mt-6">
+        <ul className="list-stack mt-6">
           {items.map((group) => (
             <li key={group.slug}>
               <Link className="card-interactive block p-5" href={ROUTES.platformFeatureGroup(group.slug)}>
