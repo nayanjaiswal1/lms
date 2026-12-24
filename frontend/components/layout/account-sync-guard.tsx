@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { AccountManageDialog } from "@/components/layout/account-manage-dialog";
-import RouteLoading from "@/app/loading";
+import { BrandLoader } from "@/components/shared/brand-loader";
 import { staleAccountSnapshot, subscribeAccountSync, switchingSnapshot } from "@/lib/client/account-sync";
 import { ACCOUNT_COPY } from "@/lib/accounts";
 
@@ -26,7 +26,7 @@ export function AccountSyncGuard({ userId }: { userId: string }) {
       {switchingTo !== null && (
         <output aria-live="polite" className="fixed inset-0 z-modal overflow-hidden bg-background">
           <span className="sr-only">{ACCOUNT_COPY.switching(switchingTo)}</span>
-          <RouteLoading />
+          <BrandLoader size="lg" />
         </output>
       )}
       <AccountManageDialog />

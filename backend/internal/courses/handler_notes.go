@@ -55,3 +55,16 @@ func (h *Handler) GetMyLessonNote(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"content": note.Content, "source": note.Source})
 }
+
+func (h *Handler) DeleteLessonNote(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	err := h.repo.DeleteLessonNote(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "moduleID"))
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

@@ -32,7 +32,7 @@ export async function SupportQueue({ ticketId, status: rawStatus }: SupportQueue
         {STATUS_FILTERS.map((f) => (
           <Link
             className={cn(
-              "rounded-full px-3 py-1 text-xs font-medium transition-colors duration-fast",
+              "inline-flex min-h-11 items-center rounded-full px-3 py-1 text-xs font-medium transition-colors duration-fast lg:min-h-8",
               (status ?? "") === f.value
                 ? "bg-primary text-primary-foreground"
                 : "bg-muted text-muted-foreground hover:text-foreground",

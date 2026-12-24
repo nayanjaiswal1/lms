@@ -11,6 +11,7 @@ interface CourseExtrasProps {
 }
 
 export function CourseExtras({ slug, certificateUuid, hasFinalTest, docsSlug }: CourseExtrasProps) {
+  if (!certificateUuid && !hasFinalTest && !docsSlug) return null;
   return (
     <section aria-label="Course extras" className="grid-responsive-2 mt-8">
       {(certificateUuid || hasFinalTest) && (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import { toast } from "sonner"
 
 export interface SaveResult {
@@ -22,13 +22,15 @@ export function SaveActionForm({ action, successMessage, className, children }: 
     else toast.success(successMessage)
     return result
   }, {})
+  const [dismissed, setDismissed] = useState<SaveResult | null>(null)
+  const error = dismissed === state ? undefined : state.error
 
   return (
-    <form action={dispatch} className={className}>
+    <form action={dispatch} className={className} onInput={() => setDismissed(state)}>
       {children}
-      {state.error && (
+      {error && (
         <p className="text-sm text-destructive" role="alert">
-          {state.error}
+          {error}
         </p>
       )}
     </form>

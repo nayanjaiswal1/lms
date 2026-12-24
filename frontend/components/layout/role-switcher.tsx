@@ -3,18 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Crown,
-  Eye,
-  GraduationCap,
-  HeartHandshake,
-  Layers,
-  LifeBuoy,
-  ShieldCheck,
-  User,
-  UserCog,
-  type LucideIcon,
-} from "lucide-react";
+import { Layers } from "lucide-react";
 import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -25,18 +14,10 @@ import { listMyRolesAction, setActiveRoleAction, type MyRole } from "@/app/actio
 import { useIsEntitled } from "@/lib/feature-context";
 import { FEATURES } from "@/lib/features";
 import { humanizeKey } from "@/lib/humanize";
+import { roleIcon } from "@/lib/auth/role-icons";
 
 const ALL_ROLES = "all";
 
-const ROLE_ICONS: Record<string, LucideIcon> = {
-  org_owner: Crown,
-  tenant_admin: ShieldCheck,
-  instructor: GraduationCap,
-  mentor: HeartHandshake,
-  member: User,
-  viewer: Eye,
-  support_agent: LifeBuoy,
-};
 
 const ICON_CLASS = "h-4 w-4 shrink-0 text-muted-foreground";
 
@@ -59,17 +40,13 @@ export function useMyRoles(): MyRolesState {
   return { roles: enabled ? roles : null, setRoles };
 }
 
-export function RoleSwitcher({ state }: { state: MyRolesState }) {
-  const { roles, setRoles } = state;
+export function useSwitchRole({ roles, setRoles }: MyRolesState) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-
-  if (!roles || roles.length < 2) return null;
-
-  const value = roles.find((r) => r.active)?.id ?? ALL_ROLES;
+  const value = roles?.find((r) => r.active)?.id ?? ALL_ROLES;
 
   const switchTo = (next: string) => {
-    if (next === value) return;
+    if (!roles || next === value) return;
     const previous = roles;
     setRoles(roles.map((r) => ({ ...r, active: r.id === next })));
     startTransition(async () => {
@@ -83,6 +60,15 @@ export function RoleSwitcher({ state }: { state: MyRolesState }) {
     });
   };
 
+  return { value, pending, switchTo, reset: () => switchTo(ALL_ROLES) };
+}
+
+export function RoleSwitcher({ state }: { state: MyRolesState }) {
+  const { roles } = state;
+  const { value, pending, switchTo } = useSwitchRole(state);
+
+  if (!roles || roles.length < 2) return null;
+
   return (
     <>
       <DropdownMenuSeparator />
@@ -93,7 +79,7 @@ export function RoleSwitcher({ state }: { state: MyRolesState }) {
           All my roles
         </DropdownMenuRadioItem>
         {roles.map((role) => {
-          const Icon = ROLE_ICONS[role.name] ?? UserCog;
+          const Icon = roleIcon(role.name);
           return (
             <DropdownMenuRadioItem key={role.id} className="touch-target justify-start gap-2 capitalize" disabled={pending} value={role.id}>
               <Icon aria-hidden className={ICON_CLASS} />

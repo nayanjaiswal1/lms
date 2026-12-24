@@ -119,6 +119,8 @@ import (
 
 func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
+	r.NotFound(httputil.NotFound)
+	r.MethodNotAllowed(httputil.MethodNotAllowed)
 
 	r.Use(kitmw.RequestID)
 	r.Use(chimiddleware.Recoverer)
@@ -333,7 +335,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		r.Get("/csrf-token", authHandler.HandleCSRFToken)
 
-		r.Get("/accounts/device", authHandler.HandleDeviceAccounts)
+		r.With(apimiddleware.OptionalAuth(cfg, cache)).Get("/accounts/device", authHandler.HandleDeviceAccounts)
 		r.Get("/google", authHandler.HandleOAuthRedirect("google"))
 		r.Get("/google/callback", authHandler.HandleOAuthCallback("google"))
 		r.Get("/github", authHandler.HandleOAuthRedirect("github"))

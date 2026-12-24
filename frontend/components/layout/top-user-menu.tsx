@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { RoleSwitcher, useMyRoles } from "@/components/layout/role-switcher";
+import { ActingAsChip } from "@/components/layout/acting-as-chip";
 import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import ROUTES from "@/lib/routes";
@@ -22,6 +23,8 @@ export function TopUserMenu({ user, dock = false }: { user: AuthUser; dock?: boo
   const myRoles = useMyRoles();
 
   return (
+    <div className="flex min-w-0 items-center gap-2">
+    {!dock && <ActingAsChip state={myRoles} />}
     <DropdownMenu onOpenChange={(open) => open && load()}>
       <DropdownMenuTrigger asChild>
         <Button
@@ -58,5 +61,6 @@ export function TopUserMenu({ user, dock = false }: { user: AuthUser; dock?: boo
         <AccountActionsRow list={list} />
       </DropdownMenuContent>
     </DropdownMenu>
+    </div>
   );
 }

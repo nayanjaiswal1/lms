@@ -26,10 +26,11 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 	r.Get("/api/session-booking/config", rt.handler.GetConfig)
 
-	r.Get("/api/session-booking/availability/me", rt.handler.GetMyAvailability)
-	r.Put("/api/session-booking/availability/me", rt.handler.ReplaceMyAvailability)
-	r.Post("/api/session-booking/availability/me/exceptions", rt.handler.AddException)
-	r.Delete("/api/session-booking/availability/me/exceptions/{exceptionID}", rt.handler.DeleteException)
+	hostSessions := authz.RequirePermission(authzSvc, PermissionHostSessions)
+	r.With(hostSessions).Get("/api/session-booking/availability/me", rt.handler.GetMyAvailability)
+	r.With(hostSessions).Put("/api/session-booking/availability/me", rt.handler.ReplaceMyAvailability)
+	r.With(hostSessions).Post("/api/session-booking/availability/me/exceptions", rt.handler.AddException)
+	r.With(hostSessions).Delete("/api/session-booking/availability/me/exceptions/{exceptionID}", rt.handler.DeleteException)
 
 	r.Get("/api/mentors/{mentorID}/slots", rt.handler.GetSlots)
 

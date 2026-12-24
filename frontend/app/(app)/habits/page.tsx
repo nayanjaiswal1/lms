@@ -1,18 +1,17 @@
+import { requireAnyPermission } from "@/lib/server/permissions";
+import { ACCESS } from "@/lib/auth/permission-codes";
 import Link from "next/link";
 import { Compass } from "lucide-react";
 import { HabitBoard } from "@/components/habits/habit-board";
 import { HabitExportButton } from "@/components/habits/habit-export-button";
-import { journalSans, journalSerif } from "@/components/habits/journal-fonts";
 import { HabitViewSwitch } from "@/components/habits/habit-view-switch";
-import "@/components/habits/journal-theme.css";
 import { getHabitMonth } from "@/lib/server/habits";
-import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 import { AccessGate } from "@/components/shared/access-gate";
 import { FEATURES } from "@/lib/features";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata = { title: "Habit Tracker" };
+export const metadata = { title: "Habit tracker" };
 
 function currentMonth(): string {
   const now = new Date();
@@ -24,19 +23,13 @@ interface HabitsPageProps {
 }
 
 export default async function HabitsPage({ searchParams }: HabitsPageProps) {
+  await requireAnyPermission([...ACCESS.PRACTICE]);
   const { month: monthParam } = await searchParams;
   const month = monthParam ?? currentMonth();
   const view = await getHabitMonth(month);
 
   return (
-    <div
-      className={cn(
-        "habits-journal min-h-full p-4 sm:p-6 lg:p-8",
-        journalSans.variable,
-        journalSerif.variable,
-      )}
-    >
-      <div className="page-container relative">
+    <div className="page-container relative">
         <div className="absolute right-4 top-4 z-raised flex items-center gap-2 print:hidden sm:right-6 sm:top-6">
           <HabitExportButton />
           <HabitViewSwitch />
@@ -52,10 +45,9 @@ export default async function HabitsPage({ searchParams }: HabitsPageProps) {
           </AccessGate>
         </div>
         <div className="print:hidden">
-          <PageHeader title="Habit Tracker" />
+          <PageHeader title="Habit tracker" />
         </div>
         <HabitBoard initialCompletions={view.completions} initialHabits={view.habits} key={month} month={month} />
-      </div>
     </div>
   );
 }

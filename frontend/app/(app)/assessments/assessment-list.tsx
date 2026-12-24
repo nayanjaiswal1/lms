@@ -53,24 +53,28 @@ export function AssessmentList({ page, loadMore, ...props }: Omit<Props, "assess
   const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
   return (
     <>
-      <AssessmentListView {...props} assessments={items} />
+      <AssessmentListView {...props} assessments={items} hasMore={hasMore} />
       <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </>
   );
 }
 
-function AssessmentListView({ assessments, targetGroups }: Props) {
+const byTitle = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+function AssessmentListView({ assessments, targetGroups, hasMore }: Props & { hasMore: boolean }) {
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
   const [group, setGroup] = useQueryState("group", parseAsStringLiteral(GROUP_MODES).withDefault("course"));
 
-  const filtered = status === "all" ? assessments : assessments.filter((a) => a.status === status);
+  const filtered = (status === "all" ? assessments : assessments.filter((a) => a.status === status)).toSorted((a, b) =>
+    byTitle.compare(a.title, b.title),
+  );
 
   const controls = (
     <div className="flex items-center gap-2 flex-wrap">
       <ListSearch label="Search assessments by title" param="search" />
       <Select value={status} onValueChange={(v) => void setStatus(v as (typeof STATUS_FILTERS)[number])}>
-        <SelectTrigger aria-label="Filter by status" className="h-8 w-36">
-          <SelectValue />
+        <SelectTrigger aria-label="Filter by status" className="w-40">
+          <SelectValue>{STATUS_FILTER_LABEL[status]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {STATUS_FILTERS.map((f) => (
@@ -79,8 +83,8 @@ function AssessmentListView({ assessments, targetGroups }: Props) {
         </SelectContent>
       </Select>
       <Select value={group} onValueChange={(v) => void setGroup(v as (typeof GROUP_MODES)[number])}>
-        <SelectTrigger aria-label="Group by" className="h-8 w-44">
-          <SelectValue />
+        <SelectTrigger aria-label="Group by" className="w-44">
+          <SelectValue>{GROUP_MODE_LABEL[group]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {GROUP_MODES.map((g) => (
@@ -91,7 +95,7 @@ function AssessmentListView({ assessments, targetGroups }: Props) {
     </div>
   );
 
-  const countLabel = `${filtered.length} assessment${filtered.length === 1 ? "" : "s"}`;
+  const countLabel = `${filtered.length}${hasMore ? "+" : ""} assessment${filtered.length === 1 && !hasMore ? "" : "s"}${hasMore ? " loaded · scroll for more" : ""}`;
 
   if (filtered.length === 0) {
     return (

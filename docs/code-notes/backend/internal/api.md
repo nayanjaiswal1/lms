@@ -559,3 +559,13 @@ Moderation — file/list/resolve content reports.
 corsMiddleware sets CORS headers allowing the configured FRONTEND_URL origin
 (plus any CORS_EXTRA_ORIGINS) with credentials.  X-CSRF-Token is explicitly
 listed so browser JS can send it.
+
+## router.go (not found)
+
+### `r.NotFound(httputil.NotFound)`
+
+Unknown `/api` routes answer JSON 404 like every other error, so clients parse one shape (QA #816).
+
+### `r.With(apimiddleware.OptionalAuth(cfg, cache)).Get("/accounts/device", ...)`
+
+The device list works signed out, but when a session exists it marks that account `current` (QA #816).

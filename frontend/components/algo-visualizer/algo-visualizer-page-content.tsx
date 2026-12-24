@@ -109,8 +109,8 @@ export function AlgoVisualizerPageContent() {
                   value={source.language}
                   onValueChange={(v) => load(firstSample(v as LanguageId))}
                 >
-                  <SelectTrigger className="h-7 w-28 text-xs">
-                    <SelectValue />
+                  <SelectTrigger aria-label="Language" className="h-7 w-28 text-xs">
+                    <SelectValue>{LANGUAGE_LIST.find((l) => l.id === source.language)?.label}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {LANGUAGE_LIST.map((lang) => (
@@ -124,8 +124,8 @@ export function AlgoVisualizerPageContent() {
                   value={source.sampleName}
                   onValueChange={handleSampleChange}
                 >
-                  <SelectTrigger className="h-7 w-40 text-xs">
-                    <SelectValue />
+                  <SelectTrigger aria-label="Sample" className="h-7 w-40 text-xs">
+                    <SelectValue>{source.sampleName === CUSTOM_SAMPLE ? "Custom code" : source.sampleName}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {SAMPLES[source.language].map((sample) => (

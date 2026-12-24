@@ -65,7 +65,11 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
       </nav>
       )}
       </div>
-      {vscode && <span aria-hidden />}
+      {vscode && (
+        <nav aria-label="Main navigation" className="flex items-center">
+          <TopNavDropdown current={false} label="Menu" onPath={onPath} sections={[{ label: "Go to", items: [...pinned, ...links] }, ...menus.flatMap((m) => m.sections)]} />
+        </nav>
+      )}
       <div className={cn("flex min-w-0 justify-center", vscode && "w-[min(40vw,36rem)]")}>
         <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} vscode={vscode} />
       </div>

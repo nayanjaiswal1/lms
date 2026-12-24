@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ const INITIAL: DialogState = { paused: [], pausing: null, dontShow: false };
 
 export function FocusCheckDialog({ request, onSettle }: FocusCheckDialogProps) {
   const [state, setState] = useState<DialogState>(INITIAL);
+  const primaryRef = useRef<HTMLButtonElement>(null);
   const items = request?.load.items.filter((i) => !state.paused.includes(i.id)) ?? [];
   const nearest = items[0];
   const stillOver = items.length >= FOCUS_IN_PROGRESS_LIMIT;
@@ -71,7 +72,13 @@ export function FocusCheckDialog({ request, onSettle }: FocusCheckDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close(false)}>
-      <DialogContent className="modal-responsive">
+      <DialogContent
+        className="modal-responsive"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          primaryRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{stillOver ? `You have ${items.length} in progress` : "Room for one more"}</DialogTitle>
           <DialogDescription>
@@ -122,7 +129,7 @@ export function FocusCheckDialog({ request, onSettle }: FocusCheckDialogProps) {
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => close(false)}>Not now</Button>
-          <Button onClick={() => close(true)}>{stillOver ? `${request.verb} anyway` : request.verb}</Button>
+          <Button ref={primaryRef} onClick={() => close(true)}>{stillOver ? `${request.verb} anyway` : request.verb}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

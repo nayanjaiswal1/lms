@@ -350,6 +350,7 @@
 }
 
 /* Amber accent (Settings → Appearance): the original Forge primary. Ink is the default above. */
+html { scroll-padding-top: calc(var(--header-height) + env(safe-area-inset-top) + 1rem); }
 html[data-accent="amber"] {
   --primary:            17 90% 38%;   /* #B83B0A */
   --primary-foreground: 0 0% 100%;

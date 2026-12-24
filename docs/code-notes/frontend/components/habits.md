@@ -121,8 +121,9 @@ neighbor instead of butting exactly against it — see the wedgePath call below.
 
 ### `editable: boolean;`
 
-Wheel defaults to a read-only progress display — checking off habits,
-recoloring, and deleting are only wired up while this is true.
+Recoloring and deleting are only wired up while this is true. Checking a
+habit off is always allowed on an interactive cell (QA #816: the wheel looked
+clickable but ignored taps outside edit mode).
 
 ### `const ringCount = Math.max(orderedHabits.length, 1);`
 
@@ -343,7 +344,7 @@ habit type only needs to be added there.
 ### `export function HabitExportButton() {`
 
 Native browser "Save as PDF" print destination — same pattern as
-CertificateActions, no PDF library needed. journal-theme.css's
+CertificateActions, no PDF library needed. habit-print.css's
 .habit-print-page rule breaks each chart in HabitPrintExport onto its
 own page.
 
@@ -357,16 +358,16 @@ periods this month don't count as a break.
 
 ### `export function HabitGridRow({ habit, month, days, elapsed, counts, selected, onSelect,...`
 
-One row of the journal-themed grid — done/missed/future marks (check / x /
+One row of the habit grid — done/missed/future marks (check / x /
 dot) are derived purely from the existing count+elapsed data, no new
 stored state. A row whose habit has an entry form (see type-schemas.ts)
 has a clickable name that opens it below the grid instead of just showing
 the cadence icon.
 
-### `<DropdownMenuContent align="end" className="habits-journal">`
+### `const createdOn = habit.created_at.slice(0, 10)`
 
-Portal-rendered to document.body, outside .habits-journal — the
-scoped theme class is repeated here so it still picks it up.
+A period that ended before the habit existed is not a miss: QA #816 saw a new
+habit start with a row of red crosses for the days before it was created.
 
 ## habit-grid.tsx
 
@@ -529,3 +530,15 @@ Day 1 of each ring borders the notch, where the habit's leader line
 attaches — a curved outer/inner edge reads as detached from that
 straight line, so day 1 gets flat chords instead while every other
 day keeps the true arc.
+
+## habit-print.css
+
+Print layout for HabitPrintExport, split out of the old journal theme when habits moved into the app shell
+(QA #816: own colours, no main nav, background stopping at ~530 px). The rules apply always, not only under
+`@media print`, because the beforeprint handler measures this off-screen subtree to compute its zoom scale;
+if the shape changed as print media engaged, the scale would be wrong. Actions and Completion columns
+(last and third-last cells) are hidden in print. `--habit-print-row-height` is set by scaleGrid just before
+printing; 52px is only the fallback.
+
+ponytail: a dark-theme print now prints the dark palette (the journal theme forced a light paper palette).
+Add a print-only light token override in globals.css if users print in dark mode.

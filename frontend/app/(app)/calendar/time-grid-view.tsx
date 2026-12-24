@@ -47,6 +47,7 @@ interface TimeGridViewProps {
     isTask: boolean,
     notes?: string,
     priority?: CalendarEventPriority,
+    guests?: string[],
   ) => void;
   onCreateCancel: () => void;
 }

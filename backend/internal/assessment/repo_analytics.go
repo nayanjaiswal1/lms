@@ -220,7 +220,7 @@ type AttemptRow struct {
 	createdAt     time.Time
 }
 
-func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID string, p pagination.Params) (pagination.Page[AttemptRow], error) {
+func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID, userID string, p pagination.Params) (pagination.Page[AttemptRow], error) {
 	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[AttemptRow]{
 		Select: `SELECT at.id, at.user_id, u.name, u.email, at.status, at.attempt_number,
 		        at.percentage, at.passed, at.duration_seconds,
@@ -230,8 +230,8 @@ func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID s
 		 FROM assessment_attempts at
 		 JOIN users u ON u.id = at.user_id
 		 JOIN assessments a ON a.id = at.assessment_id
-		 WHERE at.assessment_id = $1 AND a.org_id = $2`,
-		Args:    []any{assessmentID, orgID},
+		 WHERE at.assessment_id = $1 AND a.org_id = $2 AND ($3 = '' OR at.user_id::text = $3)`,
+		Args:    []any{assessmentID, orgID, userID},
 		TimeCol: "at.created_at",
 		IDCol:   "at.id",
 		Scan: func(row pgx.Rows) (AttemptRow, error) {

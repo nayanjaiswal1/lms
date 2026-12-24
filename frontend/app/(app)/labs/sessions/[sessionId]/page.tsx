@@ -7,6 +7,7 @@ import { LabEnvironment } from "@/components/labs/lab-environment"
 import { LabSessionRouter } from "@/app/(app)/labs/sessions/[sessionId]/lab-session-router"
 import { apiGet } from "@/lib/server/api"
 import ROUTES from "@/lib/routes"
+import { LAB_FAILED_MESSAGE } from "@/lib/labs/lab-failed-toast"
 import { DEBUG_UI_MODE } from "@/lib/constants"
 import type { Lab, GetSessionResponse, LabKindBlocks } from "@/lib/labs"
 
@@ -51,9 +52,7 @@ export default async function LabSessionPage({ params }: PageProps) {
           <div className="flex flex-col gap-1">
             <h1 className="text-xl font-bold">Lab failed to start</h1>
             <p className="text-muted-foreground text-sm">
-              {session.end_reason === "no_capacity" && session.provision_error
-                ? session.provision_error
-                : "The lab environment could not be provisioned. This is usually a temporary infrastructure issue."}
+              {session.provision_error || LAB_FAILED_MESSAGE}
             </p>
           </div>
           <Button asChild>

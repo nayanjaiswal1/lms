@@ -131,7 +131,7 @@ export function PlaybackControls({
           onValueChange={(v) => onSpeedChange(Number(v))}
         >
           <SelectTrigger aria-label="Playback speed" className="w-20">
-            <SelectValue />
+            <SelectValue>{SPEED_OPTIONS.find((o) => o.ms === speedMs)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {SPEED_OPTIONS.map((o) => (

@@ -20,3 +20,9 @@ Fallback for the ~60 routes without their own loading.tsx, so a click swaps to t
 ### `return <BrandLoader className="min-h-[70dvh]" size="lg" />;`
 
 Shorter than the window: this one sits under the top bar, where the root loader's full height would scroll.
+
+## loading
+
+The root `app/loading.tsx` (a full-screen brand spinner) was removed: it flashed on every hard navigation
+while the app layout resolved (QA #816). Route groups ship hand-authored skeletons instead; courses/[slug]
+and the lesson route have their own, so a lesson no longer shows the catalog skeleton.

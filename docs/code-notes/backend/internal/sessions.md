@@ -1049,3 +1049,10 @@ a 'refunding' purchase (crash or gateway error mid-way) can be re-run.
 SavePack creates or updates a credit pack. Currency is always the
 deployment's PAYMENTS_CURRENCY — an org cannot price one pack in a
 currency the rest of the checkout stack does not use.
+
+## routes.go (availability)
+
+### `hostSessions := authz.RequirePermission(authzSvc, PermissionHostSessions)`
+
+Only people who host sessions (`mentoring.view_students`) can set availability. QA #816 found learners
+could open and save /mentoring/availability, which put them in the booking pool.

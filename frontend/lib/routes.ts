@@ -92,6 +92,7 @@ const ROUTES = {
   WORKSPACES_DISCOVER:    "/workspaces/discover",
 
   ASSESSMENTS:         "/assessments",
+  ASSESSMENTS_MINE:    "/assessments/mine",
 
   INTERVIEW_PREP:      "/interview-prep",
 

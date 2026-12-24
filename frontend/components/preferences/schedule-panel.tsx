@@ -61,7 +61,9 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
             onValueChange={(default_landing_page) => onChange({ default_landing_page })}
           >
             <SelectTrigger aria-labelledby="pref-landing" className="w-full sm:w-64">
-              <SelectValue placeholder="Dashboard" />
+              <SelectValue placeholder="Dashboard">
+                {DEFAULT_LANDING_PAGE_OPTIONS.find((o) => o.value === values.default_landing_page)?.label}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {DEFAULT_LANDING_PAGE_OPTIONS.map((o) => (
@@ -75,7 +77,7 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
           <div className="flex flex-col gap-1.5 sm:w-64">
             <Select value={values.timezone ?? undefined} onValueChange={(timezone) => onChange({ timezone })}>
               <SelectTrigger aria-labelledby="pref-timezone" className="w-full">
-                <SelectValue placeholder="Choose a time zone" />
+                <SelectValue placeholder="Choose a time zone">{values.timezone?.replaceAll("_", " ")}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {zones.map((z) => (
@@ -94,7 +96,9 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
         <PrefRow label="Language" labelId="pref-language">
           <Select value={values.language ?? undefined} onValueChange={(language) => onChange({ language })}>
             <SelectTrigger aria-labelledby="pref-language" className="w-full sm:w-64">
-              <SelectValue placeholder="Choose a language" />
+              <SelectValue placeholder="Choose a language">
+                {languages.find((o) => o.value === values.language)?.label}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {languages.map((o) => (

@@ -8,6 +8,7 @@ import { HabitIcon } from "@/components/habits/habit-icon";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@nayanjaiswal1/kit/ui/dropdown-menu";
+import { dateAt } from "@/lib/habits/dates";
 import { HABIT_TYPE_ICON, hasEntryForm } from "@/lib/habits/type-schemas";
 import type { Habit } from "@/lib/server/habits";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
   const rowFallbackIcon = hasEntryForm(habit) ? HABIT_TYPE_ICON[habit.type] : CADENCE_ICON[habit.cadence];
   const target = habit.cadence === "weekly" && habit.weekdays.length === 0 ? habit.target_count : 1;
   const cells = cellsForHabit(habit, month, days);
+  const createdOn = habit.created_at.slice(0, 10);
   const interactiveCells = cells.filter((cell) => cell.interactive);
   const doneCount = interactiveCells.filter((cell) => (counts.get(`${habit.id}:${cell.period}`) ?? 0) >= target).length;
   const streak = currentStreak(cells, counts, habit.id, target, elapsed);
@@ -71,7 +73,8 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
       {cells.map((cell) => {
         const count = counts.get(`${habit.id}:${cell.period}`) ?? 0;
         const done = count >= target;
-        const missed = cell.interactive && !done && cell.endDay <= elapsed && target === 1;
+        const missed =
+          cell.interactive && !done && cell.endDay <= elapsed && target === 1 && dateAt(month, cell.endDay) >= createdOn;
         return (
           <td className="h-9 border-l border-border p-0 text-center" colSpan={cell.endDay - cell.startDay + 1} key={cell.period}>
             {cell.interactive ? (
@@ -123,7 +126,7 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
               <MoreHorizontal aria-hidden className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="habits-journal">
+          <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setCustomizeOpen(true)}>Customize icon &amp; tags</DropdownMenuItem>
             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDelete(habit.id)}>
               Delete

@@ -145,12 +145,8 @@ func ExtractWorkspace(ctx context.Context, rt ContainerRuntime, containerID stri
 
 func ShellQuote(s string) string { return shellQuote(s) }
 
-func (s *Service) seedKindWorkspace(ctx context.Context, containerID string, lab *LabDefinition, session *LabSession) error {
-	v, err := s.sessionVariant(ctx, lab, session, true, false)
-	if err != nil {
-		return fmt.Errorf("labs.Service.seedKindWorkspace: %w", err)
-	}
-	_, stderr, exitCode, err := s.container.ExecStdin(ctx, containerID, extractBundleScript, v.WorkspaceBundle, SetupScriptTimeoutSeconds)
+func (s *Service) seedKindWorkspace(ctx context.Context, containerID string, workspace []byte, session *LabSession) error {
+	_, stderr, exitCode, err := s.container.ExecStdin(ctx, containerID, extractBundleScript, workspace, SetupScriptTimeoutSeconds)
 	if err != nil {
 		return fmt.Errorf("labs.Service.seedKindWorkspace: exec: %w", err)
 	}

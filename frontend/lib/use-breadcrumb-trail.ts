@@ -34,7 +34,8 @@ export function useBreadcrumbTrail(pathname: string) {
     .map((segment, i) => {
       const href = "/" + segments.slice(0, i + 1).join("/");
       const current = i === segments.length - 1;
-      return { href, label: navLabels.get(href) ?? (current ? pageName : SEEN_PAGE_NAMES.get(href)) ?? humanizeSegment(segment), current };
+      return { href, label: navLabels.get(href) ?? (current ? pageName : SEEN_PAGE_NAMES.get(href)) ?? humanizeSegment(segment, href), current };
     })
-    .filter((crumb) => crumb.current || (hasOwnPage(crumb.href) && (navLabels.has(crumb.href) || !NAV_HREFS.has(crumb.href))));
+    .filter((crumb) => crumb.current || (hasOwnPage(crumb.href) && (navLabels.has(crumb.href) || !NAV_HREFS.has(crumb.href))))
+    .filter((crumb, i, all) => i === all.length - 1 || crumb.label !== all[i + 1].label);
 }

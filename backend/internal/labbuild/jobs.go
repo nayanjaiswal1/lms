@@ -74,13 +74,25 @@ func (s *Service) GCBuilds(ctx context.Context) error {
 		slog.Warn("lab.build_gc: failed stuck builds with no live job", "count", n)
 	}
 	tag, err := s.pool.Exec(ctx, `
-		DELETE FROM public.lab_builds b
-		WHERE b.created_at < now() - make_interval(days => $1)
-		  AND b.status IN ('failed', 'verified')
-		  AND NOT EXISTS (SELECT 1 FROM public.lab_definitions ld WHERE ld.build_id = b.id)
-		  AND NOT EXISTS (SELECT 1 FROM public.lab_task_versions tv WHERE tv.build_id = b.id)
-		  AND (b.status = 'failed' OR EXISTS (
-		        SELECT 1 FROM public.lab_builds n WHERE n.recipe_id = b.recipe_id AND n.created_at > b.created_at))`, gcRetentionDays)
+		WITH doomed AS (
+		  SELECT b.id FROM public.lab_builds b
+		  WHERE b.created_at < now() - make_interval(days => $1)
+		    AND b.status IN ('failed', 'verified')
+		    AND NOT EXISTS (SELECT 1 FROM public.lab_definitions ld WHERE ld.build_id = b.id)
+		    AND NOT EXISTS (SELECT 1 FROM public.lab_task_versions tv WHERE tv.build_id = b.id)
+		    AND (b.status = 'failed' OR EXISTS (
+		          SELECT 1 FROM public.lab_builds n WHERE n.recipe_id = b.recipe_id AND n.created_at > b.created_at))
+		), retired AS (
+		  INSERT INTO public.lab_bundle_retired (key)
+		  SELECT k FROM (
+		    SELECT v.workspace_bundle_key AS k FROM public.lab_build_variants v WHERE v.build_id IN (SELECT id FROM doomed)
+		    UNION SELECT v.grader_bundle_key FROM public.lab_build_variants v WHERE v.build_id IN (SELECT id FROM doomed)
+		    UNION SELECT v.payload->>'verify_bundle_key' FROM public.lab_build_variants v
+		          WHERE v.build_id IN (SELECT id FROM doomed) AND v.payload ? 'verify_bundle_key'
+		  ) keys WHERE k IS NOT NULL
+		  ON CONFLICT (key) DO UPDATE SET retired_at = now()
+		)
+		DELETE FROM public.lab_builds b WHERE b.id IN (SELECT id FROM doomed)`, gcRetentionDays)
 	if err != nil {
 		return fmt.Errorf("labbuild.Service.GCBuilds: %w", err)
 	}

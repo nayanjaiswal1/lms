@@ -1489,3 +1489,13 @@ ceremony cannot be used to probe which accounts are locked.
 
 notifyUserSecurityChange looks up the user's email and sends a security
 notice in the background.
+
+## handler.go (refresh successor chain)
+
+### `const refreshReplayChain = 4`
+
+Two tabs (or a prefetch plus a navigation) can refresh with the same cookie at once. The loser's token
+is already rotated, so the replay check looks for a live successor in the same family. It walks up to four
+successors (`successorChain`, derived with `authtoken.Successor`), not one, because the winner may rotate
+again before the loser's request lands. QA #816 saw phone pages render signed out until reload when the
+chain was one deep.

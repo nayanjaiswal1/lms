@@ -1,0 +1,3 @@
+.grid > :has([data-wishlist="off"]) {
+  display: none;
+}

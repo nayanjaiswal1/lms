@@ -2286,3 +2286,19 @@ buildStudentViews maps questions to sanitized views, ordered by the snapshot.
 ### `func TestBreachedHardCap`
 
 MaxTabSwitches=3, MaxFocusLoss=5
+
+## sanitize.go (option order)
+
+### `func optionSeed`, `func shuffleFor`
+
+Option order is seeded from the attempt id, so a resumed attempt and its review show the same order the
+learner answered in (QA #816). `orderReview` replays the attempt snapshot's question order and the same
+option shuffle onto the review; it never reshuffles. Marks for review (`PUT /api/attempts/{id}/marks`) are
+stored per answer row so a resume restores them.
+
+## handler_analytics.go
+
+### `func (Handler) ListMyAssessmentAttempts`
+
+The learner's own attempts for one assessment, for the score history on a quiz lesson. It reuses the staff
+attempt list with a user filter, so both views agree on the columns.

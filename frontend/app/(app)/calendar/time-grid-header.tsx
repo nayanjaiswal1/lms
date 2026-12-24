@@ -18,6 +18,7 @@ interface TimeGridHeaderProps {
     isTask: boolean,
     notes?: string,
     priority?: CalendarEventPriority,
+    guests?: string[],
   ) => void;
   onCreateCancel: () => void;
 }
@@ -53,6 +54,7 @@ export function TimeGridHeader({ days, columns, now, creatingSlot, onCreateSubmi
             {isCreatingHere && creatingSlot && (
               <PopoverContent
                 align="center"
+                aria-label="New event"
                 className="w-80 max-w-[calc(100vw-2rem)]"
                 collisionPadding={16}
                 side="bottom"

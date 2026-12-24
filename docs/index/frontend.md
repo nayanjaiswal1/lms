@@ -27,6 +27,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/assessments/[id]/review` · `frontend/app/(app)/assessments/[id]/review/page.tsx`
 - `/assessments/[id]/take` · `frontend/app/(app)/assessments/[id]/take/page.tsx`
 - `/assessments/attempts/[id]/proctoring` · `frontend/app/(app)/assessments/attempts/[id]/proctoring/page.tsx`
+- `/assessments/mine` · `frontend/app/(app)/assessments/mine/page.tsx`
 - `/assessments/new` · `frontend/app/(app)/assessments/new/page.tsx`
 - `/assessments/result/[attemptId]` · `frontend/app/(app)/assessments/result/[attemptId]/page.tsx`
 - `/billing` · `frontend/app/(app)/billing/page.tsx`
@@ -88,7 +89,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/groups/projects` · `frontend/app/(app)/groups/projects/page.tsx`
 - `/groups/projects/[projectId]/[[...tab]]` · `frontend/app/(app)/groups/projects/[projectId]/[[...tab]]/page.tsx`
 - `/groups/projects/new` · `frontend/app/(app)/groups/projects/new/page.tsx`
-- `/habits` · `frontend/app/(standalone)/habits/page.tsx`
+- `/habits` · `frontend/app/(app)/habits/page.tsx`
 - `/hire/[code]` · `frontend/app/(public)/hire/[code]/page.tsx`
 - `/interview-exp` · `frontend/app/(app)/interview-exp/page.tsx`
 - `/interview-exp/[id]` · `frontend/app/(app)/interview-exp/[id]/page.tsx`
@@ -300,12 +301,13 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/admin/rbac/roles/actions.ts`: createRoleAction, disableRoleAction, enableRoleAction, bulkDisableRolesAction, bulkEnableRolesAction, updateRoleAction
 - `frontend/app/(app)/admin/regional-pricing/actions.ts`: saveRegionalPricingAction
 - `frontend/app/(app)/assessments/[id]/results/actions.ts`: loadMoreAttemptsAction, loadMoreCandidatesAction
-- `frontend/app/(app)/assessments/[id]/take/actions.ts`: ActionResult, saveAnswerAction, recordEventAction, submitAttemptAction, runCodeAction
+- `frontend/app/(app)/assessments/[id]/take/actions.ts`: ActionResult, saveAnswerAction, saveMarksAction, recordEventAction, submitAttemptAction, runCodeAction
 - `frontend/app/(app)/assessments/actions.ts`: createAssessmentAction, updateAssessmentAction, addAssessmentQuestionAction, removeAssessmentQuestionAction, publishAssessmentAction, setAssessmentStatusAction, assignAssessmentAction, loadMoreAssessmentsAction
 - `frontend/app/(app)/captures/actions.ts`: uploadCapturesAction, createCapturesAction, retryCaptureAction, dismissCaptureAction, promoteCaptureAction
 - `frontend/app/(app)/courses/actions.ts`: SnippetResult, runSnippetAction, archiveCourseAction, unenrollCourseAction
 - `frontend/app/(app)/focus-wall/actions.ts`: createNoteAction, updateNoteAction, deleteNoteAction, createCategoryAction, deleteCategoryAction
 - `frontend/app/(app)/groups/actions.ts`: createGroupAction, updateGroupAction, archiveGroupAction, moveGroupAction, addGroupMembersAction, removeGroupMemberAction, importParseAction, importValidateAction, confirmImportAction, ImportJobStatus, getImportJobStatusAction, listGroupInvitationsAction, resendGroupInvitationAction, revokeGroupInvitationAction, enterOfflineTestScoresAction, createTestTemplateAction, updateOfflineTestScoreAction
+- `frontend/app/(app)/habits/actions.ts`: createHabitAction, deleteHabitAction, updateHabitColorAction, updateHabitAppearanceAction, setHabitCompletionAction, clearHabitCompletionAction, updateHabitCompletionMetadataAction
 - `frontend/app/(app)/journal/actions.ts`: createJournalEntryAction, updateJournalEntryAction, deleteJournalEntryAction, mergeJournalEntriesAction, undoJournalMergeAction, structureJournalEntryAction
 - `frontend/app/(app)/labs/[labId]/actions.ts`: startLabSessionAction, mintWSTokenAction, endLabSessionAction, resetLabSessionAction, verifyLabTaskAction, requestLabHintAction, listLabPortsAction, runLabScriptAction, submitLabAction, reviewLabWriteupAction, startMissionAction
 - `frontend/app/(app)/learning/(hub)/highlights/actions.ts`: createHighlightAction, explainHighlightAction, toggleRevisionAction, loadMoreHighlightsAction
@@ -331,7 +333,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/settings/profile/actions.ts`: updateBasicInfoAction, updatePrivacyAction, updateSocialLinksAction, addSkillAction, removeSkillAction, parseResumeAction, applyResumeAction, uploadAvatarAction
 - `frontend/app/(app)/settings/security/actions.ts`: registerPasskeyBeginAction, registerPasskeyFinishAction, renamePasskeyAction, deletePasskeyAction, beginMfaSetupAction, enableMfaAction, regenerateRecoveryCodesAction, disableMfaAction, changePasswordAction, revokeSessionAction
 - `frontend/app/(app)/users/actions.ts`: MemberActionState, updateUserStatusAction, setMemberTitleAction, removeUserAction, bulkUpdateUserStatusAction, bulkRemoveUsersAction, setAccountStatusAction, resetUserPasswordAction, revokeInviteAction, resendInviteAction, bulkCreateInvitesAction
-- `frontend/app/(standalone)/habits/actions.ts`: createHabitAction, deleteHabitAction, updateHabitColorAction, updateHabitAppearanceAction, setHabitCompletionAction, clearHabitCompletionAction, updateHabitCompletionMetadataAction
 - `frontend/app/forgot-password/actions.ts`: ForgotPasswordState, forgotPasswordAction
 - `frontend/app/invitations/accept/actions.ts`: acceptGroupInvitationAction, declineGroupInvitationAction
 - `frontend/app/legal/accept/actions.ts`: AcceptLegalState, acceptLegalDocsAction
@@ -713,7 +714,6 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `habit-icon.tsx`: HabitIcon
 - `habit-print-export.tsx`: HabitPrintExport
 - `habit-view-switch.tsx`: HabitViewSwitch
-- `journal-fonts.ts`: journalSerif, journalSans
 - `reading-progress-card.tsx`: ReadingProgressCard
 - `sleep-quality-chart-inner.tsx`: SleepQualityChartInner
 - `sleep-quality-chart.tsx`: SleepQualityCard
@@ -941,6 +941,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `account-manage-dialog.tsx`: AccountManageDialog
 - `account-switcher.tsx`: useDeviceAccounts, AccountIdentity, AccountSwitcher, AccountActionsRow
 - `account-sync-guard.tsx`: AccountSyncGuard
+- `acting-as-chip.tsx`: ActingAsChip
 - `adaptive-shell.tsx`: AdaptiveShell
 - `content-column.tsx`: ContentColumn
 - `device-timezone-sync.tsx`: DeviceTimezoneSync
@@ -954,7 +955,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `public-shell.tsx`: PublicShell
 - `recap-opt-in-dialog.tsx`: RecapOptInDialog
 - `recap-opt-in-gate.tsx`: RecapOptInGate
-- `role-switcher.tsx`: MyRolesState, useMyRoles, RoleSwitcher
+- `role-switcher.tsx`: MyRolesState, useMyRoles, useSwitchRole, RoleSwitcher
 - `route-tabs.tsx`: RouteTabs
 - `shortcut-help.tsx`: ShortcutHelp
 - `sidebar-nav-content.tsx`: SidebarNavContent
@@ -986,7 +987,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `activity-bar.tsx`: ActivityBar
 - `add-section.tsx`: AddSection
+- `close-missing-tab.tsx`: CloseMissingTab
 - `concept-rail.tsx`: ConceptRail
+- `delete-page-button.tsx`: DeletePageButton
 - `editor-tabs.tsx`: EditorTabs
 - `filter-menu.tsx`: FilterMenu
 - `merge-duplicates-button.tsx`: MergeDuplicatesButton
@@ -1211,6 +1214,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `add-question-dialog.tsx`: AddQuestionDialog
 - `bits.tsx`: StatusBadge, ImportanceBadge, HiddenAnswer, DueBadge, MasteryBar, askClaudePrompt, topicHref, questionHref, TopicRow, QuestionLink
+- `delete-question-button.tsx`: DeleteQuestionButton
 - `jd-form.tsx`: JDForm, NewJDDialog
 - `jd-shell.tsx`: JDShell
 - `question-controls.tsx`: StarButton, GenerateAnswerButton, PracticeForm, NotesEditor
@@ -1326,6 +1330,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `mfa-enrollment.tsx`: MfaEnrollment
 - `nav-hub-grid.tsx`: NavHubGrid
 - `notification-bell.tsx`: NotificationBell
+- `page-skeleton.tsx`: PageSkeleton
 - `permission-name-list.tsx`: PermissionNameList
 - `profile-avatar.tsx`: ProfileAvatar
 - `prompt-renderer.tsx`: InlineText, PromptRenderer
@@ -1627,9 +1632,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `answer-sync.ts`: SendAnswer, AnswerSync
 - `card-fields-settings.ts`: CardFieldKey, CARD_FIELD_LABELS, CardFieldsSettings, CARD_FIELDS_DEFAULTS, getCardFieldsSettings, toggleCardField, subscribeCardFieldsSettings
 - `config-schema.ts`: ASSESSMENT_SCOPE_OPTIONS, FULLSCREEN_EXIT_OPTIONS, ASSESSMENT_MODE_OPTIONS, AssessmentConfigSchema, AssessmentConfigFormData, SETTING_TOGGLES, PROCTOR_TOGGLES, modeFromProctoring, buildProctoringPayload
-- `server.ts`: ProctoringEvent, getMyAssessments, getAttemptResult, getMyAnalytics, getAssessments, getAssessment, AssessmentQuestionFull, getQuestions, getCategories, getQuestionUsage, getQuestionTags, getAssessmentAnalytics, getAssessmentAttempts, getAssessmentCandidates, getAttemptProctoringLog, getOrgAnalytics, startAttempt, getEvaluation, getStudentProgress, getSkillTrends, getReviewQueue, getGradingQueue
-- `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
-- `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, AnswerValue, isAnswered, useAnswers
+- `server.ts`: ProctoringEvent, getMyAssessments, getAttemptResult, getMyAnalytics, getAssessments, getAssessment, AssessmentQuestionFull, getQuestions, getCategories, getQuestionUsage, getQuestionTags, getAssessmentAnalytics, getAssessmentAttempts, getMyAssessmentAttempts, getAssessmentCandidates, getAttemptProctoringLog, getOrgAnalytics, startAttempt, getEvaluation, getStudentProgress, getSkillTrends, getReviewQueue, getGradingQueue
+- `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, SavedAnswer, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
+- `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, AnswerValue, isAnswered, restoreState, useAnswers
 - `use-camera-setup.ts`: PermissionStatus, UseCameraSetup, useCameraSetup
 - `use-devtools-detector.ts`: useDevToolsDetector
 - `use-proctor.ts`: useProctor
@@ -1640,6 +1645,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `permission-filter.ts`: PermissionGated, isPermitted
 - `permissions.tsx`: PermissionProvider, usePermissions, useHasPermission, useHasAnyPermission, useHasAllPermissions
 - `personas.ts`: Persona, ResolvedPersona, availablePersonas, resolvePersona
+- `role-icons.ts`: ROLE_ICONS, roleIcon
 
 ### lib/
 
@@ -1680,7 +1686,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/courses/
 
-- `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction, saveCourseGeoRulesAction
+- `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, deleteLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction, saveCourseGeoRulesAction
 - `anon-progress.ts`: getAnonProgress, setAnonModuleCompleted, setAnonNote, clearAnonProgress, listAnonProgress
 - `compress-image.ts`: compressImage
 - `draft-types.ts`: HeadingLevel, CalloutVariant, ParagraphBlock, HeadingBlock, ImageBlock, CodeBlock, YouTubeBlock, VideoBlock, PdfBlock, DownloadBlock, DividerBlock, CalloutBlock, ContentBlock, DraftModule, DraftSection, CourseInfo, CourseDraft, makeSection, makeModule, makeBlock, EMPTY_DRAFT, parseBlocks, courseTreeToDraft
@@ -1841,6 +1847,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/labs/
 
+- `lab-failed-toast.ts`: LAB_FAILED_MESSAGE, showLabFailedToast
 - `lab-type-ui.ts`: LAB_TYPE_ICONS, LAB_TYPE_LABELS
 - `preview-url.ts`: LAB_PROXY_WS_URL, buildLabPreviewUrl, LAB_IDE_PATH_MODE, buildLabIdeUrl
 - `provisioning-context.tsx`: LabProvisioningProvider, useLabProvisioning
@@ -1850,6 +1857,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `terminal-retry.ts`: finalCloseMessage, isFinalMintStatus
 - `usage-format.ts`: containerHours, minutesMatchingTotal
 - `use-lab-readiness.ts`: useLabReadiness
+- `use-start-lab.ts`: StartableLab, useStartLab
 
 ### lib/
 
@@ -1988,7 +1996,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/questions/
 
-- `actions.ts`: saveQuestionAction, updateQuestionAction, attemptAction, generateAnswerAction, analyzeJDAction
+- `actions.ts`: saveQuestionAction, updateQuestionAction, deleteQuestionAction, attemptAction, generateAnswerAction, analyzeJDAction
 - `types.ts`: IMPORTANCES, STATES, Importance, State, PointStatus, STATE_LABEL, HIT_SCORE, STATUS_LABEL, Question, Attempt, QuestionDetail, Analysis, Overview, QuestionFilter, AnalysisDetail, isDue, formText
 
 ### lib/recap/

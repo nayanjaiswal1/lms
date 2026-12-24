@@ -22,6 +22,7 @@ interface EnhancedQuickCreateProps {
     isTask: boolean,
     notes?: string,
     priority?: CalendarEventPriority,
+    guests?: string[],
   ) => void;
   onCancel: () => void;
 }
@@ -30,6 +31,17 @@ const ENTRY_TYPE_OPTIONS = [
   { label: "Event", value: "event", icon: Zap },
   { label: "Task", value: "task", icon: CheckCircle2 },
 ] as const;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function toDateInputValue(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function fromDateInputValue(value: string): Date | null {
+  const [y, m, d] = value.split("-").map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : null;
+}
 
 function addMinutesToDate(date: Date, minutes: number): Date {
   const result = new Date(date);
@@ -57,9 +69,14 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
   const [startTime, setStartTime] = React.useState(toTimeInputValue(defaultStart));
   const [endTime, setEndTime] = React.useState(toTimeInputValue(defaultEnd));
   const [usePreset, setUsePreset] = React.useState(false);
+  const [date, setDate] = React.useState(toDateInputValue(defaultStart));
+  const [guests, setGuests] = React.useState("");
 
-  const calculatedStart = withTimeOfDay(defaultStart, startTime);
-  const calculatedEnd = withTimeOfDay(defaultStart, endTime);
+  const day = fromDateInputValue(date) ?? defaultStart;
+  const calculatedStart = withTimeOfDay(day, startTime);
+  const calculatedEnd = withTimeOfDay(day, endTime);
+  const guestList = guests.split(/[\s,;]+/).map((g) => g.trim()).filter(Boolean);
+  const badGuest = guestList.find((g) => !EMAIL.test(g));
   const durationMinutes = calculateDurationMinutes(calculatedStart, calculatedEnd);
   const durationText = formatDuration(Math.max(durationMinutes, 15));
 
@@ -78,6 +95,7 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
       isTask,
       notes.trim() || undefined,
       isTask ? priority : undefined,
+      isTask ? [] : guestList,
     );
   }
 
@@ -85,6 +103,7 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
 
   return (
     <div className="flex flex-col gap-4">
+      <h2 className="text-sm font-semibold">{isTask ? "New task" : "New event"}</h2>
       <div className="space-y-2">
         <div className="text-xs font-medium text-muted-foreground">Type</div>
         <SegmentedControl
@@ -112,6 +131,11 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
             }
           }}
         />
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground" htmlFor={`${uid}-date`}>Date</label>
+        <Input className="text-sm" id={`${uid}-date`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
 
       {!isTask && (
@@ -186,6 +210,25 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
         </div>
       )}
 
+      {!isTask && (
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground" htmlFor={`${uid}-guests`}>Guests (optional)</label>
+          <Input
+            aria-describedby={`${uid}-guests-hint`}
+            aria-invalid={badGuest ? true : undefined}
+            className="text-sm"
+            id={`${uid}-guests`}
+            placeholder="name@example.com, …"
+            type="text"
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+          />
+          <p className={badGuest ? "text-xs text-destructive" : "text-xs text-muted-foreground"} id={`${uid}-guests-hint`}>
+            {badGuest ? `${badGuest} isn't a valid email.` : "Separate emails with commas. They can view the event."}
+          </p>
+        </div>
+      )}
+
       <div className="space-y-2">
         <label className="text-xs font-medium text-muted-foreground" htmlFor={`${uid}-notes`}>Notes (optional)</label>
         <Textarea
@@ -201,8 +244,8 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button disabled={!title.trim() || !isValidDuration} type="button" onClick={submit}>
-          Create {isTask ? "Task" : "Event"}
+        <Button disabled={!title.trim() || !isValidDuration || (!isTask && Boolean(badGuest))} type="button" onClick={submit}>
+          Create {isTask ? "task" : "event"}
         </Button>
       </div>
     </div>

@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -539,6 +540,20 @@ const (
 	replaySessionEnded
 )
 
+const refreshReplayChain = 4
+
+func successorChain(secret, raw string, n int) (raws, hashes []string) {
+	raws = make([]string, 0, n)
+	hashes = make([]string, 0, n)
+	for range n {
+		next, hash := authtoken.Successor(secret, raw)
+		raws = append(raws, next)
+		hashes = append(hashes, hash)
+		raw = next
+	}
+	return raws, hashes
+}
+
 func classifyReplay(rotatedAt *time.Time, now time.Time, grace time.Duration, successorLive bool) replayAction {
 	if rotatedAt == nil {
 		return replaySessionEnded
@@ -606,15 +621,18 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 		var familyID, userID string
 		var rotatedAt *time.Time
-		var successorLive bool
+		var liveHash *string
+		chainRaw, chainHash := successorChain(h.cfg.CookieSecret, cookie.Value, refreshReplayChain)
 		if lookupErr := h.pool.QueryRow(r.Context(),
 			`SELECT p.family_id, p.user_id, p.rotated_at,
-			        EXISTS (SELECT 1 FROM refresh_tokens s
-			                WHERE s.token_hash = $2 AND s.revoked_at IS NULL AND s.expires_at > now())
+			        (SELECT s.token_hash FROM refresh_tokens s
+			          WHERE s.token_hash = ANY($2) AND s.family_id = p.family_id
+			            AND s.revoked_at IS NULL AND s.expires_at > now()
+			          LIMIT 1)
 			 FROM refresh_tokens p
 			 WHERE p.token_hash = $1 AND (p.rotated_at IS NOT NULL OR p.revoked_at IS NOT NULL)`,
-			tokenHash, refreshHash,
-		).Scan(&familyID, &userID, &rotatedAt, &successorLive); lookupErr != nil {
+			tokenHash, chainHash,
+		).Scan(&familyID, &userID, &rotatedAt, &liveHash); lookupErr != nil {
 			if !errors.Is(lookupErr, pgx.ErrNoRows) {
 				slog.Error("auth: refresh replay lookup", "error", fmt.Errorf("lookup consumed refresh token: %w", lookupErr))
 				httputil.WriteError(w, http.StatusInternalServerError, "Refresh failed.")
@@ -625,6 +643,12 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		}
 
 		u.FamilyID = familyID
+		successorLive := false
+		if liveHash != nil {
+			if i := slices.Index(chainHash, *liveHash); i >= 0 {
+				rawRefresh, successorLive = chainRaw[i], true
+			}
+		}
 		switch classifyReplay(rotatedAt, time.Now(), h.cfg.RefreshReuseGrace, successorLive) {
 		case replayReject:
 

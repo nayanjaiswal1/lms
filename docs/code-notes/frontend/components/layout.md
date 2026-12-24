@@ -458,3 +458,10 @@ Permanent strip across the app while a platform owner views an account read-only
 ### `export function ViewAsExitButton({ userId }: { userId: string }) {`
 
 Ends the view and goes back to the user's support page.
+
+## top-nav-strip.tsx (notebook menu)
+
+### `{vscode && (<nav aria-label="Main navigation">`
+
+The notebook's VS Code-style bar hides the nav pills to make room for the centred finder. One "Menu"
+dropdown keeps the whole main nav reachable there (QA #816: the notebook dropped the main nav).

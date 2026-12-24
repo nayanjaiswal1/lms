@@ -1,3 +1,5 @@
+import { requireAnyPermission } from "@/lib/server/permissions";
+import { ACCESS } from "@/lib/auth/permission-codes";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Trophy } from "lucide-react";
@@ -34,6 +36,7 @@ function sanitizeScope(raw?: string): LeaderboardScope {
 }
 
 export default async function LeaderboardPage({ searchParams }: LeaderboardPageProps) {
+  await requireAnyPermission([...ACCESS.PRACTICE]);
   const user = await getCurrentUser();
   if (!user) redirect(ROUTES.LOGIN);
 

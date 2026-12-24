@@ -110,6 +110,10 @@ export async function saveLessonNoteAction(input: {
   return apiAction("PUT", `/api/modules/${input.moduleID}/notes`, { content: input.content });
 }
 
+export async function deleteLessonNoteAction(moduleID: string): Promise<ActionResult> {
+  return apiAction("DELETE", `/api/modules/${moduleID}/notes`);
+}
+
 export async function createModuleAction(input: {
   course_id: string;
   section_id: string;

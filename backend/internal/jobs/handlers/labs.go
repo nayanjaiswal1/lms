@@ -265,7 +265,8 @@ func (h *LabExpireHandler) reapStuckProvisioning(ctx context.Context) error {
 		return nil
 	}
 
-	reason := fmt.Sprintf("Provisioning did not complete within %ds; session reaped by lab.expire_sessions.", thresholdSeconds)
+	reason := labs.ProvisionFailedMessage
+	slog.Info("lab.expire_sessions: reaping sessions stuck provisioning", "threshold_seconds", thresholdSeconds, "count", len(stuck))
 	affectedLabs := map[string]string{}
 
 	for _, s := range stuck {

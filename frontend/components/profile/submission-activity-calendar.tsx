@@ -23,10 +23,10 @@ function bucketOf(count: number): number {
 function buildWeeks(calendar: CalendarDay[]): (Cell | null)[][] {
   const counts = new Map(calendar.map((d) => [d.date, d.count]))
 
-  const end = new Date()
-  end.setHours(0, 0, 0, 0)
+  const now = new Date()
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
   const start = new Date(end.getTime() - 364 * MS_PER_DAY)
-  const gridStart = new Date(start.getTime() - start.getDay() * MS_PER_DAY)
+  const gridStart = new Date(start.getTime() - start.getUTCDay() * MS_PER_DAY)
 
   const weeks: (Cell | null)[][] = []
   let cursor = new Date(gridStart)
@@ -63,8 +63,8 @@ export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeD
         </div>
       </div>
 
-      <div aria-hidden className="overflow-x-auto">
-        <div className="inline-flex flex-col gap-1 min-w-full">
+      <div aria-hidden className="flex flex-row-reverse overflow-x-auto">
+        <div className="inline-flex shrink-0 flex-col gap-1">
           <div className="flex gap-1">
             {weeks.map((_, wi) => (
               <div className="relative h-3 w-2.5 shrink-0" key={wi}>

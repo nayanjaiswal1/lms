@@ -3,7 +3,9 @@ package assessment
 import (
 	"encoding/json"
 	"fmt"
+	"hash/fnv"
 	"math/rand"
+	"slices"
 )
 
 type StudentQuestion struct {
@@ -17,7 +19,54 @@ type StudentQuestion struct {
 	Content              json.RawMessage `json:"content"`
 }
 
-func toStudentView(aq AssessmentQuestion, shuffleOptions bool) (StudentQuestion, error) {
+func optionSeed(a Assessment, attemptID string) string {
+	if !a.ShuffleOptions {
+		return ""
+	}
+	return attemptID
+}
+
+func shuffleFor(seed, questionID string) *rand.Rand {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(seed + ":" + questionID))
+	return rand.New(rand.NewSource(int64(h.Sum64())))
+}
+
+func orderReview(items []ReviewItem, snapshot []byte, shuffleSeed string) []ReviewItem {
+	var snap struct {
+		Order []string `json:"order"`
+	}
+	_ = json.Unmarshal(snapshot, &snap)
+	rank := make(map[string]int, len(snap.Order))
+	for i, id := range snap.Order {
+		rank[id] = i
+	}
+	out := slices.Clone(items)
+	slices.SortStableFunc(out, func(a, b ReviewItem) int {
+		ra, okA := rank[a.AssessmentQuestionID]
+		rb, okB := rank[b.AssessmentQuestionID]
+		switch {
+		case okA && okB:
+			return ra - rb
+		case okA:
+			return -1
+		case okB:
+			return 1
+		}
+		return a.Position - b.Position
+	})
+	for i := range out {
+		out[i].Position = i
+		if shuffleSeed != "" && len(out[i].Options) > 1 {
+			opts := slices.Clone(out[i].Options)
+			shuffleFor(shuffleSeed, out[i].AssessmentQuestionID).Shuffle(len(opts), func(x, y int) { opts[x], opts[y] = opts[y], opts[x] })
+			out[i].Options = opts
+		}
+	}
+	return out
+}
+
+func toStudentView(aq AssessmentQuestion, shuffleSeed string) (StudentQuestion, error) {
 	sq := StudentQuestion{
 		AssessmentQuestionID: aq.ID,
 		QuestionID:           aq.QuestionID,
@@ -38,8 +87,8 @@ func toStudentView(aq AssessmentQuestion, shuffleOptions bool) (StudentQuestion,
 		for _, o := range c.Options {
 			opts = append(opts, map[string]string{"id": o.ID, "text": o.Text})
 		}
-		if shuffleOptions {
-			rand.Shuffle(len(opts), func(i, j int) { opts[i], opts[j] = opts[j], opts[i] })
+		if shuffleSeed != "" {
+			shuffleFor(shuffleSeed, aq.ID).Shuffle(len(opts), func(i, j int) { opts[i], opts[j] = opts[j], opts[i] })
 		}
 		safe := map[string]any{
 			"prompt":   c.Prompt,

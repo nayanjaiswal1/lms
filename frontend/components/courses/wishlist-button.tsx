@@ -21,14 +21,19 @@ interface WishlistButtonProps {
 export function WishlistButton({ courseId, initial }: WishlistButtonProps) {
   const [on, setOn] = useState(initial);
 
-  const toggle = () => {
-    const next = !on;
+  const set = (next: boolean) => {
     setOn(next);
     saver.queue({ [courseId]: next }, { [courseId]: initial });
   };
 
+  const toggle = () => {
+    const next = !on;
+    set(next);
+    if (!next) toast("Removed from wishlist.", { action: { label: "Undo", onClick: () => set(true) } });
+  };
+
   return (
-    <Button aria-label={on ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={on} size="icon" variant="ghost" onClick={toggle}>
+    <Button aria-label={on ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={on} data-wishlist={on ? "on" : "off"} size="icon" variant="ghost" onClick={toggle}>
       <Heart aria-hidden className={cn("h-5 w-5", on && "fill-destructive text-destructive")} />
     </Button>
   );

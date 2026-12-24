@@ -12,7 +12,8 @@ import { LabReadinessInline } from "@/components/labs/lab-readiness-inline";
 import { LabTimer } from "@/components/labs/lab-timer";
 import { LabWorkspaceContent, isLabAuthError } from "@/components/labs/lab-workspace-content";
 import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions";
-import { startLabSessionQueued } from "@/lib/labs/start-with-queue";
+import { useStartLab } from "@/lib/labs/use-start-lab";
+import { showLabFailedToast } from "@/lib/labs/lab-failed-toast";
 import { useLabProvisioning } from "@/lib/labs/provisioning-context";
 import { isLabSessionAlreadyEnded, type GetSessionResponse, type Lab } from "@/lib/labs";
 import ROUTES from "@/lib/routes";
@@ -26,7 +27,8 @@ interface ModuleLabClientProps {
 
 export function ModuleLabClient({ lab, title, moduleId, initialSession }: ModuleLabClientProps) {
   const router = useRouter();
-  const { session: activeSession, track, clear } = useLabProvisioning();
+  const { session: activeSession, clear } = useLabProvisioning();
+  const startLab = useStartLab();
   const [isStarting, startStarting] = useTransition();
   const [isEnding, startEnding] = useTransition();
 
@@ -41,22 +43,8 @@ export function ModuleLabClient({ lab, title, moduleId, initialSession }: Module
     }
 
     startStarting(async () => {
-      const result = await startLabSessionQueued(lab.id, crypto.randomUUID(), moduleId);
-      if (result.error || !result.data) {
-        toast.error(result.error ?? "Failed to start lab session.");
-        return;
-      }
-      track({
-        session_id: result.data.id,
-        lab_id: lab.id,
-        lab_title: lab.title,
-        lab_type: lab.lab_type,
-        status: result.data.status,
-        started_at: result.data.started_at,
-        expires_at: result.data.expires_at,
-        last_active_at: result.data.last_active_at,
-      });
-      router.push(ROUTES.labSession(result.data.id));
+      const started = await startLab(lab, moduleId);
+      if (started) router.push(ROUTES.labSession(started.id));
     });
   };
 
@@ -83,7 +71,10 @@ export function ModuleLabClient({ lab, title, moduleId, initialSession }: Module
     return (
       <LabReadinessInline
         sessionId={initialSession.session.id}
-        onFailed={() => router.refresh()}
+        onFailed={(message) => {
+          showLabFailedToast(initialSession.session.id, message, handleStart);
+          router.refresh();
+        }}
         onReady={() => router.refresh()}
       />
     );

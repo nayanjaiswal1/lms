@@ -1,6 +1,7 @@
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import { OpenTab } from "@/components/learning/notebook/open-tab";
+import { DeletePageButton } from "@/components/learning/notebook/delete-page-button";
 import ROUTES from "@/lib/routes";
 import { PointList } from "@/components/learning/notebook/point-list";
 import { ConceptRail } from "@/components/learning/notebook/concept-rail";
@@ -20,9 +21,10 @@ export default async function ConceptPage({ params }: { params: Promise<{ subjec
   await requireAccess(FEATURES.KNOWLEDGE_MEMORY);
   const concept = routeParam((await params).concept);
   const [detail, prefs] = await Promise.all([getConcept(concept), getNotebookPrefs()]);
+  const href = ROUTES.learningConcept(detail.subject, detail.concept);
   return (
     <>
-      <OpenTab href={ROUTES.learningConcept(detail.subject, detail.concept)} title={detail.label || detail.concept} />
+      <OpenTab href={href} title={detail.label || detail.concept} />
       <div className="page-header">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -31,6 +33,7 @@ export default async function ConceptPage({ params }: { params: Promise<{ subjec
           </div>
           <p className="page-description">{detail.subject}</p>
         </div>
+        <DeletePageButton href={href} topic={detail.concept} />
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-4">

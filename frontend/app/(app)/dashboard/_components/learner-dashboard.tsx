@@ -30,7 +30,13 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
           </Suspense>
         )}
       </DashboardHero>
+      <LearnerSections coursesOnly={coursesOnly} scope={scope} scopeId={scopeId} userId={userId} />
+    </div>
+  );
+}
 
+export function LearnerSections({ userId, scope, scopeId, coursesOnly = false }: Omit<LearnerDashboardProps, "firstName">) {
+  return (
       <div className="flex flex-col gap-8">
         <Suspense fallback={<LearnerUpNextSkeleton />}>
           <LearnerUpNext coursesOnly={coursesOnly} />
@@ -69,6 +75,5 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
           )}
         </div>
       </div>
-    </div>
   );
 }

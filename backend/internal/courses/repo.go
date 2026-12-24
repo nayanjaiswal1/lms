@@ -518,7 +518,8 @@ func (r *Repo) listCourseSections(ctx context.Context, courseID string) ([]Cours
 func (r *Repo) listCourseModulesBySection(ctx context.Context, courseID string) (map[string][]CourseModule, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, course_id, section_id, title, type, position, is_free_preview,
-		        storage_key, duration_seconds, content_body, assessment_id, estimated_minutes,
+		        storage_key, duration_seconds, content_body, assessment_id,
+		        COALESCE((SELECT a.duration_minutes FROM assessments a WHERE a.id = course_modules.assessment_id), estimated_minutes),
 		        lab_id, lab_is_required, copied_from_module_id,
 		        starts_at, ends_at, created_at, updated_at
 		 FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL ORDER BY section_id, position`, courseID)
@@ -719,7 +720,9 @@ func (r *Repo) GetModule(ctx context.Context, orgID, moduleID string) (CourseMod
 	err := r.pool.QueryRow(ctx,
 		`SELECT cm.id, cm.course_id, cm.section_id, cm.title, cm.type, cm.position,
 		        cm.is_free_preview, cm.storage_key, cm.duration_seconds, cm.content_body,
-		        cm.assessment_id, cm.estimated_minutes, cm.knowledge_check,
+		        cm.assessment_id,
+		        COALESCE((SELECT a.duration_minutes FROM assessments a WHERE a.id = cm.assessment_id), cm.estimated_minutes),
+		        cm.knowledge_check,
 		        cm.lab_id, cm.lab_is_required, cm.copied_from_module_id,
 		        cm.starts_at, cm.ends_at, cm.created_at, cm.updated_at
 		 FROM course_modules cm

@@ -16,5 +16,5 @@ func TestProvisionFailure(t *testing.T) {
 
 	reason, detail = provisionFailure(errors.New("image pull failed"))
 	require.Equal(t, EndReasonProvisionFailed, reason)
-	require.Equal(t, "image pull failed", detail)
+	require.Equal(t, ProvisionFailedMessage, detail)
 }

@@ -40,6 +40,7 @@ import {
   CreditCard,
   SlidersHorizontal,
   NotebookPen,
+  Flame,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -153,7 +154,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     ],
   },
   support: {
-    label:  "Help & Support",
+    label:  "Help & support",
     href:   ROUTES.SUPPORT,
     icon:   LifeBuoy,
     hideFromBottomNav: true,
@@ -180,6 +181,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     feature:            FEATURES.SESSION_BOOKING,
     requiredPermission: PERMISSIONS.MENTORING.VIEW_STUDENTS,
   },
+  session_booking_settings: {
+    label:              "Session booking",
+    description:         "Booking policy, credit packs and grants",
+    href:               ROUTES.SESSION_BOOKING_SETTINGS,
+    icon:               Calendar,
+    feature:            FEATURES.SESSION_BOOKING,
+    requiredPermission: PERMISSIONS.MENTORING.MANAGE_SESSION_BOOKING,
+  },
   calendar: {
     label:              "Calendar",
     description:         "Sessions, deadlines and events",
@@ -188,7 +197,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission: [...ACCESS.CALENDAR],
   },
   highlights: {
-    label:              "Saved Highlights",
+    label:              "Saved highlights",
     description:         "Passages you saved from lessons",
     href:               ROUTES.HIGHLIGHTS,
     icon:               BookmarkCheck,
@@ -223,8 +232,22 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission: [...ACCESS.PRACTICE],
     feature:            FEATURES.KNOWLEDGE_MEMORY,
   },
+  habits: {
+    label:              "Habits",
+    description:         "Daily, weekly and monthly habit tracker",
+    href:               ROUTES.HABITS,
+    icon:               Flame,
+    requiredPermission: [...ACCESS.PRACTICE],
+  },
+  leaderboard: {
+    label:              "Leaderboard",
+    description:         "How you rank against your peers",
+    href:               ROUTES.LEADERBOARD,
+    icon:               Trophy,
+    requiredPermission: [...ACCESS.PRACTICE],
+  },
   algo_visualizer: {
-    label:              "Algorithm Visualizer",
+    label:              "Algorithm visualizer",
     description:         "Step through algorithms visually",
     href:               ROUTES.ALGO_VISUALIZER,
     icon:               Binary,
@@ -266,7 +289,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "hide",
   },
   interview_exp: {
-    label:               "Interview Experiences",
+    label:               "Interview experiences",
     description:         "Real interview stories from learners",
     href:                ROUTES.INTERVIEW_EXP,
     icon:                MessageSquare,
@@ -285,14 +308,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "badge",
   },
   code_similarity: {
-    label:               "Code Similarity",
+    label:               "Code similarity",
     description:         "Review answers that closely match another learner's",
     href:                ROUTES.CODE_SIMILARITY,
     icon:                ScanSearch,
     requiredPermission:  PERMISSIONS.INTEGRITY.REVIEW,
   },
   question_bank: {
-    label:               "Question Bank",
+    label:               "Question bank",
     description:         "Reusable questions for tests",
     href:                ROUTES.QUESTION_BANK,
     icon:                FileQuestion,
@@ -326,7 +349,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
 
   admin_rbac: {
-    label:               "Roles & Permissions",
+    label:               "Roles & permissions",
     description:         "Who can do what",
     href:                ROUTES.ADMIN_RBAC_ROLES,
     icon:                Shield,
@@ -347,21 +370,21 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.PAYMENTS.MANAGE_COUPONS,
   },
   admin_regional_pricing: {
-    label:               "Regional Pricing",
+    label:               "Regional pricing",
     description:         "Prices by country",
     href:                ROUTES.ADMIN_REGIONAL_PRICING,
     icon:                Globe,
     requiredPermission:  PERMISSIONS.PAYMENTS.MANAGE_REGIONAL_PRICING,
   },
   admin_content_reports: {
-    label:               "Content Reports",
+    label:               "Content reports",
     description:         "Review reported content",
     href:                ROUTES.ADMIN_CONTENT_REPORTS,
     icon:                Flag,
     requiredPermission:  PERMISSIONS.MODERATION.MANAGE,
   },
   org_reports: {
-    label:               "Learner Reports",
+    label:               "Learner reports",
     description:         "Progress, scores and CSV export",
     href:                ROUTES.ORG_REPORTS,
     icon:                BarChart3,
@@ -375,7 +398,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.ADMIN.MANAGE_ASSIGNMENTS,
   },
   org_settings: {
-    label:               "Organization Settings",
+    label:               "Organization settings",
     description:         "Domains, sign-in and integrations",
     href:                ROUTES.ORG_SETTINGS,
     icon:                Building2,
@@ -392,7 +415,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "badge",
   },
   course_analytics: {
-    label:               "Course Analytics",
+    label:               "Course analytics",
     description:         "Progress and engagement per course",
     href:                ROUTES.TEACH_ANALYTICS,
     icon:                BarChart3,
@@ -512,6 +535,8 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.wiki,
       ALL_NAV_ITEMS.interview_exp,
       ALL_NAV_ITEMS.algo_visualizer,
+      ALL_NAV_ITEMS.habits,
+      ALL_NAV_ITEMS.leaderboard,
       ALL_NAV_ITEMS.workspaces,
     ],
   },
@@ -564,6 +589,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.teach_hub,
       ALL_NAV_ITEMS.groups,
       ALL_NAV_ITEMS.mentor_availability,
+      ALL_NAV_ITEMS.session_booking_settings,
     ],
   },
   {

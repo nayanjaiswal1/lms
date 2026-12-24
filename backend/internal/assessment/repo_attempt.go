@@ -259,6 +259,60 @@ func (r *Repo) SaveAnswer(ctx context.Context, attemptID, assessmentQuestionID s
 	return nil
 }
 
+type SavedAnswer struct {
+	AssessmentQuestionID string          `json:"assessment_question_id"`
+	Answer               json.RawMessage `json:"answer"`
+	Transcript           *string         `json:"transcript"`
+	Marked               bool            `json:"marked"`
+}
+
+type AttemptView struct {
+	Attempt    Attempt
+	Questions  []StudentQuestion
+	Answers    []SavedAnswer
+	Assessment Assessment
+	Resumed    bool
+}
+
+func (r *Repo) ListSavedAnswers(ctx context.Context, attemptID string) ([]SavedAnswer, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT assessment_question_id, answer, transcript, marked_for_review
+		 FROM attempt_answers
+		 WHERE attempt_id = $1 AND (answer <> '{}'::jsonb OR transcript IS NOT NULL OR marked_for_review)`, attemptID)
+	if err != nil {
+		return nil, fmt.Errorf("assessment: list saved answers: %w", err)
+	}
+	defer rows.Close()
+	out := []SavedAnswer{}
+	for rows.Next() {
+		var a SavedAnswer
+		if err := rows.Scan(&a.AssessmentQuestionID, &a.Answer, &a.Transcript, &a.Marked); err != nil {
+			return nil, fmt.Errorf("assessment: scan saved answer: %w", err)
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repo) SaveMarks(ctx context.Context, attemptID string, marks map[string]bool) error {
+	ids := make([]string, 0, len(marks))
+	flags := make([]bool, 0, len(marks))
+	for id, on := range marks {
+		ids = append(ids, id)
+		flags = append(flags, on)
+	}
+	_, err := r.pool.Exec(ctx,
+		`UPDATE attempt_answers ans
+		    SET marked_for_review = m.marked, updated_at = now()
+		   FROM unnest($2::uuid[], $3::bool[]) AS m(aq_id, marked)
+		  WHERE ans.attempt_id = $1 AND ans.assessment_question_id = m.aq_id`,
+		attemptID, ids, flags)
+	if err != nil {
+		return fmt.Errorf("assessment: save marks: %w", err)
+	}
+	return nil
+}
+
 type AnswerRow struct {
 	ID                   string
 	AssessmentQuestionID string
@@ -451,19 +505,20 @@ func (r *Repo) RecordCodingSubmission(ctx context.Context, answerID, language, s
 }
 
 type ReviewItem struct {
-	QuestionID    string          `json:"question_id"`
-	Title         string          `json:"title"`
-	Type          string          `json:"type"`
-	Position      int             `json:"position"`
-	MaxPoints     float64         `json:"max_points"`
-	PointsAwarded float64         `json:"points_awarded"`
-	IsCorrect     *bool           `json:"is_correct"`
-	Answer        json.RawMessage `json:"answer"`
-	CorrectAnswer json.RawMessage `json:"correct_answer,omitempty"`
-	Explanation   string          `json:"explanation,omitempty"`
-	Coding        json.RawMessage `json:"coding_result,omitempty"`
-	Options       []ReviewOption  `json:"options,omitempty"`
-	Prompt        string          `json:"prompt,omitempty"`
+	AssessmentQuestionID string          `json:"assessment_question_id"`
+	QuestionID           string          `json:"question_id"`
+	Title                string          `json:"title"`
+	Type                 string          `json:"type"`
+	Position             int             `json:"position"`
+	MaxPoints            float64         `json:"max_points"`
+	PointsAwarded        float64         `json:"points_awarded"`
+	IsCorrect            *bool           `json:"is_correct"`
+	Answer               json.RawMessage `json:"answer"`
+	CorrectAnswer        json.RawMessage `json:"correct_answer,omitempty"`
+	Explanation          string          `json:"explanation,omitempty"`
+	Coding               json.RawMessage `json:"coding_result,omitempty"`
+	Options              []ReviewOption  `json:"options,omitempty"`
+	Prompt               string          `json:"prompt,omitempty"`
 }
 
 type ReviewOption struct {
@@ -473,7 +528,7 @@ type ReviewOption struct {
 
 func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewItem, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT q.id, q.title, q.type, aq.position, ans.max_points, ans.points_awarded,
+		`SELECT aq.id, q.id, q.title, q.type, aq.position, ans.max_points, ans.points_awarded,
 		        ans.is_correct, ans.answer, cv.content, ans.id
 		 FROM attempt_answers ans
 		 JOIN assessment_questions aq ON aq.id = ans.assessment_question_id
@@ -492,7 +547,7 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 		var it ReviewItem
 		var answer, content []byte
 		var answerID string
-		if err := rows.Scan(&it.QuestionID, &it.Title, &it.Type, &it.Position, &it.MaxPoints,
+		if err := rows.Scan(&it.AssessmentQuestionID, &it.QuestionID, &it.Title, &it.Type, &it.Position, &it.MaxPoints,
 			&it.PointsAwarded, &it.IsCorrect, &answer, &content, &answerID); err != nil {
 			return nil, fmt.Errorf("assessment: scan review: %w", err)
 		}

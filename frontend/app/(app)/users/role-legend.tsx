@@ -3,7 +3,7 @@
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
-import { ROLE_ICONS } from "@/app/(app)/users/role-badges";
+import { ROLE_ICONS } from "@/lib/auth/role-icons";
 import { humanizeKey } from "@/lib/humanize";
 
 export function RoleLegend() {

@@ -1,20 +1,9 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import { Eye, GraduationCap, Presentation, Shield, ShieldCheck, Users as UsersIcon } from "lucide-react";
+import { roleIcon } from "@/lib/auth/role-icons";
 import { humanizeKey } from "@/lib/humanize";
 
-export const ROLE_ICONS: Record<string, LucideIcon> = {
-  viewer: Eye,
-  member: GraduationCap,
-  instructor: Presentation,
-  mentor: UsersIcon,
-  tenant_admin: ShieldCheck,
-};
-
-function roleIcon(name: string): LucideIcon {
-  return ROLE_ICONS[name] ?? Shield;
-}
+const MAX_SHOWN = 3;
 
 interface Props {
   roleNames: string[];
@@ -24,21 +13,25 @@ export function RoleBadges({ roleNames }: Props) {
   if (roleNames.length === 0) {
     return null;
   }
+  const names = roleNames.map(humanizeKey).join(", ");
+  const extra = roleNames.length - MAX_SHOWN;
 
   return (
-    <div className="flex items-center -space-x-2.5" title={roleNames.map(humanizeKey).join(", ")}>
-      {roleNames.map((name) => {
+    <div className="flex items-center gap-1" title={names}>
+      {roleNames.slice(0, MAX_SHOWN).map((name) => {
         const Icon = roleIcon(name);
         return (
-          <div
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted ring-2 ring-background"
-            key={name}
-          >
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted" key={name}>
             <Icon aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
         );
       })}
-      <span className="sr-only">{roleNames.map(humanizeKey).join(", ")}</span>
+      {extra > 0 && (
+        <span aria-hidden className="text-xs tabular-nums text-muted-foreground">
+          +{extra}
+        </span>
+      )}
+      <span className="sr-only">{names}</span>
     </div>
   );
 }
