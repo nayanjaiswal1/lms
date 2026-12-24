@@ -1172,7 +1172,10 @@ func (s *Service) WaitForReadiness(ctx context.Context, w http.ResponseWriter, s
 			slog.Error("labs.Service.WaitForReadiness: marshal event", "session_id", sessionID, "error", err)
 			return
 		}
-		fmt.Fprintf(w, "data: %s\n\n", data)
+		if _, err := fmt.Fprintf(w, "data: %s\n\n", data); err != nil {
+			slog.Debug("labs.Service.WaitForReadiness: client gone", "session_id", sessionID, "error", err)
+			return
+		}
 		flusher.Flush()
 	}
 
