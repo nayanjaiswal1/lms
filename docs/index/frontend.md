@@ -1634,7 +1634,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `config-schema.ts`: ASSESSMENT_SCOPE_OPTIONS, FULLSCREEN_EXIT_OPTIONS, ASSESSMENT_MODE_OPTIONS, AssessmentConfigSchema, AssessmentConfigFormData, SETTING_TOGGLES, PROCTOR_TOGGLES, modeFromProctoring, buildProctoringPayload
 - `server.ts`: ProctoringEvent, getMyAssessments, getAttemptResult, getMyAnalytics, getAssessments, getAssessment, AssessmentQuestionFull, getQuestions, getCategories, getQuestionUsage, getQuestionTags, getAssessmentAnalytics, getAssessmentAttempts, getMyAssessmentAttempts, getAssessmentCandidates, getAttemptProctoringLog, getOrgAnalytics, startAttempt, getEvaluation, getStudentProgress, getSkillTrends, getReviewQueue, getGradingQueue
 - `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, SavedAnswer, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
-- `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, AnswerValue, isAnswered, restoreState, useAnswers
+- `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, AnswerValue, isAnswered, useAnswers
 - `use-camera-setup.ts`: PermissionStatus, UseCameraSetup, useCameraSetup
 - `use-devtools-detector.ts`: useDevToolsDetector
 - `use-proctor.ts`: useProctor
