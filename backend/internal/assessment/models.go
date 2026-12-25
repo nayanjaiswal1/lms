@@ -37,8 +37,8 @@ const (
 	AttemptEvalFailed = "eval_failed"
 	AttemptExpired    = "expired"
 
-	AssigneeStudent = "student"
-	AssigneeGroup   = groups.AssigneeGroup
+	AssigneeUser  = "user"
+	AssigneeGroup = groups.AssigneeGroup
 
 	ParentStandalone = "standalone"
 	ParentHiring     = "hiring"

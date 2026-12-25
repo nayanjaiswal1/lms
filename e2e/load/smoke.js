@@ -5,10 +5,11 @@ const API = __ENV.API_URL || 'http://localhost:8080';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export const options = {
+  noCookiesReset: true,
   scenarios: {
     login: { executor: 'constant-vus', vus: 2, duration: '20s', exec: 'login' },
     courses: { executor: 'constant-vus', vus: 5, duration: '30s', exec: 'courses' },
-    attempt: { executor: 'constant-vus', vus: 1, duration: '30s', exec: 'attempt' },
+    attempt: { executor: 'per-vu-iterations', vus: 1, iterations: 100, maxDuration: '1m', exec: 'attempt' },
     ...(__ENV.LAB_ID ? { lab: { executor: 'per-vu-iterations', vus: 1, iterations: 3, maxDuration: '3m', exec: 'lab' } } : {}),
   },
   thresholds: {
@@ -16,12 +17,16 @@ export const options = {
     'http_req_duration{name:login}': ['p(95)<1000'],
     'http_req_duration{name:courses}': ['p(95)<300'],
     'http_req_duration{name:submit}': ['p(95)<500'],
+    'http_reqs{name:submit}': ['count>90'],
     ...(__ENV.LAB_ID ? { 'http_req_duration{name:lab}': ['p(95)<5000'] } : {}),
   },
 };
 
 function send(method, path, body, name) {
-  return http.request(method, `${API}${path}`, body === undefined ? null : JSON.stringify(body), { headers: JSON_HEADERS, tags: { name: name || 'other' } });
+  return http.request(method, `${API}${path}`, body === undefined ? null : JSON.stringify(body), {
+    headers: { ...JSON_HEADERS, 'X-CSRF-Token': (http.cookieJar().cookiesForURL(API).csrf_token || [''])[0] },
+    tags: { name: name || 'other' },
+  });
 }
 
 function signIn(email) {
@@ -33,7 +38,8 @@ function signIn(email) {
 
 function must(res, what) {
   if (res.status < 200 || res.status > 299) fail(`${what}: ${res.status} ${res.body}`);
-  return res.json();
+  const body = res.json();
+  return body.data ?? body;
 }
 
 export function setup() {
@@ -49,15 +55,15 @@ export function setup() {
     }),
     'create question',
   );
-  const assessment = must(send('POST', '/api/assessments', { title: `Load smoke ${Date.now()}`, duration_minutes: 30, max_attempts: 10000 }), 'create assessment');
+  const assessment = must(send('POST', '/api/assessments', { title: `Load smoke ${Date.now()}`, duration_minutes: 30, max_attempts: 100 }), 'create assessment');
   must(send('POST', `/api/assessments/${assessment.id}/questions`, { question_id: question.id }), 'add question');
   must(send('POST', `/api/assessments/${assessment.id}/status`, { status: 'published' }), 'publish');
-  must(send('POST', `/api/assessments/${assessment.id}/assignments`, { assignee_type: 'student', assignee_ids: [learner.id || learner.user.id] }), 'assign');
+  must(send('POST', `/api/assessments/${assessment.id}/assignments`, { assignee_type: 'user', assignee_ids: [learner.id || learner.user.id] }), 'assign');
   return { assessmentId: assessment.id };
 }
 
 export function login() {
-  check(signIn(__ENV.LEARNER_EMAIL), { 'login 200': (r) => r.status === 200 });
+  check(signIn(__ENV.AUTHOR_EMAIL), { 'login 200': (r) => r.status === 200 });
 }
 
 export function courses() {
@@ -90,6 +96,6 @@ export function lab() {
   ensureSignedIn();
   const res = send('POST', `/api/labs/${__ENV.LAB_ID}/sessions`, {}, 'lab');
   if (check(res, { 'lab started': (r) => r.status >= 200 && r.status < 300 })) {
-    send('POST', `/api/labs/sessions/${res.json('id')}/end`, {});
+    send('POST', `/api/labs/sessions/${res.json('data.id')}/end`, {});
   }
 }

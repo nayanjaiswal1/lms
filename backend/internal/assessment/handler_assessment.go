@@ -55,6 +55,9 @@ func (req *assessmentRequest) normalise() map[string]string {
 	if req.MaxAttempts <= 0 {
 		req.MaxAttempts = 1
 	}
+	if req.MaxAttempts > 100 {
+		fields["max_attempts"] = "Allow at most 100 attempts."
+	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
 	return fields
 }
@@ -350,8 +353,8 @@ func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if req.AssigneeType != AssigneeStudent && req.AssigneeType != AssigneeGroup {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"assignee_type": "Must be 'student' or 'group'."})
+	if req.AssigneeType != AssigneeUser && req.AssigneeType != AssigneeGroup {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"assignee_type": "Must be 'user' or 'group'."})
 		return
 	}
 	if len(req.AssigneeIDs) == 0 {
