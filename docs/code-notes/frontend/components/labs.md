@@ -675,6 +675,8 @@ initial load). The next interval tick corrects the text anyway.
 
 ## lab-workspace-content.tsx
 
+`LabSharingBar` lives here, not on the full-screen page, because the lab inside a lesson uses this component too. A learner must see a request to watch, and who is watching, wherever their terminal is open.
+
 ### `export function LabWorkspaceContent(props: LabWorkspaceContentProps) {`
 
 Entry point for a running lab's workspace. Lab kinds registered in
