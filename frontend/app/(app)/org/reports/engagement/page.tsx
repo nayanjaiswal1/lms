@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, TrendingDown, Users } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -7,9 +6,10 @@ import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
+import { RevenueTable } from "@/components/shared/revenue-table";
+import { TrendDaysSwitch } from "@/components/shared/trend-days-switch";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
-import { TREND_DAYS, trendDays, type DayStat } from "@/lib/orgs/reports";
+import { trendDays, type DayStat } from "@/lib/orgs/reports";
 import { getEngagement } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -59,11 +59,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
     <div className="page-container stack-lg">
       <Breadcrumb items={[{ label: "Learner reports", href: ROUTES.ORG_REPORTS }, { label: "Activity and revenue" }]} />
       <PageHeader description="Who is learning, who stopped, and what each course earned. Days are in UTC." title="Activity and revenue">
-        {TREND_DAYS.map((d) => (
-          <Button asChild key={d} size="sm" variant={d === days ? "default" : "outline"}>
-            <Link aria-current={d === days ? "page" : undefined} href={`${ROUTES.ORG_REPORTS_ENGAGEMENT}?days=${d}`}>{d} days</Link>
-          </Button>
-        ))}
+        <TrendDaysSwitch days={days} href={ROUTES.ORG_REPORTS_ENGAGEMENT} />
       </PageHeader>
 
       <div className="grid-responsive-4">
@@ -116,37 +112,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
             </Button>
           )}
         </div>
-        {report.revenue.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No sales in this period.</p>
-        ) : (
-          <ResponsiveTable>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-muted-foreground">
-                  {["Course", "Instructor", "Sales", "Gross", "Refunds", "Net", "Instructor share", "Paid out", "In progress", "Not paid yet"].map((h) => (
-                    <th className="py-2 pr-4 font-medium" key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {report.revenue.map((r) => (
-                  <tr className="border-t border-border tabular-nums" key={`${r.course_id}-${r.currency}`}>
-                    <td className="py-2 pr-4">{r.course}</td>
-                    <td className="py-2 pr-4">{r.instructor || "—"}</td>
-                    <td className="py-2 pr-4">{r.sales}</td>
-                    <td className="py-2 pr-4">{formatMoney(r.gross_cents, r.currency)}</td>
-                    <td className="py-2 pr-4">{formatMoney(r.refund_cents, r.currency)} ({r.refunds})</td>
-                    <td className="py-2 pr-4 font-medium">{formatMoney(r.net_cents, r.currency)}</td>
-                    <td className="py-2 pr-4">{formatMoney(r.share_cents, r.currency)}</td>
-                    <td className="py-2 pr-4">{formatMoney(r.paid_cents, r.currency)}</td>
-                    <td className="py-2 pr-4">{formatMoney(r.paying_cents, r.currency)}</td>
-                    <td className="py-2 pr-4">{formatMoney(r.unpaid_cents, r.currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ResponsiveTable>
-        )}
+        <RevenueTable rows={report.revenue} showInstructor />
       </section>
     </div>
   );

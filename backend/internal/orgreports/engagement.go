@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -143,6 +144,14 @@ func (s *Service) cohorts(ctx context.Context, orgID string, last time.Time) ([]
 }
 
 func (s *Service) Revenue(ctx context.Context, orgID string, from, to time.Time) ([]CourseRevenue, error) {
+	return s.revenue(ctx, orgID, nil, from, to)
+}
+
+func (s *Service) InstructorRevenue(ctx context.Context, orgID, userID string, from, to time.Time) ([]CourseRevenue, error) {
+	return s.revenue(ctx, orgID, &userID, from, to)
+}
+
+func (s *Service) revenue(ctx context.Context, orgID string, instructor *string, from, to time.Time) ([]CourseRevenue, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.id::text, c.title, COALESCE(u.name, ''), p.currency,
 		       count(*)::int, sum(p.amount_cents - p.tax_cents)::bigint,
@@ -150,20 +159,19 @@ func (s *Service) Revenue(ctx context.Context, orgID string, from, to time.Time)
 		       count(*) FILTER (WHERE r.cents > 0)::int,
 		       sum(e.share)::bigint, sum(e.paid)::bigint, sum(e.paying)::bigint, sum(e.share - e.paid - e.paying)::bigint
 		FROM purchases p JOIN courses c ON c.id = p.course_id LEFT JOIN users u ON u.id = c.creator_id
-		CROSS JOIN LATERAL (
-			SELECT CASE WHEN p.status = 'refunded' THEN p.amount_cents - p.tax_cents
-			            ELSE COALESCE(sum(i.total_cents - i.tax_cents), 0) END AS cents
-			FROM invoices i WHERE i.purchase_id = p.id AND i.kind = 'credit_note') r
+		CROSS JOIN LATERAL (SELECT `+billing.RefundedCentsSQL+` AS cents) r
 		CROSS JOIN LATERAL (
 			SELECT COALESCE(sum(e.amount_cents), 0) AS share,
 			       COALESCE(sum(e.amount_cents) FILTER (WHERE po.status = 'paid'), 0) AS paid,
 			       COALESCE(sum(e.amount_cents) FILTER (WHERE po.status = 'processing'), 0) AS paying
 			FROM earnings e LEFT JOIN payouts po ON po.id = e.payout_id
-			WHERE e.purchase_id = p.id AND e.source = 'instructor') e
+			WHERE e.purchase_id = p.id AND e.source = 'instructor'
+			  AND ($5::uuid IS NULL OR e.user_id = $5::uuid)) e
 		WHERE p.org_id = $1 AND p.status IN ('completed', 'refunding', 'refunded') AND p.provider <> 'stub'
 		  AND p.purchased_at >= $2::date AND p.purchased_at < $3::date + 1
+		  AND ($5::uuid IS NULL OR p.id IN (SELECT purchase_id FROM earnings WHERE org_id = $1 AND user_id = $5::uuid AND source = 'instructor'))
 		GROUP BY c.id, u.name, p.currency
-		ORDER BY 8 DESC, c.title LIMIT $4`, orgID, from, to, revenueRowsMax)
+		ORDER BY 8 DESC, c.title LIMIT $4`, orgID, from, to, revenueRowsMax, instructor)
 	if err != nil {
 		return nil, fmt.Errorf("orgreports: revenue: %w", err)
 	}

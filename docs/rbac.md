@@ -644,6 +644,9 @@ All under route group `app/(app)/` — transparent to URL routing, so URLs are `
 | `/org/settings/invites` | `app/org/settings/invites/page.tsx` | `admin.manage_members` |
 
 **Owner vs admin.** Both labels hold `tenant_admin`; the owner additionally holds `org_owner`. Permissions flagged `permissions.owner_only` (the `admin.manage_*` codes) can only be handed out by an owner, as a role, a custom role or a per-user override, so an admin cannot mint a peer admin. `GET /api/admin/rbac/users[/{id}]` returns `manageable` per row and `grantable_org_roles` so the UI shows only actions the caller outranks.
+| `/org/reports/performance` | `app/(app)/org/reports/performance/page.tsx`: courses with the most new learners and hardest questions | `admin.view_reports` |
+| `/learning/recap/monthly` | `app/(app)/learning/(hub)/recap/monthly/page.tsx`: the caller's monthly report with CSV | `content.srs` |
+| `/earnings/courses` | `app/(app)/earnings/courses/page.tsx`: the caller's own revenue by course | none (own data only) |
 | `/org/reports/skills` | `app/(app)/org/reports/skills/page.tsx`: correct answers per skill by month, for the org, one group or one learner, with CSV | `admin.view_reports` |
 | `/assessments/skills` | `app/(app)/assessments/skills/page.tsx`: the caller's own skill progress over `/api/me/skill-progress` | `practice.use` |
 | `/org/reports`, `/org/reports/courses/[courseId]` | `app/(app)/org/reports/**` — learner progress table with group/course/date filters, CSV export (`/api/org-reports/export`), per-course completion funnel, over `/api/org/reports/*` (`internal/orgreports`) | `admin.view_reports` |

@@ -160,6 +160,41 @@ func TestRevenue(t *testing.T) {
 	}
 }
 
+func TestRevenue_CreditNotesCountOnceWhenIssued(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	day := func(d int) time.Time {
+		return time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -d).Add(10 * time.Hour)
+	}
+	full := day(1)
+	for _, p := range []struct {
+		id    string
+		notes map[int]int
+	}{
+		{f.purchase(t, "partial", "completed", 1000, day(3), nil), map[int]int{2: 300}},
+		{f.purchase(t, "in-two-steps", "refunded", 1000, day(3), &full), map[int]int{2: 400, 1: 600}},
+	} {
+		var invoice string
+		if err := f.pool.QueryRow(ctx, `INSERT INTO invoices (org_id, purchase_id, kind, number, total_cents, tax_cents, currency, details)
+			VALUES ($1, $2::uuid, 'invoice', 'I-' || $2, 1000, 0, 'INR', '{}') RETURNING id`, f.org, p.id).Scan(&invoice); err != nil {
+			t.Fatal(err)
+		}
+		for ago, cents := range p.notes {
+			if _, err := f.pool.Exec(ctx, `INSERT INTO invoices (org_id, purchase_id, invoice_id, kind, number, total_cents, tax_cents, currency, details, issued_at)
+				VALUES ($1, $2, $3, 'credit_note', $4, $5, 0, 'INR', '{}', $6)`, f.org, p.id, invoice, fmt.Sprintf("C-%s-%d", p.id, ago), cents, day(ago)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	points, err := f.svc.Revenue(ctx, ByDay, 7)
+	if err != nil || len(points) != 3 {
+		t.Fatalf("points = %+v err=%v, want 3 days", points, err)
+	}
+	if points[0].RefundCents != 600 || points[1].RefundCents != 700 || points[2].NetCents != 2000 {
+		t.Errorf("each refund must count once, on its own day: %+v", points)
+	}
+}
+
 func TestListEvents(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

@@ -1,27 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import ROUTES from "@/lib/routes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 import { getLearningDays } from "@/lib/server/days";
-import { getWeeklyRecap, type RecapStat } from "@/lib/server/weekly-recap";
+import { getWeeklyRecap } from "@/lib/server/weekly-recap";
+
+import { RecapStats } from "../_components/recap-stats";
+import { RecapStreaks } from "../_components/recap-streaks";
+import { RecapToolbar } from "../_components/recap-toolbar";
 
 export const metadata: Metadata = { title: "Weekly recap" };
 
-const CADENCE_UNIT = { daily: "day", weekly: "week", monthly: "month" } as const;
-
 const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-
-const weekHref = (week: string) => `${ROUTES.WEEKLY_RECAP}?week=${week}`;
-
-function change({ count, previous }: RecapStat) {
-  if (previous === 0) return "none last week";
-  const d = count - previous;
-  return d === 0 ? "same as last week" : `${d > 0 ? "+" : ""}${d} vs last week`;
-}
 
 export default async function WeeklyRecapPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
   await requireAnyPermission([PERMISSIONS.CONTENT.SRS]);
@@ -36,44 +26,14 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {formatDay(recap.start)} to {formatDay(recap.end)}, compared with the week before.
-          {studied !== null && <> You studied on {studied} of {windowDays} {windowDays === 1 ? "day" : "days"}.</>}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button asChild size="icon" variant="outline">
-            <Link aria-label="Previous week" href={weekHref(recap.prev_week)}>
-              <ChevronLeft aria-hidden className="size-4" />
-            </Link>
-          </Button>
-          {recap.next_week ? (
-            <Button asChild size="icon" variant="outline">
-              <Link aria-label="Next week" href={weekHref(recap.next_week)}>
-                <ChevronRight aria-hidden className="size-4" />
-              </Link>
-            </Button>
-          ) : (
-            <Button aria-label="Next week" disabled size="icon" variant="outline">
-              <ChevronRight aria-hidden className="size-4" />
-            </Button>
-          )}
-        </div>
-      </div>
+      <RecapToolbar current={recap.week} next={recap.next_week} period="week" previous={recap.prev_week}>
+        {formatDay(recap.start)} to {formatDay(recap.end)}, compared with the week before.
+        {studied !== null && <> You studied on {studied} of {windowDays} {windowDays === 1 ? "day" : "days"}.</>}
+      </RecapToolbar>
 
       {empty && <p className="empty-state text-muted-foreground">Nothing recorded this week.</p>}
 
-      {recap.stats.length > 0 && (
-        <ul className="grid-stats">
-          {recap.stats.map((s) => (
-            <li className="card-base flex flex-col gap-1 p-4" key={s.kind}>
-              <span className="text-2xl font-semibold">{s.count}</span>
-              <span className="text-sm">{s.label}</span>
-              <span className="text-xs text-muted-foreground">{change(s)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <RecapStats period="week" stats={recap.stats} />
 
       {recap.paths.map((p) => (
         <section className="card-base flex flex-col gap-2 p-5" key={p.path_title}>
@@ -90,19 +50,7 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
         </section>
       ))}
 
-      {recap.streaks.length > 0 && (
-        <section className="card-base flex flex-col gap-2 p-5">
-          <h2 className="subsection-title">Habit streaks</h2>
-          <ul className="flex flex-col gap-1 text-sm">
-            {recap.streaks.map((s) => (
-              <li key={s.name}>
-                {s.name}: {s.streak} {CADENCE_UNIT[s.cadence]}
-                {s.streak === 1 ? "" : "s"}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RecapStreaks streaks={recap.streaks} />
     </div>
   );
 }

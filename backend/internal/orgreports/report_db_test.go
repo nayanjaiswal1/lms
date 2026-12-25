@@ -284,3 +284,48 @@ func TestRevenue_PartialRefundsAndPayoutStatus(t *testing.T) {
 		t.Fatalf("payout split wrong: %+v", r)
 	}
 }
+
+func TestInstructorRevenue_OnlyOwnAmounts(t *testing.T) {
+	f, ctx := seed(t)
+	sale := func(ref, org, course string, shares map[string]int) {
+		t.Helper()
+		var purchase string
+		if err := f.svc.pool.QueryRow(ctx, `WITH buyer AS (INSERT INTO users (email, name) VALUES ($1 || '@' || $2, $1) RETURNING id)
+			INSERT INTO purchases (org_id, user_id, course_id, amount_cents, currency, provider, provider_ref, status, purchased_at)
+			SELECT $3, id, $4, 1000, 'INR', 'razorpay', $1, 'completed', '2026-03-20T10:00:00Z' FROM buyer RETURNING id::text`,
+			ref, testdomain.Domain, org, course).Scan(&purchase); err != nil {
+			t.Fatal(err)
+		}
+		for user, cents := range shares {
+			if _, err := f.svc.pool.Exec(ctx, `INSERT INTO earnings (org_id, user_id, source, kind, purchase_id, course_id, base_cents, share_bp, amount_cents, currency, available_at)
+				VALUES ($1, $2, 'instructor', 'sale', $3, $4, 1000, 1000, $5, 'INR', now())`, org, user, purchase, course, cents); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	sale("both", f.org, f.course, map[string]int{f.l1: 300, f.l2: 200})
+	sale("theirs", f.org, f.course, map[string]int{f.l2: 500})
+	sale("elsewhere", f.otherOrg, f.otherCourse, map[string]int{f.l1: 700})
+
+	day := time.Date(2026, 3, 20, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name, org, user string
+		sales           int
+		gross, share    int64
+	}{
+		{"shared sale shows only the caller's share", f.org, f.l1, 1, 1000, 300},
+		{"co-instructor sees both their sales", f.org, f.l2, 2, 2000, 700},
+		{"each org is separate", f.otherOrg, f.l1, 1, 1000, 700},
+	} {
+		rows, err := f.svc.InstructorRevenue(ctx, tc.org, tc.user, day, day)
+		if err != nil || len(rows) != 1 {
+			t.Fatalf("%s: %+v, %v", tc.name, rows, err)
+		}
+		if r := rows[0]; r.Sales != tc.sales || r.GrossCents != tc.gross || r.ShareCents != tc.share || r.UnpaidCents != tc.share {
+			t.Errorf("%s: %+v", tc.name, r)
+		}
+	}
+	if rows, err := f.svc.InstructorRevenue(ctx, f.otherOrg, f.l2, day, day); err != nil || rows == nil || len(rows) != 0 {
+		t.Fatalf("someone who earns nothing must get an empty list: %+v, %v", rows, err)
+	}
+}

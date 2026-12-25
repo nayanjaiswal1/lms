@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { SettingsFrame } from "@/components/settings/settings-frame";
 import { getEarningEntries, getEarnings, getMyPayouts } from "@/lib/billing/server";
 import { SOURCE_LABELS } from "@/lib/billing/types";
+import ROUTES from "@/lib/routes";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { EntryList, PayoutList } from "./earning-lists";
 import { PayoutMethodForm, RequestPayoutButton } from "./payout-forms";
@@ -34,7 +37,14 @@ export default async function EarningsPage() {
           <section className="flex flex-col gap-4" key={`${b.source}-${b.currency}`}>
             <div className="flex-between gap-4">
               <h3 className="subsection-title">{SOURCE_LABELS[b.source]}</h3>
-              {overview.has_payout_method && b.available_cents >= overview.min_payout_cents && <RequestPayoutButton source={b.source} />}
+              <div className="flex flex-wrap gap-2">
+                {b.source === "instructor" && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={ROUTES.EARNINGS_COURSES}>See by course</Link>
+                  </Button>
+                )}
+                {overview.has_payout_method && b.available_cents >= overview.min_payout_cents && <RequestPayoutButton source={b.source} />}
+              </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Amount label="Ready to pay out" value={formatMoney(b.available_cents, b.currency)} />

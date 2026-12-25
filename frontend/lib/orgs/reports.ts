@@ -32,7 +32,7 @@ export interface DayStat {
   quizzes_submitted: number;
 }
 
-interface CourseRevenue {
+export interface CourseRevenue {
   course_id: string;
   course: string;
   instructor: string;
@@ -55,6 +55,11 @@ export interface Engagement {
   churned: number;
   cohorts: { month: string; learners: number; retained: number[] }[];
   revenue: CourseRevenue[];
+}
+
+export interface Performance {
+  courses: { course_id: string; title: string; enrolled: number; completed: number }[];
+  questions: { question_id: string; title: string; tried: number; solved: number }[];
 }
 
 export const TREND_DAYS = [30, 90, 365] as const;

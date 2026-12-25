@@ -41,10 +41,12 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/courses/{courseID}/funnel", h.funnel)
 		r.Get("/engagement", h.engagement)
 		r.Get("/revenue/export.csv", h.exportRevenue)
+		r.Get("/performance", h.performance)
 		r.Get("/skills", h.skills)
 		r.Get("/skills/export.csv", h.exportSkills)
 	})
 	r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Get("/api/me/skill-progress", h.mySkills)
+	r.Get("/api/me/earnings/courses", h.myRevenue)
 }
 
 func parseFilter(w http.ResponseWriter, r *http.Request) (Filter, bool) {
@@ -193,6 +195,34 @@ func (h *Handler) engagement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, e)
+}
+
+func (h *Handler) performance(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	now := time.Now()
+	p, err := h.svc.Performance(r.Context(), claims.OrgID, now.AddDate(0, 0, -trendDays(r)), now)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, p)
+}
+
+func (h *Handler) myRevenue(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	now := time.Now().UTC()
+	rows, err := h.svc.InstructorRevenue(r.Context(), claims.OrgID, claims.UserID, now.AddDate(0, 0, 1-trendDays(r)), now)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": rows})
 }
 
 func (h *Handler) exportRevenue(w http.ResponseWriter, r *http.Request) {

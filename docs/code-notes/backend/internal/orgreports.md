@@ -33,11 +33,27 @@ Checked before any byte is written: a streamed 200 cannot be un-sent.
 
 ### `func (Service) Revenue`
 
-Refunds come from credit notes, so a partial refund lowers net while the purchase stays completed. A purchase marked
-refunded without a credit note (sold before invoices existed) counts as fully refunded.
+Refunds follow `billing.RefundedCentsSQL`, shared with course analytics.
 The instructor share sums every instructor on the course and leaves out affiliate commission. A failed payout releases
 its earnings (`billing.SettlePayout`), so that money shows as not paid yet. Not paid yet goes negative when a sale is
 refunded after its payout: the instructor owes it back from later sales.
+
+### `func (Service) InstructorRevenue`
+
+Same figures, cut to one instructor: only sales that credited them, and only their own earnings in the share and payout
+columns, so a co-instructor's amounts never show. Served at GET /api/me/earnings/courses for any signed-in user, like
+the other /api/me/earnings routes: there is no earnings permission code, the caller's id from the token is the limit.
+
+## performance.go
+
+### `const performanceRows, minQuestionLearners`
+
+Fixed top-10 lists, so there is no paging. A question needs 5 learners before it can be called hard.
+
+### `func (Service) Performance`
+
+Counts learners, not answers: retrying a question does not make it look harder. Request rate, 5xx rate and p95 latency
+are in Grafana (`grafana/dashboards/mindforge-overview.json`), not here.
 
 ## skills.go
 

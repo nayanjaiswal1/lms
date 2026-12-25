@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/billing"
 )
 
 const (
@@ -380,12 +382,12 @@ CROSS JOIN LATERAL (
 	) p ON p.user_id = e.user_id
 ) s
 CROSS JOIN LATERAL (
-	SELECT COALESCE(sum(pu.amount_cents - pu.tax_cents), 0)::bigint AS gross,
-	       COALESCE(sum(pu.amount_cents - pu.tax_cents) FILTER (WHERE pu.status = 'refunded'), 0)::bigint AS refunded,
-	       COALESCE(max(pu.currency), '') AS currency
-	FROM purchases pu
-	WHERE pu.course_id = page.id AND pu.org_id = $1 AND pu.product_type = 'course'
-	  AND pu.status IN ('completed', 'refunding', 'refunded')
+	SELECT COALESCE(sum(p.amount_cents - p.tax_cents), 0)::bigint AS gross,
+	       COALESCE(sum(`+billing.RefundedCentsSQL+`), 0)::bigint AS refunded,
+	       COALESCE(max(p.currency), '') AS currency
+	FROM purchases p
+	WHERE p.course_id = page.id AND p.org_id = $1 AND p.product_type = 'course'
+	  AND p.status IN ('completed', 'refunding', 'refunded')
 ) rev
 ORDER BY page.created_at DESC, page.id`, orgID, limit, offset, activeWindowDays, creatorID)
 	if err != nil {

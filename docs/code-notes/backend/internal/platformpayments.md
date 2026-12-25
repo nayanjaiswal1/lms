@@ -142,6 +142,9 @@ calendar days, or ISO weeks starting Monday.
 
 Revenue sums sales (purchases that reached 'completed', by when they did) and
 refunds (by when they were refunded) for the last days days, newest first.
+Each credit note counts on the day it was issued, so partial refunds are included.
+What credit notes do not cover on a refunded purchase (sold before invoices
+existed) counts on refunded_at.
 A purchase refunded in a later bucket than it was sold in lowers that later
 bucket's net, matching when the money actually moved.
 

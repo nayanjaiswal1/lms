@@ -74,6 +74,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/demo/tour/[[...path]]` · `frontend/app/demo/tour/[[...path]]/page.tsx`
 - `/dev/lab-bar-preview` · `frontend/app/dev/lab-bar-preview/page.tsx`
 - `/earnings` · `frontend/app/(app)/earnings/page.tsx`
+- `/earnings/courses` · `frontend/app/(app)/earnings/courses/page.tsx`
 - `/focus-wall` · `frontend/app/(app)/focus-wall/page.tsx`
 - `/forgot-password` · `frontend/app/forgot-password/page.tsx`
 - `/gitlab/issues` · `frontend/app/(standalone)/gitlab/issues/page.tsx`
@@ -136,6 +137,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/learning/overview` · `frontend/app/(app)/learning/overview/page.tsx`
 - `/learning/questions/[id]` · `frontend/app/(app)/learning/(hub)/questions/[id]/page.tsx`
 - `/learning/recap` · `frontend/app/(app)/learning/(hub)/recap/page.tsx`
+- `/learning/recap/monthly` · `frontend/app/(app)/learning/(hub)/recap/monthly/page.tsx`
 - `/learning/revision` · `frontend/app/(app)/learning/revision/page.tsx`
 - `/learning/subjects` · `frontend/app/(app)/learning/(hub)/subjects/page.tsx`
 - `/learning/subjects/[subject]` · `frontend/app/(app)/learning/(hub)/subjects/[subject]/page.tsx`
@@ -174,6 +176,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/org/reports` · `frontend/app/(app)/org/reports/page.tsx`
 - `/org/reports/courses/[courseId]` · `frontend/app/(app)/org/reports/courses/[courseId]/page.tsx`
 - `/org/reports/engagement` · `frontend/app/(app)/org/reports/engagement/page.tsx`
+- `/org/reports/performance` · `frontend/app/(app)/org/reports/performance/page.tsx`
 - `/org/reports/skills` · `frontend/app/(app)/org/reports/skills/page.tsx`
 - `/org/settings` · `frontend/app/(app)/org/settings/page.tsx`
 - `/org/settings/audit-log` · `frontend/app/(app)/org/settings/audit-log/page.tsx`
@@ -312,6 +315,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/api/org-assignments/[id]/export` · `frontend/app/api/org-assignments/[id]/export/route.ts`
 - `/api/org-data/exports/[id]/download` · `frontend/app/api/org-data/exports/[id]/download/route.ts`
 - `/api/org-reports/export` · `frontend/app/api/org-reports/export/route.ts`
+- `/api/recap/export` · `frontend/app/api/recap/export/route.ts`
 - `/api/tasks/[...path]` · `frontend/app/api/tasks/[...path]/route.ts`
 - `/auth/callback` · `frontend/app/auth/callback/route.ts`
 - `/healthz` · `frontend/app/healthz/route.ts`
@@ -1400,12 +1404,14 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `prompt-renderer.tsx`: InlineText, PromptRenderer
 - `razorpay-checkout.tsx`: RazorpayScript, openRazorpayCheckout
 - `report-content-button.tsx`: ReportContentButton
+- `revenue-table.tsx`: RevenueTable
 - `reward-toast.tsx`: showRewardToasts
 - `skill-months-switch.tsx`: SkillMonthsSwitch
 - `skill-progress-report.tsx`: SkillProgressReport
 - `status-page.tsx`: StatusPage
 - `tier-selector.tsx`: TierSelector
 - `tiptap-extensions.ts`: buildDocumentExtensions
+- `trend-days-switch.tsx`: TrendDaysSwitch
 - `user-link.tsx`: UserLink
 - `viewer-switch.tsx`: ViewerSwitch
 - `whats-new-dialog.tsx`: WhatsNewDialog
@@ -1732,7 +1738,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `actions.ts`: saveBillingProfileAction, taxQuoteAction, loadMoreInvoicesAction, redeemGiftAction, loadMoreEntriesAction, loadMoreMyPayoutsAction, requestPayoutAction, savePayoutMethodAction, joinReferralsAction, claimReferralAction, loadMoreOrgPayoutsAction, settlePayoutAction, saveRevenueSettingsAction, saveRevenueSharesAction, loadMoreTaxRatesAction, addTaxRateAction, setTaxRateActiveAction
 - `referral-cookie.ts`: REFERRAL_COOKIE
-- `server.ts`: getBillingProfile, getMyInvoices, getInvoice, getMyGifts, getEarnings, getEarningEntries, getMyPayouts, getOrgPayouts, getRevenueSettings, getRevenueShares, getTaxRates
+- `server.ts`: getBillingProfile, getMyInvoices, getInvoice, getMyGifts, getEarnings, getMyCourseRevenue, getEarningEntries, getMyPayouts, getOrgPayouts, getRevenueSettings, getRevenueShares, getTaxRates
 - `types.ts`: BillingProfile, TaxQuote, Invoice, Gift, EarningSource, EarningsOverview, EarningEntry, Payout, RevenueSettings, RevenueShare, TaxRate, SOURCE_LABELS, PAYOUT_LABELS, percent
 
 ### lib/
@@ -2032,9 +2038,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `assignments.ts`: AssignmentState, Assignment, AssignmentRecipient, AssignmentOption, AssignmentOptions, MyAssignment, STATE_LABEL, formatDue, dueFromDateInput, dateInputFromDue
 - `pending-invites.ts`: countPendingInvites
-- `reports.ts`: LearnerRow, CourseFunnel, DayStat, Engagement, TREND_DAYS, trendDays, SkillPage, SKILL_MONTHS, skillMonths, SkillFilters, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
+- `reports.ts`: LearnerRow, CourseFunnel, DayStat, CourseRevenue, Engagement, Performance, TREND_DAYS, trendDays, SkillPage, SKILL_MONTHS, skillMonths, SkillFilters, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
 - `retention.ts`: retentionValue, retentionOptions, retentionDays
-- `server.ts`: getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, AuditLogFilters, getAuditLogs, getAuditLogActions, getOrgDomains, getOrgAuthConfig, getOrgSSO, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getEngagement, getOrgSkills, getMySkills, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getWebhooks, getWebhookDeliveries, getOrgRetention
+- `server.ts`: getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, AuditLogFilters, getAuditLogs, getAuditLogActions, getOrgDomains, getOrgAuthConfig, getOrgSSO, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getEngagement, getPerformance, getOrgSkills, getMySkills, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getWebhooks, getWebhookDeliveries, getOrgRetention
 - `sso-providers.ts`: SSO_PROVIDERS, ssoProviderLabel
 - `types.ts`: OrgRole, Org, AdminOrgSummary, Member, MemberPage, Invite, InvitePage, BatchInviteResult, Domain, AuditLogPage, OrgAuthConfig, OrgSSO, OrgSecurityPolicy, ScimConfig, OrgAIConnectorConfig, OnboardingState, OrgDataExport, OrgRetention
 - `usage.ts`: OrgUsage, USAGE_LABELS, usagePercent, nearLimit
@@ -2161,6 +2167,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `course-analytics.ts`: FunnelCounts, LessonStat, EnrollmentPoint, CourseAnalytics, HardestQuestions, LessonHelpfulnessPage, CourseStudents, OrgCourseSummaries, StudentQuery, getCourseAnalytics, getHardestQuestions, getLessonHelpfulness, getCourseStudents, getOrgCourseSummaries, getOrgEnrollmentTrend
 - `courses.ts`: InstructorPreview, Course, CourseModule, CourseSection, CourseTree, Enrollment, ModuleProgress, getPublicCourses, getPublicCourseTree, ModuleTranslation, getModuleTranslations, getPublicModuleTranslations, getCourses, RelatedReason, RelatedCourse, getRelatedCourses, getCourseTree, CourseDetailForViewer, getCourseDetailBySlug, getEnrollments, NextTopicReason, NextTopic, getNextTopic, findCourseBySlug, getCourseProgress, getMyCheckProgress, getMyLessonNote, StudentProgressRow, getAllStudentProgress, FinalTestQuestion, StudentFinalTest, Certificate, CertificateRule, SubmitFinalTestAttemptResult, getFinalTest, FinalTestConfig, getFinalTestForEdit, getMyCertificateForCourse, CourseAccessRules, getCourseAccessRules, CourseSEO, getCourseSEO, getPublicCourseSEO, CourseGeoRules, getCourseGeoRules, getCertificateRule, checkThresholdCertificate, getAttachableLabOptions, getWishlistIds
 - `csp-nonce.ts`: getCspNonce
+- `csv-proxy.ts`: proxyCsv
 - `days.ts`: DayItem, LearningDay, LearningDaysPage, LearningDaysFilter, getLearningDays
 - `design.ts`: getModuleDesign
 - `entitlements.ts`: getMyUsage, PlanLimit, getAdminPlanLimits
@@ -2213,7 +2220,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `tickets.ts`: Ticket, TicketMessage, TicketDetail, getMyTicketsPage, getMyTickets, getTicketQueuePage, getTicketQueue, queuePath, getTicket
 - `ui-prefs.ts`: getKnowledgeChecksHidden, getUiPreferences
 - `unavailable.ts`: getUnavailableNotice
-- `weekly-recap.ts`: RecapStat, WeeklyRecap, getWeeklyRecap
+- `weekly-recap.ts`: RecapStat, RecapStreak, WeeklyRecap, getWeeklyRecap, getMonthlyRecap
 - `whats-new.ts`: getAdminWhatsNewEntries
 - `wiki.ts`: WikiSpace, WikiPageTreeNode, WikiPage, WikiPageDetail, WikiPageVersionSummary, WikiComment, WikiCommentThread, WikiTemplate, WikiSearchResult, getWikiSpaces, getWikiSpace, getWikiPage, getWikiTemplates, resolvePageIdFromPath
 
