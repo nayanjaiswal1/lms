@@ -15,7 +15,7 @@ import { updatePathAction } from "@/lib/paths/actions";
 import type { LearningPath } from "@/lib/server/paths";
 
 interface EditPathDialogProps {
-  path: Pick<LearningPath, "id" | "name" | "description" | "duration_days" | "target_role" | "skill_level">;
+  path: Pick<LearningPath, "id" | "name" | "description" | "duration_days" | "target_role" | "skill_level" | "shared_start_on">;
   onClose: () => void;
 }
 
@@ -25,7 +25,8 @@ export function EditPathDialog({ path, onClose }: EditPathDialogProps) {
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const skill = formString(new FormData(e.currentTarget), "skill_level");
+    const data = new FormData(e.currentTarget);
+    const skill = formString(data, "skill_level");
     const skillLevel = SKILL_LEVEL_OPTIONS.find((o) => o.value === skill)?.value ?? "";
     setPending(true);
     const result = await updatePathAction(path.id, {
@@ -34,6 +35,7 @@ export function EditPathDialog({ path, onClose }: EditPathDialogProps) {
       duration_days: form.durationDays,
       target_role: form.targetRole.trim(),
       skill_level: skillLevel,
+      shared_start_on: formString(data, "shared_start_on"),
     });
     setPending(false);
     if (!result.ok) {
@@ -67,6 +69,13 @@ export function EditPathDialog({ path, onClose }: EditPathDialogProps) {
             <ItemSelect defaultValue={path.skill_level} disabled={pending} id="path-edit-skill" label="Skill level" name="skill_level" options={SKILL_LEVEL_OPTIONS} />
           </div>
           <DurationField disabled={pending} id="path-edit-duration" initialDays={path.duration_days} onChange={(days) => setForm((f) => ({ ...f, durationDays: days }))} />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="path-edit-shared-start">Shared start date</Label>
+            <Input aria-describedby="path-edit-shared-start-help" defaultValue={path.shared_start_on ?? ""} disabled={pending} id="path-edit-shared-start" name="shared_start_on" type="date" />
+            <p className="text-xs text-muted-foreground" id="path-edit-shared-start-help">
+              Everyone who joins from now on starts on this day. Leave it empty to let people start when they join.
+            </p>
+          </div>
           <DialogFooter>
             <Button disabled={pending} type="button" variant="outline" onClick={onClose}>
               Cancel

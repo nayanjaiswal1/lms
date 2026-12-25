@@ -1,52 +1,82 @@
 package srs
 
-import "testing"
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/mindforge/backend/internal/testdb"
+	"github.com/mindforge/backend/internal/testdomain"
+)
 
 func TestSM2(t *testing.T) {
-	t.Run("again resets interval and repetitions and penalises ease factor", func(t *testing.T) {
-		interval, reps, ef := SM2(10, 3, 2.5, 0)
-		if interval != 1 || reps != 0 || ef != 2.35 {
-			t.Fatalf("quality=0: got (interval=%d, reps=%d, ef=%v), want (1, 0, 2.35)", interval, reps, ef)
-		}
-	})
+	cases := []struct {
+		name                 string
+		interval, reps       int
+		ease                 float64
+		quality              int
+		wantInterval, wantRe int
+		wantEase             float64
+	}{
+		{"again resets and penalises", 10, 3, 2.5, 0, 1, 0, 2.35},
+		{"hard resets, ease floored", 10, 3, 1.35, 1, 1, 0, 1.3},
+		{"good, first review", 1, 0, 2.5, 2, 1, 1, 2.5},
+		{"good, second review", 1, 1, 2.5, 2, 6, 2, 2.5},
+		{"good, later review", 6, 2, 2.5, 2, 15, 3, 2.5},
+		{"easy boosts ease", 6, 2, 2.5, 3, 15, 3, 2.6},
+		{"quality below range is again", 10, 3, 2.5, -5, 1, 0, 2.35},
+		{"quality above range is easy", 6, 2, 2.5, 99, 15, 3, 2.6},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			interval, reps, ease := SM2(c.interval, c.reps, c.ease, c.quality)
+			if interval != c.wantInterval || reps != c.wantRe || ease != c.wantEase {
+				t.Fatalf("got (%d, %d, %v), want (%d, %d, %v)", interval, reps, ease, c.wantInterval, c.wantRe, c.wantEase)
+			}
+		})
+	}
+}
 
-	t.Run("hard resets repetitions and penalises ease factor, floored at 1.3", func(t *testing.T) {
-		_, reps, ef := SM2(10, 3, 1.35, 1)
-		if reps != 0 {
-			t.Fatalf("quality=1: expected repetitions reset to 0, got %d", reps)
+func TestSM2StaysInBounds(t *testing.T) {
+	for quality := 0; quality <= 3; quality++ {
+		interval, reps, ease := 1, 0, 2.5
+		for range 200 {
+			interval, reps, ease = SM2(interval, reps, ease, quality)
+			if interval < 1 || interval > maxIntervalDays || ease < 1.3 {
+				t.Fatalf("quality %d drifted to interval %d, ease %v", quality, interval, ease)
+			}
 		}
-		if ef != 1.3 {
-			t.Fatalf("quality=1: expected ease factor floored at 1.3, got %v", ef)
-		}
-	})
+	}
+}
 
-	t.Run("good advances interval on the 1/6/ease*interval schedule", func(t *testing.T) {
-		if interval, reps, _ := SM2(1, 0, 2.5, 2); interval != 1 || reps != 1 {
-			t.Fatalf("quality=2, reps=0: got (interval=%d, reps=%d), want (1, 1)", interval, reps)
+func TestReviewCardIsDueOnTheLearnersOwnDate(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	repo := NewRepo(pool)
+	for _, zone := range []string{"Pacific/Kiritimati", "Pacific/Pago_Pago"} {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if interval, reps, _ := SM2(1, 1, 2.5, 2); interval != 6 || reps != 2 {
-			t.Fatalf("quality=2, reps=1: got (interval=%d, reps=%d), want (6, 2)", interval, reps)
+		var userID, cardID string
+		if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1 || '@`+testdomain.Domain+`', 'L') RETURNING id`, zone[8:]).Scan(&userID); err != nil {
+			t.Fatal(err)
 		}
-		if interval, _, ef := SM2(6, 2, 2.5, 2); interval != 15 || ef != 2.5 {
-			t.Fatalf("quality=2, reps=2: got (interval=%d, ef=%v), want (15, 2.5)", interval, ef)
+		if _, err := pool.Exec(ctx, `INSERT INTO user_profiles (user_id, timezone) VALUES ($1, $2)
+			ON CONFLICT (user_id) DO UPDATE SET timezone = EXCLUDED.timezone`, userID, zone); err != nil {
+			t.Fatal(err)
 		}
-	})
-
-	t.Run("easy advances interval and boosts ease factor", func(t *testing.T) {
-		interval, reps, ef := SM2(6, 2, 2.5, 3)
-		if interval != 15 || reps != 3 || ef != 2.6 {
-			t.Fatalf("quality=3: got (interval=%d, reps=%d, ef=%v), want (15, 3, 2.6)", interval, reps, ef)
+		if err := pool.QueryRow(ctx, `INSERT INTO srs_items (user_id, front, back, source_type, due_at) VALUES ($1, 'Q', 'A', 'manual', CURRENT_DATE) RETURNING id`, userID).Scan(&cardID); err != nil {
+			t.Fatal(err)
 		}
-	})
-
-	t.Run("out-of-range quality clamps into [0, 3]", func(t *testing.T) {
-		lo, _, _ := SM2(10, 3, 2.5, -5)
-		hi, _, hiEF := SM2(6, 2, 2.5, 99)
-		if lo != 1 {
-			t.Fatalf("quality=-5: expected clamp to 0 (interval=1), got interval=%d", lo)
+		before := time.Now().In(loc)
+		res, err := ReviewCard(ctx, repo, userID, cardID, 2, Attempt{})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if hi != 15 || hiEF != 2.6 {
-			t.Fatalf("quality=99: expected clamp to 3, got (interval=%d, ef=%v)", hi, hiEF)
+		after := time.Now().In(loc)
+		if res.NextDue != before.AddDate(0, 0, 1).Format(time.DateOnly) && res.NextDue != after.AddDate(0, 0, 1).Format(time.DateOnly) {
+			t.Errorf("%s: next due %s, want the day after %s", zone, res.NextDue, before.Format(time.DateOnly))
 		}
-	})
+	}
 }

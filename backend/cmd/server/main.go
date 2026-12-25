@@ -263,6 +263,8 @@ func main() {
 		nil, labauthor.NewService(labauthor.NewRepo(pool), nil), jobsRegistry,
 		labbuild.NewConfig(cfg))
 	labBuildSvc.RegisterJobs(jobsRegistry)
+	jobsRegistry.Register(handlers.HandlerLabResume, handlers.NewLabResumeHandler(
+		labs.NewService(labs.NewRepo(pool), labsRuntime, rdb, pool, nil, nil, gitlabSvcForJobs, notificationsSvcForJobs, nil, cfg.LabTokenSecret, nil, privateStore)))
 	jobsRegistry.Register(handlers.HandlerLabWarmPool, handlers.NewLabWarmPoolHandler(pool, labsRuntime, cfg.LabsWarmPoolGlobalMax, labsWarmPoolOverrides))
 	jobsRegistry.Register(handlers.HandlerAssessmentExpire, handlers.NewAssessmentExpireHandler(assessmentHandlerForJobs))
 	jobsRegistry.Register(codingpractice.HandlerContestFinalize, codingpractice.NewFinalizeHandler(pool, rdb, rewardsSvc, cfg))
@@ -423,6 +425,7 @@ func cronJobs() []jobs.CronJobDef {
 
 		{Handler: handlers.HandlerLabBuildGC, Schedule: "45 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 
+		{Handler: handlers.HandlerLabResume, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 210000},
 		{Handler: handlers.HandlerLabWarmPool, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 210000},
 		{Handler: handlers.HandlerAssessmentExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 60000},
 		{Handler: codingpractice.HandlerContestFinalize, Schedule: "* * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},

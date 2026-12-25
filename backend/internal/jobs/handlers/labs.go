@@ -61,6 +61,11 @@ type sessionRow struct {
 	containerID *string
 }
 
+type idleSession struct {
+	sessionRow
+	pastReap bool
+}
+
 func (h *LabExpireHandler) closeSessions(ctx context.Context, sessions []sessionRow, endReason string) error {
 	if len(sessions) == 0 {
 		return nil
@@ -142,20 +147,24 @@ func (h *LabExpireHandler) hardExpireOverdue(ctx context.Context) error {
 
 func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 	rows, err := h.pool.Query(ctx,
-		`SELECT id, container_id FROM lab_sessions
+		`SELECT id, container_id, last_active_at < now() - make_interval(mins => $3) FROM lab_sessions
 		 WHERE status = $1
 		   AND container_id IS NOT NULL
 		   AND expires_at >= now()
 		   AND last_active_at < now() - make_interval(mins => $2)
 		 LIMIT 100`,
-		labs.SessionStatusRunning, labs.IdleTimeoutMinutes,
+		labs.SessionStatusRunning, labs.IdleTimeoutMinutes, labs.IdleTimeoutMinutes+labs.IdleReapMinutes,
 	)
 	if err != nil {
 		return fmt.Errorf("query idle running sessions: %w", err)
 	}
-	sessions, err := scanIDContainerRows(rows)
+	sessions, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (idleSession, error) {
+		var s idleSession
+		err := row.Scan(&s.id, &s.containerID, &s.pastReap)
+		return s, err
+	})
 	if err != nil {
-		return err
+		return fmt.Errorf("scan idle running sessions: %w", err)
 	}
 	if len(sessions) == 0 {
 		return nil
@@ -167,14 +176,15 @@ func (h *LabExpireHandler) pauseIdleRunning(ctx context.Context) error {
 		pauseErr := h.runtime.Pause(ctx, *s.containerID)
 		switch {
 		case pauseErr == nil:
-			paused = append(paused, s)
+			paused = append(paused, s.sessionRow)
 		case errors.Is(pauseErr, labs.ErrPauseUnsupported):
-
-			fallbackKill = append(fallbackKill, s)
+			if s.pastReap {
+				fallbackKill = append(fallbackKill, s.sessionRow)
+			}
 		default:
 			slog.Error("lab.expire_sessions: pause failed, falling back to kill",
 				"session_id", s.id, "container", *s.containerID, "error", pauseErr)
-			fallbackKill = append(fallbackKill, s)
+			fallbackKill = append(fallbackKill, s.sessionRow)
 		}
 	}
 
@@ -486,7 +496,26 @@ func validateSandboxLive(sb labs.ContainerInfo, now time.Time) bool {
 	return now.Sub(ref) < validateSandboxMaxAge
 }
 
-const HandlerLabWarmPool = "lab.warm_pool_reconcile"
+const (
+	HandlerLabWarmPool = "lab.warm_pool_reconcile"
+	HandlerLabResume   = "lab.resume_provisioning"
+)
+
+type LabResumeHandler struct {
+	svc *labs.Service
+}
+
+func NewLabResumeHandler(svc *labs.Service) *LabResumeHandler {
+	return &LabResumeHandler{svc: svc}
+}
+
+func (h *LabResumeHandler) Handle(ctx context.Context, _ jobs.Job) error {
+	n, err := h.svc.ResumeProvisioning(ctx)
+	if n > 0 {
+		slog.Info("lab.resume_provisioning: resumed interrupted setups", "count", n)
+	}
+	return err
+}
 
 type LabWarmPoolHandler struct {
 	planner *labs.WarmPoolPlanner

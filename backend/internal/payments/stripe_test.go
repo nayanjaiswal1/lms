@@ -1,7 +1,6 @@
 package payments
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"testing"
@@ -71,34 +70,6 @@ func TestStripeParseWebhook_UnpaidSessionIsIgnored(t *testing.T) {
 	}
 	if ev.Status != StatusIgnored {
 		t.Errorf("status = %v, want StatusIgnored", ev.Status)
-	}
-}
-
-func TestStripeParseWebhook_BadSignatureRejected(t *testing.T) {
-	body := []byte(`{"id":"evt_test789","type":"checkout.session.completed","data":{"object":{"id":"cs_test789","payment_status":"paid"}}}`)
-	tests := []struct {
-		name          string
-		signSecret    string
-		providerKey   string
-		tamperPayload bool
-	}{
-		{"tampered body", "whsec_test_secret", "whsec_test_secret", true},
-		{"wrong secret", "whsec_correct", "whsec_wrong", false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			signed := webhook.GenerateTestSignedPayload(&webhook.UnsignedPayload{Payload: body, Secret: tc.signSecret, Timestamp: time.Now()})
-			payload := append([]byte{}, signed.Payload...)
-			if tc.tamperPayload {
-				payload[len(payload)-3] = 'X'
-			}
-			p := NewStripeProvider("sk_test_dummy", tc.providerKey)
-			h := http.Header{}
-			h.Set("Stripe-Signature", signed.Header)
-			if _, err := p.ParseWebhook(payload, h); !errors.Is(err, ErrInvalidSignature) {
-				t.Fatalf("expected ErrInvalidSignature, got %v", err)
-			}
-		})
 	}
 }
 

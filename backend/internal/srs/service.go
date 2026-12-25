@@ -3,10 +3,13 @@ package srs
 import (
 	"context"
 	"fmt"
-	"github.com/mindforge/backend/internal/usertz"
 	"math"
 	"time"
+
+	"github.com/mindforge/backend/internal/usertz"
 )
+
+const maxIntervalDays = 3650
 
 func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInterval, newReps int, newEF float64) {
 	if quality < 0 {
@@ -34,7 +37,7 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 		case 1:
 			newInterval = 6
 		default:
-			newInterval = int(math.Round(float64(intervalDays) * easeFactor))
+			newInterval = int(min(math.Round(float64(intervalDays)*easeFactor), maxIntervalDays))
 		}
 		return newInterval, newReps, easeFactor
 
@@ -47,7 +50,7 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 		case 1:
 			newInterval = 6
 		default:
-			newInterval = int(math.Round(float64(intervalDays) * easeFactor))
+			newInterval = int(min(math.Round(float64(intervalDays)*easeFactor), maxIntervalDays))
 		}
 		newEF = easeFactor + 0.1
 		return newInterval, newReps, newEF

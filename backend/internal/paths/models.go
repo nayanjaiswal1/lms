@@ -36,7 +36,8 @@ type Path struct {
 	GroupMeta       map[string]GroupMeta `json:"group_meta"`
 	Icon            *string              `json:"icon,omitempty"`
 
-	DurationDays *int `json:"duration_days,omitempty"`
+	DurationDays  *int    `json:"duration_days,omitempty"`
+	SharedStartOn *string `json:"shared_start_on,omitempty"`
 
 	ExpectedPct    float64 `json:"expected_pct"`
 	ProgressPct    float64 `json:"progress_pct"`
@@ -117,6 +118,8 @@ type UpdatePathRequest struct {
 
 	TargetRole *string `json:"target_role,omitempty"`
 	SkillLevel *string `json:"skill_level,omitempty"`
+
+	SharedStartOn *string `json:"shared_start_on,omitempty"`
 }
 
 type PathItem struct {
