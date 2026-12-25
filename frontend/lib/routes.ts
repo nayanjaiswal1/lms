@@ -74,6 +74,9 @@ const ROUTES = {
 
   MENTORS:             "/mentors",
 
+  STUDENTS:                 "/students",
+  HOMEWORK:                 "/homework",
+  MY_CLASSES:               "/my-classes",
   SESSION_CREDITS:          "/sessions/credits",
   SESSION_AVAILABILITY:     "/mentoring/availability",
   SESSION_BOOKING_SETTINGS: "/settings/session-booking",
@@ -253,6 +256,8 @@ const ROUTES = {
   mentoringTicketChat:      (id: string)                        => `/mentoring/tickets/${id}/chat`,
   mentor:                   (id: string)                        => `/mentors/${id}`,
   session:                  (id: string)                        => `/sessions/${id}`,
+  student:                  (id: string)                        => `/students/${id}`,
+  homework:                 (id: string)                        => `/homework/${id}`,
   menteeProgress:           (studentId: string)                 => `/mentoring/mentees/${studentId}`,
   mentorConversation:       (id: string)                        => `/mentoring/conversations/${id}/chat`,
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,

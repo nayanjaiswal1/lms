@@ -102,6 +102,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/groups/projects/new` · `frontend/app/(app)/groups/projects/new/page.tsx`
 - `/habits` · `frontend/app/(app)/habits/page.tsx`
 - `/hire/[code]` · `frontend/app/(public)/hire/[code]/page.tsx`
+- `/homework` · `frontend/app/(app)/homework/page.tsx`
+- `/homework/[homeworkId]` · `frontend/app/(app)/homework/[homeworkId]/page.tsx`
 - `/interview-exp` · `frontend/app/(app)/interview-exp/page.tsx`
 - `/interview-exp/[id]` · `frontend/app/(app)/interview-exp/[id]/page.tsx`
 - `/interview-exp/faq` · `frontend/app/(app)/interview-exp/faq/page.tsx`
@@ -170,6 +172,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/mentoring/tickets/[ticketId]/chat` · `frontend/app/(app)/mentoring/tickets/[ticketId]/chat/page.tsx`
 - `/mentors` · `frontend/app/(app)/mentors/page.tsx`
 - `/mentors/[mentorId]` · `frontend/app/(app)/mentors/[mentorId]/page.tsx`
+- `/my-classes` · `frontend/app/(app)/my-classes/page.tsx`
 - `/now` · `frontend/app/(standalone)/now/page.tsx`
 - `/now/focus-wall` · `frontend/app/(standalone)/now/focus-wall/page.tsx`
 - `/onboarding` · `frontend/app/onboarding/page.tsx`
@@ -263,6 +266,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/settings/security` · `frontend/app/(app)/settings/security/page.tsx`
 - `/settings/session-booking` · `frontend/app/(app)/settings/session-booking/page.tsx`
 - `/showcase/[orgSlug]` · `frontend/app/(public)/showcase/[orgSlug]/page.tsx`
+- `/students` · `frontend/app/(app)/students/page.tsx`
+- `/students/[studentId]` · `frontend/app/(app)/students/[studentId]/page.tsx`
 - `/support` · `frontend/app/(app)/support/page.tsx`
 - `/support/queue` · `frontend/app/(app)/support/queue/page.tsx`
 - `/teach` · `frontend/app/(app)/teach/page.tsx`
@@ -513,7 +518,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `attendance-marker.tsx`: AttendanceMarker
 - `grading-form.tsx`: GradingForm
 - `homework-form.tsx`: HomeworkForm
+- `homework-list.tsx`: HomeworkList
 - `homework-staff-actions.tsx`: HomeworkStaffActions
+- `homework-view.tsx`: HomeworkView
 - `peer-review-form.tsx`: PeerReviewForm
 - `received-reviews.tsx`: ReceivedReviews
 - `session-attendance.tsx`: SessionAttendance
@@ -1428,6 +1435,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `labeled-checkbox-field.tsx`: LabeledCheckboxField
 - `last-opened-item.tsx`: LastOpenedItem
 - `lesson-floating-panel.tsx`: LessonFloatingPanel
+- `linked-text.tsx`: LinkedText
 - `list-search.tsx`: ListSearch
 - `load-more-button.tsx`: LoadMoreButton
 - `mcq-question.tsx`: MCQQuestion
@@ -1489,6 +1497,15 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `ticket-properties-select.tsx`: TicketPropertiesSelect
 - `ticket-status-select.tsx`: TicketStatusSelect
 - `ticket-thread.tsx`: TicketThread
+
+### components/tutor/
+
+- `add-student-dialog.tsx`: AddStudentDialog
+- `copy-link-button.tsx`: CopyLinkButton
+- `credit-history.tsx`: CreditHistory
+- `page-loading.tsx`: TutorPageLoading
+- `payment-dialog.tsx`: PaymentDialog
+- `undo-payment-button.tsx`: UndoPaymentButton
 
 ### components/wiki/
 
@@ -1820,8 +1837,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `actions.ts`: saveHomeworkAction, deleteHomeworkAction, submitHomeworkAction, requestShowcaseAction, approveShowcaseAction, gradeSubmissionAction, allocateReviewsAction, saveReviewAction, markHelpfulAction, saveGradingAction, markAttendanceAction, checkInAction, saveAdmissionFormAction, scoreApplicationAction, decideApplicationAction, applyAction, withdrawApplicationAction, addActionItemAction, setActionItemStatusAction
 - `labels.ts`: APPLICATION_LABELS, ATTENDANCE_LABELS
-- `server.ts`: getHomework, getHomeworkDetail, getSubmissions, getGradebook, getAttendance, getAdmissionForm, getApplications, getOpenAdmissions, getApplicantForm, getSessionActionItems, getMyActionItems, getShowcase
-- `types.ts`: Homework, HomeworkInput, Submission, ReviewTask, ReceivedReview, HomeworkDetail, ShowcaseItem, AttendanceStatus, AttendanceRow, Grading, RiskFlag, StudentGrade, Gradebook, FormQuestion, AdmissionForm, ApplicationStatus, Application, OpenAdmission, ActionItem
+- `server.ts`: getHomework, getHomeworkDetail, getSubmissions, getRecipients, getGradebook, getAttendance, getAdmissionForm, getApplications, getOpenAdmissions, getApplicantForm, getSessionActionItems, getMyActionItems, getShowcase
+- `types.ts`: HomeworkKind, HOMEWORK_KIND_LABEL, Homework, Recipient, HomeworkInput, Submission, ReviewTask, ReceivedReview, HomeworkDetail, ShowcaseItem, AttendanceStatus, AttendanceRow, Grading, RiskFlag, StudentGrade, Gradebook, FormQuestion, AdmissionForm, ApplicationStatus, Application, OpenAdmission, ActionItem
 
 ### lib/
 
@@ -2095,7 +2112,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `nav-strip.ts`: StripMenu, NavStrip, buildNavStrip, primaryNavItems
-- `nav.ts`: NavGroup, SETTINGS_NAV, ALL_NAV_ITEMS, filterNavGroups, withPlatformGroups, useVisibleNavGroups, useAllVisibleNavItems, searchablePages, useSearchablePages, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, MAIN_NAV_GROUPS
+- `nav.ts`: NavGroup, SETTINGS_NAV, ALL_NAV_ITEMS, filterNavGroups, withPlatformGroups, useVisibleNavGroups, useAllVisibleNavItems, searchablePages, useSearchablePages, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, TUTOR_NAV_GROUPS, MAIN_NAV_GROUPS
 
 ### lib/notifications/
 
@@ -2222,7 +2239,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `activity.ts`: ActivityKind, ActivityEntry, getActivity
 - `api.ts`: ActionResult, clientIpHeaders, baseURL, authHeaders, apiGet, apiGetPage, apiPost, BackendUnavailableError, nullIfMissing, jsonBody, tryBaseURL, actionErrorMessage, apiGetPublic, apiUpload, apiActionPublic, idempotencyHeader, apiAction, apiActionPage, apiActionEntriesPage
 - `auth-fetch.ts`: authFetchWithCookies
-- `auth.ts`: AuthUser, AuthMeResponse, getAuthMe, getCurrentUser, requirePlatformStaff, requirePlatformOwner, isCurrentUserPlatformOwner
+- `auth.ts`: AuthUser, AuthMeResponse, getAuthMe, getCurrentUser, viewerTimeZone, requirePlatformStaff, requirePlatformOwner, isCurrentUserPlatformOwner
 - `bootstrap.ts`: getBootstrap
 - `bundles.ts`: Bundle, BundleDetail, BundleRef, getBundles, getManagedBundles, getBundleBySlug, getManagedBundleBySlug, PickableCourse, getPickableCourses
 - `calendar.ts`: CalendarEventPriority, AttendeeRole, RsvpStatus, CalendarEventScope, Attendee, EventInvite, CalendarEvent, CalendarEventDetail, CreateCalendarEventInput, UpdateCalendarEventInput, listEventsAction, getEventAction, getIcsFeedUrlAction, createEventAction, updateEventAction, cancelEventAction, updateNotesAction, setEventCompletedAction, rsvpAction, inviteAction, acceptCalendarInviteAction
@@ -2283,7 +2300,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `revision-content.ts`: getRevisionContent
 - `revision-plan.ts`: RevisionPlan, getRevisionPlan
 - `rewards.ts`: UserLevel, UserAchievement, UserRewardProfile, LeaderboardEntry, MyRankResponse, AwardResult, getMyRewardProfile, getLeaderboard, getMyRank
-- `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, retryMeetingLinkAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, saveCreditPackAction, grantSessionCreditsAction
+- `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, LedgerEntry, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, retryMeetingLinkAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, saveCreditPackAction, grantSessionCreditsAction
 - `set-cookie.ts`: forwardSetCookies
 - `signup.ts`: getSignupMode, getPendingAccessRequests, getAccessRequestNotify
 - `similarity-flags.ts`: getSimilarityFlags, getSimilarityFlag
@@ -2301,6 +2318,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/sessions/
 
 - `format.ts`: formatSessionRange, formatSessionDateTile, formatSessionTimeSpan, formatTime
+- `ledger.ts`: LEDGER_REASON_LABEL
 
 ### lib/settings/
 
@@ -2328,7 +2346,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/
 
-- `terminology-context.tsx`: TerminologyProvider, useTerminology
+- `terminology-context.tsx`: TerminologyProvider, useTerminology, useIsTutorOrg
 - `terminology.ts`: Terminology, resolveTerminology
 
 ### lib/tickets/
@@ -2339,6 +2357,15 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `timezone-offer.ts`: shouldOfferDeviceTimezone
+
+### lib/tutor/
+
+- `actions.ts`: inviteStudentAction, recordPaymentAction
+- `server.ts`: isTutorOrg, requireTutorOrg, getTutorClass, getTutorStudents, getAllTutorStudents, getTutorStudent
+- `types.ts`: TutorClass, TutorStudent, TutorStudentPage, TutorStudentHomework, TutorStudentDetail
+
+### lib/
+
 - `ui-accent.ts`: ACCENT_HEX, isCustomAccent, accentTriples, setAccent
 - `ui-prefs-actions.ts`: saveUiPreferencesAction
 - `ui-prefs-client.ts`: showUiPreferences

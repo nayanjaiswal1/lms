@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiGet, apiGetPublic } from "@/lib/server/api";
-import type { ActionItem, AdmissionForm, Application, AttendanceRow, Gradebook, Homework, HomeworkDetail, OpenAdmission, ShowcaseItem, Submission } from "./types";
+import type { ActionItem, AdmissionForm, Application, AttendanceRow, Gradebook, Homework, HomeworkDetail, OpenAdmission, Recipient, ShowcaseItem, Submission } from "./types";
 
 export async function getHomework(groupId: string): Promise<Homework[]> {
   return (await apiGet<{ items: Homework[] }>(`/api/groups/${groupId}/homework`)).items;
@@ -13,6 +13,10 @@ export function getHomeworkDetail(groupId: string, id: string): Promise<Homework
 
 export async function getSubmissions(groupId: string, id: string): Promise<Submission[]> {
   return (await apiGet<{ items: Submission[] }>(`/api/groups/${groupId}/homework/${id}/submissions`)).items;
+}
+
+export async function getRecipients(groupId: string, id: string): Promise<Recipient[]> {
+  return (await apiGet<{ items: Recipient[] }>(`/api/groups/${groupId}/homework/${id}/recipients`)).items;
 }
 
 export function getGradebook(groupId: string): Promise<Gradebook> {

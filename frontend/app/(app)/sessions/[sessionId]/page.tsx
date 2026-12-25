@@ -43,7 +43,8 @@ export default async function SessionDetailPage({ params }: Props) {
     ? (session.student_name ?? session.group_name ?? terms.student)
     : (session.mentor_name ?? terms.teacher);
 
-  const tile = formatSessionDateTile(session.starts_at);
+  const timeZone = currentUser?.timezone || undefined;
+  const tile = formatSessionDateTile(session.starts_at, timeZone);
   const canJoin = session.status === "scheduled" && session.meeting_url;
 
   return (
@@ -61,7 +62,7 @@ export default async function SessionDetailPage({ params }: Props) {
             <h1 className="page-title min-w-0 break-words">{session.title}</h1>
             <SessionStatusBadge status={session.status} />
           </div>
-          <p className="text-sm text-muted-foreground">{formatSessionRange(session.starts_at, session.ends_at, "full")}</p>
+          <p className="text-sm text-muted-foreground">{formatSessionRange(session.starts_at, session.ends_at, "full", timeZone)}</p>
         </div>
       </header>
 
@@ -111,7 +112,7 @@ export default async function SessionDetailPage({ params }: Props) {
                 <Clock aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">Time</dt>
-                  <dd className="font-medium text-foreground">{formatSessionTimeSpan(session.starts_at, session.ends_at)}</dd>
+                  <dd className="font-medium text-foreground">{formatSessionTimeSpan(session.starts_at, session.ends_at, timeZone)}</dd>
                 </div>
               </div>
             </dl>

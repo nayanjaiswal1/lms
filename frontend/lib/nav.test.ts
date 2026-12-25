@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { visibleOrgSettingsNav, ORG_SETTINGS_ACCESS } from "@/lib/org-settings-nav";
-import { ALL_NAV_ITEMS, searchablePages, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, TEACHING_HUB_GROUPS, filterNavGroups, type NavGroup } from "@/lib/nav";
+import { ALL_NAV_ITEMS, searchablePages, withPlatformGroups, LEARN_HUB_GROUPS, MAIN_NAV_GROUPS, TEACHING_HUB_GROUPS, TUTOR_NAV_GROUPS, filterNavGroups, type NavGroup } from "@/lib/nav";
 import { resolveTerminology, type Terminology } from "@/lib/terminology";
 import { buildNavStrip, primaryNavItems } from "@/lib/nav-strip";
 import { platformGroupsFor } from "@/lib/platform-nav";
@@ -301,6 +301,18 @@ describe("no duplicate hrefs within a surface", () => {
       .filter(([, i]) => !i.requiredPermission && !i.hub && !i.publicReason)
       .map(([k]) => k);
     expect(unexplained).toEqual([]);
+  });
+});
+
+describe("private teacher menu", () => {
+  const menu = (role: Role) => filterNavGroups(TUTOR_NAV_GROUPS, new Set(ROLES[role]), resolveTerminology("tutor")).flatMap((g) => g.items.map((i) => i.label));
+
+  it("a student sees only their classes and homework", () => {
+    expect(menu("member")).toEqual(["My classes", "Homework"]);
+  });
+
+  it("the teacher sees students and setup, not the student page", () => {
+    expect(menu("tenant_admin")).toEqual(["Students", "Homework", "Classes", "My times", "Rates and booking", "Organization settings"]);
   });
 });
 

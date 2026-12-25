@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vite-plus/test"
 import { en } from "@/lib/i18n/messages/en"
 import { hi } from "@/lib/i18n/messages/hi"
-import { ALL_NAV_ITEMS, SETTINGS_NAV } from "@/lib/nav"
+import { ALL_NAV_ITEMS, SETTINGS_NAV, TUTOR_NAV_GROUPS } from "@/lib/nav"
 
 const CATALOGS: Record<string, object> = { hi }
 const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
@@ -33,7 +33,7 @@ describe("English messages", () => {
   })
 
   it("cover every navigation label and description", () => {
-    const items = [...Object.values(ALL_NAV_ITEMS), ...SETTINGS_NAV.flatMap((group) => group.items)]
+    const items = [...Object.values(ALL_NAV_ITEMS), ...[...SETTINGS_NAV, ...TUTOR_NAV_GROUPS].flatMap((group) => group.items)]
     const texts = items.flatMap((item) => [item.label, item.description]).filter((text) => text !== undefined)
     expect(texts.filter((text) => !(en as readonly string[]).includes(text))).toEqual([])
   })

@@ -14,8 +14,8 @@ import (
 	"github.com/mindforge/backend/internal/adaptive"
 	"github.com/mindforge/backend/internal/aidraft"
 	"github.com/mindforge/backend/internal/cohort"
-	"github.com/mindforge/backend/internal/tutor"
 	"github.com/mindforge/backend/internal/subscriptions"
+	"github.com/mindforge/backend/internal/tutor"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"

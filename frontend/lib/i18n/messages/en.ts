@@ -1303,6 +1303,20 @@ export const en = [
   "Save choices",
   "Email preferences saved.",
   "Could not save your choices. Please try again.",
+  "My classes",
+  "Book, move or cancel a class",
+  "Students",
+  "Classes, homework and payments for each student",
+  "Homework",
+  "Homework and shared links",
+  "Booked and past classes",
+  "Setup",
+  "My times",
+  "Days and hours students can book",
+  "Rates and booking",
+  "Class rates, how to pay and booking rules",
+  "Learner labs",
+  "Watch a learner's lab with their permission, and replay recordings",
 ] as const
 
 export type MessageKey = (typeof en)[number]

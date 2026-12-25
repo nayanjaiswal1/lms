@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { FormTextareaField } from "@nayanjaiswal1/kit/ui/form-textarea-field";
 import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
 import { updateBookingConfigAction, type BookingConfig } from "@/lib/server/sessions";
 
@@ -19,6 +20,8 @@ const Schema = z.object({
   booking_horizon_days: z.coerce.number().int().min(1).max(365),
   max_upcoming_per_student: z.coerce.number().int().min(1).max(100),
   default_duration_minutes: z.coerce.number().int().min(5).max(480),
+  meeting_url: z.string().trim().max(2048).refine((v) => v === "" || v.startsWith("https://"), "Start with https://"),
+  payment_note: z.string().trim().max(1000),
 });
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
@@ -38,6 +41,8 @@ export function BookingPolicyForm({ config }: BookingPolicyFormProps) {
       booking_horizon_days: config.booking_horizon_days,
       max_upcoming_per_student: config.max_upcoming_per_student,
       default_duration_minutes: config.default_duration_minutes,
+      meeting_url: config.meeting_url,
+      payment_note: config.payment_note,
     },
   });
 
@@ -102,6 +107,21 @@ export function BookingPolicyForm({ config }: BookingPolicyFormProps) {
             type="number"
           />
         </div>
+        <FormInputField
+          control={form.control}
+          description="Your own permanent Google Meet or Zoom link. Every new booking uses it. Leave it empty to add a link per session."
+          label="Meeting link (optional)"
+          name="meeting_url"
+          placeholder="https://meet.google.com/…"
+          type="url"
+        />
+        <FormTextareaField
+          control={form.control}
+          description="Students see this next to your rates, for example a UPI ID or bank details."
+          label="How to pay (optional)"
+          name="payment_note"
+          rows={3}
+        />
         <div className="flex justify-end">
           <Button disabled={form.formState.isSubmitting} type="submit">
             {form.formState.isSubmitting ? "Saving…" : "Save policy"}

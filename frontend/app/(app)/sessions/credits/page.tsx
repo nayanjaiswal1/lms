@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Coins } from "lucide-react";
 import { requireAccess } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
-import { getBookingConfig, getCredits, listPacks, type LedgerReason } from "@/lib/server/sessions";
+import { redirect } from "next/navigation";
+import ROUTES from "@/lib/routes";
+import { LEDGER_REASON_LABEL } from "@/lib/sessions/ledger";
+import { isTutorOrg } from "@/lib/tutor/server";
+import { getBookingConfig, getCredits, listPacks } from "@/lib/server/sessions";
 import { CreditPackCard } from "@/components/sessions/credit-pack-card";
 import { cn } from "@/lib/utils";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
@@ -13,15 +17,8 @@ export const metadata: Metadata = {
   description: "Buy session credits and review your credit history.",
 };
 
-const REASON_LABEL: Record<LedgerReason, string> = {
-  purchase: "Purchased",
-  admin_grant: "Granted by admin",
-  admin_revoke: "Revoked",
-  booking: "Session booked",
-  cancellation_refund: "Cancellation refund",
-};
-
 export default async function SessionCreditsPage() {
+  if (await isTutorOrg()) redirect(ROUTES.MY_CLASSES);
   await requireAccess(FEATURES.SESSION_BOOKING);
 
   const [{ balance, entries }, packs, { config }] = await Promise.all([
@@ -94,7 +91,7 @@ export default async function SessionCreditsPage() {
                         day: "numeric",
                       })}
                     </td>
-                    <td className="py-3 pe-6">{REASON_LABEL[entry.reason]}</td>
+                    <td className="py-3 pe-6">{LEDGER_REASON_LABEL[entry.reason]}</td>
                     <td className={cn("py-3 pe-6 font-medium", entry.delta >= 0 ? "text-success" : "text-destructive")}>
                       {entry.delta >= 0 ? `+${entry.delta}` : entry.delta}
                     </td>

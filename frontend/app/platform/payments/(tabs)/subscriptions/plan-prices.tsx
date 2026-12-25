@@ -67,23 +67,23 @@ export function PlanPrices({ gateways, plans, prices }: PlanPricesProps) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="pb-2 pr-6 font-medium">Plan</th>
-                <th className="pb-2 pr-6 font-medium">Price</th>
-                <th className="pb-2 pr-6 font-medium">Gateway</th>
-                <th className="pb-2 pr-6 font-medium">Price id</th>
-                <th className="pb-2 pr-6 text-right font-medium">Subscriptions</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="pb-2 pe-6 font-medium">Plan</th>
+                <th className="pb-2 pe-6 font-medium">Price</th>
+                <th className="pb-2 pe-6 font-medium">Gateway</th>
+                <th className="pb-2 pe-6 font-medium">Price id</th>
+                <th className="pb-2 pe-6 text-end font-medium">Subscriptions</th>
                 <th className="pb-2 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
               {prices.map((p) => (
                 <tr className="border-b border-border last:border-0" key={p.id}>
-                  <td className="py-3 pr-6">{p.tier_name}</td>
-                  <td className="py-3 pr-6 tabular-nums">{formatMoney(p.amount_cents, p.currency)} a {p.interval}</td>
-                  <td className="py-3 pr-6">{p.provider}</td>
-                  <td className="break-all py-3 pr-6">{p.provider_price_ref}</td>
-                  <td className="py-3 pr-6 text-right tabular-nums">{p.live_subscriptions}</td>
+                  <td className="py-3 pe-6">{p.tier_name}</td>
+                  <td className="py-3 pe-6 tabular-nums">{formatMoney(p.amount_cents, p.currency)} a {p.interval}</td>
+                  <td className="py-3 pe-6">{p.provider}</td>
+                  <td className="break-all py-3 pe-6">{p.provider_price_ref}</td>
+                  <td className="py-3 pe-6 text-end tabular-nums">{p.live_subscriptions}</td>
                   <td className="py-3">
                     <ReasonActionButton
                       action={() => removePlanPriceAction(p.id)}

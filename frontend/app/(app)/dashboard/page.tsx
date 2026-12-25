@@ -7,6 +7,7 @@ import ROUTES from "@/lib/routes";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getI18n } from "@/lib/server/i18n";
 import { getMyPermissions } from "@/lib/server/permissions";
+import { isTutorOrg } from "@/lib/tutor/server";
 import { AdminDashboard } from "./_components/admin-dashboard";
 import { LearnerDashboard, LearnerSections } from "./_components/learner-dashboard";
 import { MentorDashboard } from "./_components/mentor-dashboard";
@@ -32,6 +33,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     getI18n(),
   ]);
   if (!user) redirect(ROUTES.LOGIN);
+  if (await isTutorOrg()) redirect(ROUTES.MY_CLASSES);
 
   const firstName = user.name.trim().split(" ")[0] || user.email;
   const persona = resolvePersona(perms, store.get(PERSONA_COOKIE)?.value);

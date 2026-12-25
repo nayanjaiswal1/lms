@@ -56,7 +56,7 @@ export function WatchableSessions({ initial }: WatchableSessionsProps) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Learner</th>
               <th className="pb-2 font-medium">Lab</th>
               <th className="pb-2 font-medium">Started</th>
@@ -66,10 +66,10 @@ export function WatchableSessions({ initial }: WatchableSessionsProps) {
           <tbody className="divide-y divide-border">
             {items.map((s) => (
               <tr key={s.session_id}>
-                <td className="py-3 pr-4">{s.learner_name}</td>
-                <td className="py-3 pr-4">{s.lab_title}</td>
-                <td className="py-3 pr-4">{formatDateTime(s.started_at)}</td>
-                <td className="py-3 pr-4">
+                <td className="py-3 pe-4">{s.learner_name}</td>
+                <td className="py-3 pe-4">{s.lab_title}</td>
+                <td className="py-3 pe-4">{formatDateTime(s.started_at)}</td>
+                <td className="py-3 pe-4">
                   <Button className="min-h-11" disabled={pending} size="sm" variant="outline" onClick={() => open(s)}>
                     {actionLabel(s.attach_status)}
                   </Button>

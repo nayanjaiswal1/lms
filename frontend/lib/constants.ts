@@ -409,6 +409,7 @@ export const ORG_TYPE = {
   UNIVERSITY: "university",
   BOOTCAMP:   "bootcamp",
   CORPORATE:  "corporate",
+  TUTOR:      "tutor",
 } as const;
 export type OrgType = (typeof ORG_TYPE)[keyof typeof ORG_TYPE];
 
@@ -418,6 +419,7 @@ export const ORG_TYPE_OPTIONS = [
   { label: "University",         value: ORG_TYPE.UNIVERSITY },
   { label: "Bootcamp",           value: ORG_TYPE.BOOTCAMP },
   { label: "Company / Corporate", value: ORG_TYPE.CORPORATE },
+  { label: "Private teacher",    value: ORG_TYPE.TUTOR },
 ] as const;
 
 export const SUGGESTED_SKILLS = [

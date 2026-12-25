@@ -18,26 +18,26 @@ export function VideoDropoffTable({ data }: { data: VideoDropOffPage }) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Lesson</th>
               <th className="pb-2 font-medium">Viewers</th>
               <th className="pb-2 font-medium">Avg. watched</th>
               {data.videos[0].reached.map((_, i) => (
-                <th className="pb-2 pr-3 text-right font-medium" key={i}>{i * 10}%</th>
+                <th className="pb-2 pe-3 text-end font-medium" key={i}>{i * 10}%</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {data.videos.map((v) => (
               <tr className="whitespace-nowrap" key={v.module_id}>
-                <td className="max-w-xs py-3 pr-4">
+                <td className="max-w-xs py-3 pe-4">
                   <p className="truncate font-medium">{v.title}</p>
                   <p className="text-xs text-muted-foreground">{formatMissionClock(v.duration_seconds)}</p>
                 </td>
-                <td className="py-3 pr-4">{v.viewers}</td>
-                <td className="py-3 pr-4">{v.viewers === 0 ? "—" : formatMissionClock(v.avg_watched_seconds)}</td>
+                <td className="py-3 pe-4">{v.viewers}</td>
+                <td className="py-3 pe-4">{v.viewers === 0 ? "—" : formatMissionClock(v.avg_watched_seconds)}</td>
                 {v.reached.map((n, i) => (
-                  <td className="py-3 pr-3 text-right tabular-nums" key={i}>{v.viewers === 0 ? "—" : `${Math.round((n / v.viewers) * 100)}%`}</td>
+                  <td className="py-3 pe-3 text-end tabular-nums" key={i}>{v.viewers === 0 ? "—" : `${Math.round((n / v.viewers) * 100)}%`}</td>
                 ))}
               </tr>
             ))}

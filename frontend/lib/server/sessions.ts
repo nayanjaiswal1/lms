@@ -13,7 +13,9 @@ export type LedgerReason =
   | "admin_grant"
   | "admin_revoke"
   | "booking"
-  | "cancellation_refund";
+  | "cancellation_refund"
+  | "purchase_reversal"
+  | "offline_payment";
 
 export interface BookingConfig {
   org_id: string;
@@ -24,6 +26,8 @@ export interface BookingConfig {
   booking_horizon_days: number;
   max_upcoming_per_student: number;
   default_duration_minutes: number;
+  meeting_url: string;
+  payment_note: string;
   updated_at: string;
 }
 
@@ -119,13 +123,15 @@ export interface CreditPack {
   active: boolean;
 }
 
-interface LedgerEntry {
+export interface LedgerEntry {
   id: string;
   delta: number;
   reason: LedgerReason;
   session_id: string | null;
   note: string | null;
   created_at: string;
+  amount_cents: number | null;
+  currency: string | null;
 }
 
 interface CreditSummary {
@@ -230,8 +236,8 @@ export async function bookSessionAction(
 ): Promise<ActionResult<MentorSession>> {
   const result = await apiAction<MentorSession>("POST", "/api/mentor-sessions", payload);
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -242,8 +248,8 @@ export async function bookGroupSessionAction(
 ): Promise<ActionResult<MentorSession>> {
   const result = await apiAction<MentorSession>("POST", `/api/groups/${groupId}/sessions`, payload);
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -256,8 +262,8 @@ export async function cancelSessionAction(
     reason,
   });
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -272,8 +278,8 @@ export async function rescheduleSessionAction(
     ends_at: endsAt,
   });
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }

@@ -40,20 +40,20 @@ export function MetricsReport({ report }: { report: SubscriptionReport }) {
           <ResponsiveTable>
             <table aria-labelledby="revenue-by-plan" className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Plan</th>
-                  <th className="pb-2 pr-6 font-medium">Billing</th>
-                  <th className="pb-2 pr-6 text-right font-medium">Payments</th>
-                  <th className="pb-2 text-right font-medium">Revenue</th>
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                  <th className="pb-2 pe-6 font-medium">Plan</th>
+                  <th className="pb-2 pe-6 font-medium">Billing</th>
+                  <th className="pb-2 pe-6 text-end font-medium">Payments</th>
+                  <th className="pb-2 text-end font-medium">Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {report.revenue_by_plan.map((r) => (
                   <tr className="border-b border-border last:border-0" key={`${r.tier_id}-${r.interval}-${r.currency}`}>
-                    <td className="py-3 pr-6">{r.tier_name}</td>
-                    <td className="py-3 pr-6">{r.interval === "year" ? "Yearly" : "Monthly"}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{r.payments}</td>
-                    <td className="py-3 text-right font-medium tabular-nums">{formatMoney(r.revenue_cents, r.currency)}</td>
+                    <td className="py-3 pe-6">{r.tier_name}</td>
+                    <td className="py-3 pe-6">{r.interval === "year" ? "Yearly" : "Monthly"}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">{r.payments}</td>
+                    <td className="py-3 text-end font-medium tabular-nums">{formatMoney(r.revenue_cents, r.currency)}</td>
                   </tr>
                 ))}
               </tbody>

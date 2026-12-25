@@ -1,8 +1,16 @@
+export type HomeworkKind = "assignment" | "project" | "material";
+
+export const HOMEWORK_KIND_LABEL: Record<HomeworkKind, string> = {
+  assignment: "Assignment",
+  project: "Project",
+  material: "Link or material",
+};
+
 export interface Homework {
   id: string;
   title: string;
   instructions: string;
-  kind: "assignment" | "project";
+  kind: HomeworkKind;
   max_points: number;
   due_at: string;
   allow_late: boolean;
@@ -14,11 +22,23 @@ export interface Homework {
   graded: number;
   my_submitted_at: string | null;
   my_score: number | null;
+  my_opened_at: string | null;
+  student_ids: string[];
+  assigned: number;
+  opened: number;
+}
+
+export interface Recipient {
+  user_id: string;
+  name: string;
+  opened_at: string | null;
+  submitted_at: string | null;
+  graded_at: string | null;
 }
 
 export type HomeworkInput = Pick<
   Homework,
-  "title" | "instructions" | "kind" | "max_points" | "due_at" | "allow_late" | "late_penalty_percent" | "peer_review_required" | "min_peer_reviews"
+  "title" | "instructions" | "kind" | "max_points" | "due_at" | "allow_late" | "late_penalty_percent" | "peer_review_required" | "min_peer_reviews" | "student_ids"
 >;
 
 export interface Submission {
