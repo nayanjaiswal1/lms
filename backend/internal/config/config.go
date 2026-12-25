@@ -222,7 +222,9 @@ type Config struct {
 	MinioPublicEndpoint string
 	MinioPublicUseSSL   bool
 
-	MinioPrivateBucket string
+	MinioPrivateBucket  string
+	MinioVideoBucket    string
+	VideoMaxUploadBytes int64
 
 	LLMProvider string
 	LLMAPIKey   string
@@ -503,6 +505,7 @@ func Load() *Config {
 	cfg.LabsAgentKeyFile = os.Getenv("LABS_AGENT_KEY_FILE")
 
 	applyMinioEnv(cfg)
+	cfg.VideoMaxUploadBytes = int64(getEnvInt("VIDEO_MAX_UPLOAD_MB", 2048)) << 20
 	if cfg.Env == "production" {
 		validateProduction(cfg)
 	}
@@ -692,6 +695,7 @@ func applyMinioEnv(cfg *Config) {
 		cfg.MinioPublicUseSSL = cfg.MinioUseSSL
 	}
 	cfg.MinioPrivateBucket = getEnvDefault("MINIO_PRIVATE_BUCKET", cfg.MinioBucket+"-private")
+	cfg.MinioVideoBucket = getEnvDefault("MINIO_VIDEO_BUCKET", cfg.MinioBucket+"-videos")
 }
 
 func LoadMinioOnly() *Config {

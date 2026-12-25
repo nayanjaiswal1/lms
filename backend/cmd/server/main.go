@@ -125,6 +125,11 @@ func main() {
 	}
 	slog.Info("minio private bundle storage ready")
 
+	videoStore, err := courses.NewVideoStore(ctx, cfg.Storage(), cfg.MinioVideoBucket)
+	if err != nil {
+		fatal("minio: video client init failed", err)
+	}
+
 	aiPrices, err := aiusage.ParsePrices(cfg.LLMPrices, aiusage.Price{Input: cfg.LLMCostInputPerMTok, Output: cfg.LLMCostOutputPerMTok})
 	if err != nil {
 		fatal("ai: invalid LLM_PRICES", err)
@@ -201,8 +206,10 @@ func main() {
 	assessmentRepo := assessment.NewRepo(pool)
 
 	coursesSvcForJobs := courses.NewService(courses.NewRepo(pool), storageClient, aiProvider, cfg, rewardsSvc, nil)
+	coursesSvcForJobs.SetVideoStore(videoStore)
 
 	jobsRegistry := jobs.NewRegistry()
+	jobsRegistry.Register(courses.HandlerVideoSweep, courses.NewVideoSweep(coursesSvcForJobs))
 
 	assessmentHandlerForJobs := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvcForJobs, nil, labsRuntime)
 
@@ -358,7 +365,7 @@ func main() {
 
 	events := realtime.NewHub(pool)
 	go events.Run(workerCtx)
-	router := api.NewRouter(events, cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, contentVerifier)
+	router := api.NewRouter(events, cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, videoStore, contentVerifier)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,
@@ -450,6 +457,7 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: adaptive.HandlerRefresh, Schedule: "10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerMonthlyReport, Schedule: "0 7 1 * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 
+		{Handler: courses.HandlerVideoSweep, Schedule: "25 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerWorkspacePurge, Schedule: "0 4 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 
 		{Handler: handlers.HandlerWorkspaceBriefReminder, Schedule: "15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},

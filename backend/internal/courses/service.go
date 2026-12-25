@@ -34,6 +34,7 @@ type Service struct {
 	embeddings *embedcache.Cache
 	audit      *authz.AuditRepo
 	pricing    *ppp.Service
+	videos     VideoStore
 }
 
 func (s *Service) SetPricing(p *ppp.Service) { s.pricing = p }
@@ -55,7 +56,11 @@ func (s *Service) DeleteAssetObject(ctx context.Context, key string) {
 	if key == "" {
 		return
 	}
-	if err := s.store.Delete(ctx, key); err != nil {
+	remove := s.store.Delete
+	if isVideoKey(key) && s.videos != nil {
+		remove = s.videos.Delete
+	}
+	if err := remove(ctx, key); err != nil {
 		slog.Warn("courses: delete released asset", "key", key, "err", err)
 	}
 }
@@ -302,7 +307,7 @@ func (s *Service) GetModuleContent(ctx context.Context, orgID, userID, moduleID 
 	}
 	mc := ModuleContent{Module: m}
 
-	if m.StorageKey != nil && *m.StorageKey != "" {
+	if m.StorageKey != nil && *m.StorageKey != "" && !isVideoKey(*m.StorageKey) {
 		url, err := s.store.PresignedGetURL(ctx, *m.StorageKey, time.Hour)
 		if err == nil {
 			mc.ContentURL = &url

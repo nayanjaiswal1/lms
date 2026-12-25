@@ -127,7 +127,7 @@ import (
 
 const samlMaxBodyBytes = 512 << 10
 
-func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
+func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, videoStore courses.VideoStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
 	r.NotFound(httputil.NotFound)
 	r.MethodNotAllowed(httputil.MethodNotAllowed)
@@ -215,6 +215,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	storageLedger := orgstorage.NewLedger(pool, entitlementsRouter.Service, cfg.DefaultOrgID)
 	coursesSvc := courses.NewService(coursesRepo, store, aiProvider, cfg, rewardsSvc, storageLedger)
+	coursesSvc.SetVideoStore(videoStore)
 	coursesSvc.SetEmbeddings(embedcache.New(pool, embedder, cfg.EmbedModel, cfg.EmbedDims))
 
 	authzHandler := authz.New(pool, rdb, cache)
