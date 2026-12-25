@@ -750,10 +750,6 @@ export const DEBUG_UI_OPTIONS = [
 export const LANGUAGE_OPTIONS = [
   { label: "English",    value: "en" },
   { label: "हिन्दी (Hindi)", value: "hi" },
-  { label: "Español",    value: "es" },
-  { label: "Français",   value: "fr" },
-  { label: "Deutsch",    value: "de" },
-  { label: "Português",  value: "pt" },
 ] as const;
 
 export const NOTIFICATION_CATEGORY_OPTIONS = [

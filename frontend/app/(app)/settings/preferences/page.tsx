@@ -26,7 +26,6 @@ export default async function SettingsPreferencesPage() {
         weekly_goal_hrs: profile.weekly_goal_hrs,
         default_landing_page: profile.default_landing_page,
         timezone: profile.timezone,
-        language: profile.language,
         notifications: profile.notifications ?? {},
       }}
       pushPublicKey={push.enabled ? push.public_key : null}

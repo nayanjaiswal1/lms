@@ -4,8 +4,9 @@ import { Button } from "@nayanjaiswal1/kit/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select"
 import { Slider } from "@nayanjaiswal1/kit/ui/slider"
 import { SettingsSection } from "@/components/profile/settings-section"
+import { LanguageSelect } from "@/components/preferences/language-select"
 import { PrefRow } from "@/components/preferences/pref-row"
-import { DEFAULT_LANDING_PAGE_OPTIONS, LANGUAGE_OPTIONS } from "@/lib/constants"
+import { DEFAULT_LANDING_PAGE_OPTIONS } from "@/lib/constants"
 import type { PreferenceValues } from "@/lib/preferences/types"
 
 const GOAL_SLIDER_MAX = 40
@@ -22,10 +23,6 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
   const sliderMax = Math.max(GOAL_SLIDER_MAX, goal ?? 0)
   const device = Intl.DateTimeFormat().resolvedOptions().timeZone
   const zones = values.timezone && !timezones.includes(values.timezone) ? [values.timezone, ...timezones] : timezones
-  const languages: readonly { label: string; value: string }[] =
-    values.language && !LANGUAGE_OPTIONS.some((o) => o.value === values.language)
-      ? [{ label: values.language, value: values.language }, ...LANGUAGE_OPTIONS]
-      : LANGUAGE_OPTIONS
 
   return (
     <SettingsSection description="Your weekly target, time zone, language and starting page." id="schedule" title="Schedule & region">
@@ -94,18 +91,7 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
         </PrefRow>
 
         <PrefRow label="Language" labelId="pref-language">
-          <Select value={values.language ?? undefined} onValueChange={(language) => onChange({ language })}>
-            <SelectTrigger aria-labelledby="pref-language" className="w-full sm:w-64">
-              <SelectValue placeholder="Choose a language">
-                {languages.find((o) => o.value === values.language)?.label}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {languages.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <LanguageSelect className="w-full sm:w-64" labelledBy="pref-language" />
         </PrefRow>
       </div>
     </SettingsSection>

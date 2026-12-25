@@ -21,7 +21,7 @@ export function EisenhowerMatrix({ quadrants, selectedTaskId }: EisenhowerMatrix
         </span>
       </div>
 
-      <div className="relative sm:pb-6 sm:pl-8 sm:pr-6 sm:pt-5">
+      <div dir="ltr" className="relative sm:pb-6 sm:pl-8 sm:pr-6 sm:pt-5">
         <div aria-hidden className="hidden sm:block">
           <div className={`${AXIS_LABEL} left-1/2 top-0 -translate-x-1/2`}>Important</div>
           <div className={`${AXIS_LABEL} left-3 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90`}>Can Wait</div>

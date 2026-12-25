@@ -1055,3 +1055,23 @@ html[data-motion="reduced"] .card-interactive:hover { transform: none !important
    tint strength used by the --fanout-* accent washes on the landing mocks. */
 .theme-landing { --fanout-tint-a: 0.5; }
 .dark .theme-landing { --fanout-tint-a: 0.2; }
+
+/* Right-to-left pages: mirror icons that point along the reading direction, keep code, charts and switches left to right.
+   Why each rule exists: docs/i18n.md. */
+[dir="rtl"] :is(
+  .lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right,
+  .lucide-panel-left-open, .lucide-panel-left-close, .lucide-panel-right-open, .lucide-panel-right-close, .lucide-panel-right,
+  .lucide-log-in, .lucide-log-out, .lucide-send, .lucide-undo-2, .lucide-redo-2, .lucide-list-checks
+):not([class*="rotate-90"]) {
+  scale: -1 1;
+}
+[dir="rtl"] :is(pre, code, kbd, [role="switch"], .monaco-editor, .xterm, .excalidraw, .react-flow, .recharts-wrapper) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] pre { text-align: left; }
+[dir="rtl"] .segmented-pill {
+  left: auto;
+  right: 0.125rem;
+  transform: translateX(calc(var(--i, 0) * -100%));
+}
