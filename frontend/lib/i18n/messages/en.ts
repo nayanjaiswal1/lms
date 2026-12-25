@@ -233,7 +233,6 @@ export const en = [
   "That code is too long",
   "Enter your current password",
   "Confirm your new password",
-  "use server",
   "Enter the 6-digit code from your email.",
   "Enter the email address you registered with.",
   "Verification is temporarily unavailable. Please try again later.",
