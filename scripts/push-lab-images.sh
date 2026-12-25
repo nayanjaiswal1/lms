@@ -7,7 +7,7 @@
 # added but never wired into that import loop — see docs/local-k3s-dev.md).
 #
 # Usage:
-#   VERIFIED_IMAGES_FILE=<record> bash scripts/push-lab-images.sh   # Jenkins: push what the labs were verified on
+#   VERIFIED_IMAGES_FILE=<record> bash scripts/push-lab-images.sh   # push what the labs were verified on
 #   bash scripts/push-lab-images.sh --bootstrap          # fresh host: push only the tags the registry does not serve yet
 #   bash scripts/push-lab-images.sh --unverified         # dev box: build this checkout and OVERWRITE every tag
 #   REGISTRY=ghcr.io/youruser bash scripts/push-lab-images.sh       # another registry: build and push every image
@@ -107,7 +107,7 @@ source "${SCRIPT_DIR}/lib-lab-images.sh"
 declare -A verified=()
 if [[ "$mode" == verified ]]; then
   lab_record_current "$VERIFIED_IMAGES_FILE" ||
-    error "$VERIFIED_IMAGES_FILE is missing or was recorded for another lab-images/ or content/bundles tree: run a full (manual) build so 'Bundle verify' records the images again."
+    error "$VERIFIED_IMAGES_FILE is missing or was recorded for another lab-images/ or content/bundles tree: run scripts/ci-bundle-verify.sh so it records the images again."
   while read -r name id; do
     [[ -z "$name" || "$name" == \#* ]] || verified["$name"]="$id"
   done <"$VERIFIED_IMAGES_FILE"
@@ -128,7 +128,7 @@ push_id() {
     # Pruned locally but served: later stages read the lab-debug stamp through this local tag, so pull it back.
     docker pull -q "$2" >/dev/null
   else
-    error "$2 serves ${3:-nothing}, but the labs were verified on $1, which is not in local docker: run a full (manual) build."
+    error "$2 serves ${3:-nothing}, but the labs were verified on $1, which is not in local docker: run scripts/ci-bundle-verify.sh again."
   fi
   local got
   got="$(lab_image_served_id "$2")" || error "cannot confirm what $2 serves."

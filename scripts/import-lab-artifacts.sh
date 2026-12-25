@@ -5,20 +5,19 @@
 # environment. See docs/debug-labs.md "Platform labs: CI artifacts".
 #
 # Usage:
-#   bash scripts/import-lab-artifacts.sh --target k8s   DIR   # Jenkins deploy: kubectl exec into deploy/backend
+#   bash scripts/import-lab-artifacts.sh --target k8s   DIR   # deployed cluster: kubectl exec into deploy/backend
 #   bash scripts/import-lab-artifacts.sh --target local DIR   # dev box: go run with backend/.env
-#   ... [--ssh USER@HOST]   with --target k8s: run kubectl on another k3s box over SSH (Jenkins with
-#                     DEPLOY_TARGET=user@host); the runtime stamp is then read from the lab image
+#   ... [--ssh USER@HOST]   with --target k8s: run kubectl on another k3s box over SSH; the runtime stamp is then read from the lab image
 #                     scripts/deploy-remote-k3s.sh built here (localhost:5000/mindforge/lab-debug:1)
 #   ... [--assemble-only]   with --from-cache: assemble + validate DIR, then stop before importing
-#                     (Jenkins "Check labs" gate, runs before Deploy)
+#                     (the gate to run before a deploy)
 #   ... [--merge-cache DIR]   with --from-cache: first copy DIR (the new verify-cache entries a build
 #                     produced) into the cache
 #   ... [--partial]   import only DIR's recipes (authoring one recipe; never on a deploy)
 #   ... [--from-cache CACHE]   first assemble DIR (new/empty) from a verify cache
 #                     with `coursegen blocks verify --artifact DIR --cached-only`
 #                     for this environment's runtime id; fails if any platform
-#                     recipe is not in CACHE (Jenkins "Import labs")
+#                     recipe is not in CACHE
 #
 # The expected runtime id is read from THIS environment's lab image with
 # `docker run --entrypoint cat` (never by starting a lab pod): the import

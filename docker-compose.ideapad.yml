@@ -1,7 +1,7 @@
 # Always-on dev stack for the ideapad box, layered on docker-compose.dev.yml:
 #   docker compose -f docker-compose.dev.yml -f docker-compose.ideapad.yml up -d <services>
 # Edit code on the box (VS Code Remote-SSH); Air reloads the backend, `next dev`
-# reloads the UI. Memory-capped so it can't starve Jenkins/k3s on the same host.
+# reloads the UI. Memory-capped so it can't starve k3s on the same host.
 # Open: http://ideapad:8088
 x-public: &public http://ideapad:8088
 

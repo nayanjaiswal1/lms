@@ -9,11 +9,11 @@
 #   TARGET            docker (default: dev compose backend) | k8s (current kubectl context, namespace mindforge)
 #   VERIFY_DIR        dir of <slug>.json from scripts/ci-bundle-verify.sh; unset = run that script now
 #   BLOCKS_VERIFIED   1 = attest that `coursegen blocks verify` passed for the recipe/code labs the verifier skips
-#                     (Jenkins sets it after 'Check labs'; the dev Makefile targets set it for a CI-verified checkout)
-#   SERVED_IMAGES     file of "<image> <id>" lines naming the lab images the registry serves (Jenkins: the verified-images
-#                     record 'Lab images' pushed from); results from other images are refused
+#                     (set it after `import-lab-artifacts.sh --assemble-only` passed; the dev Makefile targets set it for a CI-verified checkout)
+#   SERVED_IMAGES     file of "<image> <id>" lines naming the lab images the registry serves (the verified-images
+#                     record push-lab-images.sh pushed from); results from other images are refused
 #   BACKFILL_LEGACY   1 = first move courses still on the legacy tables onto release #1 (`mf backfill --all --pending --adopt-bundle`: the bundle wins
-#                     over a stale legacy seed; a course already on a bundle or absent is skipped). Jenkins sets it for the one-time cutover rollout.
+#                     over a stale legacy seed; a course already on a bundle or absent is skipped). For the one-time cutover rollout.
 #   DRY_RUN           1 = rehearse: everything runs, nothing persists
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail

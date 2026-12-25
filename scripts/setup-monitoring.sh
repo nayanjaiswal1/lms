@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cluster monitoring setup, run by every deploy path (Jenkins 'Monitoring' stage, deploy-remote-k3s.sh):
+# Cluster monitoring setup, run by deploy-remote-k3s.sh, by hand elsewhere:
 #   - kube-prometheus-stack (Prometheus + Grafana) in "monitoring": installed only when absent, never upgraded here
 #   - Loki + Alloy in "logging": pod logs outlive the pod, so a deploy no longer erases them
 #   - Loki registered as a Grafana datasource

@@ -8,8 +8,8 @@
 # Prints the directory to put on PATH (the bin/ of the toolchain to use):
 #   export PATH="$(bash scripts/ensure-go.sh):$PATH"
 #
-# Used by the Jenkins 'Lab artifacts' stage, whose agent (the laptop/WSL box)
-# otherwise needs nothing but Docker. GO_CACHE overrides the cache directory
+# Used by the lab and bundle verification scripts, which otherwise need
+# nothing but Docker. GO_CACHE overrides the cache directory
 # (default $HOME/.cache/mindforge-go). Progress goes to stderr; stdout is only
 # the directory.
 # ══════════════════════════════════════════════════════════════════════════════
@@ -54,7 +54,7 @@ if installed; then
   exit 0
 fi
 
-# Parallel Jenkins branches on one agent (Backend + Lab artifacts) call this at once: serialise the install, or the
+# Parallel lab and bundle verification call this at once: serialise the install, or the
 # second one's rm -rf below deletes the toolchain the first is already compiling with.
 mkdir -p "$CACHE"
 exec 9>"$CACHE/.install.lock"

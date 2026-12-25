@@ -6,7 +6,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-BACKEND_PORT="${BACKEND_PORT:-8090}"   # 8080 is commonly taken (Jenkins)
+BACKEND_PORT="${BACKEND_PORT:-8090}"   # 8080 is commonly taken 
 FRONTEND_PORT=3000
 
 have() { command -v "$1" >/dev/null 2>&1; }

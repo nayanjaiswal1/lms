@@ -170,7 +170,7 @@ labproxy runs on the lab network and must not be able to forge login tokens or r
 Platform debug labs are verified in CI and imported on deploy, never built in the app (docs/debug-labs.md "Platform labs: CI artifacts").
 
 - **Binary:** the backend image ships `/app/coursegen` next to `/app/server`; `kubectl exec -i deploy/backend -- /app/coursegen blocks import --expect-runtime-id ID -` imports with the pod's own `DATABASE_URL` / `MINIO_*`.
-- **Jenkins:** `BUILD_AGENT` (existing param) also runs stage `Lab artifacts` (needs Docker + Go; `built-in` = `--parallel 1`). Verify cache: `~/.cache/mindforge-lab-verify` on that agent, `$JENKINS_HOME/mindforge-lab-verify-cache` on the built-in. Only `lab-reports/` is archived.
+- **Verify:** by hand with `scripts/ci-lab-artifacts.sh` ([release.md](release.md), "Labs and course content"; needs Docker; `LAB_VERIFY_PARALLEL` defaults to 1). Verify cache: `~/.cache/mindforge-lab-verify`. Only `lab-reports/` may be shared.
 - **Script:** `scripts/import-lab-artifacts.sh --target k8s|local [--partial] [--from-cache CACHE] DIR`; env `LAB_IMAGE` (override the image the runtime stamp is read from), `NAMESPACE` (default `mindforge`).
 - **Secret:** a labset holds graders and fix/cheat overlays. Never archive, publish or upload it anywhere but the private bucket (the importer does that).
 
@@ -365,6 +365,6 @@ checkout → webhook → enrollment flow.
 
 ## Logs survive deploys (Loki)
 
-`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` runs on every deploy (Jenkins `Monitoring` stage, `deploy-remote-k3s.sh`; idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
+`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` is run by `deploy-remote-k3s.sh`, and by hand on the ideapad after a change (idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
 
 postgres, redis and minio roll only on a Secret change (`mindforge.secretRollAnnotations`); the per-build ConfigMap checksum no longer restarts them.

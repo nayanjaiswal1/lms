@@ -18,7 +18,7 @@ RUN --mount=type=secret,id=kit_deploy_key,required=true \
     GIT_CONFIG_VALUE_0=https://github.com/nayanjaiswal1/kit \
     go mod download
 
-# Copy source and compile. The build cache mount survives between builds on the same daemon (Jenkins' k3s host,
+# Copy source and compile. The build cache mount survives between builds on the same daemon (the k3s host,
 # a laptop), so a source change recompiles only the packages it touched instead of the whole tree. Modules stay in
 # the layer above, not a mount: CI's layer cache (type=gha) stores layers but never mount contents.
 COPY . .
@@ -52,7 +52,7 @@ COPY --from=builder /bin/server /app/server
 # (scripts/import-lab-artifacts.sh).
 COPY --from=builder /bin/coursegen /app/coursegen
 # Post-deploy content drift check with the pod's DB/MinIO credentials:
-# `kubectl exec deploy/backend -- /app/mf drift --db` (read-only; Jenkinsfile).
+# `kubectl exec deploy/backend -- /app/mf drift --db` (read-only; docs/release.md).
 COPY --from=builder /bin/mf /app/mf
 
 # Run unprivileged (audit H-10). The docker CLI reaches the daemon over TCP

@@ -27,7 +27,7 @@ external (from backend/.env)
 | Loopback `DATABASE_URL` | `config.IsLocalDB()` is true for 127.0.0.1, so dev fixtures auto-seed on every boot. |
 | labproxy runs natively | The cluster's labproxy reads *its own* database and can never see the dev backend's lab sessions. |
 | Everything on 127.0.0.1 | Nothing is exposed to the LAN. Remote access is Tailscale or an SSH tunnel. |
-| Backend on :8090 | :8080 is taken by Jenkins on the box. |
+| Backend on :8090 | :8080 is often taken by another service on the box. |
 
 ## 2. Set up (one time)
 
@@ -54,14 +54,14 @@ gives one stable HTTPS URL that only your own devices can use; both are fine.
 
 | # | Symptom | Cause | Fix |
 |---|---|---|---|
-| 1 | `kubectl` prints Jenkins HTML ("Authentication required… hudson.model") | k3s `kubectl` defaults to `/etc/rancher/k3s/k3s.yaml` (root-only), then falls back to `localhost:8080` = Jenkins | Use `~/.kube/config` (`KUBECONFIG`); scripts set it. |
+| 1 | `kubectl` prints HTML or refuses to connect | k3s `kubectl` defaults to `/etc/rancher/k3s/k3s.yaml` (root-only), then falls back to `localhost:8080`, whatever listens there | Use `~/.kube/config` (`KUBECONFIG`); scripts set it. |
 | 2 | `bun: command not found` | Installed to `~/.bun/bin`, not on `PATH` | Scripts add it; setup appends to `~/.bashrc`. |
 | 3 | Port-forward errors "address already in use" on 5432/6379/2000 | Stale forwards or other services on the box | `dev-k3s.sh` kills stale `kubectl port-forward`/labproxy at start; Postgres is forwarded to 15432, not 5432. |
 | 4 | `svc "piston" not found` | Piston lives in namespace `mindforge-piston`, not `mindforge-labs` | Forward from the right namespace. |
 | 5 | Backend exits "minio: ensure bucket failed … localhost:9000" | `statefulset/minio` was scaled to 0 in the cluster | Object storage is external (B2) via `MINIO_*`; no MinIO forward. |
 | 6 | Backend exits "required secret env var is not set key=LAB_TOKEN_SECRET" | Not in the copied `.env` | Must equal the in-cluster labproxy's value (distinct from `JWT_SECRET`); setup copies it from the cluster secret. |
 | 7 | "Sign-in is temporarily unavailable" / "We couldn't reach the server" | Backend not running (port taken or crashed) | Check `curl 127.0.0.1:8090/health`; run `server.exe` in the foreground to see the real error. |
-| 8 | Backend can't bind, UI proxies to Jenkins | `PORT=8080` collides with Jenkins | `PORT=8090`, frontend `BACKEND_URL=http://127.0.0.1:8090`. |
+| 8 | Backend can't bind, UI proxies to the wrong service | `PORT=8080` is taken | `PORT=8090`, frontend `BACKEND_URL=http://127.0.0.1:8090`. |
 | 9 | `.env` setting ignored (still `MINIO_ENDPOINT=localhost:9000`) | `godotenv.Load()` never overrides variables already in the shell; an earlier `set -a; source backend/.env` exported old values | `dev-k3s.sh` unsets every key the file defines before starting. |
 | 10 | Sourcing `.env` fails oddly / `psql` connects to a local socket | The URL contains an unquoted `&` so bash backgrounds the line and truncates it | Read with `grep -m1 '^DATABASE_URL=' … \| cut -d= -f2-`. |
 | 11 | `KUBECONFIG=C:\Users\…` in the box's `.env` | `.env` copied from Windows | Setup rewrites it to `~/.kube/config`; `dev-k3s.sh` sets it *after* the unset. |

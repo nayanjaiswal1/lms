@@ -16,13 +16,13 @@ The pool alert uses 20 connections (80% of the default `pool_max_conns` 25); cha
 the pool size ([database-scaling.md](../database-scaling.md)). Certificate alerts need cert-manager metrics scraped.
 
 ## BackendDown
-Prometheus cannot scrape `/metrics`. `kubectl -n mindforge get pods,events`; `kubectl -n mindforge logs deploy/backend --previous`. Usual causes: crash loop after a deploy (roll back via Jenkins), wrong `METRICS_TOKEN`.
+Prometheus cannot scrape `/metrics`. `kubectl -n mindforge get pods,events`; `kubectl -n mindforge logs deploy/backend --previous`. Usual causes: crash loop after a deploy (roll back: `helm rollback mindforge -n mindforge`), wrong `METRICS_TOKEN`.
 
 ## BackendNotReady
 `/ready` pings Postgres. Check the database first (`kubectl -n mindforge get pods`, DB host reachable, connection budget in [database-scaling.md](../database-scaling.md)); the pod stays out of the Service until it passes.
 
 ## High5xxRate
-`kubectl -n mindforge logs deploy/backend | grep '"status":5'` then group by route. A recent deploy is the first suspect; roll back through Jenkins.
+`kubectl -n mindforge logs deploy/backend | grep '"status":5'` then group by route. A recent deploy is the first suspect; roll back with `helm rollback mindforge -n mindforge`.
 
 ## HighLatencyP95
 Find the slow route in `mindforge_http_request_duration_seconds`, then the query in `pg_stat_statements` ([database-scaling.md](../database-scaling.md)). Check pool wait and node CPU.

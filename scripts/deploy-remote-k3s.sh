@@ -59,7 +59,7 @@ TARGET="${1:-}"
 shift
 
 DOMAIN=""
-# DEPLOY_ENV picks values-<env>.yaml + k8s/secrets.<env>.env; Jenkins also exports PUBLIC_HOST, GOOGLE_OAUTH_ENABLED for the frontend build.
+# DEPLOY_ENV picks values-<env>.yaml + k8s/secrets.<env>.env; PUBLIC_HOST and GOOGLE_OAUTH_ENABLED reach the frontend build.
 DEPLOY_ENV="${DEPLOY_ENV:-dev}"
 FORCE_CLEAR_DOCKER=false
 for arg in "$@"; do
@@ -177,7 +177,7 @@ info "Running sysbox RuntimeClass wiring..."
 ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config bash scripts/setup-sysbox-local.sh"
 
 # ─── 7. Build app images locally, import into remote containerd ─────────────
-# Same build as the Jenkins/k3s-local path, minus the delivery: the images are shipped below.
+# Same build as the k3s-local path, minus the delivery: the images are shipped below.
 info "Building app images locally (NEXT_PUBLIC_* baked in for https://${PUBLIC_HOST:-$DOMAIN})..."
 BUILD_ONLY=1 DOMAIN="${PUBLIC_HOST:-$DOMAIN}" bash scripts/build-k3s-local-images.sh all
 success "App images built locally."
@@ -231,7 +231,7 @@ info "Building + importing lab sandbox images..."
 for spec in "${LAB_IMAGE_SPECS[@]}"; do
   IFS='|' read -r _ name _ <<<"$spec"
   target="localhost:5000/${name}"
-  # on the Jenkins host this is the image the labs were verified on: built only when its inputs changed
+  # on the host that verified the labs this is the image the labs were verified on: built only when its inputs changed
   id="$(cd "${SCRIPT_DIR}/.." && lab_image_resolve "$name")" || error "Could not build ${name}."
   docker tag "$id" "$target"
   import_image "$target"

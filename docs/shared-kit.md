@@ -42,6 +42,6 @@ One read-only deploy key reaches kit everywhere:
 | GitHub Actions | `KIT_DEPLOY_KEY` secret + `nayanjaiswal1/kit/.github/actions/access@<sha>` after checkout; image builds pass the action's `key-file` output as `secret-files: kit_deploy_key=...` (the inline `secrets:` input mangles a multi-line key) |
 | Dependabot | `KIT_DEPLOY_KEY` Dependabot secret |
 | Docker builds | BuildKit secret `kit_deploy_key` (`--secret id=kit_deploy_key,src=<key>`; `secrets:` in the compose files). Never baked into a layer |
-| Jenkins (ideapad) | credential `kit-deploy-key` (SSH key) → `KIT_DEPLOY_KEY_FILE`; scripts source `scripts/kit-env.sh` |
+| Ideapad (hand deploy) | key at `~/.ssh/kit_deploy_key` or `KIT_DEPLOY_KEY_FILE`; scripts source `scripts/kit-env.sh` |
 | Dev box (`make dev-k3s`) | key at `~/.ssh/kit_deploy_key` (mode 600), picked up by `scripts/kit-env.sh` |
 | Your laptop | your normal GitHub login: `git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"` and `go env -w GOPRIVATE=github.com/nayanjaiswal1/*` |
