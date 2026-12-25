@@ -9,6 +9,7 @@ import { DashboardEmptyState } from "./_components/empty-state";
 import { assessmentHref, loadUpcoming } from "./_components/learner/learner-data";
 import { DashboardSectionHeader } from "./_components/section-header";
 import { DashboardUpcomingRow } from "./_components/upcoming-row";
+import type { Translate } from "@/lib/i18n/translate";
 import ROUTES from "@/lib/routes";
 import { getNextTopic } from "@/lib/server/courses";
 import { getMyRewardProfile, getLeaderboard } from "@/lib/server/rewards";
@@ -16,6 +17,7 @@ import { getMyGroups } from "@/lib/server/groups";
 import { apiGet } from "@/lib/server/api";
 import type { AssignedAssessment } from "@/lib/assessments/types";
 import type { CalendarEvent } from "@/lib/calendar/types";
+import { getI18n } from "@/lib/server/i18n";
 
 const DASHBOARD_LEADERBOARD_SIZE = 5;
 
@@ -34,49 +36,49 @@ function startOfDay(d: Date): Date {
   return copy;
 }
 
-function formatEventTime(startsAt: string, allDay: boolean): string {
+function formatEventTime(startsAt: string, allDay: boolean, { t, intlLocale }: Translate): string {
   const date = new Date(startsAt);
   const diffDays = Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
   const dayLabel =
     diffDays === 0
-      ? "Today"
+      ? t("Today")
       : diffDays === 1
-        ? "Tomorrow"
-        : date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        ? t("Tomorrow")
+        : date.toLocaleDateString(intlLocale, { weekday: "short", month: "short", day: "numeric" });
 
   if (allDay) return dayLabel;
-  return `${dayLabel} · ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  return `${dayLabel} · ${date.toLocaleTimeString(intlLocale, { hour: "numeric", minute: "2-digit" })}`;
 }
 
-function formatGroupWindow(startsAt: string | null, endsAt: string | null): string {
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  if (!endsAt) return startsAt ? `Started ${fmt(startsAt)}` : "No dates set";
+function formatGroupWindow(startsAt: string | null, endsAt: string | null, { t, intlLocale }: Translate): string {
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(intlLocale, { month: "short", day: "numeric" });
+  if (!endsAt) return startsAt ? t("Started {date}", { date: fmt(startsAt) }) : t("No dates set");
 
   const diffDays = Math.ceil((new Date(endsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return `Ended ${fmt(endsAt)}`;
-  if (diffDays === 0) return "Ends today";
-  if (diffDays === 1) return "Ends tomorrow";
-  if (diffDays <= 14) return `Ends in ${diffDays} days`;
-  return `Ends ${fmt(endsAt)}`;
+  if (diffDays < 0) return t("Ended {date}", { date: fmt(endsAt) });
+  if (diffDays === 0) return t("Ends today");
+  if (diffDays === 1) return t("Ends tomorrow");
+  if (diffDays <= 14) return t("Ends in {count} days", { count: diffDays });
+  return t("Ends {date}", { date: fmt(endsAt) });
 }
 
 function isPast(iso: string | null): boolean {
   return iso !== null && new Date(iso).getTime() < Date.now();
 }
 
-function formatDueDate(endsAt: string | null): string {
-  if (!endsAt) return "No due date";
+function formatDueDate(endsAt: string | null, { t, intlLocale }: Translate): string {
+  if (!endsAt) return t("No due date");
   const date = new Date(endsAt);
   const now = new Date();
   const diffMs = date.getTime() - now.getTime();
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
-  if (diffDays < 0) return "Overdue";
-  if (diffDays === 0) return "Due today";
-  if (diffDays === 1) return "Due tomorrow";
-  if (diffDays <= 7) return `Due in ${diffDays} days`;
+  if (diffDays < 0) return t("Overdue");
+  if (diffDays === 0) return t("Due today");
+  if (diffDays === 1) return t("Due tomorrow");
+  if (diffDays <= 7) return t("Due in {count} days", { count: diffDays });
 
-  return `Due ${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  return t("Due {date}", { date: date.toLocaleDateString(intlLocale, { month: "short", day: "numeric" }) });
 }
 
 export async function AIConnectorNudgeSection() {
@@ -87,6 +89,7 @@ export async function AIConnectorNudgeSection() {
 }
 
 export async function UpcomingSection() {
+  const { t } = await getI18n();
   const upcomingItems = await loadUpcoming();
 
   if (upcomingItems.length === 0) {
@@ -94,7 +97,7 @@ export async function UpcomingSection() {
       <DashboardEmptyState
         compact
         icon={Calendar}
-        message="Nothing due or on your calendar this week."
+        message={t("Nothing due or on your calendar this week.")}
       />
     );
   }
@@ -119,7 +122,8 @@ interface StandingSectionProps {
 }
 
 export async function StandingSection({ userId, scope, scopeId }: StandingSectionProps) {
-  const [rewardProfile, myGroups] = await Promise.all([getMyRewardProfile(), getMyGroups()]);
+  const [rewardProfile, myGroups, i18n] = await Promise.all([getMyRewardProfile(), getMyGroups(), getI18n()]);
+  const { t } = i18n;
 
   const activeGroup =
     scope === "group" ? myGroups.find((g) => g.id === scopeId || g.parent_id === scopeId) : undefined;
@@ -132,10 +136,10 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
 
   const seenIds = new Set<string>();
   const standingTabs = [
-    { scope: "global" as const, label: "Global" },
+    { scope: "global" as const, label: t("Global") },
     ...myGroups.flatMap((g) => [
       { scope: "group" as const, label: g.name, scopeId: g.id },
-      ...(g.parent_id ? [{ scope: "group" as const, label: g.parent_name ?? "Group", scopeId: g.parent_id }] : []),
+      ...(g.parent_id ? [{ scope: "group" as const, label: g.parent_name ?? t("Group"), scopeId: g.parent_id }] : []),
     ]),
   ].filter((tab) => {
     if (!("scopeId" in tab)) return true;
@@ -150,9 +154,9 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
   return (
     <section className="card-base flex flex-col gap-4 p-4">
       <DashboardSectionHeader
-        link={{ href: standingHref, label: "View all" }}
+        link={{ href: standingHref, label: t("View all") }}
         size="subsection"
-        title="Your standing"
+        title={t("Your standing")}
       />
 
       {myGroups.length > 0 && (
@@ -160,7 +164,7 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
       )}
 
       {activeGroup && (
-        <p className="text-xs text-muted-foreground">{formatGroupWindow(activeGroup.starts_at, activeGroup.ends_at)}</p>
+        <p className="text-xs text-muted-foreground">{formatGroupWindow(activeGroup.starts_at, activeGroup.ends_at, i18n)}</p>
       )}
 
       {leaderboardPreview.entries.length > 0 ? (
@@ -187,12 +191,13 @@ interface UpcomingEventRowProps {
   event: CalendarEvent;
 }
 
-function UpcomingEventRow({ event }: UpcomingEventRowProps) {
+async function UpcomingEventRow({ event }: UpcomingEventRowProps) {
+  const i18n = await getI18n();
   return (
     <DashboardUpcomingRow
       href={`${ROUTES.CALENDAR}?event=${event.id}`}
       icon={Calendar}
-      subtitle={formatEventTime(event.starts_at, event.all_day)}
+      subtitle={formatEventTime(event.starts_at, event.all_day, i18n)}
       title={event.title}
     />
   );
@@ -202,8 +207,9 @@ interface AssessmentRowProps {
   assessment: AssignedAssessment;
 }
 
-function AssessmentRow({ assessment }: AssessmentRowProps) {
-  const dueDateLabel = formatDueDate(assessment.ends_at);
+async function AssessmentRow({ assessment }: AssessmentRowProps) {
+  const i18n = await getI18n();
+  const dueDateLabel = formatDueDate(assessment.ends_at, i18n);
   const isOverdue = isPast(assessment.ends_at);
   const attemptsLeft = assessment.max_attempts - assessment.attempts_used;
 
@@ -216,7 +222,7 @@ function AssessmentRow({ assessment }: AssessmentRowProps) {
           {dueDateLabel}
           {attemptsLeft > 0 && attemptsLeft < assessment.max_attempts && (
             <span className="ms-2 text-muted-foreground">
-              · {attemptsLeft} attempt{attemptsLeft !== 1 ? "s" : ""} left
+              · {i18n.plural({ one: "{count} attempt left", other: "{count} attempts left" }, attemptsLeft)}
             </span>
           )}
         </>

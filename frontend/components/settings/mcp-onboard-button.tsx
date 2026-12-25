@@ -7,24 +7,26 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/t
 import { useBranding } from "@/lib/branding-context";
 import { buildSetupPrompt } from "@/lib/settings/mcp-setup-prompt";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 interface McpOnboardButtonProps {
   className?: string;
 }
 
 export function McpOnboardButton({ className }: McpOnboardButtonProps) {
+  const { t } = useI18n();
   const brand = useBranding();
 
   async function copySetupPrompt() {
     await navigator.clipboard.writeText(buildSetupPrompt(window.location.origin, brand.name));
-    toast.success("Setup prompt copied. Paste it into your AI tool.");
+    toast.success(t("Setup prompt copied. Paste it into your AI tool."));
   }
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button className={cn("gap-2 rounded-full", className)} size="sm" variant="outline" onClick={copySetupPrompt}>
-          Onboard your AI tool to {brand.name}
+          {t("Onboard your AI tool to {name}", { name: brand.name })}
           <span aria-hidden className="flex items-center gap-1.5">
             <ClaudeIcon className="h-3.5 w-3.5" />
             <OpenAIIcon className="h-3.5 w-3.5" />
@@ -33,7 +35,7 @@ export function McpOnboardButton({ className }: McpOnboardButtonProps) {
           </span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
+      <TooltipContent>{t("Copies a setup prompt for your AI coding tool")}</TooltipContent>
     </Tooltip>
   );
 }

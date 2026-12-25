@@ -65,6 +65,8 @@ export interface I18n {
 
 const PLACEHOLDER = /\{(\w+)\}/g
 
+export type Translate = Pick<I18n, "t" | "text" | "plural" | "intlLocale">
+
 export function createI18n(locale: Locale, messages: Messages | null): I18n {
   const catalog: Record<string, string | undefined> = messages ?? {}
   const text = (english: string): string => {
@@ -85,3 +87,5 @@ export function createI18n(locale: Locale, messages: Messages | null): I18n {
     rich: (key, params) => text(key).split(PLACEHOLDER).map((part, i) => (i % 2 === 1 ? params[part] : part)),
   }
 }
+
+export const ENGLISH: Translate = createI18n("en", null)

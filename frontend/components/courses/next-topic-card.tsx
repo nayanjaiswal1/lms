@@ -8,14 +8,16 @@ import { DurationChip } from "@/components/shared/duration-chip";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getNextTopicAction } from "@/lib/courses/actions";
 import type { NextTopic, NextTopicReason } from "@/lib/server/courses";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import ROUTES from "@/lib/routes";
 import { formatHours } from "@/lib/courses/tracker";
+import { useI18n } from "@/lib/i18n/context";
 
 interface NextTopicCardProps {
   initialTopic: NextTopic | null;
 }
 
-const REASON_LABEL: Record<NextTopicReason, string> = {
+const REASON_LABEL: Record<NextTopicReason, MessageKey> = {
   continue: "Pick up where you left off",
   start: "Enrolled, not started yet",
   interest: "Matches your interests",
@@ -23,6 +25,7 @@ const REASON_LABEL: Record<NextTopicReason, string> = {
 };
 
 export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
+  const { t, text } = useI18n();
   const [topic, setTopic] = useState(initialTopic);
   const [pending, startTransition] = useTransition();
   const shown = useRef<string[]>(initialTopic ? [initialTopic.course.id] : []);
@@ -35,7 +38,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
         result = await getNextTopicAction([]);
       }
       if (result.error || !result.data) {
-        toast.error(result.error ?? "No other courses to suggest yet.");
+        toast.error(text(result.error ?? "No other courses to suggest yet."));
         return;
       }
       shown.current.push(result.data.course.id);
@@ -47,7 +50,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
     return (
       <div className="card-base flex items-center gap-3 p-4">
         <Compass aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">You are all caught up. Nothing new to suggest.</p>
+        <p className="text-sm text-muted-foreground">{t("You are all caught up. Nothing new to suggest.")}</p>
       </div>
     );
   }
@@ -60,7 +63,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
         <div className="flex items-center gap-1.5">
           <Compass aria-hidden className="h-4 w-4 text-primary" />
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {REASON_LABEL[topic.reason]}
+            {t(REASON_LABEL[topic.reason])}
           </span>
         </div>
 
@@ -70,12 +73,12 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className={`difficulty-${course.difficulty} rounded-full border px-2 py-0.5 font-medium capitalize`}>
-            {course.difficulty}
+            {text(course.difficulty)}
           </span>
           {course.estimated_hours && (
             <span className="flex items-center gap-1">
               <Clock aria-hidden className="h-3.5 w-3.5" />
-              {formatHours(course.estimated_hours)}
+              {formatHours(course.estimated_hours, t)}
             </span>
           )}
           <DurationChip days={course.duration_days} />
@@ -89,7 +92,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
 
         {topic.progress && (
           <div className="progress-track">
-            <span className="sr-only">{Math.round(topic.progress.pct)}% complete</span>
+            <span className="sr-only">{t("{pct}% complete", { pct: Math.round(topic.progress.pct) })}</span>
             <div className="progress-fill" style={{ "--progress": `${Math.round(topic.progress.pct)}%` } as React.CSSProperties} />
           </div>
         )}
@@ -98,12 +101,12 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
       <div className="flex flex-wrap gap-2">
         <Button asChild className="h-7 px-3 text-xs" size="sm">
           <Link href={ROUTES.course(course.slug)}>
-            {topic.reason === "continue" ? "Continue" : "Start learning"}
+            {topic.reason === "continue" ? t("Continue") : t("Start learning")}
           </Link>
         </Button>
         <Button className="h-7 px-3 text-xs" disabled={pending} size="sm" variant="outline" onClick={handleNext}>
           {pending ? <Loader2 aria-hidden className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Compass aria-hidden className="me-1.5 h-3.5 w-3.5" />}
-          Show another
+          {t("Show another")}
         </Button>
       </div>
     </div>

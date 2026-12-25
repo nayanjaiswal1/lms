@@ -6,13 +6,15 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
 import { rankNextSteps } from "@/lib/dashboard/learner-next";
 import type { NextStep, NextStepKind, WeekActivity } from "@/lib/dashboard/learner-next";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { assessmentHref, loadDueCards, loadEnrollments, loadToday, loadTracks, loadUpcoming, loadWeek } from "./learner-data";
+import { getI18n } from "@/lib/server/i18n";
 
 const THEN_LIMIT = 2;
 
-const KIND: Record<NextStepKind, { label: string; icon: LucideIcon }> = {
+const KIND: Record<NextStepKind, { label: MessageKey; icon: LucideIcon }> = {
   assessment: { label: "Assessment", icon: ClipboardCheck },
   event: { label: "On your calendar", icon: CalendarClock },
   review: { label: "Review", icon: Brain },
@@ -20,9 +22,6 @@ const KIND: Record<NextStepKind, { label: string; icon: LucideIcon }> = {
   roadmap: { label: "Path", icon: MapIcon },
   list: { label: "Path", icon: ListChecks },
 };
-
-const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "narrow", timeZone: "UTC" });
-const WEEKDAY_LONG = new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" });
 
 function nowMs(): number {
   return Date.now();
@@ -40,12 +39,15 @@ function StepLink({ step, className, children }: { step: NextStep; className?: s
   );
 }
 
-function WeekStrip({ week }: { week: WeekActivity }) {
+async function WeekStrip({ week }: { week: WeekActivity }) {
+  const { t, intlLocale } = await getI18n();
+  const weekday = new Intl.DateTimeFormat(intlLocale, { weekday: "narrow", timeZone: "UTC" });
+  const weekdayLong = new Intl.DateTimeFormat(intlLocale, { weekday: "long", timeZone: "UTC" });
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
       <p className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-medium">This week</span>
-        <span className="tabular-nums text-muted-foreground">{week.activeCount} of 7 days</span>
+        <span className="font-medium">{t("This week")}</span>
+        <span className="tabular-nums text-muted-foreground">{t("{count} of 7 days", { count: week.activeCount })}</span>
       </p>
       <ol className="grid grid-cols-7 gap-1.5">
         {week.days.map((d, i) => {
@@ -61,10 +63,10 @@ function WeekStrip({ week }: { week: WeekActivity }) {
                 )}
               >
                 {d.active && <Check aria-hidden className="h-3.5 w-3.5" />}
-                <span className="sr-only">{`${WEEKDAY_LONG.format(date)}: ${d.active ? "active" : "no activity"}`}</span>
+                <span className="sr-only">{`${weekdayLong.format(date)}: ${d.active ? t("active") : t("no activity")}`}</span>
               </span>
               <span aria-hidden className={cn("text-xs", isToday ? "font-semibold text-foreground" : "text-muted-foreground")}>
-                {WEEKDAY.format(date)}
+                {weekday.format(date)}
               </span>
             </li>
           );
@@ -73,27 +75,28 @@ function WeekStrip({ week }: { week: WeekActivity }) {
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Flame aria-hidden className={cn("h-3.5 w-3.5", week.streak > 0 && "text-primary")} />
         {week.streak > 1
-          ? `${week.streak}-day streak. Keep it going today.`
+          ? t("{count}-day streak. Keep it going today.", { count: week.streak })
           : week.streak === 1
-            ? "1 day so far. Come back tomorrow to start a streak."
-            : "Any lesson, review or problem counts toward today."}
+            ? t("1 day so far. Come back tomorrow to start a streak.")
+            : t("Any lesson, review or problem counts toward today.")}
       </p>
     </div>
   );
 }
 
-function FirstSteps() {
+async function FirstSteps() {
+  const { t } = await getI18n();
   const steps = [
-    { label: "Create your account", done: true },
-    { label: "Enroll in a course or follow a path", done: false },
-    { label: "Finish your first lesson", done: false },
-    { label: "Do your first review", done: false },
+    { label: t("Create your account"), done: true },
+    { label: t("Enroll in a course or follow a path"), done: false },
+    { label: t("Finish your first lesson"), done: false },
+    { label: t("Do your first review"), done: false },
   ];
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">Getting started · 1 of {steps.length} done</p>
-        <h2 className="text-xl font-semibold text-balance" id="learner-up-next">Pick your first course</h2>
+        <p className="text-sm text-muted-foreground">{t("Getting started · 1 of {total} done", { total: steps.length })}</p>
+        <h2 className="text-xl font-semibold text-balance" id="learner-up-next">{t("Pick your first course")}</h2>
       </div>
       <ol className="flex flex-col gap-2 text-sm">
         {steps.map((s) => (
@@ -108,28 +111,30 @@ function FirstSteps() {
               {s.done && <Check className="h-3 w-3" />}
             </span>
             <span className={cn(s.done && "text-muted-foreground line-through")}>{s.label}</span>
-            {s.done && <span className="sr-only">(done)</span>}
+            {s.done && <span className="sr-only">{t("(done)")}</span>}
           </li>
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <Button asChild><Link href={ROUTES.COURSES}>Browse courses</Link></Button>
-        <Button asChild variant="outline"><Link href={ROUTES.PATHS}>Explore paths</Link></Button>
+        <Button asChild><Link href={ROUTES.COURSES}>{t("Browse courses")}</Link></Button>
+        <Button asChild variant="outline"><Link href={ROUTES.PATHS}>{t("Explore paths")}</Link></Button>
       </div>
     </div>
   );
 }
 
 export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
-  const [enrollments, tracks, dueCards, upcoming, week, today] = await Promise.all([
+  const [enrollments, tracks, dueCards, upcoming, week, today, i18n] = await Promise.all([
     loadEnrollments(),
     coursesOnly ? null : loadTracks(),
     coursesOnly ? null : loadDueCards(),
     coursesOnly ? [] : loadUpcoming(),
     coursesOnly ? null : loadWeek(),
     loadToday(),
+    getI18n(),
   ]);
 
+  const { t, intlLocale } = i18n;
   const steps = rankNextSteps({
     now: nowMs(),
     assessments: upcoming.flatMap((u) => {
@@ -150,10 +155,10 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
       href: ROUTES.courseLearn(e.course.slug),
     })),
     tracks: (tracks?.rows ?? []).map((r) => ({ key: r.key, kind: r.kind, title: r.title, next: r.next, href: r.continueHref })),
-  });
+  }, i18n);
   const [hero, ...rest] = steps;
   const isNew = enrollments.length === 0 && (tracks?.rows.length ?? 0) === 0;
-  const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
+  const dateLabel = new Intl.DateTimeFormat(intlLocale, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
     new Date(`${today}T00:00:00Z`),
   );
 
@@ -163,12 +168,12 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
         <FirstSteps />
       ) : (
         <div className="flex min-w-0 flex-col gap-4">
-          <p className="text-sm text-muted-foreground">{dateLabel} · Up next</p>
+          <p className="text-sm text-muted-foreground">{t("{date} · Up next", { date: dateLabel })}</p>
           <div className="flex min-w-0 items-start gap-4">
             <HeroIcon step={hero} />
             <div className="flex min-w-0 flex-col gap-1">
               <span className={cn("text-xs font-medium", hero.urgent ? "text-destructive" : "text-muted-foreground")}>
-                {KIND[hero.kind].label} · {hero.why}
+                {t(KIND[hero.kind].label)} · {hero.why}
               </span>
               <h2 className="text-xl font-semibold text-balance break-words" id="learner-up-next">{hero.title}</h2>
             </div>
@@ -178,10 +183,10 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
               <StepLink step={hero}>{hero.cta}</StepLink>
             </Button>
             {rest.length > 0 && (
-              <ul aria-label="Then" className="flex min-w-0 flex-col gap-1 text-sm sm:items-end">
+              <ul aria-label={t("Then")} className="flex min-w-0 flex-col gap-1 text-sm sm:items-end">
                 {rest.slice(0, THEN_LIMIT).map((s) => (
                   <li className="min-w-0 max-w-full truncate" key={s.key}>
-                    <span className="text-muted-foreground">Then </span>
+                    <span className="text-muted-foreground">{t("Then")} </span>
                     <StepLink className="font-medium text-foreground hover:underline" step={s}>{s.title}</StepLink>
                   </li>
                 ))}
