@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Upload, Link as LinkIcon, Lock } from "lucide-react";
+import { Upload, Info, Link as LinkIcon } from "lucide-react";
 import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { cn } from "@/lib/utils";
 import { extractYouTubeId, youtubeEmbedUrl } from "@/components/courses/block-editor/youtube-utils";
@@ -172,8 +172,8 @@ export function VideoBlockEditor({ block, onChange, onFile }: VideoProps) {
   const displayUrl = block.previewUrl ?? block.url;
   return (
     <div className="flex flex-col gap-3">
-      <IconMessage className="bg-muted/50 text-muted-foreground" icon={Lock} size="xs">
-        Enrolled students only · served via signed URL (link expires after 15 min)
+      <IconMessage className="bg-muted/50 text-muted-foreground" icon={Info} size="xs">
+        Anyone with the link can open this file. For a private video with captions, add a video lesson.
       </IconMessage>
       <Input
         placeholder="Video title"

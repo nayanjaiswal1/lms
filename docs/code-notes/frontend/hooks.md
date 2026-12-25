@@ -514,3 +514,18 @@ Set once the backend says the per-session review cap is reached.
 ### `export function useWriteupReview(`
 
 "Submit write-up": AI review of INCIDENT.md (≤ 3 reviews per session).
+
+## use-lesson-player.ts
+
+### `export function useLessonPlayer`
+
+Owns the signed URL and the heartbeat. Swapping `src` restarts the element, so the position, speed and playing state are
+kept in a ref and put back on `loadedmetadata`. The URL is renewed only while playing or on play, so a paused tab left
+open does not keep asking. A playback error soon after a fresh URL means the file itself is the problem: show the retry
+state instead of looping. The first load runs in a zero timeout, which also collapses StrictMode's double effect.
+
+## use-lesson-video-manager.ts
+
+### `export function useLessonVideoManager`
+
+Upload is a plain XHR in `lib/courses/upload-video.ts` because `fetch` has no upload progress.

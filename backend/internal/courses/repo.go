@@ -782,14 +782,20 @@ func (r *Repo) UpdateModule(ctx context.Context, orgID string, m CourseModule) (
 	released := ""
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		var oldKey *string
+		var oldDuration *int
 		err := tx.QueryRow(ctx,
-			`SELECT cm.storage_key FROM course_modules cm JOIN courses c ON c.id = cm.course_id
-			 WHERE cm.id=$1 AND c.org_id=$2 AND cm.deleted_at IS NULL FOR UPDATE OF cm`, m.ID, orgID).Scan(&oldKey)
+			`SELECT cm.storage_key, cm.duration_seconds FROM course_modules cm JOIN courses c ON c.id = cm.course_id
+			 WHERE cm.id=$1 AND c.org_id=$2 AND cm.deleted_at IS NULL FOR UPDATE OF cm`, m.ID, orgID).Scan(&oldKey, &oldDuration)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return fmt.Errorf("lock module: %w", err)
+		}
+		if m.Type == ModuleTypeVideo && oldKey != nil && isVideoKey(*oldKey) {
+			m.StorageKey, m.DurationSeconds = oldKey, oldDuration
+		} else if m.StorageKey != nil && isVideoKey(*m.StorageKey) {
+			return ValidationError{Field: "storage_key", Message: "Upload the video from the lesson's video panel."}
 		}
 		if err := tx.QueryRow(ctx,
 			`UPDATE course_modules cm SET title=$3, type=$4, is_free_preview=$5, storage_key=$6,
@@ -834,6 +840,9 @@ func releaseModuleAsset(ctx context.Context, tx pgx.Tx, orgID, moduleID, key str
 	}
 	if err := orgstorage.Release(ctx, tx, orgID, key); err != nil {
 		return "", err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM lesson_videos WHERE org_id = $1 AND storage_key = $2`, orgID, key); err != nil {
+		return "", fmt.Errorf("delete video record: %w", err)
 	}
 	return key, nil
 }

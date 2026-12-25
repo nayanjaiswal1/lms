@@ -1,53 +1,47 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { updateProgressAction } from "@/lib/courses/actions";
-import { showRewardToasts } from "@/components/shared/reward-toast";
+import { useRef } from "react";
+import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { useLessonPlayer } from "@/hooks/use-lesson-player";
+import { captionUrl } from "@/lib/courses/video";
 
 interface ModuleVideoProps {
   moduleId: string;
-  presignedUrl: string;
+  title: string;
   initialPositionSeconds?: number;
 }
 
-export function ModuleVideo({ moduleId, presignedUrl, initialPositionSeconds = 0 }: ModuleVideoProps) {
+export function ModuleVideo({ moduleId, title, initialPositionSeconds = 0 }: ModuleVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [reported, setReported] = useState(false);
+  const { video, failed, reload, onError, onLoadedMetadata } = useLessonPlayer(videoRef, moduleId, initialPositionSeconds);
 
-  function handleTimeUpdate() {
-    const video = videoRef.current;
-    if (!video || video.duration === 0) return;
-
-    const pct = video.currentTime / video.duration;
-    if (!reported && pct >= 0.9) {
-      setReported(true);
-      void updateProgressAction({ moduleID: moduleId, status: "completed" }).then((res) => {
-        if (res.ok && res.data?.rewards) showRewardToasts(res.data.rewards);
-      });
-    }
-  }
-
-  function handlePlay() {
-    void updateProgressAction({ moduleID: moduleId, status: "in_progress" });
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-lg bg-card">
-        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-        <video
-          controls
-          className="w-full"
-          ref={videoRef}
-          src={presignedUrl}
-          onPlay={handlePlay}
-          onTimeUpdate={handleTimeUpdate}
-           
-          {...(initialPositionSeconds > 0 ? { onLoadedMetadata: () => {
-            if (videoRef.current) videoRef.current.currentTime = initialPositionSeconds;
-          }} : {})}
-        />
+  if (failed) {
+    return (
+      <div className="empty-state flex-col gap-3 py-16" role="alert">
+        <p className="text-sm text-muted-foreground">The video could not be loaded. Your place in it is saved.</p>
+        <Button size="sm" variant="outline" onClick={reload}>Try again</Button>
       </div>
-    </div>
+    );
+  }
+  if (!video) {
+    return <output aria-label="Loading video" className="skeleton block aspect-video w-full rounded-lg" />;
+  }
+  return (
+    // oxlint-disable-next-line jsx-a11y/media-has-caption -- the caption tracks come from the lesson, one per uploaded language
+    <video
+      controls
+      playsInline
+      aria-label={title}
+      className="aspect-video w-full rounded-lg bg-muted"
+      preload="metadata"
+      ref={videoRef}
+      src={video.url}
+      onError={onError}
+      onLoadedMetadata={onLoadedMetadata}
+    >
+      {video.captions.map((c) => (
+        <track key={c.language} kind="subtitles" label={c.label} src={captionUrl(moduleId, c.language)} srcLang={c.language} />
+      ))}
+    </video>
   );
 }

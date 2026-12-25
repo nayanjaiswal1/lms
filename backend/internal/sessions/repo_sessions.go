@@ -12,6 +12,7 @@ import (
 const sessionColumns = `
 	s.id, s.org_id, s.mentor_id, s.student_id, s.group_id, s.title, s.agenda,
 	s.starts_at, s.ends_at, s.status, s.booked_by, s.meeting_url, s.calendar_event_id,
+	s.meeting_provider, s.link_status, s.link_error,
 	s.cancelled_by, s.cancelled_at, s.cancel_reason, s.completed_at, s.created_at, s.updated_at,
 	mu.name, su.name, g.name`
 
@@ -28,10 +29,31 @@ const visibilityPredicate = `(
 	      SELECT 1 FROM group_members gm WHERE gm.group_id = s.group_id AND gm.user_id = $2))
 )`
 
+const resyncLink = `
+	link_next_at = CASE WHEN meeting_provider IS NOT NULL THEN now() END,
+	link_attempts = 0, link_error = '',
+	link_status = CASE WHEN link_status = 'failed' THEN 'pending' ELSE link_status END`
+
+func (r *Repo) RetryLink(ctx context.Context, orgID, sessionID string) error {
+	tag, err := r.pool.Exec(ctx,
+		`UPDATE mentor_sessions SET`+resyncLink+`
+		  WHERE id = $1 AND org_id = $2 AND status = 'scheduled' AND link_status = 'failed'`,
+		sessionID, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("sessions: retry meeting link: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%w: this session has no failed meeting link", ErrInvalid)
+	}
+	return nil
+}
+
 func scanSession(row pgx.Row) (Session, error) {
 	var s Session
 	err := row.Scan(&s.ID, &s.OrgID, &s.MentorID, &s.StudentID, &s.GroupID, &s.Title, &s.Agenda,
 		&s.StartsAt, &s.EndsAt, &s.Status, &s.BookedBy, &s.MeetingURL, &s.CalendarEventID,
+		&s.MeetingProvider, &s.LinkStatus, &s.LinkError,
 		&s.CancelledBy, &s.CancelledAt, &s.CancelReason, &s.CompletedAt, &s.CreatedAt, &s.UpdatedAt,
 		&s.MentorName, &s.StudentName, &s.GroupName)
 	return s, err
@@ -61,6 +83,13 @@ func (r *Repo) SetCalendarEventIDTx(ctx context.Context, tx pgx.Tx, sessionID, e
 		sessionID, eventID,
 	); err != nil {
 		return fmt.Errorf("sessions: set calendar event id: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE calendar_events e SET meeting_url = s.meeting_url FROM mentor_sessions s
+		  WHERE s.id = $1 AND e.id = $2 AND s.meeting_url IS NOT NULL AND e.meeting_url IS DISTINCT FROM s.meeting_url`,
+		sessionID, eventID,
+	); err != nil {
+		return fmt.Errorf("sessions: copy meeting link: %w", err)
 	}
 	return nil
 }
@@ -152,7 +181,7 @@ func (r *Repo) CancelSessionTx(ctx context.Context, tx pgx.Tx, sessionID, cancel
 	tag, err := tx.Exec(ctx,
 		`UPDATE mentor_sessions
 		    SET status = 'cancelled', cancelled_by = $2, cancelled_at = now(),
-		        cancel_reason = $3, updated_at = now()
+		        cancel_reason = $3, updated_at = now(),`+resyncLink+`
 		  WHERE id = $1 AND status = 'scheduled'`,
 		sessionID, cancelledBy, reason,
 	)
@@ -190,7 +219,7 @@ func (r *Repo) Reschedule(ctx context.Context, orgID, sessionID string, startsAt
 	var id string
 	err := r.pool.QueryRow(ctx,
 		`UPDATE mentor_sessions
-		    SET starts_at = $3, ends_at = $4, updated_at = now()
+		    SET starts_at = $3, ends_at = $4, updated_at = now(),`+resyncLink+`
 		  WHERE id = $1 AND org_id = $2 AND status = 'scheduled'
 		  RETURNING id`,
 		sessionID, orgID, startsAt, endsAt,

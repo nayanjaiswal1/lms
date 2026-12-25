@@ -249,6 +249,47 @@ delete the booking record.
 
 ---
 
+## Meeting links (Google Meet, Zoom)
+
+An organization can connect one Google account and one Zoom account on
+`/org/settings/integrations` and pick which one new sessions use, or keep
+manual links. A session booked without its own `meeting_url` while a provider
+is picked gets a room from it. A session with a manual link is left alone.
+
+- **Booking never waits.** The booking transaction only marks the row
+  `link_status='pending'`. The job `meetings.sync` (every minute) creates the
+  room and writes the join link to `mentor_sessions.meeting_url` and to the
+  calendar event. The session shows "Meeting link pending" until then.
+- **One room per session.** Google: the event id is the session id, and so is
+  the conference `requestId`, so a second insert answers 409 and the job reads
+  the existing event. Zoom has no such key: the session id is written in the
+  meeting's agenda and the job looks for it before it creates.
+- **Move and cancel** queue the same job, which patches or deletes the remote
+  meeting. 404 (and Google's 410) on delete counts as done.
+- **Pending Meet room**: Google can answer before the room exists. The job
+  reads the event again on its next try and never asks for a second room; if
+  Google reports the room failed, it asks once more under a new request id.
+- **Retries**: 8 tries, waiting 1 minute, then doubling up to 1 hour. Then
+  `link_status='failed'`; the mentor sees the reason and a "Try again" button.
+- **Tokens** are encrypted with the secrets vault, one row per organization and
+  provider in `org_meeting_connections`, and refreshed under a row lock. When
+  the provider refuses the refresh token, the connection shows "Reconnect
+  needed"; reconnecting retries the future sessions that failed.
+- **Reminders** come from our own calendar reminder job, once per person and
+  start time. Google reminders and Google invitation mails are off, so nobody
+  is told twice.
+
+Limits: the connected account hosts every meeting, not the mentor. Zoom
+meetings therefore open without the host and without a waiting room, and are not
+recorded. One Zoom user cannot host overlapping meetings on most plans; an
+organization with parallel sessions should use Google Meet. After a disconnect,
+rooms that exist stay open and are no longer moved or deleted.
+
+Client ids and secrets are optional env vars: see
+[ENV_VARS.md](../ENV_VARS.md#meeting-links-google-meet--zoom).
+
+---
+
 ## API
 
 Everything below is under `RequireAuth` + `RequireCSRF`. Only the admin group
@@ -269,6 +310,12 @@ all of those.
 | `GET` | `/api/mentor-sessions/{id}` | Session + feedback + notes |
 | `POST` | `/api/mentor-sessions/{id}/cancel` | Returns `CancelResult` |
 | `POST` | `/api/mentor-sessions/{id}/reschedule` | |
+| `POST` | `/api/mentor-sessions/{id}/meeting-link/retry` | Mentor only; only when the link failed |
+| `GET` | `/api/org/meeting-providers` | 🔒 `admin.manage_security`; configured providers only |
+| `POST` | `/api/org/meeting-providers/{provider}/connect` | 🔒 Returns `authorize_url` |
+| `DELETE` | `/api/org/meeting-providers/{provider}` | 🔒 |
+| `PUT` | `/api/org/meeting-providers/default` | 🔒 `{"provider": ""}` means manual links |
+| `GET` | `/api/meetings/callback` | OAuth redirect; the state is bound to the user and organization that started it |
 | `POST` | `/api/mentor-sessions/{id}/outcome` | Mentor only |
 | `POST` | `/api/mentor-sessions/{id}/feedback` | Both parties |
 | `PUT` | `/api/mentor-sessions/{id}/notes` | Mentor only |
@@ -305,7 +352,8 @@ all of those.
 | `session_credit_packs` | What an org sells |
 | `purchases` (product_type='session_pack') | Pack checkout, confirmed by webhook (unified with course purchases) |
 | `session_credit_ledger` | Append-only credit movements |
-| `mentor_sessions` | The booking |
+| `mentor_sessions` | The booking, with the state of its meeting link (`029_meeting_links.sql`) |
+| `org_meeting_connections` | Encrypted Google / Zoom tokens per organization |
 | `feedback` (subject_type='mentor_session') | Both parties' ratings (unified with course/experience reviews) |
 | `mentor_sessions.notes`, `notes_visible_to_student` | The mentor's write-up, private by default |
 

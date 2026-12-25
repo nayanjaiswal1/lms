@@ -40,6 +40,9 @@ config:
   # Cloudflare also sets CF-IPCountry (two-letter code) on every request; per-course country rules read it,
   # with the same trusted-peer check as the client IP (docs/courses.md, "Country availability").
   TRUSTED_COUNTRY_HEADER: CF-IPCountry
+  # Lesson videos go browser -> Cloudflare Tunnel -> object store. Cloudflare refuses request bodies over
+  # 100 MB on its Free and Pro plans, so the editor refuses larger files up front (docs/courses.md, "Video lessons").
+  VIDEO_MAX_UPLOAD_MB: "95"
   LABS_IMAGE_REGISTRY: localhost:5000
   # 4 cores: reserve a quarter of each lab's CPU limit so a 2-CPU nested-docker lab fits beside other
   # labs (CPU is compressible; memory stays fully reserved).

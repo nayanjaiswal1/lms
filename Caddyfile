@@ -40,7 +40,8 @@
 	# signed against {$MINIO_PUBLIC_ENDPOINT}, so the bucket path must be
 	# proxied through unmodified (no prefix stripping) for signatures to verify.
 	# Uploads are user-controlled: never render them on the app origin.
-	handle /{$MINIO_BUCKET}/* {
+	@storage path /{$MINIO_BUCKET}/* /{$MINIO_BUCKET}-videos/*
+	handle @storage {
 		header {
 			X-Content-Type-Options "nosniff"
 			Content-Disposition "attachment"

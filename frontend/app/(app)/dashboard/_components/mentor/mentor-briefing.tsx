@@ -3,6 +3,7 @@ import { CalendarClock, ClipboardCheck, MessageCircleQuestion, UserRound, Video 
 import type { LucideIcon } from "lucide-react";
 
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
+import { MeetingLinkStatus } from "@/components/sessions/meeting-link-status";
 import type { MentorSession } from "@/lib/server/sessions";
 import { formatSessionTimeSpan } from "@/lib/sessions/format";
 import ROUTES from "@/lib/routes";
@@ -85,6 +86,7 @@ function NextSession({ session }: { session: MentorSession }) {
           Join call
         </a>
       )}
+      <MeetingLinkStatus canRetry session={session} />
     </div>
   );
 }

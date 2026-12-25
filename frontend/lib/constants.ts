@@ -756,6 +756,17 @@ export const LANGUAGE_OPTIONS = [
   { label: "Português",  value: "pt" },
 ] as const;
 
+export const CAPTION_LANGUAGES: { label: string; value: string }[] = [
+  ...LANGUAGE_OPTIONS,
+  { label: "বাংলা (Bengali)", value: "bn" },
+  { label: "मराठी (Marathi)", value: "mr" },
+  { label: "తెలుగు (Telugu)", value: "te" },
+  { label: "தமிழ் (Tamil)", value: "ta" },
+  { label: "العربية (Arabic)", value: "ar" },
+  { label: "日本語 (Japanese)", value: "ja" },
+  { label: "中文 (Chinese)", value: "zh" },
+];
+
 export const NOTIFICATION_CATEGORY_OPTIONS = [
   { value: "assignments", label: "Assignments", description: "Due dates and overdue work." },
   { value: "paths", label: "Learning paths", description: "Study reminders and path buddies." },

@@ -56,6 +56,8 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `GIT_COMMIT` |  |  | `backend/cmd/coursegen/blocks_verify.go` |
 | `GOOGLE_CLIENT_ID` |  |  | `backend/internal/config/config.go` |
 | `GOOGLE_CLIENT_SECRET` | yes |  | `backend/internal/config/config.go` |
+| `GOOGLE_MEET_CLIENT_ID` |  |  | `backend/internal/config/config.go` |
+| `GOOGLE_MEET_CLIENT_SECRET` | yes |  | `backend/internal/config/config.go` |
 | `GRIEVANCE_OFFICER_EMAIL` |  |  | `frontend/lib/legal-constants.ts` |
 | `GRIEVANCE_OFFICER_NAME` |  |  | `frontend/lib/legal-constants.ts` |
 | `INSTANCE_ID` |  |  | `backend/cmd/server/main.go` |
@@ -186,6 +188,7 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `VAPID_PRIVATE_KEY` | yes |  | `backend/internal/config/config.go` |
 | `VAPID_PUBLIC_KEY` |  |  | `backend/internal/config/config.go` |
 | `VAPID_SUBJECT` |  |  | `backend/internal/config/config.go` |
+| `VIDEO_MAX_UPLOAD_MB` |  | `2048` | `backend/internal/config/config.go` |
 | `WEBAUTHN_RP_DISPLAY_NAME` |  | `"MindForge"` | `backend/internal/config/config.go` |
 | `WORKER_POOL_SIZE` |  | `10` | `backend/internal/config/config.go` |
 | `WORKSPACE_ACCEPT_PER_PROJECT_DAY` |  | `50` | `backend/internal/config/config.go` |
@@ -201,3 +204,5 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `WORKSPACE_ROTATE_TOKEN_PER_HOUR` |  | `10` | `backend/internal/config/config.go` |
 | `WORKSPACE_SIMILAR_PER_USER_MINUTE` |  | `30` | `backend/internal/config/config.go` |
 | `WORKSPACE_SUMMARY_REGEN_PER_DAY` |  | `3` | `backend/internal/config/config.go` |
+| `ZOOM_CLIENT_ID` |  |  | `backend/internal/config/config.go` |
+| `ZOOM_CLIENT_SECRET` | yes |  | `backend/internal/config/config.go` |

@@ -12,7 +12,7 @@ Instructor and org-level analytics over enrollment and progress (funnel, drop-of
 
 | Type | Content storage | Notes |
 |---|---|---|
-| `video` | `storage_key` (MinIO object) + `duration_seconds` | Streamed via a signed URL |
+| `video` | `storage_key` (object in the private video bucket) + `duration_seconds` | MP4/WebM, played with short-lived signed URLs. See "Video lessons" |
 | `pdf` | `storage_key` (MinIO object) | Rendered client-side |
 | `notes` | `content_body` (markdown, inline in the row) | Rendered via `frontend/lib/courses/markdown.ts` (`marked`, GFM, heading-derived TOC) |
 | `assessment` | `assessment_id` → `assessments` table | Quiz/test content lives in the assessment domain, not on the module row |
@@ -378,6 +378,10 @@ Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: 
 | `POST` | `/api/sections/{sectionID}/library-items` | Attach a library item into a section |
 | `POST` | `/api/upload` | Upload a course asset (video/PDF) |
 | `POST` | `/api/upload/course-asset` | Get a signed upload URL |
+| `POST` | `/api/modules/{moduleID}/video/uploads` | Start a video upload: `{mime_type, size_bytes, duration_seconds}` → presigned POST |
+| `POST` | `/api/modules/{moduleID}/video/uploads/{uploadID}/complete` | Check the stored object, then mark the upload `ready` or `failed` (idempotent) |
+| `GET` | `/api/modules/{moduleID}/video/manage` | Current video with a preview URL and captions, last unfinished or failed upload, size limit |
+| `PUT`/`DELETE` | `/api/modules/{moduleID}/video/captions/{language}` | Save (`{label, content}` WebVTT) or remove one caption language |
 | `POST` | `/api/course-outlines` | AI-generated course outline draft (nothing persisted; honours `Idempotency-Key`) |
 | `POST` | `/api/bundles` | Create a bundle (`draft` by default) |
 | `GET` | `/api/bundles?include_drafts=true` | Every bundle in the org, drafts included (instructor+) |
@@ -407,6 +411,9 @@ Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: 
 | `POST` | `/api/courses/{courseID}/reviews` | Submit/update my star rating |
 | `GET` | `/api/courses/{courseID}/reviews/me` | My review for this course |
 | `GET` | `/api/modules/{moduleID}` | Module content (for `lab` modules, use `GET /api/modules/{moduleID}/lab` instead — see `docs/labs.md`) |
+| `GET` | `/api/modules/{moduleID}/video` | Signed playback URL, `expires_at`, duration, caption languages (after the lesson access check) |
+| `GET` | `/api/modules/{moduleID}/video/captions/{language}` | One WebVTT track (same access check; course editors may read it too) |
+| `POST` | `/api/modules/{moduleID}/watch` | Watch heartbeat: `{watched_seconds, position_seconds, furthest_seconds}` |
 | `PATCH` | `/api/modules/{moduleID}/progress` | Update my progress on a module (video position, mark complete) |
 | `GET` | `/api/courses/{courseID}/progress/me` | My aggregate + per-module progress |
 | `GET` | `/api/courses/{courseID}/output-questions` | Output questions of the course (enrolled learners, or staff of the course's org; 403 otherwise). See "Output questions" |
@@ -418,7 +425,7 @@ Bundle-backed courses (`contentrelease.Activate`) do not go through this guard: 
 
 ## Module Completion
 
-`module_progress` tracks per-user, per-module status (`not_started`/`in_progress`/`completed`). For `video`/`pdf`/`notes` modules the student (or the frontend, on scroll/watch-complete) calls `PATCH /api/modules/{moduleID}/progress` directly. For `assessment` and `lab` modules, completion is driven by the owning domain instead — an assessment attempt passing, or a lab session reaching `status='completed'` (see `docs/labs.md`'s "Task Verification" section, `finalizeTaskPass` → `coursesSvc.CompleteModule`) calls into the courses domain to mark the module complete, rather than the student calling the progress endpoint themselves.
+`module_progress` tracks per-user, per-module status (`not_started`/`in_progress`/`completed`). `video` modules complete through the watch heartbeat (see "Video lessons"). For `pdf`/`notes` modules the student (or the frontend, on scroll/watch-complete) calls `PATCH /api/modules/{moduleID}/progress` directly. For `assessment` and `lab` modules, completion is driven by the owning domain instead — an assessment attempt passing, or a lab session reaching `status='completed'` (see `docs/labs.md`'s "Task Verification" section, `finalizeTaskPass` → `coursesSvc.CompleteModule`) calls into the courses domain to mark the module complete, rather than the student calling the progress endpoint themselves.
 
 ### Sequential unlock (`courses.enforce_sequential`)
 
@@ -429,6 +436,41 @@ One gate, `Service.checkEnrolled` → `checkUnlocked` (exported as `CheckModuleA
 `CourseProgressSummary` (`GET /api/courses/{courseID}/progress/me`) aggregates `completed`/`total`/`pct` across every module in the course plus the raw per-module rows, so the frontend can render completion badges and resume-at-the-right-module navigation without a second query.
 
 ---
+
+## Video lessons
+
+A video lesson plays one MP4 (H.264) or WebM file from the platform's own object storage (S3 API, `MINIO_*`).
+There is no video provider, **no transcoding and no watermark**: the file plays exactly as uploaded, at one quality,
+so authors should export around 720p-1080p with the MP4 "fast start" option. YouTube and other video links in notes
+blocks are separate and unchanged.
+
+**Storage.** Videos live in their own bucket, `<MINIO_BUCKET>-videos`. The main bucket is world-readable, which would
+make a signed URL pointless, so the video bucket never gets a public policy. The backend creates it at startup; if it
+cannot, it logs an error and uploads answer 503. `/<MINIO_BUCKET>-videos/*` must reach the object store on the
+`MINIO_PUBLIC_ENDPOINT` host (Caddyfile, `httproute.yaml`).
+
+**Upload.** The editor (course edit page → "Add video") reads the duration in the browser, asks for a presigned POST
+and sends the file straight to storage; it never passes through the API. Then the backend reads the object's size, type
+and first bytes: a match makes the upload `ready` and attaches it to the lesson, anything else makes it `failed` with a
+message shown in the editor, releases the storage quota and deletes the object. If storage does not answer, the reply
+is 503 and the upload stays `uploading`, so "Check again" works. The hourly job `courses.video_sweep` settles uploads
+left for over an hour and removes failed ones after a day. A new video replaces the old one and its captions.
+The size limit is `VIDEO_MAX_UPLOAD_MB` (95 on the ideapad, because Cloudflare refuses larger bodies).
+
+**Playback.** `GET /api/modules/{id}/video` runs the same check as the lesson (enrolment or free preview, country,
+drip, prerequisites) and returns a URL valid for 30 minutes. The player asks for a new one two minutes before it
+expires, or after a playback error, and continues at the same place and speed. Someone holding a live URL can use it
+until it expires. Speed, picture-in-picture and the caption menu come from the browser's own controls.
+
+**Captions.** One WebVTT file per language, checked on upload (UTF-8, `WEBVTT` header, valid cue times), stored in
+`lesson_captions` and served by the API as subtitle tracks.
+
+**Watch time.** The player counts playing time and sends one heartbeat about every 20 seconds, and on pause, end, tab
+hide and leaving. The server adds at most the time that really passed since the last heartbeat, so a repeated or forged
+request cannot inflate it. `lesson_watch` keeps watched seconds and the furthest point per learner, lesson and video
+file; the position goes to `module_progress`. The lesson completes once the learner has reached 90% of the video and
+watched at least 45% of its length (2x speed takes 50%), unless a required lab or knowledge check is still open.
+Course analytics shows, per video lesson, the share of viewers who reached each tenth of the video.
 
 ## Lesson translations (per-lesson language switcher)
 

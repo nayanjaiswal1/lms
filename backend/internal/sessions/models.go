@@ -112,6 +112,9 @@ type Session struct {
 	BookedBy        string     `json:"booked_by"`
 	MeetingURL      *string    `json:"meeting_url"`
 	CalendarEventID *string    `json:"calendar_event_id"`
+	MeetingProvider *string    `json:"meeting_provider"`
+	LinkStatus      *string    `json:"link_status"`
+	LinkError       string     `json:"link_error"`
 	CancelledBy     *string    `json:"cancelled_by"`
 	CancelledAt     *time.Time `json:"cancelled_at"`
 	CancelReason    *string    `json:"cancel_reason"`

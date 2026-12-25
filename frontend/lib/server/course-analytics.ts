@@ -77,6 +77,19 @@ export interface LessonHelpfulnessPage extends Paged {
   flag_below_pct: number;
 }
 
+interface VideoDropOff {
+  module_id: string;
+  title: string;
+  duration_seconds: number;
+  viewers: number;
+  avg_watched_seconds: number;
+  reached: number[];
+}
+
+export interface VideoDropOffPage extends Paged {
+  videos: VideoDropOff[];
+}
+
 interface CourseStudent {
   user_id: string;
   name: string;
@@ -133,6 +146,11 @@ export function getHardestQuestions(courseID: string, limit: number): Promise<Ha
 export function getLessonHelpfulness(courseID: string, limit: number): Promise<LessonHelpfulnessPage> {
   const params = new URLSearchParams({ limit: String(limit) });
   return apiGet<LessonHelpfulnessPage>(`/api/courses/${courseID}/analytics/lessons?${params}`);
+}
+
+export function getVideoDropOff(courseID: string, limit: number): Promise<VideoDropOffPage> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  return apiGet<VideoDropOffPage>(`/api/courses/${courseID}/analytics/videos?${params}`);
 }
 
 export function getCourseStudents(courseID: string, q: StudentQuery): Promise<CourseStudents> {

@@ -79,6 +79,11 @@ type Config struct {
 	WebAuthnRPOrigin      string
 	WebAuthnRPDisplayName string
 
+	GoogleMeetClientID     string
+	GoogleMeetClientSecret string
+	ZoomClientID           string
+	ZoomClientSecret       string
+
 	GoogleClientID     string
 	GoogleClientSecret string
 	GitHubClientID     string
@@ -222,7 +227,8 @@ type Config struct {
 	MinioPublicEndpoint string
 	MinioPublicUseSSL   bool
 
-	MinioPrivateBucket string
+	MinioPrivateBucket  string
+	VideoMaxUploadBytes int64
 
 	LLMProvider string
 	LLMAPIKey   string
@@ -296,22 +302,28 @@ type Config struct {
 
 func Load() *Config {
 	cfg := &Config{
-		Port:                getEnvDefault("PORT", "8080"),
-		Env:                 getEnvDefault("ENV", "development"),
-		AppVersion:          getEnvDefault("APP_VERSION", "dev"),
-		AppCommit:           os.Getenv("APP_COMMIT"),
-		AppBuild:            os.Getenv("APP_BUILD"),
-		AppBuiltAt:          os.Getenv("APP_BUILT_AT"),
-		DatabaseURL:         os.Getenv("DATABASE_URL"),
-		RedisURL:            os.Getenv("REDIS_URL"),
-		JWTSecret:           os.Getenv("JWT_SECRET"),
-		LabTokenSecret:      os.Getenv("LAB_TOKEN_SECRET"),
-		CookieSecret:        os.Getenv("COOKIE_SECRET"),
-		PresenceIDSecret:    os.Getenv("PRESENCE_ID_SECRET"),
-		EncryptionKey:       os.Getenv("ENCRYPTION_KEY"),
-		DefaultOrgID:        os.Getenv("DEFAULT_ORG_ID"),
-		FrontendURL:         getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
-		BackendURL:          getEnvDefault("BACKEND_URL", "http://localhost:8080"),
+		Port:             getEnvDefault("PORT", "8080"),
+		Env:              getEnvDefault("ENV", "development"),
+		AppVersion:       getEnvDefault("APP_VERSION", "dev"),
+		AppCommit:        os.Getenv("APP_COMMIT"),
+		AppBuild:         os.Getenv("APP_BUILD"),
+		AppBuiltAt:       os.Getenv("APP_BUILT_AT"),
+		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		RedisURL:         os.Getenv("REDIS_URL"),
+		JWTSecret:        os.Getenv("JWT_SECRET"),
+		LabTokenSecret:   os.Getenv("LAB_TOKEN_SECRET"),
+		CookieSecret:     os.Getenv("COOKIE_SECRET"),
+		PresenceIDSecret: os.Getenv("PRESENCE_ID_SECRET"),
+		EncryptionKey:    os.Getenv("ENCRYPTION_KEY"),
+		DefaultOrgID:     os.Getenv("DEFAULT_ORG_ID"),
+		FrontendURL:      getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
+		BackendURL:       getEnvDefault("BACKEND_URL", "http://localhost:8080"),
+
+		GoogleMeetClientID:     os.Getenv("GOOGLE_MEET_CLIENT_ID"),
+		GoogleMeetClientSecret: os.Getenv("GOOGLE_MEET_CLIENT_SECRET"),
+		ZoomClientID:           os.Getenv("ZOOM_CLIENT_ID"),
+		ZoomClientSecret:       os.Getenv("ZOOM_CLIENT_SECRET"),
+
 		GoogleClientID:      os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GitHubClientID:      os.Getenv("GITHUB_CLIENT_ID"),
@@ -503,6 +515,7 @@ func Load() *Config {
 	cfg.LabsAgentKeyFile = os.Getenv("LABS_AGENT_KEY_FILE")
 
 	applyMinioEnv(cfg)
+	cfg.VideoMaxUploadBytes = int64(getEnvInt("VIDEO_MAX_UPLOAD_MB", 2048)) << 20
 	if cfg.Env == "production" {
 		validateProduction(cfg)
 	}
