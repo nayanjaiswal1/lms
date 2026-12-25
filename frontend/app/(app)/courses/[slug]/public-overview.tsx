@@ -15,7 +15,7 @@ import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import type { CourseFAQ } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
-import { EnrollButton } from "./enroll-button";
+import { EnrollCta } from "./enroll-cta";
 import { PurchaseCourseButton } from "./purchase-course-button";
 import { formatMinutes } from "@/lib/courses/tracker";
 
@@ -139,7 +139,7 @@ export function PublicOverview({ course, currency, faqs, guest = false, wishlist
                 <Link href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.course(course.slug))}`}>Sign in to enroll</Link>
               </Button>
             ) : course.is_free ? (
-              <EnrollButton courseId={courseId} title={course.title} />
+              <EnrollCta courseId={courseId} title={course.title} />
             ) : (
               <PurchaseCourseButton fullPriceCents={course.price_cents} courseId={courseId} courseSlug={course.slug} priceCents={course.regional_price?.amount_cents ?? course.price_cents} title={course.title} />
             )}

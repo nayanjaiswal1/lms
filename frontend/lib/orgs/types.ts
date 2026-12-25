@@ -118,6 +118,21 @@ export interface OrgAuthConfig {
   allowed_domains: string[];
 }
 
+export interface OrgSSO {
+  issuer_url: string;
+  client_id: string;
+  saml_metadata_xml: string;
+  role_claim: string;
+  role_map: Record<string, string>;
+  require_sso: boolean;
+  has_secret: boolean;
+  tested: boolean;
+  login_url: string;
+  callback_url: string;
+  acs_url: string;
+  entity_id: string;
+}
+
 export interface OrgSecurityPolicy {
   require_mfa: boolean;
   mfa_grace_days: number;

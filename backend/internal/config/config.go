@@ -97,6 +97,8 @@ type Config struct {
 	BrevoAPIKey string
 
 	BrevoWebhookSecret string
+	PostHogAPIKey      string
+	PostHogHost        string
 
 	DevEmailAllowlist []string
 
@@ -321,6 +323,8 @@ func Load() *Config {
 		EmailFromName:       getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
 		BrevoAPIKey:         os.Getenv("BREVO_API_KEY"),
 		BrevoWebhookSecret:  os.Getenv("BREVO_WEBHOOK_SECRET"),
+		PostHogAPIKey:       os.Getenv("POSTHOG_API_KEY"),
+		PostHogHost:         getEnvDefault("POSTHOG_HOST", "https://eu.i.posthog.com"),
 		DevEmailAllowlist:   getEnvList("DEV_EMAIL_ALLOWLIST"),
 		SignupMode:          getEnvDefault("SIGNUP_MODE", SignupModeOpen),
 		SignupAllowedEmails: getEnvList("SIGNUP_ALLOWED_EMAILS"),

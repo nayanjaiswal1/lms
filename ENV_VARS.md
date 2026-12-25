@@ -132,6 +132,12 @@ hard/soft bounce, blocked, invalid and spam events. Unset, the endpoint answers
 503 and the log stays at "sent" (bounces are then not detected). SMTP sends have
 no provider webhooks, so those rows never advance past "sent".
 
+Analytics (backend, optional): with `POSTHOG_API_KEY` set, the first time a
+person sees an experiment is also sent to PostHog at `POSTHOG_HOST` (default
+`https://eu.i.posthog.com`). The event holds a keyed hash instead of the user id
+and no name or email. Unset, nothing is sent; results on /platform/experiments
+work either way.
+
 Resilience knobs (backend): `EMAIL_BREAKER_THRESHOLD` (5) / `EMAIL_BREAKER_COOLDOWN` (2m)
 pause all sends after that many consecutive transient/throttle failures (state in Redis,
 per-process if Redis is down); `EMAIL_THROTTLE_BACKOFF` (5m) is the minimum re-queue delay

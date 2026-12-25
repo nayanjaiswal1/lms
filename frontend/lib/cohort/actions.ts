@@ -5,7 +5,7 @@ import { apiAction, type ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import type { AdmissionForm, AttendanceStatus, Grading, HomeworkInput } from "./types";
 
-async function write<T = void>(refresh: string, method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<ActionResult<T>> {
+async function write<T = undefined>(refresh: string, method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<ActionResult<T>> {
   const result = await apiAction<T>(method, path, body);
   if (result.ok) revalidatePath(refresh, "layout");
   return result;

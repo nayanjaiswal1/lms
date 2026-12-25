@@ -40,11 +40,13 @@ type Handler struct {
 	jobsRegistry *jobs.Registry
 	authz        *authz.Service
 	policy       *orgpolicy.Store
+	vault        *secrets.Vault
 }
 
 func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, vault *secrets.Vault, jobsRegistry *jobs.Registry, policy *orgpolicy.Store) *Handler {
 	return &Handler{
 		cfg:          cfg,
+		vault:        vault,
 		pool:         pool,
 		orgSvc:       NewOrgService(pool, cfg, vault),
 		onboSvc:      NewOrgOnboardingService(pool),
@@ -96,6 +98,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 		r.With(manageSecurity).Get("/auth-config", h.handleGetAuthConfig)
 		r.With(manageSecurity).Patch("/auth-config", h.handleUpdateAuthConfig)
+		r.With(manageSecurity).Get("/sso", h.handleGetSSO)
+		r.With(manageSecurity).Put("/sso", h.handlePutSSO)
 		r.With(manageSecurity).Get("/auth-policy", h.handleGetAuthPolicy)
 		r.With(manageSecurity).Put("/auth-policy", h.handlePutAuthPolicy)
 
@@ -405,8 +409,6 @@ func (h *Handler) handleSaveOnboarding(w http.ResponseWriter, r *http.Request) {
 		switch err.Error() {
 		case "invalid_slug", "reserved_slug", "invalid_name", "invalid_org_type":
 			httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
-		case ErrSSOProviderUnavailable.Error():
-			httputil.WriteErrorCode(w, http.StatusUnprocessableEntity, "sso_provider_unavailable", ssoUnavailableMsg)
 		default:
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to save onboarding step.")
 		}
@@ -433,10 +435,6 @@ func (h *Handler) handleGetAuthConfig(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleUpdateAuthConfig(w http.ResponseWriter, r *http.Request) {
 	var p authConfigPayload
 	if !httputil.DecodeJSON(w, r, &p) {
-		return
-	}
-	if err := validateSSOProvider(p.SSOProvider); err != nil {
-		httputil.WriteErrorCode(w, http.StatusUnprocessableEntity, "sso_provider_unavailable", ssoUnavailableMsg)
 		return
 	}
 	h.gate(w, r, gatedChange{

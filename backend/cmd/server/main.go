@@ -26,6 +26,7 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/courses"
 	idb "github.com/mindforge/backend/internal/db"
+	"github.com/mindforge/backend/internal/experiments"
 	"github.com/mindforge/backend/internal/gitlab"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/jobs/handlers"
@@ -291,6 +292,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerWeeklyRecap, handlers.NewWeeklyRecapHandler(pool))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecapUser, handlers.NewWeeklyRecapUserHandler(pool, cfg, jobsRegistry))
 
+	jobsRegistry.Register(experiments.HandlerCapture, experiments.NewCaptureHandler(cfg.PostHogAPIKey, cfg.PostHogHost))
 	jobsRegistry.Register(billing.HandlerPayouts, billing.NewPayoutHandler(billing.NewService(pool, gitlabVault, cfg.PaymentsCurrency, cfg.FrontendURL)))
 	jobsRegistry.Register(cohort.HandlerMaintenance, cohort.NewMaintenanceHandler(cohort.NewService(pool, notificationsSvcForJobs)))
 	jobsRegistry.Register(adaptive.HandlerRefresh, adaptive.NewRefreshHandler(adaptive.NewService(pool, coursesSvcForJobs)))

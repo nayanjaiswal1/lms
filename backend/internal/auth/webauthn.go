@@ -596,6 +596,10 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	if !h.ssoGate(w, r, ur.Email) {
+		return
+	}
+
 	body, ok := h.mintSession(w, r, sessionSubject{
 		ID:             ur.ID,
 		Name:           ur.Name,

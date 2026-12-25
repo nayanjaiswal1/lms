@@ -12,9 +12,10 @@ import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 interface EnrollButtonProps {
   courseId: string;
   title: string;
+  label?: string;
 }
 
-export function EnrollButton({ courseId, title }: EnrollButtonProps) {
+export function EnrollButton({ courseId, title, label = "Enroll for free" }: EnrollButtonProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const focus = useFocusCheck();
@@ -34,7 +35,7 @@ export function EnrollButton({ courseId, title }: EnrollButtonProps) {
   return (
     <>
       <Button className="w-full" disabled={pending} size="lg" onClick={enroll}>
-        {pending && !focus.dialog.request ? "Enrolling…" : "Enroll for free"}
+        {pending && !focus.dialog.request ? "Enrolling…" : label}
       </Button>
       <FocusCheckDialog {...focus.dialog} />
     </>
