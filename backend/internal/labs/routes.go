@@ -62,6 +62,9 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Get("/api/labs/sessions/{sessionID}/ports", h.HandleListPorts)
 	r.Post("/api/labs/sessions/{sessionID}/run", h.HandleRunScript)
 	r.Post("/api/labs/sessions/{sessionID}/submit", h.HandleSubmitAll)
+
+	share := &shareHandler{svc: NewShareService(h.pool, h.rdb, authzSvc, h.service.bundleStore, h.service.notifications, h.jwtSecret, h.jwtIssuer)}
+	share.register(r, authzSvc)
 }
 
 const permManageOrg = "admin.manage_org"

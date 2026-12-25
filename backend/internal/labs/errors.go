@@ -88,6 +88,14 @@ var (
 
 	ErrInvalidActivity = errors.New("labs: invalid activity batch")
 
+	ErrAttachDeclined = errors.New("labs: learner declined a recent attach request")
+
+	ErrAttachNotOpen = errors.New("labs: attachment is not in a state that allows this")
+
+	ErrRecordingFull = errors.New("labs: recording reached its size limit")
+
+	ErrRecordingNotReady = errors.New("labs: recording is not stored yet")
+
 	ErrInvalidDebugUI = errors.New("labs: invalid debug ui mode")
 )
 

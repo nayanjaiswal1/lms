@@ -95,6 +95,7 @@ func fatal(msg string, args ...any) {
 func newRootHandler(handler *ProxyHandler, previewDomain string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", handler)
+	mux.HandleFunc("/attach", handler.ServeAttach)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, "ok")

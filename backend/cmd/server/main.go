@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/api"
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/codingpractice"
@@ -250,6 +251,8 @@ func main() {
 		time.Duration(cfg.PaymentReconcileStaleMinutes)*time.Minute))
 	jobsRegistry.Register(handlers.HandlerLabExpire, handlers.NewLabExpireHandler(pool, rdb, labsRuntime, notificationsSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerLabMonitorResources, handlers.NewLabMonitorHandler(pool, rdb, labsRuntime))
+	jobsRegistry.Register(handlers.HandlerLabShareSweep, handlers.NewLabShareSweepHandler(
+		labs.NewShareService(pool, rdb, authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb)), privateStore, nil, "", "")))
 	jobsRegistry.Register(handlers.HandlerLabCleanup, handlers.NewLabCleanupHandler(pool, labsRuntime))
 	jobsRegistry.Register(orgdata.HandlerExport, orgdata.NewExportHandler(pool, privateStore))
 	jobsRegistry.SetResumable(orgdata.HandlerExport)
@@ -417,6 +420,7 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerPaymentReconcile, Schedule: "*/15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerLabExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 30000},
 		{Handler: handlers.HandlerLabMonitorResources, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 55000},
+		{Handler: handlers.HandlerLabShareSweep, Schedule: "* * * * *", Priority: jobs.PriorityNormal, TimeoutMS: 55000},
 		{Handler: handlers.HandlerLabCleanup, Schedule: "*/10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 
 		{Handler: webhooks.HandlerDeliver, Schedule: "* * * * *", Priority: jobs.PriorityNormal, TimeoutMS: 55000},

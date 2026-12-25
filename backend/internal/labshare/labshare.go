@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -58,17 +59,19 @@ func Publish(ctx context.Context, rdb *redis.Client, channel string, m Message) 
 type Recording struct {
 	ID        string
 	StartedAt time.Time
+	run       string
 }
 
 func (r Recording) encode() string {
-	return r.ID + "|" + strconv.FormatInt(r.StartedAt.UnixMilli(), 10)
+	return r.ID + "|" + strconv.FormatInt(r.StartedAt.UnixMilli(), 10) + "|" + r.run
 }
 
 func liveKey(sessionID string) string   { return "lab:rec:live:" + sessionID }
 func dataKey(recordingID string) string { return "lab:rec:data:" + recordingID }
 func metaKey(recordingID string) string { return "lab:rec:meta:" + recordingID }
 
-func StartRecording(ctx context.Context, rdb *redis.Client, sessionID string, rec Recording) error {
+func StartRecording(ctx context.Context, rdb *redis.Client, sessionID string, recordingID string, startedAt time.Time) error {
+	rec := Recording{ID: recordingID, StartedAt: startedAt, run: uuid.NewString()}
 	if err := rdb.Set(ctx, liveKey(sessionID), rec.encode(), recordTTL).Err(); err != nil {
 		return fmt.Errorf("labshare.StartRecording: %w", err)
 	}
@@ -90,12 +93,15 @@ func LiveRecording(ctx context.Context, rdb *redis.Client, sessionID string) (*R
 	if err != nil {
 		return nil, fmt.Errorf("labshare.LiveRecording: %w", err)
 	}
-	id, ms, ok := strings.Cut(raw, "|")
-	started, convErr := strconv.ParseInt(ms, 10, 64)
-	if !ok || convErr != nil {
+	parts := strings.Split(raw, "|")
+	if len(parts) != 3 {
 		return nil, fmt.Errorf("labshare.LiveRecording: malformed marker for session %s", sessionID)
 	}
-	return &Recording{ID: id, StartedAt: time.UnixMilli(started)}, nil
+	started, err := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil {
+		return nil, fmt.Errorf("labshare.LiveRecording: malformed marker for session %s", sessionID)
+	}
+	return &Recording{ID: parts[0], StartedAt: time.UnixMilli(started), run: parts[2]}, nil
 }
 
 var appendEvents = redis.NewScript(`

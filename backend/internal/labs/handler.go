@@ -76,6 +76,10 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrMissionUIDisabled:          {Status: http.StatusConflict, Code: CodeMissionOff, Message: "This lab does not run in mission mode."},
 	ErrMissionNotStarted:          {Status: http.StatusConflict, Code: CodeMissionNotStarted, Message: "Start the mission first."},
 	ErrInvalidActivity:            {Status: http.StatusBadRequest, Code: CodeInvalidActivity, Message: "Invalid activity report."},
+	ErrAttachDeclined:             {Status: http.StatusConflict, Code: CodeAttachDeclined, Message: "The learner declined. Wait a few minutes before asking again."},
+	ErrAttachNotOpen:              {Status: http.StatusConflict, Code: CodeAttachNotOpen, Message: "This request is no longer open."},
+	ErrRecordingFull:              {Status: http.StatusConflict, Code: CodeRecordingFull, Message: "This recording reached its 5 MB limit."},
+	ErrRecordingNotReady:          {Status: http.StatusConflict, Code: CodeRecordingNotReady, Message: "This recording can be played a minute or two after the lab ends."},
 	ErrInvalidDebugUI:             {Status: http.StatusBadRequest, Code: CodeInvalidDebugUI, Message: "Invalid lab interface mode."},
 }
 
