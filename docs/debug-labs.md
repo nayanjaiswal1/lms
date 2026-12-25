@@ -833,6 +833,8 @@ It carries no org, build, lab or task-version ids and no catalog tags: the impor
 3. bundles and block payloads are uploaded to the private bucket (content-addressed `PutBundle`, idempotent, before the transaction);
 4. **one transaction** for all recipes: a `verified` `lab_builds` row with id `canonical.ID(recipe_id, "build:"+hash+":"+runtime)` (`ON CONFLICT DO NOTHING`; an in-app verified build already holding the `(recipe, hash, runtime)` slot is reused), its variants and block usages, then `publishLab`, which cuts the task version and writes `lab_catalog_meta` via `catalogOf`.
 
+**Repair.** When a reused build names a bundle that is no longer in the store, the import replaces that variant with the one in the labset (`repairVariants`). Rendering is not byte-identical between runs, so uploading the new bundles alone would leave the build pointing at the missing ones, and every start would fail with "The specified key does not exist". A build whose bundles all exist is never touched, because running sessions use them.
+
 Re-importing the same labset is a no-op (same build, `Unchanged`). **Rollback** = import the older labset: it cuts a new task version pointing at the older build (`lab.build_gc` never deletes a build a task version references). Running sessions stay pinned to their task version either way.
 
 **No fallback:** `import-lab-artifacts.sh --assemble-only`, run before a deploy, assembles the labset from the cache for the recorded `lab-debug` image, the one `push-lab-images.sh` pushes after it; it verifies nothing. A recipe missing there, or a mismatched artifact later, fails loudly, and the previously deployed backend and labs stay as they were (unpublished on a fresh environment). There is no in-app build to fall back to.

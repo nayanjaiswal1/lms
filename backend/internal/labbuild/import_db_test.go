@@ -315,3 +315,29 @@ func (f *importFixture) requireNothingWritten(t *testing.T) {
 		require.Failf(t, "uploaded before refusing", "%s", k)
 	}
 }
+
+func TestImportLabset_RepairsAReusedBuildOnlyWhenItsBundlesAreGone(t *testing.T) {
+	ctx := context.Background()
+	f := newImportFixture(t)
+	importSeed := func(seed string) ImportedRecipe {
+		res, err := f.svc.ImportLabset(ctx, f.writeLabset(t, runtimeA, seed), ImportOptions{ExpectRuntimeID: runtimeA})
+		require.NoError(t, err)
+		return res.Recipes[0]
+	}
+	graderKey := func(buildID string) (key string) {
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT grader_bundle_key FROM lab_build_variants WHERE build_id = $1`, buildID).Scan(&key))
+		return key
+	}
+	build := importSeed("a").BuildID
+	original := graderKey(build)
+
+	require.True(t, importSeed("b").ReusedBuild)
+	require.Equal(t, original, graderKey(build), "a healthy build keeps the files its sessions use")
+
+	require.NoError(t, f.store.Delete(ctx, original))
+	require.Equal(t, build, importSeed("b").BuildID)
+	repaired := graderKey(build)
+	require.NotEqual(t, original, repaired)
+	_, err := f.store.Download(ctx, repaired)
+	require.NoError(t, err)
+}
