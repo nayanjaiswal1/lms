@@ -19,6 +19,9 @@ import { getKnowledgeChecksHidden, getUiPreferences } from '@/lib/server/ui-pref
 import { KnowledgeChecksProvider } from '@/lib/courses/knowledge-check-settings'
 import { accentTriples, isCustomAccent } from '@/lib/ui-accent'
 import { getCspNonce } from '@/lib/server/csp-nonce'
+import { getLocale, localeMessages, staleLocaleCookie } from '@/lib/server/i18n'
+import { I18nProvider } from '@/lib/i18n/context'
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, localeDirection } from '@/lib/i18n/translate'
 import { Toaster } from '@nayanjaiswal1/kit/ui/sonner'
 import { BackGuard } from '@/components/shared/back-guard'
 import { AppMotionConfig } from '@/components/shared/app-motion-config'
@@ -110,13 +113,14 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const nonce = await getCspNonce()
+  const [nonce, locale] = await Promise.all([getCspNonce(), getLocale()])
   return (
     <html
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} ${gochiHand.variable}`}
       data-scroll-behavior="smooth"
-      lang="en"
+      dir={localeDirection(locale)}
+      lang={locale}
     >
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
@@ -129,13 +133,15 @@ export default async function RootLayout({
           attribute="class"
           defaultTheme="system"
         >
-          <NuqsAdapter>
-            <Suspense fallback={<PageSkeleton />}>
-              <AppProviders>{children}</AppProviders>
-            </Suspense>
-          </NuqsAdapter>
-          <Toaster />
-          <BackGuard />
+          <I18nProvider locale={locale} messages={localeMessages(locale)}>
+            <NuqsAdapter>
+              <Suspense fallback={<PageSkeleton />}>
+                <AppProviders>{children}</AppProviders>
+              </Suspense>
+            </NuqsAdapter>
+            <Toaster dir={localeDirection(locale)} />
+            <BackGuard />
+          </I18nProvider>
         </ThemeProvider>
       </body>
     </html>
@@ -149,7 +155,7 @@ function accentScript(accent: string): string {
 }
 
 async function AppProviders({ children }: { children: React.ReactNode }) {
-  const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs, nonce, knowledgeChecksHidden] = await Promise.all([
+  const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs, nonce, knowledgeChecksHidden, staleLocale] = await Promise.all([
     getFeatureConfig(),
     getMyPermissions(),
     getActiveLabSession(),
@@ -159,11 +165,12 @@ async function AppProviders({ children }: { children: React.ReactNode }) {
     getUiPreferences(),
     getCspNonce(),
     getKnowledgeChecksHidden(),
+    staleLocaleCookie(),
   ])
 
   return (
     <>
-      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `var e=document.documentElement,d=e.dataset;e.style.fontSize=${JSON.stringify(`${(uiPrefs.fontSize / 16) * 100}%`)};d.font=${JSON.stringify(uiPrefs.font)};d.leading=${JSON.stringify(uiPrefs.leading)};d.radius=${JSON.stringify(uiPrefs.radius)};d.motion=${JSON.stringify(uiPrefs.motion)};${accentScript(uiPrefs.accent)}d.nav=${JSON.stringify(uiPrefs.nav)}` }} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `var e=document.documentElement,d=e.dataset;e.style.fontSize=${JSON.stringify(`${(uiPrefs.fontSize / 16) * 100}%`)};d.font=${JSON.stringify(uiPrefs.font)};d.leading=${JSON.stringify(uiPrefs.leading)};d.radius=${JSON.stringify(uiPrefs.radius)};d.motion=${JSON.stringify(uiPrefs.motion)};${accentScript(uiPrefs.accent)}d.nav=${JSON.stringify(uiPrefs.nav)};${staleLocale ? `document.cookie=${JSON.stringify(`${LOCALE_COOKIE}=${staleLocale};path=/;max-age=${LOCALE_COOKIE_MAX_AGE};samesite=lax`)}` : ''}` }} />
     <FeatureFlagProvider
       entitlements={entitlements}
       lockedInfo={lockedInfo}

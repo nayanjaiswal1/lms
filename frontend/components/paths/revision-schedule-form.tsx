@@ -70,7 +70,7 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
               <Button
                 aria-pressed={active}
                 className={cn(
-                  "h-auto p-0 text-left text-sm font-normal transition-colors hover:text-foreground",
+                  "h-auto p-0 text-start text-sm font-normal transition-colors hover:text-foreground",
                   active ? "font-medium text-foreground underline decoration-2 underline-offset-4" : "text-muted-foreground",
                 )}
                 key={preset.label}
@@ -78,7 +78,7 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
                 variant="unstyled"
                 onClick={() => form.setValue("steps", toSteps(preset.days), { shouldDirty: true })}
               >
-                {preset.label} <span className="ml-1 text-xs font-normal tabular-nums text-muted-foreground">{preset.days.join(" · ")}</span>
+                {preset.label} <span className="ms-1 text-xs font-normal tabular-nums text-muted-foreground">{preset.days.join(" · ")}</span>
               </Button>
             );
           })}
@@ -87,18 +87,18 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
         <div>
           <ol className="flex overflow-x-auto">
             {fields.map((field, i) => (
-              <li className={cn("group relative flex min-w-24 flex-1 flex-col border-y border-l border-input", i === 0 && "rounded-l-md")} key={field.id}>
+              <li className={cn("group relative flex min-w-24 flex-1 flex-col border-y border-s border-input", i === 0 && "rounded-s-md")} key={field.id}>
                 <span
                   className={cn(
                     "flex h-8 items-center justify-center gap-1.5 border-b border-input bg-muted/40 text-xs transition-colors group-focus-within:bg-primary group-focus-within:text-primary-foreground",
-                    i === 0 && "rounded-tl-md",
+                    i === 0 && "rounded-ss-md",
                   )}
                 >
                   <span className="font-semibold">{i + 1}</span>
                   <span className="tabular-nums opacity-70">{landing[i] ? `Day ${landing[i]}` : ""}</span>
                 </span>
                 <FormInputField
-                  className={cn(styles.stepper, "h-12 rounded-none border-0 bg-transparent pl-3 pr-0 text-base font-medium tabular-nums shadow-none focus-visible:relative focus-visible:z-raised")}
+                  className={cn(styles.stepper, "h-12 rounded-none border-0 bg-transparent ps-3 pe-0 text-base font-medium tabular-nums shadow-none focus-visible:relative focus-visible:z-raised")}
                   control={form.control}
                   hideLabel
                   inputMode="numeric"
@@ -111,7 +111,7 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
                 {fields.length > 1 && (
                   <Button
                     aria-label={`Remove number ${i + 1}`}
-                    className="absolute right-1 top-1.5 z-raised h-5 w-5 rounded-full opacity-40 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+                    className="absolute end-1 top-1.5 z-raised h-5 w-5 rounded-full opacity-40 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
                     size="icon"
                     type="button"
                     variant="ghost"
@@ -122,14 +122,14 @@ export function RevisionScheduleForm({ pathId, intervals, onDone }: RevisionSche
                 )}
               </li>
             ))}
-            <li className="flex min-w-24 flex-1 flex-col rounded-r-md border border-input">
-              <span className="flex h-8 items-center justify-center gap-1.5 rounded-tr-md border-b border-primary bg-primary text-xs text-primary-foreground">
+            <li className="flex min-w-24 flex-1 flex-col rounded-e-md border border-input">
+              <span className="flex h-8 items-center justify-center gap-1.5 rounded-se-md border-b border-primary bg-primary text-xs text-primary-foreground">
                 <Check aria-hidden className="h-3.5 w-3.5" />
                 <span className="tabular-nums">{landing.length > 0 ? `Day ${landing[landing.length - 1]}` : ""}</span>
               </span>
               <Button
                 aria-label="Add a step"
-                className="h-12 w-full rounded-none rounded-br-md"
+                className="h-12 w-full rounded-none rounded-ee-md"
                 disabled={fields.length >= REVISION_MAX_STEPS}
                 size="icon"
                 type="button"

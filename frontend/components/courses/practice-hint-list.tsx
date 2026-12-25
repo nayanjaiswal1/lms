@@ -34,7 +34,7 @@ export function PracticeHintList({ problemId, initial, solved }: PracticeHintLis
       <h2 className="text-base font-semibold">Hints ({shown} of {hints.count})</h2>
       <ol aria-live="polite" className="flex flex-col gap-3">
         {hints.revealed.map((text, i) => (
-          <li className="border-l-2 border-border pl-4" key={i}>
+          <li className="border-s-2 border-border ps-4" key={i}>
             <PromptRenderer text={text} textClassName="text-sm leading-relaxed" />
           </li>
         ))}

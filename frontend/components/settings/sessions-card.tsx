@@ -18,6 +18,7 @@ import {
 } from "@nayanjaiswal1/kit/ui/alert-dialog";
 import { revokeSessionAction } from "@/app/(app)/settings/security/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface DeviceSession {
   id: string;
@@ -33,6 +34,7 @@ interface SessionsCardProps {
 }
 
 export function SessionsCard({ sessions }: SessionsCardProps) {
+  const { t, text, intlLocale } = useI18n();
   const [target, setTarget] = useState<DeviceSession | null>(null);
 
   async function handleRevoke() {
@@ -40,20 +42,20 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
     const result = await revokeSessionAction(target.id);
     setTarget(null);
     if (!result.ok) {
-      toast.error(result.error ?? "Couldn't sign out that device.");
+      toast.error(text(result.error ?? "Couldn't sign out that device."));
       return;
     }
-    toast.success("Device signed out.");
+    toast.success(t("Device signed out."));
   }
 
   return (
     <section aria-labelledby="sessions-heading" className="card-base p-6 space-y-5">
       <div>
         <h2 className="text-lg font-semibold text-foreground" id="sessions-heading">
-          Signed-in devices
+          {t("Signed-in devices")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Sign out any device you don&apos;t recognise. It is cut off right away.
+          {t("Sign out any device you don't recognise. It is cut off right away.")}
         </p>
       </div>
 
@@ -64,16 +66,16 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
               <Monitor aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">
-                  {s.device_hint ?? "Unknown device"}
-                  {s.current && <Badge className="ml-2" variant="secondary">This device</Badge>}
+                  {s.device_hint ?? t("Unknown device")}
+                  {s.current && <Badge className="ms-2" variant="secondary">{t("This device")}</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {s.ip ? `${ipNetwork(s.ip)} · ` : ""}Signed in {formatOptionalDate(s.started_at)} · Active {formatOptionalDate(s.last_active_at)}
+                  {s.ip ? `${ipNetwork(s.ip)} · ` : ""}{t("Signed in {started} · Active {active}", { started: formatOptionalDate(s.started_at, { t, intlLocale }), active: formatOptionalDate(s.last_active_at, { t, intlLocale }) })}
                 </p>
               </div>
             </div>
             <Button className="touch-target" size="sm" variant="outline" onClick={() => setTarget(s)}>
-              Sign out
+              {t("Sign out")}
             </Button>
           </li>
         ))}
@@ -82,20 +84,20 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
       <AlertDialog open={target !== null} onOpenChange={(open) => !open && setTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Sign out this device?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Sign out this device?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {target?.current
-                ? "This is the device you're using now — you'll be taken to the sign-in page."
-                : "It will need to sign in again."}
+                ? t("This is the device you're using now — you'll be taken to the sign-in page.")
+                : t("It will need to sign in again.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={handleRevoke}
             >
-              Sign out
+              {t("Sign out")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

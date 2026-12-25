@@ -33,7 +33,7 @@ function DeliveryRow({ delivery: d }: { delivery: WebhookDelivery }) {
         <span className="text-sm font-medium">{WEBHOOK_EVENT_LABEL[d.event_type] ?? d.event_type}</span>
         <span className="text-sm text-muted-foreground">{formatDateTime(d.created_at)}</span>
         {d.status !== "pending" && (
-          <Button className="ml-auto" disabled={pending} size="sm" type="button" variant="outline" onClick={replay}>
+          <Button className="ms-auto" disabled={pending} size="sm" type="button" variant="outline" onClick={replay}>
             {pending ? "Queueing…" : "Send again"}
           </Button>
         )}

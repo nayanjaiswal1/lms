@@ -58,15 +58,15 @@ export default async function PermissionsPage() {
             <ResponsiveTable>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-6 font-medium">Name</th>
+                  <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                    <th className="pb-2 pe-6 font-medium">Name</th>
                     <th className="pb-2 font-medium">Description</th>
                   </tr>
                 </thead>
                 <tbody>
                   {grouped[module].map((p) => (
                     <tr className="whitespace-nowrap border-b border-border last:border-0" key={p.id}>
-                      <td className="py-3 pr-6 font-medium whitespace-normal break-words">{p.name}</td>
+                      <td className="py-3 pe-6 font-medium whitespace-normal break-words">{p.name}</td>
                       <td className="py-3 text-muted-foreground whitespace-normal min-w-40 max-w-md break-words">{p.description}</td>
                     </tr>
                   ))}

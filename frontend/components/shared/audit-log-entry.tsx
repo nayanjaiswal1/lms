@@ -49,7 +49,7 @@ export function AuditLogEntry({ action, targetType, targetId, actor, createdAt, 
           {targetType && (
             <span className="min-w-0 text-xs text-muted-foreground">
               {targetType}
-              {targetId && <span className="ml-1 break-all font-mono text-foreground">#{UUID_RE.test(targetId) ? targetId.slice(0, 8) : targetId}</span>}
+              {targetId && <span className="ms-1 break-all font-mono text-foreground">#{UUID_RE.test(targetId) ? targetId.slice(0, 8) : targetId}</span>}
             </span>
           )}
         </div>

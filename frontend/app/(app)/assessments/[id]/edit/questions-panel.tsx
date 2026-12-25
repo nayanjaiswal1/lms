@@ -136,10 +136,10 @@ export function QuestionsPanel({ assessment, attached, bank, tags }: QuestionsPa
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               aria-label="Search questions"
-              className="h-9 w-full pl-9 sm:w-56"
+              className="h-9 w-full ps-9 sm:w-56"
               placeholder="Search questions…"
               type="search"
               value={attachedQuery}

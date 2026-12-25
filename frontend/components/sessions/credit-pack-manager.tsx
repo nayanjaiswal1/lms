@@ -130,29 +130,29 @@ export function CreditPackManager({ packs }: CreditPackManagerProps) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="pb-2 pr-6 font-medium">Name</th>
-                <th className="pb-2 pr-6 font-medium">Sessions</th>
-                <th className="pb-2 pr-6 font-medium">Price</th>
-                <th className="pb-2 pr-6 font-medium">Status</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="pb-2 pe-6 font-medium">Name</th>
+                <th className="pb-2 pe-6 font-medium">Sessions</th>
+                <th className="pb-2 pe-6 font-medium">Price</th>
+                <th className="pb-2 pe-6 font-medium">Status</th>
                 <th className="pb-2 font-medium" />
               </tr>
             </thead>
             <tbody>
               {packs.map((pack) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={pack.id}>
-                  <td className="min-w-0 py-3 pr-6">
+                  <td className="min-w-0 py-3 pe-6">
                     <p className="font-medium">{pack.name}</p>
                     {pack.description && (
                       <p className="truncate text-xs text-muted-foreground">{pack.description}</p>
                     )}
                   </td>
-                  <td className="py-3 pr-6 text-muted-foreground">{pack.sessions}</td>
-                  <td className="py-3 pr-6 text-muted-foreground">{formatMoney(pack.price_cents, pack.currency)}</td>
-                  <td className="py-3 pr-6">
+                  <td className="py-3 pe-6 text-muted-foreground">{pack.sessions}</td>
+                  <td className="py-3 pe-6 text-muted-foreground">{formatMoney(pack.price_cents, pack.currency)}</td>
+                  <td className="py-3 pe-6">
                     {pack.active ? <Badge variant="default">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
                   </td>
-                  <td className="py-3 text-right">
+                  <td className="py-3 text-end">
                     <Button size="sm" variant="outline" onClick={() => void setEditingId(pack.id)}>
                       Edit
                     </Button>

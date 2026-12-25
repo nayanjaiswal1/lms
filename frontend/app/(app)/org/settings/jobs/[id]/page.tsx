@@ -128,14 +128,14 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <div className="card-base p-6">
         <h3 className="text-base font-semibold text-foreground mb-4">
           Run History
-          {runs.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">({runs.length} {runs.length === 1 ? "attempt" : "attempts"})</span>}
+          {runs.length > 0 && <span className="ms-2 text-sm font-normal text-muted-foreground">({runs.length} {runs.length === 1 ? "attempt" : "attempts"})</span>}
         </h3>
 
         {runs.length === 0 ? (
           <div className="empty-state py-8"><p className="text-sm text-muted-foreground">No runs recorded yet.</p></div>
         ) : (
           <ResponsiveTable>
-            <table className="w-full text-left">
+            <table className="w-full text-start">
               <thead>
                 <tr className="whitespace-nowrap border-b border-border">
                   {["Attempt", "Status", "Duration", "Error", "Started"].map((h) => (

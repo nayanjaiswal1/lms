@@ -58,7 +58,7 @@ export function NewJDDialog({ label = "New JD analysis" }: { label?: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button><Plus aria-hidden className="mr-2 h-4 w-4" />{label}</Button>
+        <Button><Plus aria-hidden className="me-2 h-4 w-4" />{label}</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader><DialogTitle>Analyze a job description</DialogTitle></DialogHeader>

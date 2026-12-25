@@ -110,7 +110,7 @@ export default async function ResultsPage({ params }: PageProps) {
                       style={{ '--progress': `${Math.round(q.correct_rate)}%` } as React.CSSProperties}
                     />
                   </div>
-                  <span className="w-12 text-right text-sm tabular-nums">
+                  <span className="w-12 text-end text-sm tabular-nums">
                     {Math.round(q.correct_rate)}%
                   </span>
                 </div>

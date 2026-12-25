@@ -35,10 +35,9 @@ export const COURSE_ENROLLMENT_COPY = {
   START_LABEL:        "Start",
   REVIEW_LABEL:       "Review",
   COMPLETED_LABEL:    "Completed",
-  instructorLabel:    (name: string) => `with ${name}`,
-  progressLabel:      (done: number, total: number) => `${done} of ${total} lessons`,
-  basicDescription:   (difficulty: string, tags: string[]) =>
-    tags.length > 0 ? `A ${difficulty} course covering ${tags.slice(0, 3).join(", ")}.` : `A ${difficulty} self-paced course.`,
+  PROGRESS_LABEL:     "{done} of {total} lessons",
+  TOPICS_DESCRIPTION: "A {difficulty} course covering {topics}.",
+  PLAIN_DESCRIPTION:  "A {difficulty} self-paced course.",
   PAID_HINT:          "Paid courses can't be unenrolled. Archive it instead.",
   ARCHIVED_TOAST:     "Course archived. It's hidden from My Courses but stays open here.",
   UNARCHIVED_TOAST:   "Course restored to My Courses.",
@@ -750,10 +749,6 @@ export const DEBUG_UI_OPTIONS = [
 export const LANGUAGE_OPTIONS = [
   { label: "English",    value: "en" },
   { label: "हिन्दी (Hindi)", value: "hi" },
-  { label: "Español",    value: "es" },
-  { label: "Français",   value: "fr" },
-  { label: "Deutsch",    value: "de" },
-  { label: "Português",  value: "pt" },
 ] as const;
 
 export const CAPTION_LANGUAGES: { label: string; value: string }[] = [

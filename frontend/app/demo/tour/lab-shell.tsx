@@ -51,7 +51,7 @@ export function LabTaskPanel({ tasks, passed, hints }: LabTaskPanelProps) {
         </div>
       )}
       <Button disabled={hintLevel >= hints.length} size="sm" variant="outline" onClick={() => setHintLevel((l) => l + 1)}>
-        <Lightbulb aria-hidden className="mr-2 h-3.5 w-3.5" />
+        <Lightbulb aria-hidden className="me-2 h-3.5 w-3.5" />
         Hint ({hintLevel}/{hints.length})
       </Button>
     </section>

@@ -68,7 +68,7 @@ export function PlacementPanel({ pathId, status }: PlacementPanelProps) {
       {status.skippable.length > 0 && (
         <details>
           <summary className="cursor-pointer text-sm font-medium">You can skip {status.skippable.length} {status.skippable.length === 1 ? "topic" : "topics"}</summary>
-          <ul className="my-2 max-h-48 list-disc overflow-y-auto pl-5 text-sm text-muted-foreground">
+          <ul className="my-2 max-h-48 list-disc overflow-y-auto ps-5 text-sm text-muted-foreground">
             {status.skippable.map((s) => <li key={s.topic_tag}>{s.title}</li>)}
           </ul>
           <Button disabled={pending} size="sm" variant="outline" onClick={() => skip(status.skippable.map((s) => s.topic_tag))}>

@@ -25,6 +25,7 @@ interface SavedUiPrefs {
   accent?: string;
   nav?: string;
   knowledge_checks?: string;
+  locale?: string;
 }
 
 interface ProfileResponse {
@@ -40,6 +41,10 @@ const fetchSavedUiPrefs = cache(async (): Promise<SavedUiPrefs | null> => {
     return null;
   }
 });
+
+export async function getAccountLocale(): Promise<string | null> {
+  return (await fetchSavedUiPrefs())?.locale ?? null;
+}
 
 export async function getKnowledgeChecksHidden(): Promise<boolean> {
   return (await fetchSavedUiPrefs())?.knowledge_checks === "off";

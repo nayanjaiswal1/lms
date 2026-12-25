@@ -67,33 +67,33 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
             <ResponsiveTable>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+                  <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
                     <th className="pb-2 font-medium">Course</th>
                     <th className="pb-2 font-medium">Status</th>
                     <th className="pb-2 font-medium">Enrolled</th>
                     <th className="pb-2 font-medium">Completed</th>
                     <th className="pb-2 font-medium">Avg progress</th>
-                    <th className="pb-2 pr-4 font-medium">Active (7d)</th>
-                    <th className="pb-2 pr-4 font-medium">Revenue</th>
-                    <th className="pb-2 pr-4 font-medium">Refunded</th>
+                    <th className="pb-2 pe-4 font-medium">Active (7d)</th>
+                    <th className="pb-2 pe-4 font-medium">Revenue</th>
+                    <th className="pb-2 pe-4 font-medium">Refunded</th>
                     <th className="pb-2 font-medium">Net</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {summaries.courses.map((c) => (
                     <tr className="whitespace-nowrap" key={c.course_id}>
-                      <td className="max-w-xs py-3 pr-4">
+                      <td className="max-w-xs py-3 pe-4">
                         <Link className="block truncate font-medium hover:underline" href={ROUTES.courseEditAnalytics(c.slug)}>
                           {c.title}
                         </Link>
                       </td>
-                      <td className="py-3 pr-4"><Badge variant="secondary">{c.status}</Badge></td>
-                      <td className="py-3 pr-4">{c.enrolled}</td>
-                      <td className="py-3 pr-4">{c.completed}</td>
-                      <td className="py-3 pr-4 text-primary">{Math.round(c.avg_progress_pct)}%</td>
-                      <td className="py-3 pr-4">{c.active_last_7d}</td>
-                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.gross_cents, c.currency) : "-"}</td>
-                      <td className="py-3 pr-4">{c.currency ? formatMoney(c.refunded_cents, c.currency) : "-"}</td>
+                      <td className="py-3 pe-4"><Badge variant="secondary">{c.status}</Badge></td>
+                      <td className="py-3 pe-4">{c.enrolled}</td>
+                      <td className="py-3 pe-4">{c.completed}</td>
+                      <td className="py-3 pe-4 text-primary">{Math.round(c.avg_progress_pct)}%</td>
+                      <td className="py-3 pe-4">{c.active_last_7d}</td>
+                      <td className="py-3 pe-4">{c.currency ? formatMoney(c.gross_cents, c.currency) : "-"}</td>
+                      <td className="py-3 pe-4">{c.currency ? formatMoney(c.refunded_cents, c.currency) : "-"}</td>
                       <td className="py-3">{c.currency ? formatMoney(c.net_cents, c.currency) : "-"}</td>
                     </tr>
                   ))}

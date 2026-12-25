@@ -26,7 +26,7 @@ export function ShareProfileButton({ mentorName, path, className }: ShareProfile
 
   return (
     <Button className={className} size="sm" variant="outline" onClick={handleShare}>
-      <Share2 aria-hidden className="mr-1.5 h-4 w-4" />
+      <Share2 aria-hidden className="me-1.5 h-4 w-4" />
       Share
     </Button>
   );

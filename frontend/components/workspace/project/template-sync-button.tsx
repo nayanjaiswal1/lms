@@ -27,7 +27,7 @@ export function TemplateSyncButton({ assignmentId }: TemplateSyncButtonProps) {
 
   return (
     <Button disabled={pending} variant="outline" onClick={() => void handleSync()}>
-      <UploadCloud aria-hidden className="mr-1.5 h-4 w-4" />
+      <UploadCloud aria-hidden className="me-1.5 h-4 w-4" />
       {pending ? "Starting…" : "Sync template update"}
     </Button>
   );

@@ -64,7 +64,7 @@ export function MyCheckpointList({ checkpoints }: MyCheckpointListProps) {
           {cp.status === "graded" && (
             <p className="text-sm">
               <span className="font-semibold text-primary">{cp.score}/100</span>
-              {cp.feedback && <span className="ml-2 text-muted-foreground">{cp.feedback}</span>}
+              {cp.feedback && <span className="ms-2 text-muted-foreground">{cp.feedback}</span>}
             </p>
           )}
         </article>

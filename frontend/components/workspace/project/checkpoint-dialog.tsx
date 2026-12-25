@@ -100,7 +100,7 @@ export function CheckpointDialog({ assignmentId, checkpoint, nextPosition = 1 }:
           </Button>
         ) : (
           <Button size="sm">
-            <Plus aria-hidden className="mr-1.5 h-4 w-4" />
+            <Plus aria-hidden className="me-1.5 h-4 w-4" />
             Add checkpoint
           </Button>
         )}

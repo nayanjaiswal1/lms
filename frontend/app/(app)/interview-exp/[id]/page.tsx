@@ -55,7 +55,7 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
                 <h3 className="font-semibold text-foreground">{entry.round_label}</h3>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{entry.content}</p>
               </div>
-              <div className="flex flex-col gap-3 pl-2">
+              <div className="flex flex-col gap-3 ps-2">
                 {entry.qna.map((qna) => (
                   <QnaBlock key={qna.id} qna={qna} />
                 ))}

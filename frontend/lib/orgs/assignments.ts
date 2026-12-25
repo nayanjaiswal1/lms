@@ -59,8 +59,8 @@ export const STATE_LABEL: Record<AssignmentState, string> = {
   completed: "Completed",
 };
 
-export function formatDue(due: string | null): string {
-  return due ? new Date(due).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "No due date";
+export function formatDue(due: string | null, locale?: string): string {
+  return due ? new Date(due).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) : "No due date";
 }
 
 export function dueFromDateInput(day: string): string | null {

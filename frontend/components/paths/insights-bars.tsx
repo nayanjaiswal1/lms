@@ -15,7 +15,7 @@ export function InsightBars({ rows, fillClass = "progress-fill-success" }: Insig
           <span aria-hidden className="progress-track flex-1">
             <span className={cn("progress-fill block", fillClass)} style={{ "--progress": `${row.total ? (row.done / row.total) * 100 : 0}%` } as React.CSSProperties} />
           </span>
-          <span className="w-14 shrink-0 text-right tabular-nums text-foreground">
+          <span className="w-14 shrink-0 text-end tabular-nums text-foreground">
             {row.done}
             <span className="text-muted-foreground">/{row.total}</span>
           </span>

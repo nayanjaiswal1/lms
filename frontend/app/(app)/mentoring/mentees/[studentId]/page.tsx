@@ -58,7 +58,7 @@ export default async function MenteeProgressPage({ params }: MenteeProgressPageP
       {progress.upcoming_session && (
         <section className="mb-8 flex flex-col gap-3">
           <h2 className="section-title">Next session</h2>
-          <div className="card-raised rounded-lg border-l-4 border-l-primary p-1">
+          <div className="card-raised rounded-lg border-s-4 border-s-primary p-1">
             <SessionCard viewerIsMentor session={progress.upcoming_session} />
           </div>
         </section>

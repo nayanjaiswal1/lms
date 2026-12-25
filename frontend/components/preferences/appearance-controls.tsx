@@ -21,6 +21,7 @@ import {
   type UiFont,
   type UiPreferences,
 } from "@/lib/constants"
+import { useI18n } from "@/lib/i18n/context"
 
 export interface AppearanceDraft extends UiPreferences {
   theme: string
@@ -62,23 +63,24 @@ function AccentSwatch({ active, color, label, onSelect }: AccentSwatchProps) {
 const GROUP = "text-xs font-semibold text-muted-foreground"
 
 export function AppearanceControls({ draft, onChange }: AppearanceControlsProps) {
+  const { t } = useI18n()
   return (
     <div className="space-y-6">
       <section aria-labelledby="ap-text" className="space-y-1">
-        <h3 className={GROUP} id="ap-text">Text</h3>
+        <h3 className={GROUP} id="ap-text">{t("Text")}</h3>
         <div className="divide-y divide-border">
-          <PrefRow description="Scales the whole interface." label="Text size" labelId="ap-size" stacked>
+          <PrefRow description={t("Scales the whole interface.")} label={t("Text size")} labelId="ap-size" stacked>
             <div className="flex flex-wrap items-center gap-4">
               <Slider
                 className="min-w-40 flex-1"
                 max={UI_FONT_SIZE_MAX}
                 min={UI_FONT_SIZE_MIN}
                 step={1}
-                thumbLabel="Text size in pixels"
+                thumbLabel={t("Text size in pixels")}
                 value={[draft.fontSize]}
                 onValueChange={([fontSize]) => onChange({ fontSize })}
               />
-              <output className="w-12 text-right text-sm font-medium tabular-nums" htmlFor="ap-size">{draft.fontSize} px</output>
+              <output className="w-12 text-end text-sm font-medium tabular-nums" htmlFor="ap-size">{draft.fontSize} px</output>
               {UI_FONT_SIZE_PRESETS.map((p) => (
                 <Button
                   aria-pressed={draft.fontSize === p.value}
@@ -88,12 +90,12 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
                   variant={draft.fontSize === p.value ? "secondary" : "outline"}
                   onClick={() => onChange({ fontSize: p.value })}
                 >
-                  {p.label}
+                  {t(p.label)}
                 </Button>
               ))}
             </div>
           </PrefRow>
-          <PrefRow label="Font" labelId="ap-font" stacked>
+          <PrefRow label={t("Font")} labelId="ap-font" stacked>
             <RadioGroup
               aria-labelledby="ap-font"
               className="grid grid-cols-2 gap-2 sm:grid-cols-4"
@@ -105,13 +107,13 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
                   <RadioGroupItem id={`ap-font-${o.value}`} value={o.value} />
                   <span className="min-w-0">
                     <span className="block text-lg leading-none" style={{ fontFamily: o.sample }}>Aa</span>
-                    <span className="block truncate text-xs font-normal text-muted-foreground">{o.label}</span>
+                    <span className="block truncate text-xs font-normal text-muted-foreground">{t(o.label)}</span>
                   </span>
                 </Label>
               ))}
             </RadioGroup>
           </PrefRow>
-          <PrefRow description="Lessons and notes." label="Line spacing" labelId="ap-leading">
+          <PrefRow description={t("Lessons and notes.")} label={t("Line spacing")} labelId="ap-leading">
             <SegmentedOption
               itemWidth="5rem"
               labelId="ap-leading"
@@ -124,19 +126,19 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
       </section>
 
       <section aria-labelledby="ap-look" className="space-y-1">
-        <h3 className={GROUP} id="ap-look">Look</h3>
+        <h3 className={GROUP} id="ap-look">{t("Look")}</h3>
         <div className="divide-y divide-border">
-          <PrefRow description="This device only." label="Theme" labelId="ap-theme">
+          <PrefRow description={t("This device only.")} label={t("Theme")} labelId="ap-theme">
             <SegmentedOption itemWidth="5rem" labelId="ap-theme" options={UI_THEME_OPTIONS} value={draft.theme} onChange={(theme) => onChange({ theme })} />
           </PrefRow>
-          <PrefRow description="Buttons and highlights. Pick one or choose any color." label="Accent" labelId="ap-accent" stacked>
+          <PrefRow description={t("Buttons and highlights. Pick one or choose any color.")} label={t("Accent")} labelId="ap-accent" stacked>
             <fieldset aria-labelledby="ap-accent" className="flex flex-wrap items-center gap-2">
               {UI_ACCENT_OPTIONS.map((o) => (
                 <AccentSwatch
                   active={draft.accent === o.value}
                   color={o.value === "ink" ? "hsl(var(--foreground))" : o.value === "amber" ? "#b83b0a" : o.value}
                   key={o.value}
-                  label={o.label}
+                  label={t(o.label)}
                   onSelect={() => onChange({ accent: o.value })}
                 />
               ))}
@@ -151,11 +153,11 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
                   value={isCustomAccent(draft.accent) ? draft.accent : "#2563eb"}
                   onChange={(e) => onChange({ accent: e.target.value.toLowerCase() })}
                 />
-                {isCustomAccent(draft.accent) ? draft.accent : "Custom"}
+                {isCustomAccent(draft.accent) ? draft.accent : t("Custom")}
               </Label>
             </fieldset>
           </PrefRow>
-          <PrefRow description="Cards, inputs and buttons." label="Corners" labelId="ap-radius">
+          <PrefRow description={t("Cards, inputs and buttons.")} label={t("Corners")} labelId="ap-radius">
             <SegmentedOption
               itemWidth="5rem"
               labelId="ap-radius"
@@ -168,9 +170,9 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
       </section>
 
       <section aria-labelledby="ap-layout" className="space-y-1">
-        <h3 className={GROUP} id="ap-layout">Layout and motion</h3>
+        <h3 className={GROUP} id="ap-layout">{t("Layout and motion")}</h3>
         <div className="divide-y divide-border">
-          <PrefRow description="Where the main menu sits." label="Navigation" labelId="ap-nav">
+          <PrefRow description={t("Where the main menu sits.")} label={t("Navigation")} labelId="ap-nav">
             <SegmentedOption
               itemWidth="5rem"
               labelId="ap-nav"
@@ -179,7 +181,7 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
               onChange={(nav) => onChange({ nav: nav as UiPreferences["nav"] })}
             />
           </PrefRow>
-          <PrefRow description="Animations and transitions." label="Motion" labelId="ap-motion">
+          <PrefRow description={t("Animations and transitions.")} label={t("Motion")} labelId="ap-motion">
             <SegmentedOption
               itemWidth="6.5rem"
               labelId="ap-motion"

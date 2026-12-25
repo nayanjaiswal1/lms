@@ -38,7 +38,7 @@ export function CSVExportButtons({ workspaceId }: { workspaceId: string }) {
     <div className="flex flex-wrap gap-2">
       {KINDS.map(({ kind, label }) => (
         <Button disabled={pending !== null} key={kind} size="sm" variant="outline" onClick={() => void download(kind)}>
-          <Download aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+          <Download aria-hidden className="me-1.5 h-3.5 w-3.5" />
           {pending === kind ? "Exporting…" : `Export ${label}`}
         </Button>
       ))}

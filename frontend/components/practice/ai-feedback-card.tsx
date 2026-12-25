@@ -15,7 +15,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
         <div className="flex items-baseline gap-1">
           <span className="text-2xl font-bold text-primary">{feedback.score}</span>
           <span className="text-sm text-muted-foreground">/ {feedback.max_score}</span>
-          <span className="ml-1 text-sm text-muted-foreground">({scorePct}%)</span>
+          <span className="ms-1 text-sm text-muted-foreground">({scorePct}%)</span>
         </div>
       </div>
 
@@ -25,7 +25,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
             <CheckCircle2 aria-hidden className="h-4 w-4 text-primary" />
             Strengths
           </h4>
-          <ul className="flex flex-col gap-1 pl-1">
+          <ul className="flex flex-col gap-1 ps-1">
             {feedback.strengths.map((s, i) => (
               <li className="text-sm text-foreground" key={i}>{s}</li>
             ))}
@@ -39,7 +39,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
             <AlertCircle aria-hidden className="h-4 w-4 text-muted-foreground" />
             Areas to improve
           </h4>
-          <ul className="flex flex-col gap-1 pl-1">
+          <ul className="flex flex-col gap-1 ps-1">
             {feedback.gaps.map((g, i) => (
               <li className="text-sm text-muted-foreground" key={i}>{g}</li>
             ))}
@@ -63,7 +63,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
             <BookOpen aria-hidden className="h-4 w-4 text-muted-foreground" />
             Further reading
           </h4>
-          <ul className="flex flex-col gap-1 pl-1">
+          <ul className="flex flex-col gap-1 ps-1">
             {feedback.follow_up_resources.map((r, i) => (
               <li className="text-sm text-muted-foreground" key={i}>{r}</li>
             ))}

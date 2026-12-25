@@ -68,7 +68,7 @@ export function HintDrawer({
         </div>
 
         <ScrollArea className="flex-1 min-h-0">
-          <div className="flex flex-col gap-3 pr-2">
+          <div className="flex flex-col gap-3 pe-2">
             {revealedHints.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 No hints revealed yet for this task.

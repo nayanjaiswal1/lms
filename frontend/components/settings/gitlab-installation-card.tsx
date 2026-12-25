@@ -82,7 +82,7 @@ export function GitlabInstallationCard({ installation }: GitlabInstallationCardP
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground truncate">
             {installation.name}
-            {installation.is_default && <Badge className="ml-2 align-middle" variant="secondary">Default</Badge>}
+            {installation.is_default && <Badge className="ms-2 align-middle" variant="secondary">Default</Badge>}
           </p>
           <p className="text-xs text-muted-foreground truncate">{installation.base_url}</p>
           <p className="text-xs text-muted-foreground">

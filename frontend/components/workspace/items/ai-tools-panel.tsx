@@ -52,19 +52,19 @@ export function AIToolsPanel({ workspaceId, item, tracks, canManage }: AIToolsPa
       <div className="flex flex-wrap gap-2">
         {item.doc_status === "approved" && (
           <Button className="text-ai" disabled={pending} size="sm" variant="outline" onClick={() => run("breakdown")}>
-            <Sparkles aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+            <Sparkles aria-hidden className="me-1.5 h-3.5 w-3.5" />
             Suggest task breakdown
           </Button>
         )}
         {item.due_at && (
           <Button className="text-ai" disabled={pending} size="sm" variant="outline" onClick={() => run("why-late")}>
-            <Sparkles aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+            <Sparkles aria-hidden className="me-1.5 h-3.5 w-3.5" />
             Why is this late?
           </Button>
         )}
         {item.doc_wiki_page_id && (
           <Button className="text-ai" disabled={pending} size="sm" variant="outline" onClick={() => run("change-impact")}>
-            <Sparkles aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+            <Sparkles aria-hidden className="me-1.5 h-3.5 w-3.5" />
             Change impact
           </Button>
         )}

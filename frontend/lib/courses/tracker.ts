@@ -1,3 +1,5 @@
+import { ENGLISH } from "@/lib/i18n/translate";
+import type { Translate } from "@/lib/i18n/translate";
 import { moduleKind } from "@/lib/courses/module-types";
 import type { ItemGroup } from "@/lib/paths/group-items";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
@@ -117,20 +119,20 @@ export function minutesLeft(sections: CourseSection[], doneIds: ReadonlySet<stri
   return sections.flatMap((s) => s.modules).reduce((sum, m) => (doneIds.has(m.id) ? sum : sum + (m.estimated_minutes ?? 0)), 0);
 }
 
-export function formatMinutes(totalMinutes: number): string {
-  if (totalMinutes <= 0) return "Self-paced";
+export function formatMinutes(totalMinutes: number, t: Translate["t"] = ENGLISH.t): string {
+  if (totalMinutes <= 0) return t("Self-paced");
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}m`;
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+  if (hours === 0) return t("{minutes}m", { minutes });
+  return minutes === 0 ? t("{hours}h", { hours }) : t("{hours}h {minutes}m", { hours, minutes });
 }
 
-export function formatHours(hours: number): string {
-  return formatMinutes(Math.round(hours * 60));
+export function formatHours(hours: number, t?: Translate["t"]): string {
+  return formatMinutes(Math.round(hours * 60), t);
 }
 
-export function courseDurationLabel(estimatedHours: number | null, moduleMinutes: number): string {
-  return estimatedHours ? formatHours(estimatedHours) : formatMinutes(moduleMinutes);
+export function courseDurationLabel(estimatedHours: number | null, moduleMinutes: number, t?: Translate["t"]): string {
+  return estimatedHours ? formatHours(estimatedHours, t) : formatMinutes(moduleMinutes, t);
 }
 
 export function answeredItem(courseId: string, moduleId: string, completed: boolean): PathItem {

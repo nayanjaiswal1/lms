@@ -14,25 +14,25 @@ export function RevenueTable({ rows, showInstructor = false }: RevenueTableProps
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-muted-foreground">
+          <tr className="text-start text-muted-foreground">
             {headings.map((h) => (
-              <th className="py-2 pr-4 font-medium" key={h} scope="col">{h}</th>
+              <th className="py-2 pe-4 font-medium" key={h} scope="col">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr className="border-t border-border tabular-nums" key={`${r.course_id}-${r.currency}`}>
-              <td className="py-2 pr-4">{r.course}</td>
-              {showInstructor && <td className="py-2 pr-4">{r.instructor || "—"}</td>}
-              <td className="py-2 pr-4">{r.sales}</td>
-              <td className="py-2 pr-4">{formatMoney(r.gross_cents, r.currency)}</td>
-              <td className="py-2 pr-4">{formatMoney(r.refund_cents, r.currency)} ({r.refunds})</td>
-              <td className="py-2 pr-4 font-medium">{formatMoney(r.net_cents, r.currency)}</td>
-              <td className="py-2 pr-4">{formatMoney(r.share_cents, r.currency)}</td>
-              <td className="py-2 pr-4">{formatMoney(r.paid_cents, r.currency)}</td>
-              <td className="py-2 pr-4">{formatMoney(r.paying_cents, r.currency)}</td>
-              <td className="py-2 pr-4">{formatMoney(r.unpaid_cents, r.currency)}</td>
+              <td className="py-2 pe-4">{r.course}</td>
+              {showInstructor && <td className="py-2 pe-4">{r.instructor || "—"}</td>}
+              <td className="py-2 pe-4">{r.sales}</td>
+              <td className="py-2 pe-4">{formatMoney(r.gross_cents, r.currency)}</td>
+              <td className="py-2 pe-4">{formatMoney(r.refund_cents, r.currency)} ({r.refunds})</td>
+              <td className="py-2 pe-4 font-medium">{formatMoney(r.net_cents, r.currency)}</td>
+              <td className="py-2 pe-4">{formatMoney(r.share_cents, r.currency)}</td>
+              <td className="py-2 pe-4">{formatMoney(r.paid_cents, r.currency)}</td>
+              <td className="py-2 pe-4">{formatMoney(r.paying_cents, r.currency)}</td>
+              <td className="py-2 pe-4">{formatMoney(r.unpaid_cents, r.currency)}</td>
             </tr>
           ))}
         </tbody>

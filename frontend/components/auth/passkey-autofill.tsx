@@ -6,12 +6,14 @@ import { toast } from "sonner";
 import { loginPasskeyBeginAction, loginPasskeyFinishAction } from "@/app/login/actions";
 import { prepareRequestOptions, serializeAssertedCredential } from "@nayanjaiswal1/kit/lib/webauthn";
 import ROUTES from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/context";
 
 interface PasskeyAutofillProps {
   next?: string;
 }
 
 export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
+  const { t, text } = useI18n();
   const router = useRouter();
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
         next,
       );
       if (result.error) {
-        toast.error(result.error);
+        toast.error(text(result.error));
         return;
       }
       router.push(result.redirectTo ?? ROUTES.DASHBOARD);
@@ -52,11 +54,11 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
       }
       console.error("[passkey] conditional sign-in failed:", err);
       const detail = err instanceof Error ? `${err.name}: ${err.message}` : "";
-      toast.error(detail ? `Passkey sign-in failed: ${detail}` : "Passkey sign-in failed. Please try again.");
+      toast.error(detail ? t("Passkey sign-in failed: {detail}", { detail }) : t("Passkey sign-in failed. Please try again."));
     });
 
     return () => controller.abort();
-  }, [next, router]);
+  }, [next, router, t, text]);
 
   return null;
 }

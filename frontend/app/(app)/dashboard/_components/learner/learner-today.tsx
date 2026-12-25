@@ -4,6 +4,7 @@ import { getRecommendations } from "@/lib/adaptive/server";
 import type { Recommendation } from "@/lib/adaptive/types";
 import ROUTES from "@/lib/routes";
 import { DashboardSectionHeader } from "../section-header";
+import { getI18n } from "@/lib/server/i18n";
 
 const KIND = {
   challenge: { icon: Code2, label: "Daily challenge" },
@@ -19,11 +20,12 @@ function hrefFor(item: Recommendation): string {
 }
 
 export async function LearnerToday() {
+  const { t, text } = await getI18n();
   const items = await getRecommendations().catch(() => []);
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="learner-today">
-      <DashboardSectionHeader id="learner-today" title="Picked for you today" />
+      <DashboardSectionHeader id="learner-today" title={t("Picked for you today")} />
       <ul className="divide-y divide-border rounded-xl border border-border">
         {items.map((item) => {
           const { icon: Icon, label } = KIND[item.kind];
@@ -33,10 +35,10 @@ export async function LearnerToday() {
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Link className="truncate font-medium text-foreground no-underline hover:underline" href={hrefFor(item)}>{item.title}</Link>
                 <p className="text-xs text-muted-foreground">
-                  {label}{item.difficulty ? ` · ${item.difficulty}` : ""} · {item.reason}
+                  {t(label)}{item.difficulty ? ` · ${text(item.difficulty)}` : ""} · {text(item.reason)}
                 </p>
               </div>
-              {item.done && <CheckCircle2 aria-label="Done" className="h-5 w-5 shrink-0 text-primary" />}
+              {item.done && <CheckCircle2 aria-label={t("Done")} className="h-5 w-5 shrink-0 text-primary" />}
             </li>
           );
         })}

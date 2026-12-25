@@ -54,11 +54,11 @@ export function CalendarToolbar({
             Today
           </Button>
           <div className="flex items-center rounded-md border border-border bg-background">
-            <Button aria-label="Previous" className="touch-target-dense rounded-r-none lg:h-9 lg:w-9" size="icon" variant="ghost" onClick={() => onNavigate(-1)}>
+            <Button aria-label="Previous" className="touch-target-dense rounded-e-none lg:h-9 lg:w-9" size="icon" variant="ghost" onClick={() => onNavigate(-1)}>
               <ChevronLeft aria-hidden />
             </Button>
             <span aria-hidden className="h-5 w-px bg-border" />
-            <Button aria-label="Next" className="touch-target-dense rounded-l-none lg:h-9 lg:w-9" size="icon" variant="ghost" onClick={() => onNavigate(1)}>
+            <Button aria-label="Next" className="touch-target-dense rounded-s-none lg:h-9 lg:w-9" size="icon" variant="ghost" onClick={() => onNavigate(1)}>
               <ChevronRight aria-hidden />
             </Button>
           </div>
@@ -73,7 +73,7 @@ export function CalendarToolbar({
             onChange={onViewChange}
           />
 
-          <div className="flex min-w-0 items-center gap-2 md:ml-auto">
+          <div className="flex min-w-0 items-center gap-2 md:ms-auto">
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -102,7 +102,7 @@ export function CalendarToolbar({
                     onCheckedChange={() => onToggleLayer(layer.value)}
                     onSelect={(e) => e.preventDefault()}
                   >
-                    <span aria-hidden className={cn("mr-2 h-2.5 w-2.5 rounded-full", layer.swatchClassName)} />
+                    <span aria-hidden className={cn("me-2 h-2.5 w-2.5 rounded-full", layer.swatchClassName)} />
                     {layer.label}
                   </DropdownMenuCheckboxItem>
                 ))}

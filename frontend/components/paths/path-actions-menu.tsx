@@ -84,12 +84,12 @@ export function PathActionsMenu({ path, generated }: PathActionsMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setConfirm("edit")}>
-            <Pencil aria-hidden className="mr-2 h-4 w-4" />
+            <Pencil aria-hidden className="me-2 h-4 w-4" />
             Edit details
           </DropdownMenuItem>
           {generated && (
             <DropdownMenuItem onSelect={() => setConfirmRegenerate(true)}>
-              <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
+              <RefreshCw aria-hidden className="me-2 h-4 w-4" />
               Regenerate
             </DropdownMenuItem>
           )}
@@ -102,7 +102,7 @@ export function PathActionsMenu({ path, generated }: PathActionsMenuProps) {
               )
             }
           >
-            {isPublic ? <Lock aria-hidden className="mr-2 h-4 w-4" /> : <Globe aria-hidden className="mr-2 h-4 w-4" />}
+            {isPublic ? <Lock aria-hidden className="me-2 h-4 w-4" /> : <Globe aria-hidden className="me-2 h-4 w-4" />}
             {isPublic ? "Make private" : "Share to Discover"}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -114,12 +114,12 @@ export function PathActionsMenu({ path, generated }: PathActionsMenuProps) {
               )
             }
           >
-            {archived ? <ArchiveRestore aria-hidden className="mr-2 h-4 w-4" /> : <Archive aria-hidden className="mr-2 h-4 w-4" />}
+            {archived ? <ArchiveRestore aria-hidden className="me-2 h-4 w-4" /> : <Archive aria-hidden className="me-2 h-4 w-4" />}
             {archived ? "Reactivate" : "Archive"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirmDelete(true)}>
-            <Trash2 aria-hidden className="mr-2 h-4 w-4" />
+            <Trash2 aria-hidden className="me-2 h-4 w-4" />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

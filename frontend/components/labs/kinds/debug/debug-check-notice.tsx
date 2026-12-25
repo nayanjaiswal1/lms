@@ -14,7 +14,7 @@ export function DebugCheckNotice({ problem, message, onRetry }: DebugCheckNotice
 
   const retry =
     problem === "auth" ? null : (
-      <Button className="ml-2" size="sm" variant="outline" onClick={onRetry}>
+      <Button className="ms-2" size="sm" variant="outline" onClick={onRetry}>
         Try again
       </Button>
     )

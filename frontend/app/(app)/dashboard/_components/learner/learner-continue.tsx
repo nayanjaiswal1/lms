@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, BookOpen, ListChecks, Map as MapIcon } from "lucide-react";
 
+import type { Translate } from "@/lib/i18n/translate";
 import ROUTES from "@/lib/routes";
 import type { Enrollment } from "@/lib/server/courses";
 import { DashboardEmptyState } from "../empty-state";
@@ -10,6 +11,7 @@ import { isOverloaded } from "@/lib/learning-load/load";
 import { FocusNote } from "./focus-note";
 import { loadEnrollments, loadLearningLoad, loadTracks } from "./learner-data";
 import type { TrackRow } from "./learner-data";
+import { getI18n } from "@/lib/server/i18n";
 
 const COURSE_LIMIT = 3;
 
@@ -78,14 +80,15 @@ function TrackThumb({ row }: { row: TrackRow }) {
   );
 }
 
-function courseNext(e: Enrollment): string {
+function courseNext(e: Enrollment, t: Translate["t"]): string {
   const { completed, total } = e.progress;
-  if (total === 0) return "Not started yet";
-  if (completed >= total) return "Completed";
-  return `Next: lesson ${completed + 1} of ${total}`;
+  if (total === 0) return t("Not started yet");
+  if (completed >= total) return t("Completed");
+  return t("Next: lesson {number} of {total}", { number: completed + 1, total });
 }
 
 export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean }) {
+  const { t, rich } = await getI18n();
   const [enrollments, tracks, load] = await Promise.all([loadEnrollments(), coursesOnly ? null : loadTracks(), loadLearningLoad()]);
   const courses = enrollments.filter((e) => !e.completed_at).slice(0, COURSE_LIMIT);
   const rows = tracks?.rows ?? [];
@@ -94,12 +97,12 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
     if (enrollments.length > 0) {
       return (
         <section aria-labelledby="learner-continue">
-          <DashboardSectionHeader id="learner-continue" link={{ href: ROUTES.COURSES, label: "My courses" }} title="Continue learning" />
+          <DashboardSectionHeader id="learner-continue" link={{ href: ROUTES.COURSES, label: t("My courses") }} title={t("Continue learning")} />
           <DashboardEmptyState
-            action={{ href: ROUTES.COURSES, label: "Find your next course" }}
+            action={{ href: ROUTES.COURSES, label: t("Find your next course") }}
             compact
             icon={BookOpen}
-            message="You've finished every course you're enrolled in."
+            message={t("You've finished every course you're enrolled in.")}
           />
         </section>
       );
@@ -112,21 +115,21 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
       <DashboardSectionHeader
         id="learner-continue"
         link={[
-          { href: ROUTES.COURSES, label: "My courses" },
-          ...(rows.length > 0 ? [{ href: ROUTES.PATHS, label: "My paths" }] : []),
+          { href: ROUTES.COURSES, label: t("My courses") },
+          ...(rows.length > 0 ? [{ href: ROUTES.PATHS, label: t("My paths") }] : []),
         ]}
-        title="Continue learning"
+        title={t("Continue learning")}
       />
       {isOverloaded(load) && load.items[0] && <FocusNote count={load.items.length} nearest={load.items[0]} />}
       <ul className="card-base divide-y divide-border p-0">
         {courses.map((e) => (
           <Row
-            cta={e.progress.completed > 0 ? "Resume" : "Start"}
+            cta={e.progress.completed > 0 ? t("Resume") : t("Start")}
             ctaHref={ROUTES.courseLearn(e.course.slug)}
             key={e.id}
-            kind="Course"
+            kind={t("Course")}
             meta={`${Math.round(e.progress.pct)}%`}
-            next={courseNext(e)}
+            next={courseNext(e, t)}
             pct={Math.round(e.progress.pct)}
             thumb={<CourseThumb e={e} />}
             title={e.course.title}
@@ -135,12 +138,12 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
         ))}
         {rows.map((r) => (
           <Row
-            cta="Continue"
+            cta={t("Continue")}
             ctaHref={r.continueHref}
             key={r.key}
-            kind="Path"
+            kind={t("Path")}
             meta={r.meta}
-            next={r.next && <>Next: <span className="font-medium">{r.next}</span></>}
+            next={r.next && rich("Next: {title}", { title: <span className="font-medium" key="title">{r.next}</span> })}
             pct={r.pct}
             thumb={<TrackThumb row={r} />}
             title={r.title}

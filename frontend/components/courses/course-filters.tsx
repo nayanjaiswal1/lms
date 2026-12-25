@@ -5,6 +5,7 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { toMajorUnits } from "@nayanjaiswal1/kit/lib/money";
 import type { Course } from "@/lib/server/courses";
+import { getI18n } from "@/lib/server/i18n";
 
 const DIFFICULTIES = ["beginner", "intermediate", "advanced", "expert"] as const;
 const PRICES = ["free", "paid"] as const;
@@ -147,7 +148,7 @@ function href(base: string, f: CourseFilterState, patch: Partial<CourseFilterSta
 
 type FilterField = "difficulty" | "price" | "status" | "sort" | "tags" | "duration" | "range";
 
-export function CourseFilters({
+export async function CourseFilters({
   filters,
   basePath,
   fields = ["difficulty", "tags", "price", "range", "duration", "status", "sort"],
@@ -160,11 +161,12 @@ export function CourseFilters({
   courses?: Course[];
   currency?: string;
 }) {
+  const { t, text } = await getI18n();
   const f = filters;
   const { levels, priced, sorts, tags } = catalogFacets(courses, f);
   const to = (patch: Partial<CourseFilterState>) => href(basePath, f, patch);
   const all = (key: "difficulty" | "price" | "status" | "duration", value: string) => ({
-    label: "All",
+    label: t("All"),
     href: to({ [key]: "" }),
     active: !value,
   });
@@ -179,9 +181,9 @@ export function CourseFilters({
       <FilterChip
         filtered={f.tags.length > 0}
         key="tags"
-        label={f.tags.length ? `Tags (${f.tags.length})` : "Tags"}
+        label={f.tags.length ? t("Tags ({count})", { count: f.tags.length }) : t("Tags")}
         options={[
-          { label: "All", href: to({ tags: [] }), active: f.tags.length === 0 },
+          { label: t("All"), href: to({ tags: [] }), active: f.tags.length === 0 },
           ...tagOptions.map((t) => ({ label: t, href: to({ tags: toggleTag(t) }), active: f.tags.includes(t) })),
         ]}
         showValue={false}
@@ -191,29 +193,29 @@ export function CourseFilters({
       <FilterChip
         filtered={Boolean(f.duration)}
         key="duration"
-        label="Duration"
+        label={t("Duration")}
         options={[
           all("duration", f.duration),
-          ...DURATIONS.map((d) => ({ label: d.label, href: to({ duration: d.value }), active: f.duration === d.value })),
+          ...DURATIONS.map((d) => ({ label: t(d.label), href: to({ duration: d.value }), active: f.duration === d.value })),
         ]}
       />
     ),
     range: priced ? (
       <Popover key="range">
-        <PopoverTrigger className={filterChipClass(hasRange)}>Price range</PopoverTrigger>
+        <PopoverTrigger className={filterChipClass(hasRange)}>{t("Price range")}</PopoverTrigger>
         <PopoverContent align="start" className="w-64">
           <form action={basePath} className="flex flex-col gap-3" method="get">
             {[...rangeParams].map(([k, v]) => (
               <input key={k} name={k} type="hidden" value={v} />
             ))}
-            {currency && <p className="text-xs text-muted-foreground">Prices in {currency}. A minimum above the maximum is swapped.</p>}
+            {currency && <p className="text-xs text-muted-foreground">{t("Prices in {currency}. A minimum above the maximum is swapped.", { currency })}</p>}
             <div className="flex items-center gap-2">
-              <Input aria-label="Minimum price" defaultValue={f.priceMin ?? ""} min={0} name="price_min" placeholder={currency ? `Min ${currency}` : "Min"} step="any" type="number" />
+              <Input aria-label={t("Minimum price")} defaultValue={f.priceMin ?? ""} min={0} name="price_min" placeholder={currency ? t("Min {currency}", { currency }) : t("Min")} step="any" type="number" />
               <span aria-hidden>–</span>
-              <Input aria-label="Maximum price" defaultValue={f.priceMax ?? ""} min={0} name="price_max" placeholder={currency ? `Max ${currency}` : "Max"} step="any" type="number" />
+              <Input aria-label={t("Maximum price")} defaultValue={f.priceMax ?? ""} min={0} name="price_max" placeholder={currency ? t("Max {currency}", { currency }) : t("Max")} step="any" type="number" />
             </div>
             <button className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground" type="submit">
-              Apply
+              {t("Apply")}
             </button>
           </form>
         </PopoverContent>
@@ -223,10 +225,10 @@ export function CourseFilters({
       <FilterChip
         filtered={Boolean(f.difficulty)}
         key="difficulty"
-        label="Level"
+        label={t("Level")}
         options={[
           all("difficulty", f.difficulty),
-          ...levels.map((d) => ({ label: d, href: to({ difficulty: d }), active: f.difficulty === d })),
+          ...levels.map((d) => ({ label: text(d), href: to({ difficulty: d }), active: f.difficulty === d })),
         ]}
       />
     ) : null,
@@ -234,19 +236,19 @@ export function CourseFilters({
       <FilterChip
         filtered={Boolean(f.price)}
         key="price"
-        label="Price"
-        options={[all("price", f.price), ...PRICES.map((p) => ({ label: p, href: to({ price: p }), active: f.price === p }))]}
+        label={t("Price")}
+        options={[all("price", f.price), ...PRICES.map((p) => ({ label: text(p), href: to({ price: p }), active: f.price === p }))]}
       />
     ) : null,
     status: (
       <FilterChip
         filtered={Boolean(f.status)}
         key="status"
-        label="Show"
+        label={t("Show")}
         options={[
           all("status", f.status),
-          { label: "Enrolled", href: to({ status: "enrolled" }), active: f.status === "enrolled" },
-          { label: "Not started", href: to({ status: "new" }), active: f.status === "new" },
+          { label: t("Enrolled"), href: to({ status: "enrolled" }), active: f.status === "enrolled" },
+          { label: t("Not started"), href: to({ status: "new" }), active: f.status === "new" },
         ]}
       />
     ),
@@ -254,18 +256,18 @@ export function CourseFilters({
       <FilterChip
         filtered={f.sort !== "newest"}
         key="sort"
-        label="Sort"
-        options={sorts.map((o) => ({ label: o.label, href: to({ sort: o.value }), active: f.sort === o.value }))}
+        label={t("Sort")}
+        options={sorts.map((o) => ({ label: t(o.label), href: to({ sort: o.value }), active: f.sort === o.value }))}
       />
     ),
   };
 
   return (
-    <nav aria-label="Filter courses" className="mb-6 flex flex-wrap items-center gap-2">
+    <nav aria-label={t("Filter courses")} className="mb-6 flex flex-wrap items-center gap-2">
       {fields.map((k) => chips[k])}
       {hasActiveFilters(f) && (
         <Link className="px-1 text-xs font-medium text-primary hover:underline" href={basePath} replace scroll={false}>
-          Clear
+          {t("Clear")}
         </Link>
       )}
     </nav>

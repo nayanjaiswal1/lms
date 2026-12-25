@@ -26,7 +26,7 @@ export function BlockersBreakdown({ data }: BlockersBreakdownProps) {
           if (pct === 0) return null;
           return (
             <div
-              className={`${SEGMENT_CLASS[i % SEGMENT_CLASS.length]} h-full border-r-2 border-background last:border-r-0`}
+              className={`${SEGMENT_CLASS[i % SEGMENT_CLASS.length]} h-full border-e-2 border-background last:border-e-0`}
               key={b.category}
               // eslint-disable-next-line no-restricted-syntax -- segment width is data-proportional, computed per render
               style={{ width: `${pct}%` }}

@@ -62,7 +62,7 @@ export function JournalTimeline({ entries }: JournalTimelineProps) {
     <MotionConfig reducedMotion="user">
       <motion.ol
         animate="visible"
-        className="relative flex flex-col gap-8 py-2 before:absolute before:inset-y-0 before:left-[1.125rem] before:w-0.5 before:-translate-x-1/2 before:bg-primary/20"
+        className="relative flex flex-col gap-8 py-2 before:absolute before:inset-y-0 before:start-[1.125rem] before:w-0.5 before:-translate-x-1/2 rtl:before:translate-x-1/2 before:bg-primary/20"
         initial="hidden"
         variants={listVariants}
       >
@@ -114,7 +114,7 @@ export function JournalTimeline({ entries }: JournalTimelineProps) {
       </motion.ol>
 
       {merge.selectedIds.length === 2 && (
-        <div className="fixed inset-x-4 bottom-4 z-modal flex justify-center sm:inset-x-auto sm:right-4 sm:left-auto">
+        <div className="fixed inset-x-4 bottom-4 z-modal flex justify-center sm:inset-x-auto sm:end-4 sm:start-auto">
           <div className="card-base flex items-center gap-3 border border-primary/20 p-3 shadow-raised">
             <span className="text-sm text-foreground">Merge these 2 entries into one?</span>
             <Button disabled={merge.isPending} size="sm" onClick={merge.confirmMerge}>

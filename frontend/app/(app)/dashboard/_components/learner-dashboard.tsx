@@ -14,6 +14,7 @@ import { LearnerUpNext, LearnerUpNextSkeleton } from "./learner/learner-up-next"
 import { DashboardSectionHeader } from "./section-header";
 import { ListSkeleton } from "./stat-tiles";
 import { AIConnectorNudgeSection, NextTopicSection, StandingSection, UpcomingSection } from "../sections";
+import { getI18n } from "@/lib/server/i18n";
 
 interface LearnerDashboardProps {
   firstName: string;
@@ -23,10 +24,11 @@ interface LearnerDashboardProps {
   coursesOnly?: boolean;
 }
 
-export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
+export async function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
+  const { t } = await getI18n();
   return (
     <div className="page-container">
-      <DashboardHero firstName={firstName} subtitle="Pick up where you left off.">
+      <DashboardHero firstName={firstName} subtitle={t("Pick up where you left off.")}>
         {!coursesOnly && (
           <Suspense fallback={null}>
             <AIConnectorNudgeSection />
@@ -38,7 +40,8 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
   );
 }
 
-export function LearnerSections({ userId, scope, scopeId, coursesOnly = false }: Omit<LearnerDashboardProps, "firstName">) {
+export async function LearnerSections({ userId, scope, scopeId, coursesOnly = false }: Omit<LearnerDashboardProps, "firstName">) {
+  const { t } = await getI18n();
   return (
       <div className="flex flex-col gap-8">
         <Suspense fallback={<LearnerUpNextSkeleton />}>
@@ -49,7 +52,7 @@ export function LearnerSections({ userId, scope, scopeId, coursesOnly = false }:
           <div className={cn("flex min-w-0 flex-col gap-8", !coursesOnly && "lg:col-span-2")}>
             {!coursesOnly && (
               <section aria-labelledby="learner-upcoming">
-                <DashboardSectionHeader id="learner-upcoming" link={{ href: ROUTES.CALENDAR, label: "Calendar" }} title="Coming up" />
+                <DashboardSectionHeader id="learner-upcoming" link={{ href: ROUTES.CALENDAR, label: t("Calendar") }} title={t("Coming up")} />
                 <Suspense fallback={<ListSkeleton />}>
                   <UpcomingSection />
                 </Suspense>
@@ -73,7 +76,7 @@ export function LearnerSections({ userId, scope, scopeId, coursesOnly = false }:
           </div>
 
           {!coursesOnly && (
-            <aside aria-label="Review and standing" className="flex min-w-0 flex-col gap-8">
+            <aside aria-label={t("Review and standing")} className="flex min-w-0 flex-col gap-8">
               <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
                 <LearnerReviews />
               </Suspense>

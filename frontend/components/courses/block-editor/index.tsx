@@ -160,11 +160,11 @@ export function BlockEditor({ blocks, onChange, onFile }: BlockEditorProps) {
           variant="outline"
           onClick={() => setPickerOpen((v) => !v)}
         >
-          <Plus className="mr-1.5 h-3.5 w-3.5" />
+          <Plus className="me-1.5 h-3.5 w-3.5" />
           Add block
         </Button>
         {pickerOpen && (
-          <div className="absolute bottom-full left-0 right-0 z-dropdown mb-2">
+          <div className="absolute bottom-full start-0 end-0 z-dropdown mb-2">
             <BlockPicker onClose={() => setPickerOpen(false)} onPick={addBlock} />
           </div>
         )}

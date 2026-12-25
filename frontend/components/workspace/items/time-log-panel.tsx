@@ -51,7 +51,7 @@ export function TimeLogPanel({ workspaceId, itemId, initialPage }: TimeLogPanelP
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          <Clock aria-hidden className="mr-1.5 inline h-4 w-4 align-text-bottom" />
+          <Clock aria-hidden className="me-1.5 inline h-4 w-4 align-text-bottom" />
           {formatMinutes(totalMinutes)} logged
         </p>
         <LogTimeDialog itemId={itemId} workspaceId={workspaceId} />
@@ -65,7 +65,7 @@ export function TimeLogPanel({ workspaceId, itemId, initialPage }: TimeLogPanelP
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
+              <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
                 <th className="px-3 py-2">Person</th>
                 <th className="px-3 py-2">Date</th>
                 <th className="px-3 py-2">Time</th>
@@ -80,7 +80,7 @@ export function TimeLogPanel({ workspaceId, itemId, initialPage }: TimeLogPanelP
                   <td className="px-3 py-2 text-muted-foreground">{log.logged_on}</td>
                   <td className="px-3 py-2">{formatMinutes(log.minutes)}</td>
                   <td className="min-w-0 max-w-xs truncate px-3 py-2 text-muted-foreground">{log.note ?? "—"}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-end">
                     {log.editable && (
                       <div className="flex justify-end gap-1">
                         <LogTimeDialog

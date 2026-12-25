@@ -2,6 +2,7 @@
 
 import { cn, getInitials } from "@/lib/utils";
 import type { LeaderboardEntry, UserAchievement } from "@/lib/server/rewards";
+import { useI18n } from "@/lib/i18n/context";
 
 interface LeaderboardTableProps {
   entries: LeaderboardEntry[];
@@ -12,10 +13,11 @@ interface LeaderboardTableProps {
 }
 
 function RankCell({ rank }: { rank: number }) {
+  const { t } = useI18n();
   if (rank >= 1 && rank <= 3) {
     return (
       <span
-        aria-label={`Rank ${rank}`}
+        aria-label={t("Rank {rank}", { rank })}
         className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold tabular-nums text-primary"
       >
         {rank}
@@ -63,6 +65,7 @@ export function MyRewardSummary({
   progressPct?: number;
   achievements?: UserAchievement[];
 }) {
+  const { t } = useI18n();
   if (progressPct === undefined && !achievements?.length) return null;
 
   return (
@@ -72,7 +75,7 @@ export function MyRewardSummary({
           <div className="progress-fill h-full transition-all duration-slow ease-smooth" style={
               { "--progress": `${Math.min(100, Math.max(0, progressPct))}%` } as React.CSSProperties
             }>
-              <span className="sr-only">{`${Math.round(progressPct)}% progress to next level`}</span>
+              <span className="sr-only">{t("{pct}% progress to next level", { pct: Math.round(progressPct) })}</span>
             </div>
         </div>
       )}
@@ -89,7 +92,7 @@ export function MyRewardSummary({
           ))}
           {achievements.length > 5 && (
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
-              +{achievements.length - 5} more
+              {t("+{count} more", { count: achievements.length - 5 })}
             </span>
           )}
         </div>
@@ -105,10 +108,11 @@ export function LeaderboardTable({
   myProgressPct,
   myAchievements,
 }: LeaderboardTableProps) {
+  const { t, intlLocale } = useI18n();
   if (entries.length === 0) {
     return (
       <div className="empty-state py-12">
-        <p className="text-sm text-muted-foreground">No entries yet. Be the first!</p>
+        <p className="text-sm text-muted-foreground">{t("No entries yet. Be the first!")}</p>
       </div>
     );
   }
@@ -138,17 +142,17 @@ export function LeaderboardTable({
                 <p className={cn("truncate text-sm font-medium", isMe && "text-primary")}>
                   {entry.name}
                   {isMe && (
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>
+                    <span className="ms-1.5 text-xs font-normal text-muted-foreground">{t("(you)")}</span>
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {entry.level_name} · Lv.{entry.level}
+                  {entry.level_name} · {t("Lv.{level}", { level: entry.level })}
                 </p>
               </div>
 
               <p className="text-sm font-semibold tabular-nums">
-                {entry.total_xp.toLocaleString()}
-                <span className="ml-1 text-xs font-normal text-muted-foreground">XP</span>
+                {entry.total_xp.toLocaleString(intlLocale)}
+                <span className="ms-1 text-xs font-normal text-muted-foreground">XP</span>
               </p>
             </div>
 
@@ -165,7 +169,7 @@ export function LeaderboardTable({
                 {myRank}
               </span>
             </div>
-            <span className="text-xs text-muted-foreground italic">Your position</span>
+            <span className="text-xs text-muted-foreground italic">{t("Your position")}</span>
           </div>
           <MyRewardSummary achievements={myAchievements} progressPct={myProgressPct} />
         </div>

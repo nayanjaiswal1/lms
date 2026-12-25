@@ -34,7 +34,7 @@ export function AnonLessonNotes({ courseId, moduleId, initialContent }: AnonLess
   return (
     <>
       <Button className="touch-target w-full" size="sm" variant="secondary" onClick={() => setLessonPanel("notes")}>
-        <NotebookPen aria-hidden className="mr-2 h-4 w-4" />
+        <NotebookPen aria-hidden className="me-2 h-4 w-4" />
         My notes
       </Button>
 
@@ -59,7 +59,7 @@ export function AnonLessonNotes({ courseId, moduleId, initialContent }: AnonLess
             <Button className="w-fit self-end" disabled={!content.trim()} size="sm" onClick={save}>
               {saved ? (
                 <>
-                  <CheckCircle2 aria-hidden className="mr-1 h-3.5 w-3.5" />
+                  <CheckCircle2 aria-hidden className="me-1 h-3.5 w-3.5" />
                   Saved — edit anytime
                 </>
               ) : (

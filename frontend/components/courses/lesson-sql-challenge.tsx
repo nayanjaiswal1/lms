@@ -85,7 +85,7 @@ export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: Less
         <Button disabled={isPending || solved} size="sm" onClick={submit}>
           {solved ? (
             <>
-              <CheckCircle2 aria-hidden className="mr-1 h-3.5 w-3.5" />
+              <CheckCircle2 aria-hidden className="me-1 h-3.5 w-3.5" />
               Solved
             </>
           ) : (
@@ -136,7 +136,7 @@ export function LessonSqlChallenge({ moduleId, prompt, starter, solution }: Less
           <div className="table-responsive max-h-64 border-t border-border px-3 py-2">
             <table className="w-full text-xs">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
                   {outcome.columns.map((col) => (
                     <th className="px-2 py-1 font-medium" key={col}>
                       {col}

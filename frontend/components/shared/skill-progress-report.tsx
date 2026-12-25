@@ -27,11 +27,11 @@ export function SkillProgressReport({ page, filters, href, showLearners = false 
           <table className="w-full text-sm">
             <caption className="sr-only">Share of correct answers for each skill, by month</caption>
             <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-2 pr-4 font-medium" scope="col">Skill</th>
-                {showLearners && <th className="py-2 pr-4 font-medium" scope="col">Learners</th>}
+              <tr className="text-start text-muted-foreground">
+                <th className="py-2 pe-4 font-medium" scope="col">Skill</th>
+                {showLearners && <th className="py-2 pe-4 font-medium" scope="col">Learners</th>}
                 {first.points.map((p) => (
-                  <th className="py-2 pr-4 font-medium" key={p.month} scope="col">{monthLabel.format(new Date(p.month))}</th>
+                  <th className="py-2 pe-4 font-medium" key={p.month} scope="col">{monthLabel.format(new Date(p.month))}</th>
                 ))}
                 <th className="py-2 font-medium" scope="col">Change</th>
               </tr>
@@ -39,10 +39,10 @@ export function SkillProgressReport({ page, filters, href, showLearners = false 
             <tbody>
               {page.items.map((s) => (
                 <tr className="border-t border-border tabular-nums" key={s.skill}>
-                  <th className="py-2 pr-4 text-left font-medium" scope="row">{s.skill}</th>
-                  {showLearners && <td className="py-2 pr-4">{s.learners}</td>}
+                  <th className="py-2 pe-4 text-start font-medium" scope="row">{s.skill}</th>
+                  {showLearners && <td className="py-2 pe-4">{s.learners}</td>}
                   {s.points.map((p) => (
-                    <td className="py-2 pr-4" key={p.month}>
+                    <td className="py-2 pe-4" key={p.month}>
                       {p.answers === 0 ? "—" : (
                         <>
                           {Math.round((p.correct / p.answers) * 100)}%

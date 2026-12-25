@@ -61,7 +61,7 @@ export function OriginalityReport({ assignmentId, reports, teamsById }: Original
           Compares every team&apos;s files against each other and the template project, flagging pairs at or above 60% similarity.
         </p>
         <Button disabled={pending || scanning} size="sm" onClick={() => void handleRunScan()}>
-          <ScanSearch aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+          <ScanSearch aria-hidden className="me-1.5 h-3.5 w-3.5" />
           {pending ? "Starting…" : scanning ? "Scan in progress…" : "Run originality scan"}
         </Button>
       </div>
@@ -102,12 +102,12 @@ export function OriginalityReport({ assignmentId, reports, teamsById }: Original
                   <p className="text-sm text-muted-foreground">No matches at or above the similarity threshold.</p>
                 ) : (
                   <ResponsiveTable>
-                    <table className="w-full text-left">
+                    <table className="w-full text-start">
                       <thead>
                         <tr className="whitespace-nowrap border-b border-border text-xs text-muted-foreground">
-                          <th className="pb-2 pr-4 font-medium">Teams</th>
-                          <th className="pb-2 pr-4 font-medium">Files</th>
-                          <th className="pb-2 pr-4 font-medium">Similarity</th>
+                          <th className="pb-2 pe-4 font-medium">Teams</th>
+                          <th className="pb-2 pe-4 font-medium">Files</th>
+                          <th className="pb-2 pe-4 font-medium">Similarity</th>
                           <th className="pb-2 font-medium">Sample</th>
                         </tr>
                       </thead>

@@ -53,7 +53,7 @@ export function WikiSearch({ spaceSlug }: WikiSearchProps) {
           {shown.length === 0 && <p className="text-sm text-muted-foreground">No pages found.</p>}
           {shown.map((r) => (
             <li key={r.page_id}>
-              <Button className="card-base card-interactive block w-full p-4 text-left" type="button" variant="unstyled" onClick={() => void openResult(r)}>
+              <Button className="card-base card-interactive block w-full p-4 text-start" type="button" variant="unstyled" onClick={() => void openResult(r)}>
                 <p className="font-medium text-foreground">{r.title}</p>
                 <p className="text-xs text-muted-foreground">{r.space_name}</p>
                 {r.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{r.excerpt}</p>}

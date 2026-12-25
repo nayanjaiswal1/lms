@@ -5,6 +5,7 @@ import { ProfileAvatar } from "@/components/shared/profile-avatar"
 import ROUTES from "@/lib/routes"
 import { levelLabel } from "@/lib/constants"
 import type { Profile } from "@/lib/profile/types"
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   profile: Pick<
@@ -24,7 +25,8 @@ interface Props {
 const RING_RADIUS = 54
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
-export function ProfileHeader({ profile, uploadAction }: Props) {
+export async function ProfileHeader({ profile, uploadAction }: Props) {
+  const { t, text, rich } = await getI18n()
   const {
     name,
     avatar_url,
@@ -39,7 +41,7 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
   const pct = Math.min(100, Math.max(0, completion_score))
 
   return (
-    <header className="card-raised flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
+    <header className="card-raised flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-start">
       <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 112 112">
           <circle className="stroke-muted" cx="56" cy="56" fill="none" r={RING_RADIUS} strokeWidth="4" />
@@ -77,14 +79,14 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
             {current_role && <Badge variant="secondary">{current_role}</Badge>}
             {experience_level && (
               <Badge variant="outline">
-                {levelLabel(experience_level)}
+                {text(levelLabel(experience_level))}
               </Badge>
             )}
           </div>
         )}
 
         <p className="text-sm text-muted-foreground">
-          <span className="font-semibold text-primary">{pct}%</span> profile complete
+          {rich("{percent} profile complete", { percent: <span className="font-semibold text-primary" key="percent">{pct}%</span> })}
         </p>
       </div>
 
@@ -94,7 +96,7 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
           href={ROUTES.publicProfile(profile_slug)}
         >
           <ExternalLink aria-hidden="true" className="h-4 w-4" />
-          View public profile
+          {t("View public profile")}
         </Link>
       )}
       {profile_slug && !public_enabled && (
@@ -102,7 +104,7 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-muted-foreground transition-colors duration-fast ease-smooth hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:self-start"
           href={ROUTES.SETTINGS_PRIVACY}
         >
-          Your profile is private. Make it public
+          {t("Your profile is private. Make it public")}
         </Link>
       )}
     </header>

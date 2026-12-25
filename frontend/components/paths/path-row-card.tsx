@@ -33,14 +33,14 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
 
   return (
     <LastOpenedItem as="li" className="group/card card-interactive relative flex min-w-0 rounded-lg flex-col gap-2 p-4" id={path.id} scope={LAST_OPENED_SCOPE.PATHS}>
-      {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
+      {menu && <div className="absolute end-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex-center size-14 shrink-0 rounded-lg bg-primary/10">
           <PathIcon className="size-7 text-primary" generated={generated} name={path.icon} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 className={cn("truncate", menu && "pr-8")}>
+          <h3 className={cn("truncate", menu && "pe-8")}>
             {titleLink}
           </h3>
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-4 tabular-nums text-muted-foreground">

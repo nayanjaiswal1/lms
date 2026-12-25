@@ -42,7 +42,7 @@ export default async function AssignmentReportPage({
       >
         <Button asChild className="touch-target" variant="outline">
           <a download href={`/api/org-assignments/${encodeURIComponent(id)}/export`}>
-            <Download aria-hidden className="mr-2 h-4 w-4" />
+            <Download aria-hidden className="me-2 h-4 w-4" />
             Export CSV
           </a>
         </Button>
@@ -65,22 +65,22 @@ export default async function AssignmentReportPage({
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-2 pr-4 font-medium">Learner</th>
-                <th className="py-2 pr-4 font-medium">Status</th>
-                <th className="py-2 pr-4 font-medium">Progress</th>
+              <tr className="text-start text-muted-foreground">
+                <th className="py-2 pe-4 font-medium">Learner</th>
+                <th className="py-2 pe-4 font-medium">Status</th>
+                <th className="py-2 pe-4 font-medium">Progress</th>
                 <th className="py-2 font-medium">Overdue</th>
               </tr>
             </thead>
             <tbody>
               {page.items.map((r) => (
                 <tr className="border-t border-border" key={r.user_id}>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     <div className="font-medium text-foreground">{r.name}</div>
                     <div className="text-xs text-muted-foreground">{r.email}</div>
                   </td>
-                  <td className="py-2 pr-4">{STATE_LABEL[r.state]}</td>
-                  <td className="py-2 pr-4 tabular-nums">{r.done}/{r.total}</td>
+                  <td className="py-2 pe-4">{STATE_LABEL[r.state]}</td>
+                  <td className="py-2 pe-4 tabular-nums">{r.done}/{r.total}</td>
                   <td className={`py-2 ${r.overdue ? "text-destructive" : "text-muted-foreground"}`}>{r.overdue ? "Overdue" : "—"}</td>
                 </tr>
               ))}

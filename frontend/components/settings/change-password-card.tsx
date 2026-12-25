@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -11,15 +12,17 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validation/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 const EMPTY: ChangePasswordInput = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
 const SERVER_FIELDS = { current_password: "currentPassword", new_password: "newPassword" } as const;
 
 export function ChangePasswordCard() {
+  const { t, text } = useI18n();
   const [pending, startTransition] = useTransition();
   const form = useForm<ChangePasswordInput>({
-    resolver: zodResolver(changePasswordSchema),
+    resolver: withLocalizedErrors(zodResolver(changePasswordSchema), text),
     defaultValues: EMPTY,
     mode: "onTouched",
   });
@@ -32,15 +35,15 @@ export function ChangePasswordCard() {
         for (const [key, message] of Object.entries(res.fieldErrors ?? {})) {
           const field = SERVER_FIELDS[key as keyof typeof SERVER_FIELDS];
           if (field) {
-            form.setError(field, { message });
+            form.setError(field, { message: text(message) });
             shown = true;
           }
         }
-        if (!shown) toast.error(res.error ?? "Couldn't change your password.");
+        if (!shown) toast.error(text(res.error ?? "Couldn't change your password."));
         return;
       }
       form.reset(EMPTY);
-      toast.success("Password changed. Your other devices were signed out.");
+      toast.success(t("Password changed. Your other devices were signed out."));
     });
   });
 
@@ -48,10 +51,10 @@ export function ChangePasswordCard() {
     <section aria-labelledby="change-password-heading" className="card-base space-y-5 p-6">
       <div>
         <h2 className="text-lg font-semibold text-foreground" id="change-password-heading">
-          Change password
+          {t("Change password")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          You&apos;ll stay signed in here; every other session is signed out.
+          {t("You'll stay signed in here; every other session is signed out.")}
         </p>
       </div>
       <Form {...form}>
@@ -60,7 +63,7 @@ export function ChangePasswordCard() {
             autoComplete="current-password"
             control={form.control}
             disabled={pending}
-            label="Current password"
+            label={t("Current password")}
             name="currentPassword"
             type="password"
           />
@@ -68,7 +71,7 @@ export function ChangePasswordCard() {
             autoComplete="new-password"
             control={form.control}
             disabled={pending}
-            label="New password"
+            label={t("New password")}
             name="newPassword"
             type="password"
           />
@@ -76,13 +79,13 @@ export function ChangePasswordCard() {
             autoComplete="new-password"
             control={form.control}
             disabled={pending}
-            label="Confirm new password"
+            label={t("Confirm new password")}
             name="confirmPassword"
             type="password"
           />
           <Button className="touch-target self-start" disabled={pending} type="submit">
             {pending && <Loader2 aria-hidden className="animate-spin" />}
-            Change password
+            {t("Change password")}
           </Button>
         </form>
       </Form>

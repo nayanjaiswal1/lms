@@ -105,19 +105,19 @@ export function IssuesToolbar({ page, state, density, bulk }: IssuesToolbarProps
               <span className="m-label-sm flex items-center gap-1 rounded-lg bg-card px-2 py-0.5 text-foreground shadow-card" data-mtone={f.tone} key={f.key}>
                 <span className="text-muted-foreground">{f.key}:</span>
                 <span className={cn("font-semibold", f.tone === "neutral" ? "text-foreground" : "text-(--mc)")}>{f.value}</span>
-                <Button aria-label={`Remove ${f.key} filter`} className="ml-0.5 h-5 w-5 p-0" size="icon" type="button" variant="ghost">
+                <Button aria-label={`Remove ${f.key} filter`} className="ms-0.5 h-5 w-5 p-0" size="icon" type="button" variant="ghost">
                   <X aria-hidden className="size-3" />
                 </Button>
               </span>
             ))}
-            <Button className="m-label-sm ml-auto h-auto px-1.5 py-0.5 text-xs" type="button" variant="link">
+            <Button className="m-label-sm ms-auto h-auto px-1.5 py-0.5 text-xs" type="button" variant="link">
               Clear all
             </Button>
           </div>
           <div className="flex shrink-0 items-center gap-1 self-end lg:self-auto">
             <Select defaultValue={page.sort_options[0]}>
               <SelectTrigger aria-label="Sort by" className="h-9 border-0 bg-muted px-2 shadow-none">
-                <ArrowUpDown aria-hidden className="mr-1 size-4 text-muted-foreground" />
+                <ArrowUpDown aria-hidden className="me-1 size-4 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -130,7 +130,7 @@ export function IssuesToolbar({ page, state, density, bulk }: IssuesToolbarProps
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1 pt-1">
-          <span className="m-label-sm mr-1 text-muted-foreground">Quick filters:</span>
+          <span className="m-label-sm me-1 text-muted-foreground">Quick filters:</span>
           {page.quick_filters.map((q) => (
             <Button className="m-label-sm h-auto px-2.5 py-1" key={q.label} type="button" variant="ghost">
               {q.dot && <span className="size-1.5 rounded-full bg-(--mc)" data-mtone={q.dot} />}

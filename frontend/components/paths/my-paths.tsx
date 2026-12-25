@@ -52,7 +52,7 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {userPaths.length > 0 && (
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ms-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
             <IndexViewToggle saved={preferences.index_view} view={indexView} />
           </div>
@@ -67,10 +67,10 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
             Start with a built-in path like Striver’s A2Z or NeetCode 150, create your own, or state a goal and let AI build one.
           </p>
           <p className="text-sm text-muted-foreground">{LEARNING_COPY.templateHint}</p>
-          <DismissibleNotice account={{ dismissed: preferences.dismissed_notices.includes(HOW_NOTICE) }} className="mt-4 w-full max-w-xl text-left" guestStorageKey={`mf:${HOW_NOTICE}`} notice={HOW_NOTICE}>
+          <DismissibleNotice account={{ dismissed: preferences.dismissed_notices.includes(HOW_NOTICE) }} className="mt-4 w-full max-w-xl text-start" guestStorageKey={`mf:${HOW_NOTICE}`} notice={HOW_NOTICE}>
             <div className="rounded-lg border border-border bg-muted/40 p-4">
               <h3 className="mb-2 text-sm font-medium">{LEARNING_COPY.howTitle}</h3>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              <ol className="list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
                 {LEARNING_COPY.howSteps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}

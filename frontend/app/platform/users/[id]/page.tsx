@@ -161,19 +161,19 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
           <ResponsiveTable>
             <table className="mt-3 w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Organization</th>
-                  <th className="pb-2 pr-6 font-medium">Role</th>
-                  <th className="pb-2 pr-6 font-medium">Status</th>
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                  <th className="pb-2 pe-6 font-medium">Organization</th>
+                  <th className="pb-2 pe-6 font-medium">Role</th>
+                  <th className="pb-2 pe-6 font-medium">Status</th>
                   <th className="pb-2 font-medium">Joined</th>
                 </tr>
               </thead>
               <tbody>
                 {user.memberships.map((m) => (
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={m.org_id}>
-                    <td className="py-3 pr-6 font-medium">{m.org_name}</td>
-                    <td className="py-3 pr-6">{m.role}</td>
-                    <td className="py-3 pr-6">{m.status}</td>
+                    <td className="py-3 pe-6 font-medium">{m.org_name}</td>
+                    <td className="py-3 pe-6">{m.role}</td>
+                    <td className="py-3 pe-6">{m.status}</td>
                     <td className="py-3 text-muted-foreground">{formatDateTime(m.joined_at)}</td>
                   </tr>
                 ))}

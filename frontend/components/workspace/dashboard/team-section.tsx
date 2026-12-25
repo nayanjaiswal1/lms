@@ -16,7 +16,7 @@ export function TeamSection({ tracks, people }: TeamSectionProps) {
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
+                <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
                   <th className="px-3 py-2">Track</th>
                   <th className="px-3 py-2">Lead</th>
                   <th className="px-3 py-2">Members</th>
@@ -53,7 +53,7 @@ export function TeamSection({ tracks, people }: TeamSectionProps) {
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
+                <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
                   <th className="px-3 py-2">Person</th>
                   <th className="px-3 py-2">Role</th>
                   <th className="px-3 py-2">WIP</th>

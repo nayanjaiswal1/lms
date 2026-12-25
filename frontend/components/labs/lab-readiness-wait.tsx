@@ -33,7 +33,7 @@ export function LabReadinessWait({
       <div aria-hidden className="absolute inset-0 flex flex-col opacity-20 blur-sm pointer-events-none">
         <div className="h-14 shrink-0 border-b border-border bg-card" />
         <div className="flex flex-1 overflow-hidden">
-          <div className="w-80 shrink-0 border-r border-border p-4 flex flex-col gap-3">
+          <div className="w-80 shrink-0 border-e border-border p-4 flex flex-col gap-3">
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />

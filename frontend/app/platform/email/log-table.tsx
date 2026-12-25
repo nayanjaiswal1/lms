@@ -24,27 +24,27 @@ export function LogTable({ page, query }: LogTableProps) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-6 font-medium">Recipient</th>
-              <th className="pb-2 pr-6 font-medium">Email</th>
-              <th className="pb-2 pr-6 font-medium">Org</th>
-              <th className="pb-2 pr-6 font-medium">Queued</th>
-              <th className="pb-2 pr-6 font-medium">Status</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="pb-2 pe-6 font-medium">Recipient</th>
+              <th className="pb-2 pe-6 font-medium">Email</th>
+              <th className="pb-2 pe-6 font-medium">Org</th>
+              <th className="pb-2 pe-6 font-medium">Queued</th>
+              <th className="pb-2 pe-6 font-medium">Status</th>
               <th className="pb-2 font-medium"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {items.map((e) => (
               <tr className="border-b border-border align-top last:border-0 hover:bg-muted/50" key={e.id}>
-                <td className="min-w-0 break-all py-3 pr-6 font-medium"><EmailText email={e.to_email} /></td>
-                <td className="min-w-0 py-3 pr-6">
+                <td className="min-w-0 break-all py-3 pe-6 font-medium"><EmailText email={e.to_email} /></td>
+                <td className="min-w-0 py-3 pe-6">
                   <p>{e.subject || e.template_key}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{emailCategoryLabel(e.category)}</p>
                   {e.error && <p className="mt-1 break-words text-xs text-destructive">{e.error}</p>}
                 </td>
-                <td className="whitespace-nowrap py-3 pr-6 text-muted-foreground">{e.org_name ?? "—"}</td>
-                <td className="whitespace-nowrap py-3 pr-6 text-muted-foreground">{formatDateTime(e.created_at)}</td>
-                <td className="py-3 pr-6"><Badge variant={emailStatusVariant(e.status)}>{emailStatusLabel(e.status)}</Badge></td>
+                <td className="whitespace-nowrap py-3 pe-6 text-muted-foreground">{e.org_name ?? "—"}</td>
+                <td className="whitespace-nowrap py-3 pe-6 text-muted-foreground">{formatDateTime(e.created_at)}</td>
+                <td className="py-3 pe-6"><Badge variant={emailStatusVariant(e.status)}>{emailStatusLabel(e.status)}</Badge></td>
                 <td className="py-3">
                   {e.resendable && (
                     <ReasonActionButton

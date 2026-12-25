@@ -38,7 +38,7 @@ function PlanTreeRow({ node, depth, workspaceId }: { node: PlanTreeNodeType; dep
   return (
     <li>
       {/* eslint-disable-next-line no-restricted-syntax -- dynamic tree-depth indent requires inline style */}
-      <div className="flex items-center gap-1.5 rounded-md py-1 hover:bg-muted" style={{ paddingLeft: depth * 20 }}>
+      <div className="flex items-center gap-1.5 rounded-md py-1 hover:bg-muted" style={{ paddingInlineStart: depth * 20 }}>
         {hasChildren ? (
           <Button aria-label={expanded ? "Collapse" : "Expand"}
             className="text-muted-foreground"
@@ -56,7 +56,7 @@ function PlanTreeRow({ node, depth, workspaceId }: { node: PlanTreeNodeType; dep
         </Link>
         {node.at_risk && <Badge className="badge-warning shrink-0" variant="outline">At risk</Badge>}
         {node.owner && <span className="shrink-0 text-xs text-muted-foreground">{node.owner.name}</span>}
-        <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">{node.progress_pct.toFixed(0)}%</span>
+        <span className="w-10 shrink-0 text-end text-xs text-muted-foreground">{node.progress_pct.toFixed(0)}%</span>
       </div>
       {hasChildren && expanded && (
         <ul className="flex flex-col gap-1">

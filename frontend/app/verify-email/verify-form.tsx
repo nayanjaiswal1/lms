@@ -13,6 +13,7 @@ import { AuthFormError } from "@/components/auth/auth-form-error";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
+import { useI18n } from "@/lib/i18n/context";
 
 const INITIAL_STATE: VerifyEmailState = {};
 const RESEND_INITIAL: ResendVerificationState = {};
@@ -22,6 +23,7 @@ interface VerifyEmailFormProps {
 }
 
 export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
+  const { t } = useI18n();
   const [state, formAction, isPending] = useActionState(verifyEmailAction, INITIAL_STATE);
   const [resend, resendAction, isResending] = useActionState(
     resendVerificationAction,
@@ -37,7 +39,7 @@ export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
           <input name="email" type="hidden" value={email} />
         ) : (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("Email")}</Label>
             <Input
               autoComplete="email"
               disabled={isPending}
@@ -50,7 +52,7 @@ export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
         )}
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="code">Verification code</Label>
+          <Label htmlFor="code">{t("Verification code")}</Label>
           <Input
             autoComplete="one-time-code"
             className="font-mono tracking-widest"
@@ -70,10 +72,10 @@ export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
           {isPending ? (
             <>
               <Loader2 aria-hidden className="animate-spin" />
-              Verifying…
+              {t("Verifying…")}
             </>
           ) : (
-            "Verify email"
+            t("Verify email")
           )}
         </Button>
       </form>
@@ -83,12 +85,12 @@ export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
           <AuthFormError message={resend.error} />
           <input name="email" type="hidden" value={email} />
           {resend.sent ? (
-            <output>A new code is on its way if that address has an unverified account.</output>
+            <output>{t("A new code is on its way if that address has an unverified account.")}</output>
           ) : (
             <p className="flex flex-wrap items-center gap-x-1">
-              Didn&apos;t get it?
+              {t("Didn't get it?")}
               <Button disabled={isResending} size="sm" type="submit" variant="link">
-                {isResending ? "Sending…" : "Send a new code"}
+                {isResending ? t("Sending…") : t("Send a new code")}
               </Button>
             </p>
           )}

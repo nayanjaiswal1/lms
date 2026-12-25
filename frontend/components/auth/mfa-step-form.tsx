@@ -3,6 +3,7 @@
 import { useActionState, startTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { Loader2 } from "lucide-react";
 
 import {
@@ -18,6 +19,7 @@ import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import ROUTES from "@/lib/routes";
 import { mfaCodeSchema, type MfaCodeInput } from "@/lib/validation/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 const INITIAL_STATE: MfaVerifyState = {};
 
@@ -26,13 +28,14 @@ interface MfaStepFormProps {
 }
 
 export function MfaStepForm({ enroll }: MfaStepFormProps) {
+  const { t } = useI18n();
   if (enroll) {
     return (
       <MfaEnrollment
         begin={beginMfaEnrollAction}
-        continueLabel="Continue to MindForge"
+        continueLabel={t("Continue to MindForge")}
         finish={finishMfaEnrollAction}
-        startLabel="Set up two-factor authentication"
+        startLabel={t("Set up two-factor authentication")}
         onComplete={(redirectTo) => window.location.assign(redirectTo ?? ROUTES.HOME)}
       />
     );
@@ -41,9 +44,10 @@ export function MfaStepForm({ enroll }: MfaStepFormProps) {
 }
 
 function VerifyForm() {
+  const { t, text } = useI18n();
   const [state, formAction, isPending] = useActionState(verifyMfaAction, INITIAL_STATE);
   const form = useForm<MfaCodeInput>({
-    resolver: zodResolver(mfaCodeSchema),
+    resolver: withLocalizedErrors(zodResolver(mfaCodeSchema), text),
     defaultValues: { code: "" },
   });
 
@@ -60,9 +64,9 @@ function VerifyForm() {
         <FormInputField
           autoComplete="one-time-code"
           control={form.control}
-          description="Enter the code from your authenticator app, or a recovery code."
+          description={t("Enter the code from your authenticator app, or a recovery code.")}
           disabled={isPending}
-          label="Authentication code"
+          label={t("Authentication code")}
           name="code"
           placeholder="123456"
         />
@@ -70,10 +74,10 @@ function VerifyForm() {
           {isPending ? (
             <>
               <Loader2 aria-hidden className="animate-spin" />
-              Verifying…
+              {t("Verifying…")}
             </>
           ) : (
-            "Verify"
+            t("Verify")
           )}
         </Button>
       </form>

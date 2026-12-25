@@ -35,7 +35,7 @@ export function DeleteAssignmentButton({ assignmentId, groupId }: DeleteAssignme
   return (
     <>
       <Button disabled={pending} variant="outline" onClick={() => setConfirmOpen(true)}>
-        <Trash2 aria-hidden className="mr-1.5 h-4 w-4 text-destructive" />
+        <Trash2 aria-hidden className="me-1.5 h-4 w-4 text-destructive" />
         Delete
       </Button>
       <ConfirmDialog

@@ -45,7 +45,7 @@ export function CameraPip({ stream, phoneConnected }: CameraPipProps) {
                     className="h-full w-full object-cover"
                     stream={stream}
                   />
-                  <span className="absolute bottom-1 left-1 rounded-full bg-ai px-1.5 py-px text-xs font-semibold leading-tight text-ai-foreground">
+                  <span className="absolute bottom-1 start-1 rounded-full bg-ai px-1.5 py-px text-xs font-semibold leading-tight text-ai-foreground">
                     Live
                   </span>
                 </>
@@ -81,7 +81,7 @@ export function CameraPip({ stream, phoneConnected }: CameraPipProps) {
                 {phoneConnected ? "Connected" : "No phone"}
               </span>
               {phoneConnected && (
-                <span className="absolute bottom-1 left-1 rounded-full bg-ai px-1.5 py-px text-xs font-semibold leading-tight text-ai-foreground">
+                <span className="absolute bottom-1 start-1 rounded-full bg-ai px-1.5 py-px text-xs font-semibold leading-tight text-ai-foreground">
                   Live
                 </span>
               )}

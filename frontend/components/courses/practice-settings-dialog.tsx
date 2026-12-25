@@ -36,7 +36,7 @@ export function PracticeSettingsDialog({ open, onOpenChange, onResetLayout, sett
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="flex max-h-dvh flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl sm:flex-row">
-        <nav aria-label="Settings sections" className="flex shrink-0 flex-col gap-3 border-b border-border bg-muted/50 p-3 sm:w-52 sm:border-b-0 sm:border-r">
+        <nav aria-label="Settings sections" className="flex shrink-0 flex-col gap-3 border-b border-border bg-muted/50 p-3 sm:w-52 sm:border-b-0 sm:border-e">
           <DialogTitle className="px-2 pt-1">Settings</DialogTitle>
           <div className="flex gap-1 overflow-x-auto sm:flex-col">
             {SECTIONS.map(({ value, label, icon: Icon }) => (

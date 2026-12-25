@@ -58,7 +58,7 @@ export function JournalCategoryChips({ categories }: JournalCategoryChipsProps) 
         ))}
       </div>
       {category !== "" && subcategories.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pl-3">
+        <div className="flex flex-wrap gap-1.5 ps-3">
           <Button
             aria-pressed={subcategory === ""}
             className={cn("touch-target px-2.5 text-xs", subcategory === "" && "bg-accent")}

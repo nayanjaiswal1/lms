@@ -45,7 +45,7 @@ export function HiddenAnswer({ answer, takeaways = [] }: { answer: string; takea
       </summary>
       <div className="flex flex-col gap-3 border-t p-3 text-sm">
         <JournalMarkdown content={body} />
-        {takeaways.length > 0 && <ul className="list-disc pl-5 text-muted-foreground marker:text-border">{takeaways.map((t) => <li key={t}>{t}</li>)}</ul>}
+        {takeaways.length > 0 && <ul className="list-disc ps-5 text-muted-foreground marker:text-border">{takeaways.map((t) => <li key={t}>{t}</li>)}</ul>}
       </div>
     </details>
   );
@@ -85,7 +85,7 @@ export function TopicRow({ concept, mastery, sub }: { concept: string; mastery: 
       <Link className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-3 rounded-md text-sm hover:text-primary" href={topicHref(concept)}>
         <span className="truncate" title={concept}>{concept}{sub ? <span className="block text-xs text-muted-foreground">{sub}</span> : null}</span>
         <MasteryBar label={`${concept} mastery`} value={mastery} />
-        <span className="text-right tabular-nums text-muted-foreground">{mastery}%</span>
+        <span className="text-end tabular-nums text-muted-foreground">{mastery}%</span>
       </Link>
     </li>
   );

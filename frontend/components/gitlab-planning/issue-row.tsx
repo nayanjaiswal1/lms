@@ -50,7 +50,7 @@ export function IssueRow({ issue, checked, compact, onToggle, onOpen }: IssueRow
         </span>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1">
-            <Button className="m-headline-md text-left after:absolute after:inset-0 after:rounded-xl tracking-tight text-foreground transition-colors hover:text-primary" type="button" variant="unstyled" onClick={onOpen}>
+            <Button className="m-headline-md text-start after:absolute after:inset-0 after:rounded-xl tracking-tight text-foreground transition-colors hover:text-primary" type="button" variant="unstyled" onClick={onOpen}>
               #{issue.id} {issue.title}
             </Button>
             <QuadrantBadge quadrant={issue.quadrant} />
@@ -81,7 +81,7 @@ export function IssueRow({ issue, checked, compact, onToggle, onOpen }: IssueRow
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 self-end pl-7 md:self-center md:pl-0">
+      <div className="flex shrink-0 items-center gap-2 self-end ps-7 md:self-center md:ps-0">
         <div className="flex w-28 flex-col gap-1" title={issue.steps_total ? `${issue.steps_done} of ${issue.steps_total} step items completed` : "No sub-steps created"}>
           <div className="m-label-sm flex-between text-xs text-muted-foreground" data-mtone={issue.progress_tone}>
             <span>{issue.steps_total ? `${issue.steps_done}/${issue.steps_total} steps` : "0 steps"}</span>
@@ -107,14 +107,14 @@ export function IssueRow({ issue, checked, compact, onToggle, onOpen }: IssueRow
           )}
         </div>
         {issue.assignee ? (
-          <span className="flex items-center gap-1.5 pl-1" title={`Assigned to ${issue.assignee.name}`}>
+          <span className="flex items-center gap-1.5 ps-1" title={`Assigned to ${issue.assignee.name}`}>
             <span className="flex size-7 items-center justify-center rounded-full bg-(--av-bg) text-xs font-bold text-(--av-fg) ring-2 ring-border" data-mtone={issue.assignee.tone}>
               {issue.assignee.initial}
             </span>
             <span className="m-body-sm hidden text-foreground xl:inline">{issue.assignee.name}</span>
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 pl-1" title="Unassigned">
+          <span className="flex items-center gap-1.5 ps-1" title="Unassigned">
             <span className="flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground ring-2 ring-border">
               <UserX aria-hidden className="size-3.5" />
             </span>

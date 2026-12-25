@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { Loader2 } from "lucide-react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import type { ActionResult } from "@/lib/server/api";
 import { mfaCodeSchema, type MfaCodeInput } from "@/lib/validation/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 interface TotpSetup {
   secret: string;
@@ -39,6 +41,7 @@ export function MfaEnrollment({
   startLabel,
   continueLabel,
 }: MfaEnrollmentProps) {
+  const { t, text } = useI18n();
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [result, setResult] = useState<EnrollResult | null>(null);
   const [pending, startTransition] = useTransition();
@@ -57,7 +60,7 @@ export function MfaEnrollment({
   }, [setup]);
 
   const form = useForm<MfaCodeInput>({
-    resolver: zodResolver(mfaCodeSchema),
+    resolver: withLocalizedErrors(zodResolver(mfaCodeSchema), text),
     defaultValues: { code: "" },
   });
 
@@ -65,7 +68,7 @@ export function MfaEnrollment({
     startTransition(async () => {
       const res = await begin();
       if (res.ok && res.data) setSetup(res.data);
-      else toast.error(res.error ?? "Couldn't start setup.");
+      else toast.error(text(res.error ?? "Couldn't start setup."));
     });
   }
 
@@ -73,7 +76,7 @@ export function MfaEnrollment({
     startTransition(async () => {
       const res = await finish(code);
       if (res.ok && res.data) setResult(res.data);
-      else toast.error(res.error ?? "Couldn't verify that code.");
+      else toast.error(text(res.error ?? "Couldn't verify that code."));
     });
   });
 
@@ -100,13 +103,12 @@ export function MfaEnrollment({
     <Form {...form}>
       <form noValidate className="form-stack" onSubmit={handleConfirm}>
         <p className="text-sm text-muted-foreground">
-          In your authenticator app (Google Authenticator, 1Password, Authy), add an account by
-          scanning this QR code or using the key below, then enter the 6-digit code it shows.
+          {t("In your authenticator app (Google Authenticator, 1Password, Authy), add an account by scanning this QR code or using the key below, then enter the 6-digit code it shows.")}
         </p>
         {qr && (
           // oxlint-disable-next-line @next/next/no-img-element -- data URL, nothing to optimise
           <img
-            alt="QR code for your authenticator app"
+            alt={t("QR code for your authenticator app")}
             className="h-48 w-48 rounded-md border qr-surface p-1"
             height={192}
             src={qr}
@@ -120,19 +122,19 @@ export function MfaEnrollment({
           {setup.secret}
         </p>
         <a className="text-sm font-medium" href={setup.uri}>
-          Open in authenticator app
+          {t("Open in authenticator app")}
         </a>
         <FormInputField
           autoComplete="one-time-code"
           control={form.control}
           inputMode="numeric"
-          label="6-digit code"
+          label={t("6-digit code")}
           name="code"
           placeholder="123456"
         />
         <Button className="touch-target" disabled={pending} type="submit">
           {pending && <Loader2 aria-hidden className="animate-spin" />}
-          Verify and turn on
+          {t("Verify and turn on")}
         </Button>
       </form>
     </Form>

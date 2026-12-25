@@ -33,7 +33,7 @@ export function GenerateRevisionPlanButton({ courseId, label }: GenerateRevision
       variant="outline"
       onClick={handleClick}
     >
-      <Sparkles aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+      <Sparkles aria-hidden className="me-1.5 h-3.5 w-3.5" />
       {pending ? "Starting…" : label}
     </Button>
   );

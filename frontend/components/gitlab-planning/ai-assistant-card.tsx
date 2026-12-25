@@ -16,12 +16,12 @@ export function AiAssistantCard({ placeholder, suggestions }: AiAssistantCardPro
       <label className="relative block">
         <span className="sr-only">Ask the assistant</span>
         <input
-          className="w-full rounded-xl border border-border bg-card py-3 pl-3.5 pr-12 text-xs text-foreground transition-all placeholder:text-muted-foreground focus:border-(--ae-brand-500) focus:outline-none focus:ring-2 focus:ring-(--ae-brand-500)/20"
+          className="w-full rounded-xl border border-border bg-card py-3 ps-3.5 pe-12 text-xs text-foreground transition-all placeholder:text-muted-foreground focus:border-(--ae-brand-500) focus:outline-none focus:ring-2 focus:ring-(--ae-brand-500)/20"
           placeholder={placeholder}
           type="text"
         />
         <Button aria-label="Send to assistant"
-          className="absolute right-2 top-2 rounded-lg bg-primary p-1.5 text-(--ae-card) transition-colors hover:bg-(--ae-brand-hover)"
+          className="absolute end-2 top-2 rounded-lg bg-primary p-1.5 text-(--ae-card) transition-colors hover:bg-(--ae-brand-hover)"
           type="button"
           variant="unstyled"
         >

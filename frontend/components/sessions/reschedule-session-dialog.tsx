@@ -52,7 +52,7 @@ export function RescheduleSessionDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="default" variant="outline">
-          <CalendarSync aria-hidden className="mr-1.5 h-4 w-4" />
+          <CalendarSync aria-hidden className="me-1.5 h-4 w-4" />
           Reschedule
         </Button>
       </DialogTrigger>

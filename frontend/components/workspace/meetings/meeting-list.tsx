@@ -39,7 +39,7 @@ export function MeetingList({ workspaceId, initialPage, members, wikiSpaceSlug }
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="px-3 py-2">Kind</th>
               <th className="px-3 py-2">Title</th>
               <th className="px-3 py-2">Starts</th>
@@ -66,7 +66,7 @@ export function MeetingList({ workspaceId, initialPage, members, wikiSpaceSlug }
                     <span className="text-muted-foreground">—</span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2 text-end">
                   <div className="flex justify-end gap-1.5">
                     {atLeast("member") && (
                       <Button size="sm" variant="outline" onClick={() => setActionItemTarget(m)}>

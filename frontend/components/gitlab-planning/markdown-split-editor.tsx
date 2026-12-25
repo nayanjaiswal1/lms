@@ -99,7 +99,7 @@ export function MarkdownSplitEditor({ initialValue }: MarkdownSplitEditorProps) 
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className="m-label-sm mr-1 hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
+            <span className="m-label-sm me-1 hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
               <RefreshCw aria-hidden className="size-3 text-success" />
               {ui.sync ? "1:1 Bi-directional" : "Independent scroll"}
             </span>
@@ -116,7 +116,7 @@ export function MarkdownSplitEditor({ initialValue }: MarkdownSplitEditorProps) 
                 <span className="relative inline-flex size-2 rounded-full bg-(--mc)" />
               </span>
               <span className="text-xs font-medium text-(--mc)">Sync Scroll: {ui.sync ? "ON" : "OFF"}</span>
-              <ArrowLeftRight aria-hidden className="ml-0.5 size-3.5 text-(--mc) transition-transform duration-normal group-hover:rotate-180" />
+              <ArrowLeftRight aria-hidden className="ms-0.5 size-3.5 text-(--mc) transition-transform duration-normal group-hover:rotate-180" />
             </Button>
           </div>
         </div>

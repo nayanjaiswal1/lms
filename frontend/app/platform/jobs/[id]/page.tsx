@@ -155,7 +155,7 @@ function InfoRow({ label, value, mono = false }: { label: string; value: string;
   return (
     <div className="flex items-start justify-between gap-4">
       <span className="text-sm text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-sm text-right break-all ${mono ? "font-mono" : ""}`}>{value}</span>
+      <span className={`text-sm text-end break-all ${mono ? "font-mono" : ""}`}>{value}</span>
     </div>
   );
 }
@@ -186,21 +186,21 @@ function RunsTable({ runs }: { runs: JobRun[] }) {
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-            <th className="pb-2 pr-4 font-medium">#</th>
-            <th className="pb-2 pr-4 font-medium">Status</th>
-            <th className="pb-2 pr-4 font-medium">Worker</th>
-            <th className="pb-2 pr-4 font-medium">Started</th>
-            <th className="pb-2 pr-4 font-medium">Finished</th>
-            <th className="pb-2 pr-4 font-medium">Duration</th>
+          <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+            <th className="pb-2 pe-4 font-medium">#</th>
+            <th className="pb-2 pe-4 font-medium">Status</th>
+            <th className="pb-2 pe-4 font-medium">Worker</th>
+            <th className="pb-2 pe-4 font-medium">Started</th>
+            <th className="pb-2 pe-4 font-medium">Finished</th>
+            <th className="pb-2 pe-4 font-medium">Duration</th>
             <th className="pb-2 font-medium">Error</th>
           </tr>
         </thead>
         <tbody>
           {runs.map((run) => (
             <tr className="whitespace-nowrap border-b border-border last:border-0" key={run.id}>
-              <td className="py-3 pr-4 text-muted-foreground">{run.attempt}</td>
-              <td className="py-3 pr-4">
+              <td className="py-3 pe-4 text-muted-foreground">{run.attempt}</td>
+              <td className="py-3 pe-4">
                 <Badge
                   variant={
                     run.status === "success"
@@ -213,12 +213,12 @@ function RunsTable({ runs }: { runs: JobRun[] }) {
                   {run.status}
                 </Badge>
               </td>
-              <td className="py-3 pr-4 font-mono text-xs text-muted-foreground">
+              <td className="py-3 pe-4 font-mono text-xs text-muted-foreground">
                 {run.worker_id.slice(0, 12)}…
               </td>
-              <td className="py-3 pr-4 text-muted-foreground">{fmtShort(run.started_at)}</td>
-              <td className="py-3 pr-4 text-muted-foreground">{fmtShort(run.finished_at)}</td>
-              <td className="py-3 pr-4 text-muted-foreground">{fmtMs(run.duration_ms)}</td>
+              <td className="py-3 pe-4 text-muted-foreground">{fmtShort(run.started_at)}</td>
+              <td className="py-3 pe-4 text-muted-foreground">{fmtShort(run.finished_at)}</td>
+              <td className="py-3 pe-4 text-muted-foreground">{fmtMs(run.duration_ms)}</td>
               <td className="py-3 max-w-xs">
                 {run.error ? (
                   <span className="text-destructive text-xs font-mono truncate block" title={run.error}>

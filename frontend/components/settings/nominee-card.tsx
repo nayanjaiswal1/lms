@@ -5,11 +5,13 @@ import { useActionState } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Label } from "@nayanjaiswal1/kit/ui/label";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import { saveNomineeAction, type Nominee, type NomineeState } from "@/app/(app)/settings/privacy/actions";
+import { useI18n } from "@/lib/i18n/context";
 
 const INITIAL_STATE: NomineeState = {};
 
-const FIELDS: { name: keyof Nominee; label: string; input?: { pattern: string; title: string } }[] = [
+const FIELDS: { name: keyof Nominee; label: MessageKey; input?: { pattern: string; title: MessageKey } }[] = [
   { name: "name", label: "Full name" },
   { name: "relationship", label: "Relationship" },
   {
@@ -27,6 +29,7 @@ interface NomineeCardProps {
 }
 
 export function NomineeCard({ nominee }: NomineeCardProps) {
+  const { t, text } = useI18n();
   const [state, formAction, pending] = useActionState(saveNomineeAction, INITIAL_STATE);
   const values = state.values ?? nominee;
 
@@ -34,11 +37,10 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
     <section aria-labelledby="nominee-heading" className="card-base p-6 space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-foreground" id="nominee-heading">
-          Nominee
+          {t("Nominee")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Name someone who can exercise your data rights if you die or become incapacitated. Leave
-          all fields blank to remove your nominee.
+          {t("Name someone who can exercise your data rights if you die or become incapacitated. Leave all fields blank to remove your nominee.")}
         </p>
       </div>
       <form action={formAction} className="space-y-4">
@@ -48,7 +50,7 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
             const errorId = `nominee-${f.name}-error`;
             return (
               <div className="space-y-2" key={f.name}>
-                <Label htmlFor={`nominee-${f.name}`}>{f.label}</Label>
+                <Label htmlFor={`nominee-${f.name}`}>{t(f.label)}</Label>
                 <Input
                   aria-describedby={error ? errorId : undefined}
                   aria-invalid={error ? true : undefined}
@@ -57,11 +59,11 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
                   id={`nominee-${f.name}`}
                   maxLength={200}
                   name={f.name}
-                  {...f.input}
+                  {...(f.input && { pattern: f.input.pattern, title: t(f.input.title) })}
                 />
                 {error ? (
                   <p className="text-sm text-destructive" id={errorId}>
-                    {error}
+                    {text(error)}
                   </p>
                 ) : null}
               </div>
@@ -70,14 +72,14 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
         </div>
         {state.error ? (
           <p className="text-sm text-destructive" role="alert">
-            {state.error}
+            {text(state.error)}
           </p>
         ) : null}
         {state.saved ? (
-          <output className="text-sm text-muted-foreground">Nominee saved.</output>
+          <output className="text-sm text-muted-foreground">{t("Nominee saved.")}</output>
         ) : null}
         <Button disabled={pending} size="sm" type="submit">
-          Save nominee
+          {t("Save nominee")}
         </Button>
       </form>
     </section>

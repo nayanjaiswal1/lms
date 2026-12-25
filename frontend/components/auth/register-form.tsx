@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, startTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { Loader2 } from "lucide-react";
 
 import { registerAction, type RegisterState } from "@/app/register/actions";
@@ -21,17 +22,19 @@ import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { LabeledCheckboxField } from "@/components/shared/labeled-checkbox-field";
 import ROUTES from "@/lib/routes";
 import { registerSchema, type RegisterInput } from "@/lib/validation/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 const INITIAL_STATE: RegisterState = {};
 
 export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
+  const { t, text, rich } = useI18n();
   const [state, formAction, isPending] = useActionState(
     registerAction,
     INITIAL_STATE,
   );
 
   const form = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+    resolver: withLocalizedErrors(zodResolver(registerSchema), text),
     defaultValues: {
       name: "",
       email: "",
@@ -63,12 +66,12 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
         <LabeledCheckboxField
           control={form.control}
           disabled={isPending}
-          label="I confirm that I am 18 years of age or older."
+          label={t("I confirm that I am 18 years of age or older.")}
           name="ageDeclared"
-          serverError={state.fieldErrors?.ageDeclared}
+          serverError={state.fieldErrors?.ageDeclared && text(state.fieldErrors?.ageDeclared)}
         />
         <SocialLoginButtons ageDeclared={ageDeclared} disabled={isPending} />
-        <div className="divider-label">or sign up with email</div>
+        <div className="divider-label">{t("or sign up with email")}</div>
 
         <form noValidate className="form-stack" onSubmit={onSubmit}>
           <AuthFormError message={state.error} />
@@ -77,10 +80,10 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
             autoComplete="name"
             control={form.control}
             disabled={isPending}
-            label="Full name"
+            label={t("Full name")}
             name="name"
             placeholder="Alex Morgan"
-            serverError={state.fieldErrors?.name}
+            serverError={state.fieldErrors?.name && text(state.fieldErrors?.name)}
           />
 
           <FormInputField
@@ -88,22 +91,22 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
             control={form.control}
             disabled={isPending}
             inputMode="email"
-            label="Email"
+            label={t("Email")}
             name="email"
             placeholder={`you@${PLACEHOLDER_DOMAIN}`}
-            serverError={state.fieldErrors?.email}
+            serverError={state.fieldErrors?.email && text(state.fieldErrors?.email)}
             type="email"
           />
 
           <FormInputField
             autoComplete="new-password"
             control={form.control}
-            description="8–72 characters"
+            description={t("8–72 characters")}
             disabled={isPending}
-            label="Password"
+            label={t("Password")}
             name="password"
-            placeholder="Create a password"
-            serverError={state.fieldErrors?.password}
+            placeholder={t("Create a password")}
+            serverError={state.fieldErrors?.password && text(state.fieldErrors?.password)}
             type="password"
           />
 
@@ -111,10 +114,10 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
             autoComplete="new-password"
             control={form.control}
             disabled={isPending}
-            label="Confirm password"
+            label={t("Confirm password")}
             name="confirmPassword"
-            placeholder="Enter it again"
-            serverError={state.fieldErrors?.confirmPassword}
+            placeholder={t("Enter it again")}
+            serverError={state.fieldErrors?.confirmPassword && text(state.fieldErrors?.confirmPassword)}
             type="password"
           />
 
@@ -123,27 +126,22 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
             disabled={isPending}
             label={
               <>
-                I agree to the{" "}
-                <Link
-                  className="font-medium"
-                  href={ROUTES.LEGAL_TERMS}
-                  target="_blank"
-                >
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link
-                  className="font-medium"
-                  href={ROUTES.LEGAL_PRIVACY}
-                  target="_blank"
-                >
-                  Privacy Policy
-                </Link>
-                .
+                {rich("I agree to the {terms} and {privacy}.", {
+                  terms: (
+                    <Link className="font-medium" href={ROUTES.LEGAL_TERMS} key="terms" target="_blank">
+                      {t("Terms of Service")}
+                    </Link>
+                  ),
+                  privacy: (
+                    <Link className="font-medium" href={ROUTES.LEGAL_PRIVACY} key="privacy" target="_blank">
+                      {t("Privacy Policy")}
+                    </Link>
+                  ),
+                })}
               </>
             }
             name="acceptTerms"
-            serverError={state.fieldErrors?.acceptTerms}
+            serverError={state.fieldErrors?.acceptTerms && text(state.fieldErrors?.acceptTerms)}
           />
 
           <TurnstileWidget siteKey={captchaSiteKey} />
@@ -157,10 +155,10 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
             {isPending ? (
               <>
                 <Loader2 aria-hidden className="animate-spin" />
-                Creating account…
+                {t("Creating account…")}
               </>
             ) : (
-              "Create account"
+              t("Create account")
             )}
           </Button>
         </form>

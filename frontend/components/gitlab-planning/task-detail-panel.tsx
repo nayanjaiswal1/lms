@@ -103,7 +103,7 @@ export function TaskDetailPanel({ task, changeLog, activeTab, className }: TaskD
         <ul className="space-y-2.5 text-xs">
           {changeLog.map((e) => (
             <li className="flex justify-between gap-2" key={e.id}>
-              <span className="text-foreground"><span className="mr-2 text-muted-foreground">{e.time}</span>{e.message}</span>
+              <span className="text-foreground"><span className="me-2 text-muted-foreground">{e.time}</span>{e.message}</span>
               <span className="font-medium text-muted-foreground">{e.actor}</span>
             </li>
           ))}

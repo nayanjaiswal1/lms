@@ -38,12 +38,12 @@ export function RegionalPricingTable({ countries, enabled }: RegionalPricingTabl
                   <td>{c.code}</td>
                   <td>
                     {c.factor.toFixed(2)}
-                    {c.factor !== c.default && <span className="ml-2 text-xs text-muted-foreground">override</span>}
+                    {c.factor !== c.default && <span className="ms-2 text-xs text-muted-foreground">override</span>}
                   </td>
                   <td>
                     {c.discount_pct}% off
                     {Math.round((1 - c.factor) * 100) > c.discount_pct && (
-                      <span className="ml-2 text-xs text-muted-foreground">capped by maximum</span>
+                      <span className="ms-2 text-xs text-muted-foreground">capped by maximum</span>
                     )}
                   </td>
                   <td>{100 - c.discount_pct}% of the price</td>

@@ -11,7 +11,7 @@ interface PracticeEditorWindowProps {
 
 export function PracticeEditorWindow({ maximized, collapsed, collapsible, onToggleMaximized, onToggleCollapsed }: PracticeEditorWindowProps) {
   return (
-    <div className="ml-auto flex items-center gap-0.5">
+    <div className="ms-auto flex items-center gap-0.5">
       <PracticeIconButton icon={maximized ? Minimize : Maximize} label={maximized ? "Restore panels" : "Maximize editor"} onClick={onToggleMaximized} />
       {collapsible && <PracticeIconButton icon={collapsed ? ChevronDown : ChevronUp} label={collapsed ? "Expand editor" : "Collapse editor"} onClick={onToggleCollapsed} />}
     </div>

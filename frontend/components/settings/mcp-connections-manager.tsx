@@ -92,9 +92,9 @@ export function McpConnectionsManager({ connections }: McpConnectionsManagerProp
 
       <div className="flex flex-wrap items-center gap-2">
         <McpOnboardButton className="w-full sm:w-auto" />
-        <Button asChild className="sm:ml-auto" size="sm" variant="outline">
+        <Button asChild className="sm:ms-auto" size="sm" variant="outline">
           <Link href={ROUTES.SETTINGS_INTEGRATIONS_ACTIVITY}>
-            <History aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+            <History aria-hidden className="me-1.5 h-3.5 w-3.5" />
             Activity log
           </Link>
         </Button>
@@ -117,7 +117,7 @@ export function McpConnectionsManager({ connections }: McpConnectionsManagerProp
           </label>
           {liveSelected.length > 0 && (
             <Button
-              className="ml-auto"
+              className="ms-auto"
               onClick={() => setRevokeTargets(liveSelected)}
               size="sm"
               variant="destructive"

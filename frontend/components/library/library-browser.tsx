@@ -171,7 +171,7 @@ export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
           {!isSearching && list.items.length === 0 && <p className="text-xs text-muted-foreground">No items found.</p>}
           {list.items.map((item) => (
             <Button className={cn(
-                "touch-target flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors",
+                "touch-target flex flex-col items-start gap-1 rounded-md border p-3 text-start transition-colors",
                 selection?.item.id === item.id ? "border-primary bg-muted" : "border-border hover:bg-muted/60",
                 selection?.item.id !== item.id && lastOpenedId === itemKey(item) && LAST_OPENED_ROW,
               )}

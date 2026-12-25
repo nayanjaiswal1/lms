@@ -37,7 +37,7 @@ export function OrgSelectList({ orgs }: OrgSelectListProps) {
             <form action={formAction}>
               <input name="org_id" type="hidden" value={org.id} />
               <Button className={cn(
-                  "card-interactive flex w-full items-center gap-4 p-4 text-left",
+                  "card-interactive flex w-full items-center gap-4 p-4 text-start",
                   "disabled:pointer-events-none disabled:opacity-60",
                 )}
                 disabled={isPending || isOrgBlocked(org.status)}

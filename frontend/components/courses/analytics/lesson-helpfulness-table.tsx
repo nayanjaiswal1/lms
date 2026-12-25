@@ -20,7 +20,7 @@ export function LessonHelpfulnessTable({ data }: { data: LessonHelpfulnessPage }
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Lesson</th>
               <th className="pb-2 font-medium">Helpful</th>
               <th className="pb-2 font-medium">Votes</th>
@@ -30,12 +30,12 @@ export function LessonHelpfulnessTable({ data }: { data: LessonHelpfulnessPage }
           <tbody className="divide-y divide-border">
             {data.lessons.map((l) => (
               <tr className="whitespace-nowrap" key={l.module_id}>
-                <td className="max-w-xs py-3 pr-4">
+                <td className="max-w-xs py-3 pe-4">
                   <p className="truncate font-medium">{l.title}</p>
                   {l.flagged && <Badge className="mt-1" variant="destructive">Needs review</Badge>}
                 </td>
-                <td className="py-3 pr-4 font-medium">{l.helpful_pct === null ? "Too few votes" : `${l.helpful_pct}%`}</td>
-                <td className="py-3 pr-4">{l.helpful} up · {l.not_helpful} down</td>
+                <td className="py-3 pe-4 font-medium">{l.helpful_pct === null ? "Too few votes" : `${l.helpful_pct}%`}</td>
+                <td className="py-3 pe-4">{l.helpful} up · {l.not_helpful} down</td>
                 <td className="max-w-sm whitespace-normal py-3 text-muted-foreground">
                   {l.reasons.length === 0 ? "—" : l.reasons.map((r, i) => <p className="line-clamp-2" key={i}>{r}</p>)}
                 </td>

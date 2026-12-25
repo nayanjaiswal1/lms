@@ -60,21 +60,21 @@ export default async function PlatformQueuePage({
         <ResponsiveTable className="mt-6">
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="pb-2 pr-4 font-medium">Org</th>
-                <th className="pb-2 pr-4 font-medium">{copy.titleHeader}</th>
-                <th className="pb-2 pr-4 font-medium">{copy.detailHeader}</th>
-                <th className="pb-2 pr-4 font-medium">Status</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="pb-2 pe-4 font-medium">Org</th>
+                <th className="pb-2 pe-4 font-medium">{copy.titleHeader}</th>
+                <th className="pb-2 pe-4 font-medium">{copy.detailHeader}</th>
+                <th className="pb-2 pe-4 font-medium">Status</th>
                 <th className="pb-2 font-medium">Opened</th>
               </tr>
             </thead>
             <tbody>
               {page.items.map((item) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={item.id}>
-                  <td className="py-3 pr-4">{item.org_name}</td>
-                  <td className="py-3 pr-4 font-medium text-foreground">{item.title || "—"}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">{item.detail || "—"}</td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4">{item.org_name}</td>
+                  <td className="py-3 pe-4 font-medium text-foreground">{item.title || "—"}</td>
+                  <td className="py-3 pe-4 text-muted-foreground">{item.detail || "—"}</td>
+                  <td className="py-3 pe-4">
                     <Badge variant="outline">{item.status.replaceAll("_", " ")}</Badge>
                   </td>
                   <td className="py-3 text-muted-foreground">{formatDateTime(item.created_at)}</td>

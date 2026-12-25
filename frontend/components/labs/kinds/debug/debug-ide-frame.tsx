@@ -54,7 +54,7 @@ export function DebugIdeFrame({ ide, sessionId, labId, reloaded }: DebugIdeFrame
                   <>
                     <p className="text-sm text-muted-foreground">The IDE did not start.</p>
                     <Button size="sm" variant="outline" onClick={reload}>
-                      <RefreshCw aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                      <RefreshCw aria-hidden className="me-1.5 h-3.5 w-3.5" />
                       Reload IDE
                     </Button>
                   </>

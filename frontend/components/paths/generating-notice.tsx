@@ -40,7 +40,7 @@ export function GeneratingNotice({ pathId, owner }: GeneratingNoticeProps) {
         <p>Taking longer than expected. Refresh to check again{owner ? ", or regenerate the path" : ""}.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => router.refresh()}>
-            <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
+            <RefreshCw aria-hidden className="me-2 h-4 w-4" />
             Refresh
           </Button>
           {owner && <RegeneratePathButton label="Regenerate" pathId={pathId} />}

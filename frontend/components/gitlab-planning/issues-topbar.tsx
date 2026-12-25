@@ -20,7 +20,7 @@ export function IssuesTopbar() {
           <Plus aria-hidden className="size-4.5" />
           <span className="hidden sm:inline">New Issue</span>
         </Button>
-        <div className="ml-1 hidden size-8 items-center justify-center rounded-full bg-primary sm:flex">
+        <div className="ms-1 hidden size-8 items-center justify-center rounded-full bg-primary sm:flex">
           <User aria-hidden className="size-4.5 text-(--m-sc-lowest)" />
         </div>
       </div>

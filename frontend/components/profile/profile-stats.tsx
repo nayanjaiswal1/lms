@@ -9,22 +9,25 @@ import {
   Map,
 } from "lucide-react"
 import { SettingsSection } from "@/components/profile/settings-section"
+import type { MessageKey } from "@/lib/i18n/messages/en"
+import type { Translate } from "@/lib/i18n/translate"
 import { cn } from "@/lib/utils"
 import type { Stats } from "@/lib/profile/types"
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   stats: Stats | null
 }
 
 interface StatConfig {
-  label: string
-  value: (s: Stats) => string
+  label: MessageKey
+  value: (s: Stats, plural: Translate["plural"]) => string
   icon: React.ComponentType<{ size?: number; className?: string }>
   isEmpty: (s: Stats) => boolean
 }
 
-function fmtStreak(days: number): string {
-  return `${days} ${days === 1 ? "day" : "days"}`
+function fmtStreak(days: number, plural: Translate["plural"]): string {
+  return plural({ one: "{count} day", other: "{count} days" }, days)
 }
 
 const STAT_CONFIGS: StatConfig[] = [
@@ -67,7 +70,7 @@ const STAT_CONFIGS: StatConfig[] = [
   {
     label:      "Current Streak",
     icon:       Flame,
-    value:      (s) => fmtStreak(s.current_streak_days),
+    value:      (s, plural) => fmtStreak(s.current_streak_days, plural),
     isEmpty: () => false,
   },
   {
@@ -78,13 +81,14 @@ const STAT_CONFIGS: StatConfig[] = [
   },
 ]
 
-function StatCell({
+async function StatCell({
   config,
   stats,
 }: {
   config: StatConfig
   stats: Stats
 }) {
+  const { t, plural } = await getI18n()
   const Icon      = config.icon
   const muted     = config.isEmpty(stats)
   const isStreak  = config.label === "Current Streak"
@@ -97,7 +101,7 @@ function StatCell({
           className={cn("shrink-0", isStreak && "text-primary")}
           size={14}
         />
-        <span className="min-w-0 truncate">{config.label}</span>
+        <span className="min-w-0 truncate">{t(config.label)}</span>
       </dt>
       <dd
         className={cn(
@@ -105,18 +109,19 @@ function StatCell({
           isStreak ? "text-primary" : muted ? "text-muted-foreground" : "text-foreground"
         )}
       >
-        {config.value(stats)}
+        {config.value(stats, plural)}
       </dd>
     </div>
   )
 }
 
-export function ProfileStats({ stats }: Props) {
+export async function ProfileStats({ stats }: Props) {
+  const { t } = await getI18n()
   return (
     <SettingsSection
-      description="Lifetime totals across courses, tests and practice."
+      description={t("Lifetime totals across courses, tests and practice.")}
       id="profile-stats"
-      title="Stats"
+      title={t("Stats")}
     >
       {stats ? (
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
@@ -125,7 +130,7 @@ export function ProfileStats({ stats }: Props) {
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-muted-foreground">No stats yet — they appear after your first lesson or test.</p>
+        <p className="text-sm text-muted-foreground">{t("No stats yet — they appear after your first lesson or test.")}</p>
       )}
     </SettingsSection>
   )

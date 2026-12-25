@@ -149,7 +149,7 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
                           <span className="rounded-full border border-border px-2.5 py-0.5 text-xs capitalize text-muted-foreground">
                             {mod.type}
                           </span>
-                          <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
+                          <span className="w-10 shrink-0 text-end text-xs text-muted-foreground">
                             {mod.estimated_minutes ? `${mod.estimated_minutes}m` : "—"}
                           </span>
                         </li>

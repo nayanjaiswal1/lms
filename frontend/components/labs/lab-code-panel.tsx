@@ -158,7 +158,7 @@ export function LabCodePanel({
         </Button>
 
         {taskId && (
-          <div className="ml-auto flex items-center shrink-0">
+          <div className="ms-auto flex items-center shrink-0">
             {isTaskPassed ? (
               <div className="flex h-7 items-center gap-1.5 rounded-md border border-success/20 bg-success/10 px-2.5">
                 <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-success shrink-0" />

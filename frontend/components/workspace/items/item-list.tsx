@@ -35,7 +35,7 @@ export function ItemList({ workspaceId, initialPage }: ItemListProps) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="px-3 py-2">Key</th>
               <th className="px-3 py-2">Type</th>
               <th className="px-3 py-2">Title</th>

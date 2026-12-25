@@ -1,3 +1,5 @@
+import { ENGLISH } from "@/lib/i18n/translate";
+import type { Translate } from "@/lib/i18n/translate";
 import type { DURATION_UNIT_OPTIONS } from "@/lib/constants";
 
 export type DurationUnit = (typeof DURATION_UNIT_OPTIONS)[number]["value"];
@@ -17,8 +19,9 @@ export function splitDays(days: number | null | undefined): { value: string; uni
   return { value: String(days), unit: "days" };
 }
 
-export function formatDuration(days: number): string {
+export function formatDuration(days: number, { plural }: Pick<Translate, "plural"> = ENGLISH): string {
   const { value, unit } = splitDays(days);
-  const label = unit.slice(0, -1);
-  return `${value} ${Number(value) === 1 ? label : unit}`;
+  if (unit === "days") return plural({ one: "{count} day", other: "{count} days" }, Number(value));
+  if (unit === "weeks") return plural({ one: "{count} week", other: "{count} weeks" }, Number(value));
+  return plural({ one: "{count} month", other: "{count} months" }, Number(value));
 }

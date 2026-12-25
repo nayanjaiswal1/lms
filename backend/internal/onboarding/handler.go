@@ -242,6 +242,8 @@ var uiPrefSpecs = map[string]struct {
 	"focus_nudge":      {oneOf("on", "off"), "on, off"},
 	"knowledge_checks": {oneOf("on", "off"), "on, off"},
 
+	"locale": {oneOf("en", "hi"), "en, hi"},
+
 	"diary_view": {oneOf("diary", "journal"), "diary, journal"},
 
 	"practice_layout":        {oneOf("default", "leet"), "default, leet"},

@@ -91,11 +91,11 @@ export default async function PlatformPurchasePage({ params }: { params: Promise
             <ResponsiveTable>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-6 font-medium">Event</th>
-                    <th className="pb-2 pr-6 font-medium">Received</th>
-                    <th className="pb-2 pr-6 text-right font-medium">Deliveries</th>
-                    <th className="pb-2 pr-6 font-medium">State</th>
+                  <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                    <th className="pb-2 pe-6 font-medium">Event</th>
+                    <th className="pb-2 pe-6 font-medium">Received</th>
+                    <th className="pb-2 pe-6 text-end font-medium">Deliveries</th>
+                    <th className="pb-2 pe-6 font-medium">State</th>
                     <th className="pb-2 font-medium"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -104,13 +104,13 @@ export default async function PlatformPurchasePage({ params }: { params: Promise
                     const state = eventState(e);
                     return (
                       <tr className="border-b border-border align-top last:border-0" key={e.id}>
-                        <td className="min-w-0 py-3 pr-6">
+                        <td className="min-w-0 py-3 pe-6">
                           <span className="font-medium">{e.event_type}</span>
                           {e.error && <p className="mt-1 text-xs text-destructive">{e.error}</p>}
                         </td>
-                        <td className="whitespace-nowrap py-3 pr-6 text-muted-foreground">{formatDateTime(e.received_at)}</td>
-                        <td className="py-3 pr-6 text-right tabular-nums">{e.delivery_count}</td>
-                        <td className="py-3 pr-6"><Badge variant={state.variant}>{state.label}</Badge></td>
+                        <td className="whitespace-nowrap py-3 pe-6 text-muted-foreground">{formatDateTime(e.received_at)}</td>
+                        <td className="py-3 pe-6 text-end tabular-nums">{e.delivery_count}</td>
+                        <td className="py-3 pe-6"><Badge variant={state.variant}>{state.label}</Badge></td>
                         <td className="py-3">{e.replayable && <ReplayButton eventId={e.id} purchaseId={p.id} />}</td>
                       </tr>
                     );

@@ -70,7 +70,7 @@ export function GroupProgressTable({ progress, t }: GroupProgressTableProps) {
             </Button>
           ))}
         </div>
-        <p className="ml-auto text-sm text-muted-foreground">
+        <p className="ms-auto text-sm text-muted-foreground">
           {filtered.length} / {progress.length}
         </p>
       </div>
@@ -81,13 +81,13 @@ export function GroupProgressTable({ progress, t }: GroupProgressTableProps) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+              <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
                 <th className="pb-2 font-medium">{t.student}</th>
-                <th className="pb-2 pr-4 font-medium">Status</th>
-                <th className="pb-2 pr-4 font-medium">Courses</th>
-                <th className="pb-2 pr-4 font-medium">Tests passed</th>
-                <th className="pb-2 pr-4 font-medium">Avg hints</th>
-                <th className="pb-2 pr-4 font-medium">XP</th>
+                <th className="pb-2 pe-4 font-medium">Status</th>
+                <th className="pb-2 pe-4 font-medium">Courses</th>
+                <th className="pb-2 pe-4 font-medium">Tests passed</th>
+                <th className="pb-2 pe-4 font-medium">Avg hints</th>
+                <th className="pb-2 pe-4 font-medium">XP</th>
                 <th className="pb-2 font-medium">Last active</th>
               </tr>
             </thead>
@@ -96,7 +96,7 @@ export function GroupProgressTable({ progress, t }: GroupProgressTableProps) {
                 const badge = MEMBER_STATUS_BADGE[s.status];
                 return (
                   <tr className="whitespace-nowrap" key={s.user_id}>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4">
                       <div className="flex flex-col">
                         <UserLink className="font-medium hover:underline" userId={s.user_id}>
                           {s.name}
@@ -104,15 +104,15 @@ export function GroupProgressTable({ progress, t }: GroupProgressTableProps) {
                         <span className="text-xs text-muted-foreground">{s.email}</span>
                       </div>
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4">
                       <Badge variant={badge.variant}>{badge.label}</Badge>
                     </td>
-                    <td className="py-2.5 pr-4 tabular-nums">
+                    <td className="py-2.5 pe-4 tabular-nums">
                       {s.courses_completed}/{s.courses_enrolled}
                     </td>
-                    <td className="py-2.5 pr-4 tabular-nums">{s.tests_passed}</td>
-                    <td className="py-2.5 pr-4 tabular-nums">{s.avg_hints.toFixed(1)}</td>
-                    <td className="py-2.5 pr-4 tabular-nums text-primary font-medium">{s.xp_total}</td>
+                    <td className="py-2.5 pe-4 tabular-nums">{s.tests_passed}</td>
+                    <td className="py-2.5 pe-4 tabular-nums">{s.avg_hints.toFixed(1)}</td>
+                    <td className="py-2.5 pe-4 tabular-nums text-primary font-medium">{s.xp_total}</td>
                     <td className="py-2.5 text-muted-foreground">
                       {s.last_active_at ? formatDate(s.last_active_at) : "—"}
                     </td>

@@ -21,7 +21,6 @@ const changesSchema = z.strictObject({
   weekly_goal_hrs: z.number().int().min(1).max(168),
   default_landing_page: z.enum(optionValues(DEFAULT_LANDING_PAGE_OPTIONS)),
   timezone: z.string().min(1).max(64),
-  language: z.string().min(2).max(16),
   notifications: z.record(z.string().max(40), z.unknown()),
 }).partial()
 

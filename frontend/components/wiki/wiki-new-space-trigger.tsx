@@ -12,7 +12,7 @@ export function WikiNewSpaceTrigger() {
   return (
     <>
       <Button onClick={() => void setOpen("1")}>
-        <Plus aria-hidden className="mr-2 h-4 w-4" />
+        <Plus aria-hidden className="me-2 h-4 w-4" />
         New space
       </Button>
       <WikiNewSpaceDialog open={isOpen} onClose={() => void setOpen("")} />

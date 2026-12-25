@@ -49,7 +49,7 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <GroupIcon className="h-4 w-4 shrink-0 text-primary" name={group.icon} />
                 <span className="font-semibold">{group.label}</span>
-                <GroupCount className={cn("bg-background", countAtEnd && "ml-auto")} items={group.items} verb={countVerb} />
+                <GroupCount className={cn("bg-background", countAtEnd && "ms-auto")} items={group.items} verb={countVerb} />
               </span>
             </AccordionTrigger>
             <AccordionContent className="p-0">{children(group.items, group)}</AccordionContent>

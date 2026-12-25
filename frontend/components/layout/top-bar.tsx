@@ -8,6 +8,7 @@ import { useSearchablePages } from "@/lib/nav";
 import type { AuthUser } from "@/lib/server/auth";
 import { isCourseLearnRoute } from "@/lib/routes";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
+import { useI18n } from "@/lib/i18n/context";
 
 type PageSearch = { placeholder: string; param: string };
 const PAGE_SEARCH: [RegExp, PageSearch][] = [
@@ -26,6 +27,7 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
 export const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
 
 export function TopBar({ user }: { user: AuthUser | null }) {
+  const { t, text } = useI18n();
   const pathname = usePathname();
   const trail = useBreadcrumbTrail(pathname);
   const items = useSearchablePages(user);
@@ -34,11 +36,11 @@ export function TopBar({ user }: { user: AuthUser | null }) {
 
   return (
     <div className="sticky top-0 z-sticky hidden lg:grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border bg-background px-6 lg:px-8 py-2.5">
-      <nav aria-label="Breadcrumb" className="min-w-0">
+      <nav aria-label={t("Breadcrumb")} className="min-w-0">
         <ol className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-sm text-muted-foreground">
           <li className="shrink-0">
             <Link className="hover:text-foreground" href="/">
-              Home
+              {t("Home")}
             </Link>
           </li>
           {trail.map((c) => (
@@ -46,11 +48,11 @@ export function TopBar({ user }: { user: AuthUser | null }) {
               <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
               {c.current ? (
                 <span aria-current="page" className="truncate text-foreground">
-                  {c.label}
+                  {text(c.label)}
                 </span>
               ) : (
                 <Link className="truncate hover:text-foreground" href={c.href}>
-                  {c.label}
+                  {text(c.label)}
                 </Link>
               )}
             </li>

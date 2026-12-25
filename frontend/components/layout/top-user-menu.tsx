@@ -17,8 +17,10 @@ import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/compone
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import ROUTES from "@/lib/routes";
 import type { AuthUser } from "@/lib/server/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 export function TopUserMenu({ user, dock = false }: { user: AuthUser; dock?: boolean }) {
+  const { t } = useI18n();
   const { list, load } = useDeviceAccounts();
   const myRoles = useMyRoles();
 
@@ -32,7 +34,7 @@ export function TopUserMenu({ user, dock = false }: { user: AuthUser; dock?: boo
           variant="unstyled"
         >
           <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="xs" />
-          <span className="sr-only">User menu</span>
+          <span className="sr-only">{t("User menu")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72" side={dock ? "right" : "bottom"} sideOffset={8}>
@@ -48,13 +50,13 @@ export function TopUserMenu({ user, dock = false }: { user: AuthUser; dock?: boo
         <DropdownMenuItem asChild>
           <Link className="flex items-center gap-2" href={ROUTES.SETTINGS_PROFILE}>
             <Settings aria-hidden className="h-4 w-4" />
-            Profile settings
+            {t("Profile settings")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link className="flex items-center gap-2" href={ROUTES.SUPPORT}>
             <LifeBuoy aria-hidden className="h-4 w-4" />
-            Support
+            {t("Support")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

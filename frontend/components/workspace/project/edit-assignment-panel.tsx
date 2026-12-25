@@ -91,7 +91,7 @@ export function EditAssignmentPanel({ assignment }: EditAssignmentPanelProps) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Pencil aria-hidden className="mr-1.5 h-4 w-4" />
+          <Pencil aria-hidden className="me-1.5 h-4 w-4" />
           Edit
         </Button>
       </DialogTrigger>

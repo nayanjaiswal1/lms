@@ -94,7 +94,7 @@ export function DemoShell({ activeTab, courseSlug, labKind, nonce }: DemoShellPr
       <div className="app-main">
         <header className="app-header lg:hidden">
           <BrandMark />
-          <Badge className="ml-2 text-xs" variant="secondary">Demo</Badge>
+          <Badge className="ms-2 text-xs" variant="secondary">Demo</Badge>
         </header>
 
         <main className="app-content pb-24">

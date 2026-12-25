@@ -80,7 +80,7 @@ export function MemberList({ workspaceId, members, currentUserId, isOwner, canMa
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
+              <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
                 <th className="px-3 py-2">Name</th>
                 <th className="px-3 py-2">Role</th>
                 <th className="px-3 py-2">Status</th>
@@ -119,9 +119,9 @@ export function MemberList({ workspaceId, members, currentUserId, isOwner, canMa
                     <Badge variant={MEMBER_STATUS_VARIANT[member.status]}>{MEMBER_STATUS_LABEL[member.status]}</Badge>
                   </td>
                   <td className="px-3 py-2">{member.onboarding_pct}%</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-end">
                     {member.status === "active" && (
-                      <Button asChild className="mr-2" size="sm" variant="ghost">
+                      <Button asChild className="me-2" size="sm" variant="ghost">
                         <Link href={ROUTES.workspaceMemberReport(workspaceId, member.user_id)}>Report</Link>
                       </Button>
                     )}

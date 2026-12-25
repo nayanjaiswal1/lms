@@ -20,6 +20,7 @@ import type { AuthUser } from "@/lib/server/auth";
 import type { Feature } from "@/lib/features";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { useI18n } from "@/lib/i18n/context";
 interface Props {
   user: AuthUser | null;
 }
@@ -27,6 +28,7 @@ interface Props {
 const BOTTOM_NAV_MAX_ITEMS = 4;
 
 export function MobileNav({ user }: Props) {
+  const { t, text } = useI18n();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const learnHub = useVisibleNavGroups(LEARN_HUB_GROUPS);
@@ -53,7 +55,7 @@ export function MobileNav({ user }: Props) {
   return (
     <>
       <header className="app-header lg:hidden">
-        <Link aria-label="Go to dashboard" className="shrink-0" href={ROUTES.DASHBOARD}>
+        <Link aria-label={t("Go to dashboard")} className="shrink-0" href={ROUTES.DASHBOARD}>
           <BrandMark showName={false} />
         </Link>
         {user && (
@@ -67,7 +69,7 @@ export function MobileNav({ user }: Props) {
           </div>
         )}
         {user && (
-          <div className="ml-auto flex shrink-0 items-center">
+          <div className="ms-auto flex shrink-0 items-center">
             <WhatsNewDialog />
             <NotificationBell />
           </div>
@@ -75,10 +77,10 @@ export function MobileNav({ user }: Props) {
       </header>
 
       {showSwitch && (
-        <nav aria-label="Courses or paths" className="mx-4 mt-3 flex rounded-lg border bg-muted/40 p-1 lg:hidden">
+        <nav aria-label={t("Courses or paths")} className="mx-4 mt-3 flex rounded-lg border bg-muted/40 p-1 lg:hidden">
           {[
-            { href: ROUTES.COURSES, label: "Courses" },
-            { href: ROUTES.PATHS, label: "Paths" },
+            { href: ROUTES.COURSES, label: t("Courses") },
+            { href: ROUTES.PATHS, label: t("Paths") },
           ].map((t) => (
             <Link
               aria-current={pathname === t.href ? "page" : undefined}
@@ -96,7 +98,7 @@ export function MobileNav({ user }: Props) {
       )}
 
       {open && (
-        <Button aria-label="Close navigation"
+        <Button aria-label={t("Close navigation")}
           className="sidebar-drawer-backdrop"
           type="button"
           variant="unstyled"
@@ -106,10 +108,10 @@ export function MobileNav({ user }: Props) {
 
       <aside
         aria-hidden={!open}
-        aria-label="Main navigation"
+        aria-label={t("Main navigation")}
         className={cn(
           "sidebar-drawer transition-transform",
-          open ? "translate-x-0" : "-translate-x-full",
+          open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
         )}
         inert={!open}
       >
@@ -119,9 +121,9 @@ export function MobileNav({ user }: Props) {
             onClick={() => setOpen(false)}
           >
             <BrandMark />
-            <span className="sr-only">Go to dashboard</span>
+            <span className="sr-only">{t("Go to dashboard")}</span>
           </Link>
-          <Button aria-label="Close menu"
+          <Button aria-label={t("Close menu")}
             className="touch-target flex items-center justify-center rounded-md hover:bg-accent/60 transition-colors duration-fast"
             variant="unstyled"
             onClick={() => setOpen(false)}
@@ -133,7 +135,7 @@ export function MobileNav({ user }: Props) {
         {user && <SidebarUserMenu user={user} onNavigate={() => setOpen(false)} />}
       </aside>
 
-      <nav aria-label="Primary" className="bottom-nav">
+      <nav aria-label={t("Primary")} className="bottom-nav">
         {bottomNavItems.map((item) => {
           const isActive =
             (item.exact ? pathname === item.href : pathname.startsWith(item.href)) || (merged && item.href === ROUTES.COURSES && onPaths);
@@ -148,19 +150,19 @@ export function MobileNav({ user }: Props) {
             >
               <span className="relative inline-flex">
                 <item.icon aria-hidden className="h-5 w-5" />
-                <NavLinkHint className="absolute -right-0.5 -top-0.5" />
+                <NavLinkHint className="absolute -end-0.5 -top-0.5" />
               </span>
-              <span className="bottom-nav-item-label">{item.label}</span>
+              <span className="bottom-nav-item-label">{text(item.label)}</span>
             </Link>
           );
         })}
-        <Button aria-label="Open menu"
+        <Button aria-label={t("Open menu")}
           className="bottom-nav-item"
           variant="unstyled"
           onClick={() => setOpen(true)}
         >
           <Menu aria-hidden className="h-5 w-5" />
-          <span className="bottom-nav-item-label">Menu</span>
+          <span className="bottom-nav-item-label">{t("Menu")}</span>
         </Button>
       </nav>
     </>

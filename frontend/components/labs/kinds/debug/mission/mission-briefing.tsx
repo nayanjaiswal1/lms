@@ -34,7 +34,7 @@ export function MissionBriefing({ lab, brief, budgetSeconds, isStarting, onStart
             <Badge variant="default">Mission</Badge>
             <Badge variant="outline">Debug lab</Badge>
             {severity && <Badge variant="destructive">{severity}</Badge>}
-            <span className="ml-auto font-mono text-xs text-muted-foreground">
+            <span className="ms-auto font-mono text-xs text-muted-foreground">
               budget {formatMissionClock(budgetSeconds)}
             </span>
           </div>
@@ -66,7 +66,7 @@ export function MissionBriefing({ lab, brief, budgetSeconds, isStarting, onStart
               <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 What to find
               </h2>
-              <ul className="list-disc space-y-1 pl-5 text-sm leading-6">
+              <ul className="list-disc space-y-1 ps-5 text-sm leading-6">
                 {required.map((task) => (
                   <li key={task.task_id}>{task.title}</li>
                 ))}

@@ -20,17 +20,17 @@ export function OwnershipTable({ files }: OwnershipTableProps) {
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-            <th className="py-2 pr-4 font-medium">File</th>
-            <th className="py-2 pr-4 font-medium">Owner</th>
+          <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+            <th className="py-2 pe-4 font-medium">File</th>
+            <th className="py-2 pe-4 font-medium">Owner</th>
             <th className="py-2 font-medium">Changes</th>
           </tr>
         </thead>
         <tbody>
           {files.map((f) => (
             <tr className="whitespace-nowrap border-b border-border last:border-0" key={f.file_path}>
-              <td className="py-2 pr-4 font-mono text-xs">{f.file_path}</td>
-              <td className="py-2 pr-4">{f.author_name || "Unmatched contributor"}</td>
+              <td className="py-2 pe-4 font-mono text-xs">{f.file_path}</td>
+              <td className="py-2 pe-4">{f.author_name || "Unmatched contributor"}</td>
               <td className="py-2 tabular-nums">{f.change_count}</td>
             </tr>
           ))}

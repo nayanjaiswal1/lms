@@ -39,10 +39,10 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
     <div className="card-base flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary">
-          <Timer aria-hidden className="mr-1 h-3 w-3" />{lab.max_duration} min limit
+          <Timer aria-hidden className="me-1 h-3 w-3" />{lab.max_duration} min limit
         </Badge>
         <Badge variant="secondary">
-          <CheckSquare aria-hidden className="mr-1 h-3 w-3" />{lab.tasks.length} tasks
+          <CheckSquare aria-hidden className="me-1 h-3 w-3" />{lab.tasks.length} tasks
         </Badge>
         {totalPoints > 0 && <Badge variant="secondary">{totalPoints} pts</Badge>}
       </div>
@@ -56,9 +56,9 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
       </div>
       <Button className="w-full" disabled={isStarting} onClick={handleStart}>
         {isStarting ? (
-          <Loader2 aria-hidden className="mr-2 h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden className="me-2 h-4 w-4 animate-spin" />
         ) : (
-          <Terminal aria-hidden className="mr-2 h-4 w-4" />
+          <Terminal aria-hidden className="me-2 h-4 w-4" />
         )}
         {isStarting ? "Starting…" : isOtherLabActive ? "Another lab is active" : "Launch Lab"}
       </Button>

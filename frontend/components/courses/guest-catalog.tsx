@@ -7,31 +7,34 @@ import {
   parseCourseFilters,
 } from "@/components/courses/course-filters";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import { getPublicCourses } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
+import { getI18n } from "@/lib/server/i18n";
 
 const GUEST_CATALOG_LIMIT = 100;
 
 interface GuestCatalogProps {
   basePath: string;
   searchParams: Promise<Record<string, string | undefined>>;
-  title: string;
+  title: MessageKey;
 }
 
 export async function GuestCatalog({ basePath, searchParams, title }: GuestCatalogProps) {
+  const { t } = await getI18n();
   const filters = parseCourseFilters(await searchParams);
   const [{ courses }, currency] = await Promise.all([getPublicCourses(GUEST_CATALOG_LIMIT), getPaymentsCurrency()]);
   const shown = filterAndSortCourses(courses, filters, new Set(), currency);
 
   return (
     <div className="page-container">
-      <PageHeader description="Browse the catalog. Sign in to enroll and track progress." title={title} />
+      <PageHeader description={t("Browse the catalog. Sign in to enroll and track progress.")} title={t(title)} />
       <CourseFilters basePath={basePath} currency={currency} filters={filters} courses={courses} />
       {shown.length === 0 ? (
         <div className="empty-state">
           <BookOpen aria-hidden className="h-12 w-12 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            {hasActiveFilters(filters) ? "No courses match these filters." : "No courses are available yet."}
+            {hasActiveFilters(filters) ? t("No courses match these filters.") : t("No courses are available yet.")}
           </p>
         </div>
       ) : (

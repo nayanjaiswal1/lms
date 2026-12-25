@@ -5,6 +5,7 @@ import { ReviewForm } from "@/components/courses/review-form";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getPublicFeedback } from "@/lib/server/feedback";
+import { getI18n } from "@/lib/server/i18n";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { NotEnrolledNotice } from "../not-enrolled-notice";
 
@@ -16,7 +17,8 @@ const REVIEWS_LIMIT = 50;
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: `Reviews · ${slug}` };
+  const { t } = await getI18n();
+  return { title: `${t("Reviews")} · ${slug}` };
 }
 
 export default async function CourseReviewsPage({ params }: Props) {

@@ -142,7 +142,7 @@ function MissionWorkspaceBody(props: MissionWorkspaceBodyProps) {
               variant="mission"
             />
           </div>
-          {rail("hidden w-80 shrink-0 border-l border-border lg:flex xl:w-96")}
+          {rail("hidden w-80 shrink-0 border-s border-border lg:flex xl:w-96")}
         </div>
       ) : (
         <div className="min-h-0 flex-1 bg-muted/30" />

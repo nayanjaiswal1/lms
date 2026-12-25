@@ -29,7 +29,7 @@ export default async function OfflineTestsPage({ params }: Props) {
         </div>
         <Button asChild size="sm">
           <Link href={ROUTES.groupTab(id, "tests/new")}>
-            <Plus aria-hidden className="mr-1.5 h-4 w-4" />
+            <Plus aria-hidden className="me-1.5 h-4 w-4" />
             Enter Scores
           </Link>
         </Button>
@@ -44,18 +44,18 @@ export default async function OfflineTestsPage({ params }: Props) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 pr-4 font-medium">Test</th>
-                <th className="pb-2 pr-4 font-medium">Date</th>
-                <th className="pb-2 pr-4 font-medium">Max score</th>
-                <th className="pb-2 pr-4 font-medium">{t.studentPlural} entered</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+                <th className="pb-2 pe-4 font-medium">Test</th>
+                <th className="pb-2 pe-4 font-medium">Date</th>
+                <th className="pb-2 pe-4 font-medium">Max score</th>
+                <th className="pb-2 pe-4 font-medium">{t.studentPlural} entered</th>
                 <th className="pb-2 font-medium">Class average</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {tests.map((test) => (
                 <tr className="whitespace-nowrap" key={test.test_id}>
-                  <td className="py-2.5 pr-4">
+                  <td className="py-2.5 pe-4">
                     <Link
                       className="font-medium text-primary hover:underline"
                       href={ROUTES.groupTab(id, `tests/${test.test_id}`)}
@@ -63,11 +63,11 @@ export default async function OfflineTestsPage({ params }: Props) {
                       {test.test_name}
                     </Link>
                   </td>
-                  <td className="py-2.5 pr-4 text-muted-foreground">
+                  <td className="py-2.5 pe-4 text-muted-foreground">
                     {formatDate(test.test_date)}
                   </td>
-                  <td className="py-2.5 pr-4 tabular-nums">{test.max_score}</td>
-                  <td className="py-2.5 pr-4 tabular-nums">{test.student_count}</td>
+                  <td className="py-2.5 pe-4 tabular-nums">{test.max_score}</td>
+                  <td className="py-2.5 pe-4 tabular-nums">{test.student_count}</td>
                   <td className="py-2.5 tabular-nums font-medium">{test.avg_score.toFixed(1)}</td>
                 </tr>
               ))}

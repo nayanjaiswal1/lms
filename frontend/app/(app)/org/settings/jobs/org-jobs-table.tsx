@@ -138,7 +138,7 @@ export function OrgJobsTable({ orgId, page, filter }: OrgJobsTableProps) {
   return (
     <>
       <ResponsiveTable>
-        <table className="w-full text-left">
+        <table className="w-full text-start">
           <thead>
             <tr className="whitespace-nowrap border-b border-border">
               <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Handler</th>

@@ -59,7 +59,7 @@ export function MentorHero({
 
   return (
     <section aria-labelledby="mentor-name" className="card-raised relative flex flex-col gap-6 sm:p-8 md:flex-row md:items-start md:gap-8">
-      <div className="absolute right-3 top-3 sm:right-5 sm:top-5">
+      <div className="absolute end-3 top-3 sm:end-5 sm:top-5">
         <MentorProfileActions
           canReport={canReport}
           mentorId={mentor.user_id}
@@ -68,7 +68,7 @@ export function MentorHero({
         />
       </div>
 
-      <div className="relative mr-2 mb-2 w-fit shrink-0">
+      <div className="relative me-2 mb-2 w-fit shrink-0">
         <div aria-hidden className="absolute inset-0 translate-x-2 translate-y-2 rounded-xl border-2 border-primary bg-primary/10" />
         <div className="relative h-28 w-28 overflow-hidden rounded-xl border border-border bg-muted sm:h-36 sm:w-36 md:h-44 md:w-44">
           {mentor.avatar_url ? (
@@ -82,7 +82,7 @@ export function MentorHero({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3 md:pr-12">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 md:pe-12">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="break-words" id="mentor-name">

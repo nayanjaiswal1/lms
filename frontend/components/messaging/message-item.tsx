@@ -106,7 +106,7 @@ export function MessageItem({ message, groupId, isStaff, courseId }: MessageItem
         {message.reply_count > 0 && (
           <span className="text-xs text-muted-foreground">{message.reply_count} replies</span>
         )}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <Button className="touch-target text-sm" size="sm" variant="ghost" onClick={() => setShowReply((v) => !v)}>
             Reply
           </Button>

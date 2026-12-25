@@ -22,7 +22,7 @@ export function EditGroupPanel({ group, triggerSize = "sm", triggerVariant = "ou
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button aria-label={triggerSize === "icon" ? `Edit ${group.name}` : undefined} size={triggerSize} variant={triggerVariant}>
-          <Pencil aria-hidden className={triggerSize === "icon" ? "h-3.5 w-3.5" : "mr-1.5 h-4 w-4"} />
+          <Pencil aria-hidden className={triggerSize === "icon" ? "h-3.5 w-3.5" : "me-1.5 h-4 w-4"} />
           {triggerSize !== "icon" && "Edit group"}
         </Button>
       </DialogTrigger>

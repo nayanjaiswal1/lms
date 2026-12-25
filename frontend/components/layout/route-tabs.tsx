@@ -31,7 +31,7 @@ export function RouteTabs({ tabs, trailing }: { tabs: RouteTab[]; trailing?: Rea
           </Link>
         );
       })}
-      {trailing && <div className="ml-auto flex items-center pb-1">{trailing}</div>}
+      {trailing && <div className="ms-auto flex items-center pb-1">{trailing}</div>}
     </nav>
   );
 }

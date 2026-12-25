@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { UserLevel } from "@/lib/server/rewards";
+import { useI18n } from "@/lib/i18n/context";
 
 interface XPProgressBarProps {
   totalXP: number;
@@ -24,20 +25,21 @@ const TIER_COLORS: Record<number, string> = {
 };
 
 export function XPProgressBar({ totalXP, level, className, compact = false }: XPProgressBarProps) {
+  const { t, intlLocale } = useI18n();
   const pct = Math.min(100, Math.max(0, level.progress_pct));
   const isMaxLevel = level.max_xp === -1;
   const tierColor = TIER_COLORS[level.level] ?? TIER_COLORS[1];
 
   const xpLabel = isMaxLevel
-    ? `${totalXP.toLocaleString()} XP`
-    : `${totalXP.toLocaleString()} / ${level.max_xp.toLocaleString()} XP`;
+    ? `${totalXP.toLocaleString(intlLocale)} XP`
+    : `${totalXP.toLocaleString(intlLocale)} / ${level.max_xp.toLocaleString(intlLocale)} XP`;
 
   if (compact) {
     return (
       <div className={cn("flex flex-col gap-1", className)}>
         <div className="flex-between gap-2">
           <span className={cn("rounded px-1.5 py-0.5 text-xs font-semibold", tierColor)}>
-            Lv.{level.level}
+            {t("Lv.{level}", { level: level.level })}
           </span>
           <span className="text-xs text-muted-foreground tabular-nums">{xpLabel}</span>
         </div>
@@ -59,14 +61,14 @@ export function XPProgressBar({ totalXP, level, className, compact = false }: XP
         <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold tracking-wide", tierColor)}>
           {level.name}
         </span>
-        <span className="text-xs font-medium text-muted-foreground">Level {level.level}</span>
+        <span className="text-xs font-medium text-muted-foreground">{t("Level {level}", { level: level.level })}</span>
       </div>
 
       <div className="flex flex-col gap-1">
         <div className="progress-track h-2">
           { }
           <div className="progress-fill h-full transition-all duration-slow ease-smooth" style={{ '--progress': `${pct}%` } as React.CSSProperties}>
-              <span className="sr-only">{`${Math.round(pct)}% progress to next level`}</span>
+              <span className="sr-only">{t("{pct}% progress to next level", { pct: Math.round(pct) })}</span>
             </div>
         </div>
         <div className="flex-between">

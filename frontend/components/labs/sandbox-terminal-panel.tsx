@@ -47,7 +47,7 @@ export function SandboxTerminalPanel({
           >
             <Button aria-selected={activeTab === id}
               className={cn(
-                "flex items-center gap-1.5 pl-3 pr-1 py-1 text-xs font-medium",
+                "flex items-center gap-1.5 ps-3 pe-1 py-1 text-xs font-medium",
                 activeTab === id ? "text-primary" : "text-muted-foreground hover:text-foreground",
               )}
               role="tab"
@@ -85,7 +85,7 @@ export function SandboxTerminalPanel({
         {showTests && (
           <Button aria-selected={activeTab === "tests"}
             className={cn(
-              "ml-auto flex items-center gap-1.5 px-3 py-1 text-xs font-medium border-b-2 -mb-px",
+              "ms-auto flex items-center gap-1.5 px-3 py-1 text-xs font-medium border-b-2 -mb-px",
               activeTab === "tests"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground",

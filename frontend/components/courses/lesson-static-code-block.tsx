@@ -33,7 +33,7 @@ export function LessonStaticCodeBlock({ language, code, languageSwitcher }: Less
     <div className="overflow-hidden rounded-lg border border-border bg-code text-code-foreground">
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1.5">
         {languageSwitcher ?? <span className="text-xs font-semibold text-code-muted">{language || "Code"}</span>}
-        <div className="ml-auto">{copyButton}</div>
+        <div className="ms-auto">{copyButton}</div>
       </div>
       <pre className="overflow-x-auto rounded-none bg-transparent p-4 text-sm">
         <code>{code}</code>

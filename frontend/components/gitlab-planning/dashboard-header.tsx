@@ -35,7 +35,7 @@ export function DashboardHeader({ title, subtitle, initial }: DashboardHeaderPro
           variant="unstyled"
         >
           <Bell aria-hidden className="size-5 lg:size-4" />
-          <span className="absolute right-2 top-2 size-2 rounded-full border-2 border-(--ae-card) bg-(--ae-brand-500) lg:right-1.5 lg:top-1.5 lg:size-1.5 lg:border-0" />
+          <span className="absolute end-2 top-2 size-2 rounded-full border-2 border-(--ae-card) bg-(--ae-brand-500) lg:end-1.5 lg:top-1.5 lg:size-1.5 lg:border-0" />
         </Button>
         <Button aria-label="Add task"
           className="flex size-9 items-center justify-center gap-1.5 rounded-xl bg-primary text-xs font-semibold text-(--ae-card) shadow-card transition-colors hover:bg-(--ae-brand-hover) lg:size-auto lg:px-3.5 lg:py-1.5"

@@ -53,7 +53,7 @@ export function ItemSearchPicker({ workspaceId, filterTypes, excludeItemId, valu
         <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border p-1">
           {results.map((r) => (
             <li key={r.id}>
-              <Button className="w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted"
+              <Button className="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-muted"
                 type="button"
                 variant="unstyled"
                 onClick={() => { onChange(r); setQuery(""); setResults([]); }}

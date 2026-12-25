@@ -50,7 +50,7 @@ export default async function BundlePage({ params }: Props) {
           </div>
           <h1 className="page-title mt-1">
             {bundle.title}
-            {bundle.status === "draft" && <Badge className="ml-3 align-middle" variant="outline">Draft</Badge>}
+            {bundle.status === "draft" && <Badge className="ms-3 align-middle" variant="outline">Draft</Badge>}
           </h1>
           {bundle.description && <p className="mt-3 max-w-2xl text-muted-foreground">{bundle.description}</p>}
           <div className="mt-4 flex flex-wrap gap-3">
@@ -60,7 +60,7 @@ export default async function BundlePage({ params }: Props) {
             {canManage && (
               <Button asChild className="touch-target" variant="outline">
                 <Link href={ROUTES.bundleEdit(bundle.slug)}>
-                  <Pencil aria-hidden className="mr-2 h-4 w-4" />
+                  <Pencil aria-hidden className="me-2 h-4 w-4" />
                   Edit bundle
                 </Link>
               </Button>

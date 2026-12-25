@@ -263,7 +263,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{inInsights ? <Segmented ariaLabel="Insights section" options={INSIGHT_VIEW_OPTIONS} showLabels value={shownView} onChange={(next) => void setView(next)} /> : controls}</div>
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ms-auto flex items-center gap-4">
           {notes.open && shownView === "list" && (
             <>
               <Button size="sm" type="button" variant={notes.editing ? "secondary" : "outline"} onClick={notes.toggleEditing}>

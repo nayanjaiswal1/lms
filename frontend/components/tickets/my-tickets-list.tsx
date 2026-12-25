@@ -30,7 +30,7 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
                   <span className="text-xs text-muted-foreground">
-                    <UserCheck aria-hidden className="mr-1 inline h-3 w-3" />
+                    <UserCheck aria-hidden className="me-1 inline h-3 w-3" />
                     Mentorship
                   </span>
                   <span className="text-xs text-muted-foreground">· Opened {formatDate(t.created_at)}</span>
