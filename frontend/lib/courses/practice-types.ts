@@ -9,6 +9,20 @@ export interface PracticeProblem {
   bookmarked: boolean;
   last_submission: { language: string; code: string } | null;
   success_estimate?: { probability: number; confidence: number; attempts: number };
+  hints?: PracticeHints;
+  editorial?: PracticeEditorialState;
+}
+
+export interface PracticeHints {
+  count: number;
+  revealed: string[];
+  penalty_pct: number;
+}
+
+export interface PracticeEditorialState {
+  unlocked: boolean;
+  attempts_to_go: number;
+  solved_without_help: boolean;
 }
 
 export type PracticeVerdict = "accepted" | "wrong_answer" | "runtime_error" | "compile_error" | "tle";

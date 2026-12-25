@@ -142,6 +142,7 @@ func renderQuestionContent(q canonical.Question) (string, error) {
 			Prompt: q.Prompt, Languages: q.Languages, StarterCode: q.StarterCode,
 			TimeLimitMs: defaultCodingTimeLimitMs, MemoryLimitKB: defaultCodingMemoryLimitKB,
 			TestCases: mapTestCases(q.TestCases),
+			Editorial: q.Editorial, Hints: q.Hints, HintPenaltyPct: q.HintPenaltyPct,
 		})
 
 	case "subjective":

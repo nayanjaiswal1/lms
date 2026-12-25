@@ -39,6 +39,10 @@ var (
 
 var domainErrors = map[error]httputil.ErrSpec{
 	errProblemNotFound:                {Status: http.StatusNotFound, Message: "Problem not found."},
+	errEditorialLocked:                {Status: http.StatusForbidden, Message: editorialLockedMsg},
+	errNoEditorial:                    {Status: http.StatusNotFound, Message: "This problem has no editorial."},
+	errNoMoreHints:                    {Status: http.StatusNotFound, Message: "There are no more hints for this problem."},
+	errTooFewAttempts:                 {Status: http.StatusConflict, Message: "Submit at least 3 attempts before you give up."},
 	errBadLanguage:                    {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"language": "This problem doesn't offer that language."}},
 	courses.ErrNotFound:               {Status: http.StatusNotFound, Message: "Not found."},
 	courses.ErrForbidden:              {Status: http.StatusForbidden, Message: "Enroll in the course to practice these problems."},
@@ -58,10 +62,14 @@ func New(pool *pgxpool.Pool, rdb *redis.Client, coursesSvc *courses.Service, rew
 }
 
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
+	h.svc.authz = authzSvc
 	r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/modules/{moduleID}/problems", h.list)
 		r.Get("/api/problems/{problemID}/submissions", h.history)
 		r.Put("/api/problems/bookmarks", h.bookmarks)
+		r.Get("/api/problems/{problemID}/editorial", h.editorial)
+		r.Post("/api/problems/{problemID}/give-up", h.giveUp)
+		r.Post("/api/problems/{problemID}/hints", h.revealHint)
 		r.Post("/api/problems/{problemID}/run", h.run)
 		r.Post("/api/problems/{problemID}/submit", h.submit)
 	})

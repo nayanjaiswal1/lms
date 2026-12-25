@@ -1,6 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { PromptRenderer } from "@/components/shared/prompt-renderer";
 import { PracticeDifficulty } from "@/components/courses/practice-difficulty";
+import { PracticeHintList } from "@/components/courses/practice-hint-list";
 import type { PracticeProblem } from "@/lib/courses/practice-types";
 
 interface PracticeDescriptionProps {
@@ -42,6 +43,8 @@ export function PracticeDescription({ number, problem, solved }: PracticeDescrip
           </div>
         </div>
       ))}
+
+      {problem.hints && <PracticeHintList initial={problem.hints} problemId={problem.id} solved={solved} />}
 
       {content.hidden_count > 0 && (
         <p className="text-sm text-muted-foreground">

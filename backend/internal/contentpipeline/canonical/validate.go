@@ -134,6 +134,10 @@ func (q *Quiz) Validate() error {
 		qt.body("prompt", question.Prompt)
 		qt.body("explanation", question.Explanation)
 		qt.lines("languages", question.Languages)
+		qt.body("editorial", question.Editorial)
+		for _, h := range question.Hints {
+			qt.body("hint", h)
+		}
 		for _, o := range question.Options {
 			qt.body("option text", o.Text)
 		}
@@ -157,6 +161,18 @@ func (q *Quiz) Validate() error {
 				errs = append(errs, fmt.Errorf("%s: a practice quiz holds only coding questions", qctx))
 			} else if _, _, ok := SplitProblemPrompt(question.Prompt); !ok {
 				errs = append(errs, fmt.Errorf("%s: a practice prompt starts with a bold title line followed by the description", qctx))
+			}
+		}
+
+		if !q.Practice && (question.Editorial != "" || len(question.Hints) > 0 || question.HintPenaltyPct != 0) {
+			errs = append(errs, fmt.Errorf("%s: editorial, hints and hint_penalty_pct belong to practice quizzes", qctx))
+		}
+		if question.HintPenaltyPct < 0 || question.HintPenaltyPct > 50 {
+			errs = append(errs, fmt.Errorf("%s: hint_penalty_pct must be in [0,50], got %d", qctx, question.HintPenaltyPct))
+		}
+		for n, h := range question.Hints {
+			if strings.TrimSpace(h) == "" {
+				errs = append(errs, fmt.Errorf("%s: hint[%d] is empty", qctx, n))
 			}
 		}
 

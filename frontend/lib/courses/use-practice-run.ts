@@ -40,6 +40,7 @@ export function usePracticeRun(onSubmitted: (problemId: string) => void, contest
   const cacheRef = useRef<RunCache | null>(null);
   const [run, setRun] = useState<PracticeRun>(IDLE);
   const [solved, setSolved] = useState<ReadonlySet<string>>(new Set());
+  const [submitted, setSubmitted] = useState<ReadonlyMap<string, number>>(new Map());
 
   const runFor = (problemId: string): PracticeRun => (run.problemId === problemId ? run : { ...IDLE, problemId });
 
@@ -70,6 +71,7 @@ export function usePracticeRun(onSubmitted: (problemId: string) => void, contest
       }
       const { result, verdict, module_completed: completed, standing, points_earned: points } = res.data;
       done({ result, verdict, standing: standing ?? null, points });
+      setSubmitted((prev) => new Map(prev).set(problem.id, (prev.get(problem.id) ?? 0) + 1));
       onSubmitted(problem.id);
       if (!res.data.solved) return;
       const firstSolve = !problem.solved && !solved.has(problem.id);
@@ -83,5 +85,5 @@ export function usePracticeRun(onSubmitted: (problemId: string) => void, contest
     }
   };
 
-  return { running: run.running, runFor, setTab, execute, solved };
+  return { running: run.running, runFor, setTab, execute, solved, submitted };
 }

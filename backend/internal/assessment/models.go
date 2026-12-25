@@ -151,6 +151,10 @@ type CodingContent struct {
 	VerifyFiles  map[string]string `json:"verify_files,omitempty"`
 
 	VerifyCommand string `json:"verify_command,omitempty"`
+
+	Editorial      string   `json:"editorial,omitempty"`
+	Hints          []string `json:"hints,omitempty"`
+	HintPenaltyPct int      `json:"hint_penalty_pct,omitempty"`
 }
 
 const RuntimeSandbox = "sandbox"

@@ -43,6 +43,10 @@ type codingContentJSON struct {
 	TimeLimitMs   int                  `json:"time_limit_ms"`
 	MemoryLimitKB int                  `json:"memory_limit_kb"`
 	TestCases     []codingTestCaseJSON `json:"test_cases"`
+
+	Editorial      string   `json:"editorial,omitempty"`
+	Hints          []string `json:"hints,omitempty"`
+	HintPenaltyPct int      `json:"hint_penalty_pct,omitempty"`
 }
 
 type subjectiveRubricCriterionJSON struct {

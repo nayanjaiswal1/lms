@@ -53,6 +53,10 @@ type Question struct {
 	Languages   []string          `yaml:"languages"`
 	StarterCode map[string]string `yaml:"starter_code"`
 	TestCases   []QuizTestCase    `yaml:"test_cases"`
+
+	Editorial      string   `yaml:"editorial,omitempty"`
+	Hints          []string `yaml:"hints,omitempty"`
+	HintPenaltyPct int      `yaml:"hint_penalty_pct,omitempty"`
 }
 
 type Quiz struct {
