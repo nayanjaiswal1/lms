@@ -46,7 +46,8 @@ export function CourseSidebarRail({
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!dragStart.current) return;
-    const next = dragStart.current.width + (e.clientX - dragStart.current.x);
+    const moved = e.clientX - dragStart.current.x;
+    const next = dragStart.current.width + (getComputedStyle(e.currentTarget).direction === "rtl" ? -moved : moved);
     setWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next)));
   }
 
@@ -57,7 +58,7 @@ export function CourseSidebarRail({
 
   return (
     <aside
-      className="relative hidden shrink-0 lg:-my-8 lg:-ml-8 lg:sticky-rail lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden lg:border-r lg:border-sidebar-border lg:bg-sidebar"
+      className="relative hidden shrink-0 lg:-my-8 lg:-ms-8 lg:sticky-rail lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden lg:border-e lg:border-sidebar-border lg:bg-sidebar"
       // eslint-disable-next-line no-restricted-syntax -- resizable rail width is user-driven, not expressible as a static class
       style={{ width: collapsed ? COLLAPSED_WIDTH : width }}
     >
@@ -110,7 +111,7 @@ export function CourseSidebarRail({
           <div
             aria-label={t("Resize course sidebar")}
             aria-orientation="vertical"
-            className="absolute inset-y-0 right-0 z-raised w-1.5 cursor-col-resize touch-none hover:bg-primary/40"
+            className="absolute inset-y-0 end-0 z-raised w-1.5 cursor-col-resize touch-none hover:bg-primary/40"
             role="separator"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}

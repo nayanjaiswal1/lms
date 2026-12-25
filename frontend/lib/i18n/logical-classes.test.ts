@@ -7,7 +7,6 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 
 const PHYSICAL_BY_DESIGN = [
   "components/algo-visualizer/",
-  "components/courses/course-sidebar-rail.tsx",
   "components/courses/design-canvas.tsx",
   "components/courses/practice-layout-menu.tsx",
   "components/courses/practice-layout-settings.tsx",
