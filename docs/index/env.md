@@ -106,6 +106,7 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `LLM_BASE_URL` |  |  | `backend/internal/config/config.go` |
 | `LLM_COST_INPUT_PER_MTOK` |  | `0.30` | `backend/internal/config/config.go` |
 | `LLM_COST_OUTPUT_PER_MTOK` |  | `2.50` | `backend/internal/config/config.go` |
+| `LLM_GLOBAL_DAILY_BUDGET_USD` |  | `0` | `backend/internal/config/config.go` |
 | `LLM_MODEL` |  |  | `backend/internal/config/config.go` |
 | `LLM_PRICES` |  |  | `backend/internal/config/config.go` |
 | `LLM_PROVIDER` |  | `"disabled"` | `backend/internal/config/config.go` |

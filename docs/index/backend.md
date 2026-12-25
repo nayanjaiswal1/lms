@@ -1190,6 +1190,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `sanitize.go`: StudentQuestion, StudentCodingView, SampleOnly
 - `sanitize_transcript.go`: SanitizeTranscript
 - `service.go`: Service, NewService, SetStatus, Publish, StartAttempt, ResumeAttempt, SaveAnswer, SaveMarks, RunSample, SubmitPublicAttempt, Submit, RecordEvent
+- `session_token.go`
 
 ### assignments
 

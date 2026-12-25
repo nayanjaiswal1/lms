@@ -25,6 +25,7 @@ import (
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/pricing"
+	"github.com/nayanjaiswal1/kit/authtoken"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/llm"
 	"github.com/nayanjaiswal1/kit/storage"
@@ -672,7 +673,7 @@ func (s *Service) MintWSToken(ctx context.Context, sessionID, userID, jwtSecret,
 		return "", fmt.Errorf("labs.Service.MintWSToken: sign: %w", err)
 	}
 
-	if err := s.rdb.Set(ctx, WSTokenKeyPrefix+tokenStr, sessionID, 5*time.Minute).Err(); err != nil {
+	if err := s.rdb.Set(ctx, WSTokenKeyPrefix+authtoken.Hash(tokenStr), sessionID, 5*time.Minute).Err(); err != nil {
 		return "", fmt.Errorf("labs.Service.MintWSToken: register token: %w", err)
 	}
 

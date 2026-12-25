@@ -21,7 +21,6 @@ Content already in this repo's git history before the split stays there; the spl
 | Another content branch | `LMS_CONTENT_REF=<branch>` (action input `ref`): a PR here that needs a content change in a PR there |
 
 Run it before anything that reads those paths: backend tests, `mf`, `coursegen`, `ci-bundle-verify.sh`, `push-lab-images.sh`, `db-seed-courses.sh`.
-The Jenkinsfile (stopped) does not sync; add the step if it is revived.
 The backend image embeds `lab-blocks.generated.sql` (`go:embed` in `db/seed.go`), so every image build (ci image-scan, nightly scan, deploy.yml, `build-k3s-local-images.sh`) needs the sync first; nothing else of the content is in an image.
 
 ## Changing content

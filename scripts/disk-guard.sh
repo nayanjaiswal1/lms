@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/disk-guard.sh — keep the k3s/Jenkins host out of disk pressure. Above DISK_GUARD_PCT (default 85) used on /,
+# scripts/disk-guard.sh — keep the k3s host out of disk pressure. Above DISK_GUARD_PCT (default 85) used on /,
 # the kubelet taints the node and pods go unschedulable, which failed a deploy; so free unused Docker volumes
 # and build cache first. Running containers' volumes and k3s's own containerd images are never touched.
 set -euo pipefail

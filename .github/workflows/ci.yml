@@ -40,11 +40,10 @@ jobs:
           files=$(git diff --name-only HEAD^1 HEAD)
           hit() { grep -qE "$1" <<<"$files" && echo true || echo false; }
           all=$(hit '^\.github/workflows/ci\.yml$')
-          # Backend tests also read files outside backend/ (one list, shared with Jenkins), and Jenkins' handshake
-          # (scripts/ci-gh-handshake.sh) takes this job's word for them.
+          # Backend tests also read files outside backend/ (scripts/backend-test-inputs.re).
           echo "backend=$([ $all = true ] && echo true || hit "$(cat scripts/backend-test-inputs.re)")" >> "$GITHUB_OUTPUT"
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
-          echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
+          echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
           echo "index=$([ $all = true ] && echo true || hit '^(backend/(internal|cmd|db/migrations)/|frontend/(app|components|lib|hooks)/|scripts/gen-code-index\.py$|docs/index/)')" >> "$GITHUB_OUTPUT"
           # Dependency or image inputs: the only changes that can introduce a new CVE; the nightly workflow re-scans the rest.
           echo "deps=$([ $all = true ] && echo true || hit '^(backend/(go\.(mod|sum)|Dockerfile[^/]*)|frontend/(package\.json|bun\.lock|Dockerfile[^/]*))$')" >> "$GITHUB_OUTPUT"

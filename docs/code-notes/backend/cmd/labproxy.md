@@ -422,6 +422,12 @@ ttyd must never be proxied as an app preview
 
 ## proxy.go
 
+### `const wsTokenKeyPrefix`
+
+The Redis key is this prefix plus the SHA-256 of the token, never the token: reading Redis must not yield a usable
+terminal credential. labs.Service.MintWSToken writes the same key, so the backend and labproxy ship together; a token
+minted by the other version during a rollout is refused and the client asks for a new one.
+
 ### `const wsTokenType`
 
 wsTokenType must match labs.WSTokenType (internal/labs/service.go) — the

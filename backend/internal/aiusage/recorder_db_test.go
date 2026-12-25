@@ -40,7 +40,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	pool := testdb.New(t)
 	f := &fixture{pool: pool, alerts: &fakeAlerts{}, svc: NewService(pool)}
-	f.rec = NewRecorder(pool, Prices{fallback: Price{Input: 1, Output: 1}, byPrefix: map[string]Price{}}, f.alerts)
+	f.rec = NewRecorder(pool, Prices{fallback: Price{Input: 1, Output: 1}, byPrefix: map[string]Price{}}, f.alerts, 0)
 	ctx := context.Background()
 	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('ai-org', 'AI Org') RETURNING id`).Scan(&f.org); err != nil {
 		t.Fatal(err)
@@ -165,5 +165,27 @@ func TestByOrgReconcilesWithOverview(t *testing.T) {
 	}
 	if byOrg.Unattributed.Calls != 2 || byOrg.Unattributed.Failures != 1 {
 		t.Fatalf("unattributed = %+v", byOrg.Unattributed)
+	}
+}
+
+func TestDailyCapStopsEveryOrg(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.rec.dailyCapMicros = 1000
+	const otherOrg = "00000000-0000-0000-0000-000000000001"
+
+	f.call(llm.OutcomeOK, 999)
+	if err := f.rec.CheckBudget(ctx, otherOrg); err != nil {
+		t.Fatalf("under the cap: %v", err)
+	}
+	f.call(llm.OutcomeOK, 1)
+	if err := f.rec.CheckBudget(ctx, otherOrg); !errors.Is(err, llm.ErrBudgetExceeded) {
+		t.Fatalf("at the cap: %v", err)
+	}
+	if len(f.alerts.titles) != 1 || !strings.HasPrefix(f.alerts.titles[0], "platform:Daily AI spend cap") {
+		t.Fatalf("alerts = %v", f.alerts.titles)
+	}
+	if err := f.rec.checkDailyCap(ctx, time.Now().Add(24*time.Hour)); err != nil {
+		t.Fatalf("a new day starts at zero: %v", err)
 	}
 }

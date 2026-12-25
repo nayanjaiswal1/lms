@@ -1,45 +1,22 @@
-"use client";
+import { InsightQueueRow } from "@/components/paths/insights-queue-row";
+import { InsightsPanel } from "@/components/paths/insights-panel";
+import type { Insights } from "@/lib/paths/insights";
 
-import { ArrowUpRight, Check } from "lucide-react";
-import { DifficultyBadge } from "@/components/paths/difficulty-badge";
-import { useProgressQueue } from "@/components/paths/progress-sync-context";
-import { Button } from "@nayanjaiswal1/kit/ui/button";
-import type { PathItem } from "@/lib/server/paths";
+const MAX_DUE = 3;
 
-export function InsightNextUp({ item }: { item: PathItem | null }) {
-  const queue = useProgressQueue();
-  if (!item) {
-    return (
-      <section aria-label="Up next" className="card-base flex flex-col gap-1 p-5">
-        <h3 className="text-sm font-semibold">Up next</h3>
-        <p className="text-sm text-muted-foreground">Every problem in this path is solved.</p>
-      </section>
-    );
-  }
+export function InsightNextUp({ toRevise, unsolved }: Pick<Insights, "toRevise" | "unsolved">) {
+  const due = toRevise.slice(0, MAX_DUE);
+  const next = unsolved.slice(0, 1);
+  const caption = due.length > 0 ? "Revise these first, most overdue on top" : next.length > 0 ? "Nothing to revise, so take the next problem" : "Every problem is solved and nothing is due";
   return (
-    <section aria-label="Up next" className="card-base flex flex-col gap-4 p-5">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Up next</h3>
-      <div className="flex flex-col gap-2">
-        <p className="text-lg font-semibold leading-snug text-foreground">{item.title}</p>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {item.difficulty && <DifficultyBadge difficulty={item.difficulty} />}
-          {item.category && <span>{item.category}</span>}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {item.external_url && (
-          <Button asChild size="sm">
-            <a href={item.external_url} rel="noreferrer" target="_blank">
-              Open problem
-              <ArrowUpRight aria-hidden className="h-4 w-4" />
-            </a>
-          </Button>
-        )}
-        <Button size="sm" type="button" variant="outline" onClick={() => queue.enqueue(item.topic_tag, { type: "status", status: "known" })}>
-          <Check aria-hidden className="h-4 w-4" />
-          Mark solved
-        </Button>
-      </div>
-    </section>
+    <InsightsPanel caption={caption} title="Next up">
+      {(due.length > 0 || next.length > 0) && (
+        <ul className="flex flex-col divide-y divide-border">
+          {due.length > 0
+            ? due.map(({ item, daysUntil }) => <InsightQueueRow daysUntil={daysUntil} item={item} key={item.id} />)
+            : next.map((item) => <InsightQueueRow daysUntil={null} item={item} key={item.id} />)}
+        </ul>
+      )}
+    </InsightsPanel>
   );
 }

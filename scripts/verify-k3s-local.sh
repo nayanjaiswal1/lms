@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/verify-k3s-local.sh — checks a local k3s deploy actually works (rollouts,
 # backend /health, Gateway/HTTPRoute, nested-docker lab smoke test).
-# Run by bootstrap-k3s-local.sh and by the Jenkins "Verify" stage. Safe to re-run.
+# Run by bootstrap-k3s-local.sh, and by hand after a deploy. Safe to re-run.
 set -euo pipefail
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

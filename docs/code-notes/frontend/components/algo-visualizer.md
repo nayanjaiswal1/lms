@@ -16,6 +16,12 @@ Edited code has no trace yet: Play runs it first, then starts playing.
 Tailwind's scanner needs each class name literally in source — a template
 literal like `text-${color}` would never be picked up at build time.
 
+## call-stack-list.tsx
+
+### `export function CallStackList({ frames }: { frames: StackFrame[] }) {`
+
+The calls that are open at this step, the running one first. The recursion tree (call-stack-view) shows every call so far.
+
 ## call-stack-view.tsx
 
 ### `function layout(nodes: CallNode[]): Placed[] {`
@@ -69,7 +75,8 @@ Every line the full run prints; lines past `printed` are not reached yet.
 
 ### `export function ResultConsole({`
 
-LeetCode-style run result: status headline + run stats, then Output / Variables tabs.
+LeetCode-style run result: status headline + run stats, then Result / Variables / Call stack tabs.
+Comparisons, writes and swaps are counted by the interpreter up to the highlighted line, which has not run yet.
 The headline row wraps (flex-wrap) instead of clipping, so the sample's Time and Space complexity stay visible on narrow panes.
 
 ## structure-view.tsx
@@ -81,6 +88,17 @@ Matches globals.css --duration-normal / --ease-smooth.
 ### `const isLast = i === values.length - 1;`
 
 "last" means TOP for a stack, REAR for a queue — same tail position either way.
+
+## visualizer-panels.tsx
+
+### `const CONSOLE_HEADER_PX = 40;`
+
+The collapsed console keeps its status row in view, so there is always something to pull it back with.
+
+### `export function VisualizerPanels({ code, preview, console: output }: VisualizerPanelsProps) {`
+
+lg+: three resizable panels in one viewport; the code panel collapses fully and is inert while hidden, so Tab skips it.
+Enter on a focused handle collapses or restores. Below lg the panels are stacked at fixed heights.
 
 ## use-visualizer-state.ts
 

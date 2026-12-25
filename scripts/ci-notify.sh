@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# scripts/ci-notify.sh — email a Jenkins build result through the app's own SMTP account.
-# Credentials: SMTP_USER/SMTP_PASS come from k8s/secrets.<DEPLOY_ENV>.env (the "mindforge-secrets-env" credential, installed
-# by the Prepare stage); SMTP_HOST/SMTP_PORT/EMAIL_FROM from the deployed mindforge-config ConfigMap. Nothing new to configure.
-# Env: ALERT_EMAIL (recipient), NOTIFY_STATUS (FAILED | UNSTABLE | RECOVERED), NOTIFY_DURATION, DEPLOY_ENV, plus Jenkins'
-# JOB_NAME, BUILD_NUMBER, BUILD_URL, GIT_COMMIT.
+# scripts/ci-notify.sh — email a deploy result through the app's own SMTP account.
+# Credentials: SMTP_USER/SMTP_PASS come from k8s/secrets.<DEPLOY_ENV>.env (installed by scripts/deploy-ideapad.sh); SMTP_HOST/SMTP_PORT/EMAIL_FROM from the deployed mindforge-config ConfigMap. Nothing new to configure.
+# Env: ALERT_EMAIL (recipient), NOTIFY_STATUS (FAILED | UNSTABLE | RECOVERED), NOTIFY_DURATION, DEPLOY_ENV, JOB_NAME, and optionally
+# BUILD_NUMBER, BUILD_URL, GIT_COMMIT.
 # Never fails the build: any missing piece only logs and exits 0.
 set -uo pipefail
 

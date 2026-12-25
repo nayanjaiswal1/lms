@@ -49,7 +49,7 @@ var (
 )
 
 func checkSession(att Attempt, sessionToken string) error {
-	if att.ActiveSessionToken == nil || *att.ActiveSessionToken != sessionToken {
+	if att.ActiveSessionToken == nil || !sessionTokenMatches(*att.ActiveSessionToken, sessionToken) {
 		return ErrSessionSuperseded
 	}
 	return nil

@@ -2,13 +2,13 @@
 
 Scope: the Docker Compose production stack (`docker-compose.prod.yml`). Scripts: `scripts/backup-prod.sh`, `scripts/restore-prod.sh`, `scripts/restore-drill.sh`, shared helpers in `scripts/lib-backup.sh`.
 
-Production today is the k3s box (Jenkins `DEPLOY_ENV=ideapad`, published as sadhaklab.in); its backups are covered in "k3s production" below. The rest of this page describes the Compose stack.
+Production today is the k3s box (values `ideapad`, published as sadhaklab.in); its backups are covered in "k3s production" below. The rest of this page describes the Compose stack.
 
 ## k3s production
 
 | What | Where | When |
 |---|---|---|
-| Dump (`pg_dump`, gzip, optional age) | `scripts/backup-db.sh` → `~/mindforge-db-backups/pg-<ts>.sql.gz`, newest 7 kept | `mindforge-db-backup.timer` daily 02:30, and the Jenkins Deploy stage before every migration |
+| Dump (`pg_dump`, gzip, optional age) | `scripts/backup-db.sh` → `~/mindforge-db-backups/pg-<ts>.sql.gz`, newest 7 kept | `mindforge-db-backup.timer` daily 02:30, and every deploy script before the migration |
 | Restore drill | `scripts/restore-drill-k8s.sh` restores the newest dump into `mindforge_drill` on `postgres-0`, compares `DRILL_TABLES` row counts with production, drops it | `mindforge-db-restore-drill.timer` Sundays 03:30 |
 
 Both scripts record every run (ok or failed) in `backup_runs` through `scripts/lib-backup-k8s.sh`, so `/platform` shows "Last backup" and "Last restore drill", and the metric and `ops.health` alerts below work unchanged. The timers live in `deploy/host/` and are installed with `sudo bash deploy/host/install.sh`, which also copies the scripts to `/usr/local/lib/mindforge`. Run it again after changing a script. An encrypted dump (`BACKUP_AGE_RECIPIENT` set) needs `BACKUP_AGE_IDENTITY` for the drill.

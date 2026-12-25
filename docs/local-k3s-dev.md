@@ -101,8 +101,8 @@ bash scripts/push-lab-images.sh --unverified                 # localhost:5000 on
 REGISTRY=ghcr.io/youruser bash scripts/push-lab-images.sh     # any other registry: build and push every image
 ```
 
-Pods pull these tags, so on the host that serves students never use `--unverified`: only Jenkins moves a served tag there
-(`VERIFIED_IMAGES_FILE`, the image ids the labs passed on). Without a record or a flag the script refuses to write to
+Pods pull these tags, so on the host that serves students never use `--unverified`: a served tag moves there only with
+a record (`VERIFIED_IMAGES_FILE`, the image ids the labs passed on). Without a record or a flag the script refuses to write to
 `localhost:5000`.
 
 `bootstrap-k3s-local.sh` runs the `--bootstrap` form for you. Content
@@ -183,17 +183,9 @@ None of these were local-only issues — they'd have broken the cloud deploy pat
 - **Piston (code execution) needs privileged Pods**, same as prod — `mindforge-labs` namespace already has the permissive Pod Security Admission labels for this (`k8s/base/namespace.yaml`). k3s allows privileged Pods by default, so this just works locally without extra config.
 - **No dedicated node pool for sysbox-runc Pods.** `k8s/base/runtimeclass-sysbox.yaml` tolerates a `mindforge.io/sysbox-only` taint so production can isolate untrusted nested-docker workloads onto their own node pool (defense in depth beyond sysbox's own isolation). A single-node cluster has nowhere to put that taint without also blocking postgres/redis/backend/everything-else from scheduling, so `scripts/setup-sysbox-local.sh` labels the node `mindforge.io/sysbox=true` but never taints it — nested-docker Pods share the one node with everything else locally. Not a gap to fix locally; provision a real multi-node cluster (or a separate tainted node pool) before treating this as validated for production isolation.
 
-## Automated deploys with Jenkins
+## Deploying to the ideapad
 
-`Jenkinsfile` + `scripts/setup-jenkins.sh` make a k3s box pull from GitHub, build, and deploy on every push (SCM poll every 2 min; no webhook needed on a LAN-only host).
-
-On the k3s machine (Debian/Ubuntu, k3s already installed via `scripts/setup-k3s-local.sh`):
-
-```bash
-sudo SECRETS_FILE=~/secrets.env [GIT_TOKEN=<pat if repo is private>] bash scripts/setup-jenkins.sh
-```
-
-Jenkins runs at `http://<host>:8080` (user `admin`, password in `/var/lib/jenkins/admin-password.txt`). The first build starts automatically. Stage `Lab artifacts` verifies platform debug labs on `BUILD_AGENT` and stage `Check labs` proves every platform recipe has a verified artifact before `Deploy`, and stage `Import labs` imports them into the deployed backend after it; a failure in any of them fails the build (no in-app fallback; docs/debug-labs.md "Platform labs: CI artifacts"). To deploy to a different machine, run the job with `DEPLOY_TARGET=user@host`; to make another machine its own deploy host, run the command above there.
+By hand, from a clean checkout on the box: `bash scripts/deploy-by-hand.sh`. Steps, lab verification and content publishing: [release.md](release.md).
 
 ## Hot-reload dev on a remote box (`make dev-k3s`)
 
@@ -225,7 +217,7 @@ cd .. && bash scripts/import-lab-artifacts.sh --target local --partial /tmp/labs
 
 Verification uses the locally built `mindforge/lab-debug:1` (`docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images`); the import compares its runtime stamp with the image the cluster pulls (`$LABS_IMAGE_REGISTRY/mindforge/lab-debug:1`), so on a dev box push that same build first (`docker tag mindforge/lab-debug:1 $LABS_IMAGE_REGISTRY/mindforge/lab-debug:1 && docker push $LABS_IMAGE_REGISTRY/mindforge/lab-debug:1`; never on the host that serves students). The labset contains graders and fix/cheat overlays: delete it after the import.
 
-**Resources on a 4-CPU box:** set `LABS_CLEANROOM_MAX_CONCURRENT=2` in `backend/.env` (keep `LAB_VERIFY_PARALLEL_PER_ORG` at 1) and verify with `--parallel 1`. Validation pods request 25% CPU / 50% memory of their limits by default (`LABS_VALIDATION_*_REQUEST_PCT`, docs/infrastructure.md). `make dev-k3s` needs labproxy and piston from the cluster (it port-forwards both), so leave them running. It serves the app from Air + `next dev`, not from the in-cluster `backend`/`frontend` Deployments; if those run against the same database they also run job workers, and scaling them to 0 (`kubectl scale deploy/backend deploy/frontend -n mindforge --replicas=0`) frees CPU, but a Jenkins deploy's `Import labs` stage execs into `deploy/backend`, so scale it back first. Nothing here scales anything for you.
+**Resources on a 4-CPU box:** set `LABS_CLEANROOM_MAX_CONCURRENT=2` in `backend/.env` (keep `LAB_VERIFY_PARALLEL_PER_ORG` at 1) and verify with `--parallel 1`. Validation pods request 25% CPU / 50% memory of their limits by default (`LABS_VALIDATION_*_REQUEST_PCT`, docs/infrastructure.md). `make dev-k3s` needs labproxy and piston from the cluster (it port-forwards both), so leave them running. It serves the app from Air + `next dev`, not from the in-cluster `backend`/`frontend` Deployments; if those run against the same database they also run job workers, and scaling them to 0 (`kubectl scale deploy/backend deploy/frontend -n mindforge --replicas=0`) frees CPU, but `import-lab-artifacts.sh --target k8s` execs into `deploy/backend`, so scale it back first. Nothing here scales anything for you.
 
 If live reload stops after the page loads, Next is blocking the HMR websocket for your host. Set `NEXT_ALLOWED_DEV_ORIGINS=<your-box>.<tailnet>.ts.net` (comma-separated for more) in `frontend/.env.local` and restart `make dev-k3s`.
 
@@ -273,7 +265,7 @@ Symptom: lab pods fail with `wait for running: context deadline exceeded`, the b
 `dial tcp 10.43.0.1:443: i/o timeout`, and `k3s` logs `Remotedialer proxy error ... <old-ip>:6443`.
 Cause: the box changed networks (DHCP) and an old `/registry/masterleases/<old-ip>` row never expired, so the
 `kubernetes` EndpointSlice keeps advertising a dead address and some calls to the API ClusterIP land on it.
-The Jenkins Verify stage (`scripts/verify-k3s-local.sh`, step 5c2) fails when this happens.
+`scripts/verify-k3s-local.sh` (step 5c2) fails when this happens.
 
 Check: `kubectl get endpointslice kubernetes -o jsonpath='{.endpoints[*].addresses}'` lists only node addresses.
 

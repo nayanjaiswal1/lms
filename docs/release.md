@@ -4,7 +4,7 @@ How a change goes from a PR to sadhaklab.in, how it is versioned, and how to und
 
 ## Beta policy (current)
 
-The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: pinned app and third-party images (lab sandbox images are the exception: they are addressed by tag, and CI instead pushes exactly the image ids the labs were verified on, see `docs/content-pipeline.md`), automatic rollback, backups before each deploy, and backward-compatible migrations.
+The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: pinned app and third-party images (lab sandbox images are the exception: they are addressed by tag, and `push-lab-images.sh` instead pushes exactly the image ids the labs were verified on, see `docs/content-pipeline.md`), automatic rollback, backups before each deploy, and backward-compatible migrations.
 
 Exit criteria for beta (then cut `1.0.0` with `release-as` in `release-please-config.json`): stable API, a staging environment, and an agreed backup-restore drill.
 
@@ -32,57 +32,114 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
                                                                      │
                       ┌──────────────────────────────────────────────┤
                       ▼                                              ▼
-        release.yml (release-please)                 Jenkins (polls master every 2 min)
-        keeps a "release PR" open:                   every commit: name the build, test, build images :<sha>,
-        bumps version, writes CHANGELOG.md           verify labs, backup DB, migrate Job, helm upgrade --atomic,
-                      │                              smoke tests  → deployed as v0.2.0-dev.57+75cebb14
+        release.yml (release-please)                 you, on the ideapad:
+        keeps a "release PR" open:                   bash scripts/deploy-by-hand.sh
+        bumps version, writes CHANGELOG.md           backup DB, build images :<sha>, migrate Job,
+                      │                              helm upgrade --atomic, public smoke test
         you merge the release PR
                       ▼
         tag vX.Y.Z + GitHub Release on that commit
                       ▼
-        Jenkins deploys it as exactly "v0.2.0" (the images built for that commit are retagged :v0.2.0, not rebuilt)
+        deploy.yml builds and pushes the images to ghcr
 ```
 
-- **Unneeded work is skipped** (`scripts/ci-changed.sh`, base = the last green commit): a polled commit that only touches `docs/`, `.github/`, `.claude/` or root `*.md` builds and deploys nothing; backend tests run only when `backend/`, `content/` or the `Jenkinsfile` changed, the frontend check only when `frontend/` or its script changed. Jenkins also skips both when GitHub Actions proved every commit since the last green build (`scripts/ci-gh-handshake.sh`: each commit that changed their inputs needs a successful `backend` / `frontend` job; a skipped or missing one means Jenkins tests itself). Manual builds always run in full. A release commit is never skipped as docs-only, but its tests and lab verification still follow what changed.
-- **Every master merge is deployed** (beta policy). A release is a named checkpoint: the point you can roll back to and talk about. When a staging environment exists, switch to deploying only tagged releases to production (section 7).
+- **Nothing deploys a merge by itself.** Production changes when somebody runs the hand deploy below. There is no build server.
+- **The release images** in ghcr are what `scripts/deploy-ideapad.sh <tag>` deploys. `deploy/host/mindforge-deploy-poll.timer` can run it for every new release, but `deploy/host/install.sh` installs that timer without enabling it. Do not enable it while deploying by hand: it compares `/api/version` with the latest release tag, a hand deploy never reports that tag, so the timer would replace the hand deploy with the latest release.
 - **Version** lives in `.release-please-manifest.json` and is mirrored into `frontend/package.json` and `k8s/chart/mindforge/Chart.yaml` (`version`, `appVersion`). `CHANGELOG.md` is generated, never hand-edited.
 
-### Skipping stages on a manual build
+### Deploy by hand
 
-"Build with Parameters" on the `mindforge` job has four switches, all off by default (polled builds never skip):
+On the ideapad, in a clean checkout of the commit to ship, with CI green for it:
 
-| Parameter | Skips | Use when |
+```bash
+git fetch origin && git checkout origin/master
+bash scripts/content-sync.sh          # the backend image embeds the lab blocks
+bash scripts/deploy-by-hand.sh        # optional argument: the public host (default sadhaklab.in)
+```
+
+`k8s/secrets.ideapad.env` must be in the checkout (git-ignored). The script refuses a dirty checkout, because images are tagged with the commit, then runs in order:
+
+1. `scripts/backup-db.sh`: dump to `~/mindforge-db-backups`, newest 7 kept.
+2. `scripts/ensure-infra-images.sh`: object storage and Piston images in the local registry.
+3. `scripts/build-k3s-local-images.sh all`: build on the box with the domain baked in, import into k3s.
+4. `scripts/deploy-k8s.sh ideapad`: Secret, migration Job, `helm upgrade --atomic`.
+5. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
+
+### Checks no automation runs
+
+A build server used to run these around every deploy. Now they run only when somebody runs them:
+
+| Check | By hand | Without it |
 |---|---|---|
-| `SKIP_TESTS` | Backend test, Frontend check | GitHub Actions CI is already green for the commit |
-| `SKIP_LABS` | Lab runtime, Lab artifacts, Bundle verify, Check labs, Lab images, Publish content, Import labs, Content drift | shipping app code only; served labs and courses stay as they are |
-| `SKIP_MONITORING` | Monitoring | the monitoring stack is unchanged |
-| `SKIP_POST_CHECKS` | Public smoke, Verify, Content drift | you will check the deploy by hand |
+| Lab verification (platform recipes, course bundles) before a deploy | "Labs and course content" below | a broken lab or a grader/renderer mismatch is found by students |
+| Publishing content, lab images and platform labs | same | the deployed app keeps serving the old courses and labs |
+| Content drift | `kubectl -n mindforge exec deploy/backend -- /app/mf drift --db` | hand edits of course rows go unnoticed |
+| Cluster check | `bash scripts/verify-k3s-local.sh` | a dead API server address or a broken nested-docker lab goes unnoticed |
+| Disk guard | `bash scripts/disk-guard.sh` before the deploy | above 85% disk the kubelet may refuse the new pods |
+| Migration lint of commits pushed straight to master | `bash scripts/lint-migrations.sh <last deployed commit>` | CI lints migrations on pull requests only |
+| Cluster and monitoring setup | `bash scripts/setup-k3s-local.sh`, `bash scripts/setup-sysbox-local.sh`, `bash scripts/setup-monitoring.sh` | changes to those files never reach the box |
+| Failure alert | none; `scripts/ci-notify.sh` is sent only by `deploy-ideapad.sh` | you see a failed hand deploy only in the terminal |
 
-DB backup, migrations and the deploy itself always run. A build with `SKIP_TESTS` or `SKIP_LABS` does not become the "last green" base, so the next polled build still runs what it skipped.
+Backend and frontend tests are not in this list: `ci.yml` runs them on every pull request.
+
+### Labs and course content
+
+Needed when `lms-content`, the lab images or the verifier changed. Run on the ideapad (nested-docker labs need sysbox) in the checkout being deployed. The first run after an image or verifier change verifies every lab and can take hours; later runs use the caches.
+
+```bash
+export KUBECONFIG=$HOME/.kube/config
+export VERIFIED_IMAGES_FILE=$HOME/.cache/mindforge-verified-lab-images
+export LAB_VERIFY_CACHE=$HOME/.cache/mindforge-lab-verify LAB_CACHE_DIR=$HOME/.cache/mindforge-lab-verify
+bash scripts/content-sync.sh
+
+# 1. Verify, before the deploy
+bash scripts/ci-lab-runtime.sh                                   # prints layers=, bundles_stale=, labs_missing=
+LAB_DEBUG_LAYERS=<layers> bash scripts/ci-lab-artifacts.sh       # platform recipes; needed when labs_missing=true
+bash scripts/ci-bundle-verify.sh bundle-verify                   # course bundles; records the verified image ids
+rm -rf labset
+LAB_IMAGE="$(bash scripts/ci-lab-runtime.sh recorded)" bash scripts/import-lab-artifacts.sh \
+  --target k8s --from-cache "$LAB_VERIFY_CACHE" --assemble-only labset   # every platform lab has an artifact
+
+# 2. Deploy
+bash scripts/deploy-by-hand.sh
+
+# 3. Publish, after the deploy
+export SEED_TARGET=k8s VERIFY_DIR=bundle-verify SERVED_IMAGES="$VERIFIED_IMAGES_FILE" MF_BLOCKS_VERIFIED=1
+DRY_RUN=1 bash scripts/db-seed-courses.sh                        # rehearsal, rolled back
+bash scripts/push-lab-images.sh                                  # pushes exactly the recorded ids
+bash scripts/db-seed-courses.sh
+rm -rf labset
+bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$LAB_VERIFY_CACHE" labset
+kubectl -n mindforge exec deploy/backend -- /app/mf drift --db
+rm -rf labset lab-cache-new bundle-verify
+```
+
+Stop at the first command that fails. Set `MF_BLOCKS_VERIFIED=1` only after the `--assemble-only` step passed. `labset`, `lab-cache-new` and the verify cache hold graders: never share them.
+
+`scripts/content-release.sh` publishes content on its own only when it is enabled (`docs/content-repo.md`) and the running version equals the checkout's tag, so it skips after a hand deploy.
 
 ### How a build is named (so testers can say which one they are on)
 
 | Commit | Build name | Parts |
 |---|---|---|
 | A tagged release | `v0.2.0` | the release |
-| Any other master commit | `v0.2.0-dev.57+75cebb14` | last release, `-dev.`, Jenkins build number, `+`, commit sha |
+| A hand deploy | `75cebb14` | the commit sha (the image tag) |
 
-This is SemVer 2.0: `-dev.57` is a pre-release (sorts after `v0.2.0-dev.56`, before `v0.2.0`'s next release) and `+sha` is build metadata (identifies the code, ignored when ordering). Testers quote the **build number** (`#57`); developers use the **sha** to find the PR and diff.
+Testers quote it; developers use the sha to find the PR and diff.
 
 Where it shows:
-- `GET /api/version` returns `{"version":"v0.2.0-dev.57+75cebb14","commit":"75cebb14","build":"57","built_at":"2026-10-29T09:13:42Z"}`. The chart sets them from `build.version`, `build.commit`, `build.number`, which `deploy-k8s.sh` fills from Jenkins' `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
-- Settings (bottom of every settings page) shows `Build v0.2.0-dev.57+75cebb14`, selectable so testers can copy it into a bug report. It is baked into the frontend image as `NEXT_PUBLIC_APP_VERSION` and hidden in local dev.
+- `GET /api/version` returns `{"version":"75cebb14","commit":"75cebb14","build":"","built_at":"2026-10-29T09:13:42Z"}` after a hand deploy. The chart sets them from `build.version` (default: the image tag), `build.commit`, `build.number`, which `deploy-k8s.sh` fills from the optional env `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
+- Settings (bottom of every settings page) shows `Build v0.2.0` on a release image, selectable so testers can copy it into a bug report. It is baked in as `NEXT_PUBLIC_APP_VERSION` and hidden when that is empty: local dev and hand deploys, where `GET /api/version` is the way to tell.
 - Every image carries it as OCI labels (`org.opencontainers.image.version` / `.revision`, so `docker inspect` shows it) and every pod has `app.kubernetes.io/version` (with `+` written as `_`, which label values require).
-- The Jenkins build list shows `#57 v0.2.0-dev.57+75cebb14`.
 - Image tags are the sha (and `vX.Y.Z` for releases); they are immutable and never reused. Docker tags cannot contain `+`, which is why the full name lives in `APP_VERSION`, not in the tag.
 
 ## 3. Day-to-day
 
 1. Work on a branch; open a PR titled like a Conventional Commit, e.g. `feat(labs): add retry button`. `pr-title.yml` rejects other titles.
 2. Squash-merge. release-please updates (or opens) the release PR, listing what will ship.
-3. Jenkins deploys the merge within about 2 minutes plus build time, as `vX.Y.Z-dev.<build>+<sha>`.
-4. To cut a named release: review the release PR (version and changelog) and merge it. The same pipeline deploys it as plain `vX.Y.Z`.
-5. Check `https://sadhaklab.in/api/version` and the Jenkins "Public smoke"/"Verify" stages.
+3. Deploy by hand when you want it live (section 2).
+4. To cut a named release: review the release PR (version and changelog) and merge it. `deploy.yml` builds and pushes its images.
+5. Check `https://sadhaklab.in/api/version` and the smoke test output of the deploy.
 
 Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BREAKING CHANGE:` footer → major (minor while pre-1.0). `docs:`, `chore:`, `test:`, `ci:`, `refactor:` do not trigger a release by themselves.
 
@@ -104,24 +161,23 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 |---|---|
 | Upgrade fails (migration Job, pods not ready) | Nothing: `helm upgrade --atomic` rolls back to the previous revision by itself. Old version keeps serving. |
 | Bug found in a deployed build | Fastest: `helm rollback mindforge -n mindforge` (previous revision, previous image tag). Then fix forward with a `fix:` PR and a new release. A rolled-back build's migrations stay applied, which is why they must be backward compatible (section 4). |
-| Bad data or destructive migration | Restore the backup taken at the start of the deploy: `scripts/restore-prod.sh` (backups from `scripts/backup-db.sh`, run by the Jenkins Deploy stage). |
-| Urgent fix | Same path: `fix:` PR, merge, merge the release PR. There is no separate hotfix branch because `master` always builds and tests. |
-| Release PR merged but no tag | The "Resolve version" stage waits about 2 minutes for the tag, then fails the build loudly. Re-run the release workflow or tag the commit by hand. |
+| Bad data or destructive migration | Restore the backup taken at the start of the deploy: `scripts/restore-prod.sh` (backups from `scripts/backup-db.sh`, run by every deploy script). |
+| Urgent fix | Same path: `fix:` PR, merge, deploy by hand. There is no separate hotfix branch because `master` always builds and tests. |
+| Release PR merged but no tag | No release images are built. Re-run the release workflow or tag the commit by hand. |
 
 ## 6. One-time setup (needs you, cannot be done from the repo)
 
 - [x] Actions may create pull requests (done 2026-10-29). Still open: add secret `RELEASE_PLEASE_TOKEN` (a PAT with `contents` + `pull_requests` write) so CI also runs on the release PR; with the default token it does not.
 - [x] Squash-merge only, branches auto-deleted after merge (done 2026-10-29).
 - [ ] Branch protection on `master` (require a PR and the checks `backend`, `frontend`, `deploy-config`, `secrets`, `conventional-title`): GitHub refuses it on a private repo on the free plan (HTTP 403). Needs GitHub Pro or a public repo; until then the discipline is PR-only by habit.
-- [x] Deployed DB is separate from dev: checked 2026-10-29, the live `DATABASE_URL` is the in-cluster `postgres:5432` (a direct connection, so the advisory lock works), while `backend/.env` points at Neon. Re-check if the Jenkins credential `mindforge-secrets-env` is ever changed.
-- [ ] Confirm the Jenkins job checks out `master` (tags are fetched explicitly by the pipeline); it first runs these changes after PR #153 merges.
+- [x] Deployed DB is separate from dev: checked 2026-10-29, the live `DATABASE_URL` is the in-cluster `postgres:5432` (a direct connection, so the advisory lock works), while `backend/.env` points at Neon. Re-check if `k8s/secrets.ideapad.env` is ever changed.
 - [ ] Optional later: a real staging environment (own namespace/cluster, own database, own domain) that auto-deploys every `master` commit before the release PR is merged; the `values-stage.yaml` file is the starting point.
 
 ## 7. Known trade-offs
 
 - **No staging yet.** CI plus the release PR is the gate. Risky changes should be tried on a throwaway database first.
 - **Frontend bakes `NEXT_PUBLIC_*` at build time** (domain, Turnstile key), so the frontend image is tied to one environment. Fine with a single deployed environment; a second one needs its own frontend build.
-- **Production gets every merge.** There is no test environment between a merged PR and sadhaklab.in, so rely on CI, migrations that are backward compatible, and `helm rollback`. Once a staging environment exists, change the Jenkinsfile to deploy only commits with a `v*` tag to production (the `RELEASE_VERSION` variable already marks them) and let staging take every merge.
+- **Straight to production.** There is no test environment between a merged PR and sadhaklab.in, so rely on CI, migrations that are backward compatible, and `helm rollback`.
 - **Advisory locks** need a direct Postgres connection; a transaction-pooling endpoint (pgbouncer / Neon pooled URL) does not hold session locks. The deployed database is a direct in-cluster connection, so this holds.
 
 ## 8. Files
@@ -131,7 +187,8 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | `.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json` | Version bump, changelog, tag, GitHub Release |
 | `.github/workflows/pr-title.yml` | Enforces Conventional Commit PR titles |
 | `.github/dependabot.yml` | Weekly dependency PRs |
-| `Jenkinsfile` | Name, build, test and deploy every commit; retag images on a release |
+| `scripts/deploy-by-hand.sh` | The hand deploy: build the checked-out commit on the ideapad and deploy it |
+| `.github/workflows/deploy.yml`, `scripts/deploy-ideapad.sh` | Build and push release images; deploy a release from those images |
 | `scripts/promote-release-images.sh` | `:<sha>` → `:vX.Y.Z` without rebuilding |
 | `scripts/deploy-k8s.sh` | Refuses unpinned tags; `--atomic` on upgrades |
 | `k8s/chart/mindforge/templates/migrate-job.yaml` | Pre-upgrade migration Job |

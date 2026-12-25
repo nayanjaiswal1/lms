@@ -92,5 +92,10 @@ secrets.env
 # ─── Private content (github.com/nayanjaiswal1/lms-content): `bash scripts/content-sync.sh` fills these (docs/content-repo.md) ───
 /content/
 /lab-images/
+# output of the lab and bundle verification scripts (labset and lab-cache-new hold graders)
+/bundle-verify/
+/labset/
+/lab-cache-new/
+/lab-reports/
 /backend/db/fixtures/lab-blocks.generated.sql
 /scripts/cheats/

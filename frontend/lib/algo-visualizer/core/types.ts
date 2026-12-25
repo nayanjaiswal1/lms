@@ -2,6 +2,12 @@ import type { Program, Stmt } from "./ast";
 
 export type FunctionDefNode = Extract<Stmt, { type: "FunctionDef" }>;
 
+export interface OpCounts {
+  compares: number;
+  writes: number;
+  swaps: number;
+}
+
 export interface Step {
   line: number;
   func: string;
@@ -10,6 +16,7 @@ export interface Step {
   parentId: number | null;
   locals: Record<string, unknown>;
   outputLen: number;
+  ops: OpCounts;
 }
 
 export interface TraceResult {

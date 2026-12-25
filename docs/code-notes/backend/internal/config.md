@@ -39,7 +39,7 @@ Server
 
 AppVersion is the release (or commit) the running image was built from; the chart sets it from image.tag.
 
-AppCommit and AppBuild identify the CI build (short sha, Jenkins build number); empty outside CI.
+AppCommit and AppBuild identify the CI build (short sha, build number); empty when the deploy sets neither.
 
 AppBuiltAt is the UTC time of the deploy that built this release (RFC 3339).
 

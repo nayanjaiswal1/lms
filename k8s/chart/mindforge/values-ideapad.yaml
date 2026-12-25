@@ -1,6 +1,6 @@
 # The ideapad single-node k3s box, published on the internet through a Cloudflare
 # Tunnel (see docs/public-domain.md). `domain` stays the LAN name (self-signed TLS);
-# the Jenkins job sets `public.host` (PUBLIC_HOST) and `image.tag` per build.
+# scripts/deploy-k8s.sh sets `public.host` (PUBLIC_HOST) and `image.tag` per deploy.
 domain: mindforge.ideapad.local
 
 image:
@@ -28,7 +28,7 @@ postgres:
 config:
   ENV: production
   # CAPTCHA on sign-in, sign-up, forgot-password and access requests. The backend serves this public
-  # key to the frontend; the secret key is in the Jenkins credential. It cannot be turned off here:
+  # key to the frontend; the secret key is in k8s/secrets.ideapad.env. It cannot be turned off here:
   # CAPTCHA_DISABLED=true is refused at startup when ENV=production.
   TURNSTILE_SITE_KEY: 0x4AAAAAAFQ4eyVYHDUAahGd
   NEXT_PUBLIC_API_URL: ""

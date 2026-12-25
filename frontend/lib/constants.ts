@@ -1023,3 +1023,14 @@ export const BRAND_LOADER_COPY = {
 
 export const LIST_SEARCH_DEBOUNCE_MS = 300;
 export const LIST_SEARCH_MAX = 100;
+
+export const INSIGHT_QUEUE_OPTIONS = [
+  { value: "continue", label: "Continue" },
+  { value: "review", label: "Review" },
+  { value: "all", label: "All" },
+] as const;
+
+export const INSIGHT_VIEW_OPTIONS = [
+  { value: "insights", label: "Next steps" },
+  { value: "analytics", label: "Analytics" },
+] as const;

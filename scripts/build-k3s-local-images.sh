@@ -39,7 +39,7 @@ TARGET="${1:-all}"
 case "$TARGET" in backend|frontend|all) ;; *) error "usage: $0 [backend|frontend|all]" ;; esac
 IMAGES=()
 
-# Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from Jenkins, empty locally.
+# Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from the caller's env.
 LABELS=(--label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
 
 # build <image> <source dir> <docker build args...>: with REUSE_IMAGES=1 an image already built from the same source

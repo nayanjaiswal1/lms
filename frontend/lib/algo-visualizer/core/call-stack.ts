@@ -32,6 +32,22 @@ export function callTreeAt(steps: Step[], index: number): CallNode[] {
   return list;
 }
 
+export interface StackFrame {
+  id: number;
+  func: string;
+  line: number;
+}
+
+export function callStackAt(steps: Step[], index: number): StackFrame[] {
+  const latest = new Map<number, Step>();
+  for (const s of steps.slice(0, index + 1)) latest.set(s.callId, s);
+  const frames: StackFrame[] = [];
+  for (let s = steps[index] as Step | undefined; s; s = s.parentId === null ? undefined : latest.get(s.parentId)) {
+    frames.push({ id: s.callId, func: s.func, line: s.line });
+  }
+  return frames;
+}
+
 export function isRecursive(steps: Step[]): boolean {
   const funcOf = new Map<number, string>();
   const parentOf = new Map<number, number | null>();

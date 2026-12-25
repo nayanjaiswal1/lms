@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ─── Stage 1: Build ──────────────────────────────────────────────────────────
-FROM golang:1.27.5-alpine AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 RUN apk add --no-cache ca-certificates tzdata git openssh-client
 
@@ -18,7 +18,7 @@ RUN --mount=type=secret,id=kit_deploy_key,required=true \
     GIT_CONFIG_VALUE_0=https://github.com/nayanjaiswal1/kit \
     go mod download
 
-# Copy source and compile. The build cache mount survives between builds on the same daemon (Jenkins' k3s host,
+# Copy source and compile. The build cache mount survives between builds on the same daemon (the k3s host,
 # a laptop), so a source change recompiles only the packages it touched instead of the whole tree. Modules stay in
 # the layer above, not a mount: CI's layer cache (type=gha) stores layers but never mount contents.
 COPY . .
@@ -31,7 +31,7 @@ RUN --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /bin/mf ./cmd/mf
 
 # ─── Stage 2: Minimal runtime ────────────────────────────────────────────────
-FROM alpine:3.24
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # Take Alpine's OpenSSL fixes (CVE-2026-124709) the day they ship; the base image tag can lag by days and
 # the image-scan job fails the build on fixable HIGH CVEs.
@@ -52,7 +52,7 @@ COPY --from=builder /bin/server /app/server
 # (scripts/import-lab-artifacts.sh).
 COPY --from=builder /bin/coursegen /app/coursegen
 # Post-deploy content drift check with the pod's DB/MinIO credentials:
-# `kubectl exec deploy/backend -- /app/mf drift --db` (read-only; Jenkinsfile).
+# `kubectl exec deploy/backend -- /app/mf drift --db` (read-only; docs/release.md).
 COPY --from=builder /bin/mf /app/mf
 
 # Run unprivileged (audit H-10). The docker CLI reaches the daemon over TCP

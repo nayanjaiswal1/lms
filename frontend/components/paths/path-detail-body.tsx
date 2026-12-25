@@ -2,6 +2,7 @@
 
 import { useIsEntitled } from "@/lib/feature-context";
 import { useMediaQuery } from "@nayanjaiswal1/kit/hooks/use-media-query";
+import { INSIGHT_VIEW_OPTIONS } from "@/lib/constants";
 import { FEATURES } from "@/lib/features";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -47,9 +48,10 @@ const VIEW_OPTIONS = {
   map: { value: "map", label: "Map view", icon: MapIcon },
   notes: { value: "notes", label: "Notes view", icon: NotebookText },
   insights: { value: "insights", label: "Insights", icon: ChartNoAxesColumn },
+  analytics: { value: "analytics", label: "Analytics", icon: ChartNoAxesColumn },
 } as const satisfies Record<string, SegmentedOption<string>>;
 type PathViewMode = keyof typeof VIEW_OPTIONS;
-const PATH_VIEW_MODES = ["list", "table", "map", "notes", "insights"] as const;
+const PATH_VIEW_MODES = ["list", "table", "map", "notes", "insights", "analytics"] as const;
 const LIST_VIEWS = ["list", "table"] as const;
 const GENERATED_VIEWS = ["list", "table", "map"] as const;
 
@@ -121,7 +123,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const views: readonly PathViewMode[] = [...(generated ? GENERATED_VIEWS : LIST_VIEWS), ...(tracked ? (["notes"] as const) : [])].filter(
     (v) => (phone ? v !== "table" : v !== "list" || listOn || editing),
   );
-  const shownView = view === "insights" && tracked ? "insights" : views.includes(view) ? view : views[0];
+  const shownView = (view === "insights" || view === "analytics") && tracked ? view : views.includes(view) ? view : views[0];
+  const inInsights = shownView === "insights" || shownView === "analytics";
 
   const live = useOptimisticItems(items);
   const done = live.filter((i) => isDone(i.status)).length;
@@ -146,7 +149,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
 
   function pickView(next: PathViewMode) {
     void setView(next);
-    if (tracked && next !== "map" && next !== "notes" && next !== "insights") pathPreferencesSaver.queue({ view: next }, { view: saved?.view ?? null });
+    if (tracked && next !== "map" && next !== "notes" && next !== "insights" && next !== "analytics") pathPreferencesSaver.queue({ view: next }, { view: saved?.view ?? null });
   }
   function pickGroup(next: GroupBy) {
     if (tracked) pathPreferencesSaver.queue({ group_by: next }, { group_by: saved?.group_by ?? null });
@@ -157,7 +160,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const filters = status === "all" ? [] : [status];
   const groups = useMemo(() => (groupBy === "none" ? [] : groupItems(visible, groupBy, path.group_meta)), [visible, groupBy, path.group_meta]);
   const notesShown = notes.open && shownView === "list";
-  const flat = shownView === "map" || shownView === "notes" || shownView === "insights";
+  const flat = shownView === "map" || shownView === "notes" || inInsights;
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
   const firstOpen = useRef<string | null>(null);
   const firstOpenId = (groupBy === "none" ? visible : groups.flatMap((g) => g.items)).find((i) => !isDone(live.find((l) => l.id === i.id)?.status ?? "new"))?.id ?? null;
@@ -183,8 +186,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   );
 
   const content =
-    shownView === "insights" ? (
-      <PathInsightsView items={live} />
+    inInsights ? (
+      <PathInsightsView analytics={shownView === "analytics"} items={live} />
     ) : visible.length === 0 && items.length > 0 ? (
       <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
         <p>Nothing matches this filter.</p>
@@ -259,7 +262,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       {tracked && planned && <TodayStrip authoring={editing} currentDay={path.current_day ?? 1} initialLog={dailyLog} items={live} paused={Boolean(path.paused_since)} pathId={path.id} />}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-2">{shownView !== "insights" && controls}</div>
+        <div className="flex flex-wrap items-center gap-2">{inInsights ? <Segmented ariaLabel="Insights section" options={INSIGHT_VIEW_OPTIONS} showLabels value={shownView} onChange={(next) => void setView(next)} /> : controls}</div>
         <div className="ml-auto flex items-center gap-4">
           {notes.open && shownView === "list" && (
             <>
@@ -287,7 +290,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
               {panelOpen ? "Hide categories" : "Show categories"}
             </Button>
           )}
-          {shownView === "insights" ? (
+          {inInsights ? (
             <Button size="sm" type="button" variant="outline" onClick={() => void setView(null)}>
               <X aria-hidden className="h-4 w-4" />
               Close insights

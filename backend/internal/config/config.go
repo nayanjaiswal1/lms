@@ -243,7 +243,8 @@ type Config struct {
 	DigestUserMonthlyBudgetUSD   float64
 	DigestGlobalMonthlyBudgetUSD float64
 
-	LLMPrices string
+	LLMPrices               string
+	LLMGlobalDailyBudgetUSD float64
 
 	EvalWorkerCount int
 	EvalMaxRetries  int
@@ -541,6 +542,7 @@ func Load() *Config {
 	cfg.LLMCostInputPerMTok = getEnvFloat("LLM_COST_INPUT_PER_MTOK", 0.30)
 	cfg.LLMCostOutputPerMTok = getEnvFloat("LLM_COST_OUTPUT_PER_MTOK", 2.50)
 	cfg.LLMPrices = os.Getenv("LLM_PRICES")
+	cfg.LLMGlobalDailyBudgetUSD = getEnvFloat("LLM_GLOBAL_DAILY_BUDGET_USD", 0)
 	cfg.DigestUserMonthlyBudgetUSD = getEnvFloat("DIGEST_USER_MONTHLY_BUDGET_USD", 0.50)
 	cfg.DigestGlobalMonthlyBudgetUSD = getEnvFloat("DIGEST_GLOBAL_MONTHLY_BUDGET_USD", 50.00)
 

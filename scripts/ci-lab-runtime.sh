@@ -2,15 +2,15 @@
 # scripts/ci-lab-runtime.sh — which lab images this build is about. Runs on the k3s host (the one that serves them),
 # from the repo root.
 #
-#   (no argument)  Jenkins 'Lab runtime', before any lab is verified: resolves the lab-debug image recipes run in (built
+#   (no argument)  before any lab is verified: resolves the lab-debug image recipes run in (built
 #                  only when its inputs changed) and prints KEY=value lines:
-#                    layers=<hash>              filesystem identity 'Lab artifacts' must verify on, wherever it runs
-#                    bundles_stale=true|false   'Bundle verify' must run: the verified-images record is missing, is for
+#                    layers=<hash>              filesystem identity ci-lab-artifacts.sh must verify on (LAB_DEBUG_LAYERS)
+#                    bundles_stale=true|false   ci-bundle-verify.sh must run: the verified-images record is missing, is for
 #                                               other lab-images/ or content/bundles trees, or names an image that is
 #                                               no longer the one for its inputs
-#                    labs_missing=true|false    'Lab artifacts' must run: LAB_VERIFY_CACHE lacks a verified recipe for
+#                    labs_missing=true|false    ci-lab-artifacts.sh must run: LAB_VERIFY_CACHE lacks a verified recipe for
 #                                               this image
-#   recorded       Jenkins 'Check labs', before Deploy: fails unless 'Lab images' can push every recorded image later
+#   recorded       before a deploy: fails unless push-lab-images.sh can push every recorded image later
 #                  (record current; each id in local docker or already served), then prints the recorded lab-debug id.
 # Env: VERIFIED_IMAGES_FILE, LAB_VERIFY_CACHE (no argument only), LAB_IMAGE_STATE_DIR, REGISTRY.
 set -euo pipefail
@@ -25,14 +25,14 @@ die() {
 }
 
 if [[ "${1:-}" == recorded ]]; then
-  lab_record_current "$record" || die "$record is missing or not for this commit's lab-images/ and content/bundles trees: run a full (manual) build"
+  lab_record_current "$record" || die "$record is missing or not for this commit's lab-images/ and content/bundles trees: run scripts/ci-bundle-verify.sh"
   debug=""
   while read -r name id <&3; do
     [[ -n "$name" && "$name" != \#* ]] || continue
     if ! docker image inspect "$id" &>/dev/null; then
       ref="${REGISTRY:-localhost:5000}/$name"
       served="$(lab_image_served_id "$ref")" || die "cannot check $name"
-      [[ "$served" == "$id" ]] || die "the verified $name ($id) is neither in local docker nor served: run a full (manual) build"
+      [[ "$served" == "$id" ]] || die "the verified $name ($id) is neither in local docker nor served: run scripts/ci-bundle-verify.sh"
       docker pull -q "$ref" >/dev/null || die "cannot pull $ref"
     fi
     if [[ "$name" == "$debug_image" ]]; then debug="$id"; fi
@@ -59,7 +59,7 @@ else
 fi
 echo "bundles_stale=$stale"
 
-# The same assembly 'Check labs' does later, so "missing" means exactly what that gate would refuse.
+# The same assembly `import-lab-artifacts.sh --assemble-only` does later, so "missing" means exactly what that gate would refuse.
 cache="${LAB_VERIFY_CACHE:?LAB_VERIFY_CACHE is not set}"
 mkdir -p "$cache"
 tmp="$(mktemp -d)"

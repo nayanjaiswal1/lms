@@ -288,6 +288,12 @@ Problems solved plus revisions done, by local day (`YYYY-MM-DD`).
 
 The last 26 weeks, one square per day, darker = more done that day. Weeks run left to right, Sunday at the top.
 
+## insights-analytics.tsx
+
+### `export function InsightAnalytics({ data, today }: { data: Insights; today: Date }) {`
+
+The charts of `?view=analytics`: activity, solved over time, summary, revision health and difficulty. The progress percentage uses `percentOf`, like the header ring and the /paths cards (issue #794).
+
 ## insights-bars.tsx
 
 ### `fillClass?: string;`
@@ -306,9 +312,9 @@ Total solved, day by day: a 2px line over a faint area, the end value marked.
 
 ## insights-next-up.tsx
 
-### `export function InsightNextUp({ item }: { item: PathItem | null }) {`
+### `export function InsightNextUp({ toRevise, unsolved }: Pick<Insights, "toRevise" | "unsolved">) {`
 
-The one thing to do next: the first problem not solved yet, with the way to open it and to mark it solved.
+What to do next: up to three due revisions, or the first unsolved problem when nothing is due.
 
 ## insights-panel.tsx
 
@@ -316,11 +322,23 @@ The one thing to do next: the first problem not solved yet, with the way to open
 
 One line that states what the chart shows, so the answer is readable without the chart.
 
-## insights-revise.tsx
+## insights-queue-row.tsx
 
-### `export function InsightRevise({ due }: { due: RevisionDue[] }) {`
+### `daysUntil: number | null;`
 
-Revisions that can be logged now: one tap records it as done today, no trip through the sheet.
+Null for a problem not solved yet; otherwise its revision is due (0) or overdue (negative). Decides what the buttons log: a revision done today, or solved.
+
+## insights-queue.tsx
+
+### `export function InsightQueue({ toRevise, unsolved }: Pick<Insights, "toRevise" | "unsolved">) {`
+
+Continue = unsolved, Review = due, All = both. Solved problems with no revision due (or marked "No revision needed") are in none of them. The choice is a filter inside the view, so it is a query param (`?queue=`).
+
+## insights-sidebar.tsx
+
+### `export function InsightSidebar({ streak, schedule, week }: Pick<Insights, "streak" | "schedule" | "week">) {`
+
+This path's own numbers. The streak is not the account-wide one shown on the profile.
 
 ## insights-revision.tsx
 
@@ -519,9 +537,9 @@ a path with planned days opens grouped by day unless the URL or the account says
 the list view is behind a feature flag (off by default); editing items only exists there, so it opens it
 Notes (only the problems that have one) needs an account to hold them
 
-### `const shownView = view === "insights" && tracked ? "insights" : views.includes(view) ? ...`
+### `const shownView = (view === "insights" || view === "analytics") && tracked ? view : views....`
 
-Insights is opened from the path settings menu, not the view switcher
+Insights (and its analytics section) is opened from the path settings menu, not the view switcher
 
 ### `const visible = useMemo(`
 
@@ -539,7 +557,7 @@ the Categories box sits left of the content (lg+) when the path is grouped; the 
 
 the notes view needs the width: the Categories box steps aside while it is open
 
-### `const flat = shownView === "map" || shownView === "notes" || shownView === "insights";`
+### `const flat = shownView === "map" || shownView === "notes" || inInsights;`
 
 the map and the notes-only view are flat: no categories to jump to
 
@@ -702,9 +720,9 @@ Same natural height and page scroll as a group, so switching Group by never resi
 
 ## path-insights-view.tsx
 
-### `export function PathInsightsView({ items }: { items: PathItem[] }) {`
+### `export function PathInsightsView({ items, analytics }: PathInsightsViewProps) {`
 
-The path's learning workspace (what to do next, what to revise, activity) beside its context (progress, revision health, difficulty), then topic progress across the width. The progress percentage uses `percentOf`, like the header ring and the /paths cards (issue #794).
+The path's learning workspace: next up and the queue, beside streak, schedule and quick actions, then topic progress across the width. `analytics` swaps it for the charts.
 
 ## path-item-edit-dialog.tsx
 
@@ -1156,6 +1174,10 @@ mounted only while open, so every opening starts from the saved schedule
 picking the same file again must still fire
 
 ## revision-step-list.tsx
+
+### `const dayNumbers = cumulativeDays(state.steps.map((s) => s.days));`
+
+Each step shows its gap (`+3d`); the tooltip gives the planned day counted from solving (day 4). The dates above are the real ones, which move when a revision is late.
 
 ### `rangeFor: (step: RevisionStep) => { min?: string; max?: string };`
 

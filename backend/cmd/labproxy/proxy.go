@@ -18,6 +18,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/labheartbeat"
+	"github.com/nayanjaiswal1/kit/authtoken"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -383,7 +384,7 @@ func (h *ProxyHandler) heartbeatPreview(ctx context.Context, sessionID string) {
 }
 
 func (h *ProxyHandler) tokenIsLive(ctx context.Context, tokenStr string) bool {
-	_, err := h.rdb.Get(ctx, wsTokenKeyPrefix+tokenStr).Result()
+	_, err := h.rdb.Get(ctx, wsTokenKeyPrefix+authtoken.Hash(tokenStr)).Result()
 	if err == redis.Nil {
 		return false
 	}
@@ -395,7 +396,7 @@ func (h *ProxyHandler) tokenIsLive(ctx context.Context, tokenStr string) bool {
 }
 
 func (h *ProxyHandler) consumeToken(ctx context.Context, tokenStr string) bool {
-	_, err := h.rdb.GetDel(ctx, wsTokenKeyPrefix+tokenStr).Result()
+	_, err := h.rdb.GetDel(ctx, wsTokenKeyPrefix+authtoken.Hash(tokenStr)).Result()
 	if err == redis.Nil {
 		return false
 	}
