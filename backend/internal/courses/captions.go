@@ -101,6 +101,15 @@ func (s *Service) DeleteCaption(ctx context.Context, orgID, moduleID, language s
 
 func (s *Service) CaptionBody(ctx context.Context, orgID, userID, moduleID, language string) (string, error) {
 	m, err := s.checkEnrolled(ctx, orgID, userID, moduleID)
+	if errors.Is(err, ErrForbidden) {
+		staff, staffErr := s.repo.IsOrgStaff(ctx, orgID, userID)
+		if staffErr != nil {
+			return "", fmt.Errorf("courses.CaptionBody: %w", staffErr)
+		}
+		if staff {
+			m, err = s.repo.GetModule(ctx, orgID, moduleID)
+		}
+	}
 	if err != nil {
 		return "", fmt.Errorf("courses.CaptionBody: %w", err)
 	}

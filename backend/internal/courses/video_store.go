@@ -15,6 +15,7 @@ import (
 )
 
 const (
+	videoBucketSuffix = "-videos"
 	videoProbeTTL     = 5 * time.Minute
 	videoProbeTimeout = 30 * time.Second
 	videoHeadBytes    = 512
@@ -39,7 +40,8 @@ type bucketVideoStore struct {
 	http     *http.Client
 }
 
-func NewVideoStore(ctx context.Context, cfg storage.Config, bucket string) (VideoStore, error) {
+func NewVideoStore(ctx context.Context, cfg storage.Config) (VideoStore, error) {
+	bucket := cfg.Bucket + videoBucketSuffix
 	cfg.Bucket, cfg.PrivateBucket = bucket, bucket
 	public, err := storage.NewMinioClient(cfg)
 	if err != nil {

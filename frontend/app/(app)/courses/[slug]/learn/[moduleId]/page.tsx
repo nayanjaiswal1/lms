@@ -58,13 +58,12 @@ interface Props {
 }
 
 interface ModuleContent {
-  module_id: string;
-  presigned_url?: string;
+  content_url?: string;
 }
 
 async function getModuleContent(moduleId: string): Promise<ModuleContent | null> {
   try {
-    return await apiGet<ModuleContent>(`/api/modules/${moduleId}/content`);
+    return await apiGet<ModuleContent>(`/api/modules/${moduleId}`);
   } catch {
     return null;
   }
@@ -127,6 +126,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   if (!currentModule) notFound();
 
   const isLocked = currentModule.locked === true;
+  const hasVideo = !isLocked && currentModule.type === "video" && Boolean(currentModule.storage_key);
   const canComplete = !isLocked && (currentModule.type === "notes" || (currentModule.type === "system_design" && Boolean(currentModule.content_body?.trim())));
   const sidebarTree = withoutBodies(tree);
   const slimModules = sidebarTree.sections.flatMap((s) => s.modules);
@@ -275,17 +275,18 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
               )}
             </div>
 
-            {currentModule.type === "video" && content?.presigned_url && (
+            {hasVideo && (
               <ModuleVideo
+                key={moduleId}
                 initialPositionSeconds={moduleProgress?.last_position_seconds}
                 moduleId={moduleId}
-                presignedUrl={content.presigned_url}
+                title={currentModule.title}
               />
             )}
-            {currentModule.type === "pdf" && content?.presigned_url && (
+            {currentModule.type === "pdf" && content?.content_url && (
               <ModulePDF
                 moduleId={moduleId}
-                presignedUrl={content.presigned_url}
+                presignedUrl={content.content_url}
                 title={currentModule.title}
               />
             )}
@@ -338,7 +339,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 </p>
               </div>
             )}
-            {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && currentModule.type !== "coding" && (
+            {!isLocked && !hasVideo && !content?.content_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && currentModule.type !== "coding" && (
               <div className="empty-state py-16">
                 <p className="text-sm text-muted-foreground">Content is not available yet.</p>
               </div>

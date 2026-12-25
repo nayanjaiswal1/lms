@@ -186,6 +186,7 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `VAPID_PRIVATE_KEY` | yes |  | `backend/internal/config/config.go` |
 | `VAPID_PUBLIC_KEY` |  |  | `backend/internal/config/config.go` |
 | `VAPID_SUBJECT` |  |  | `backend/internal/config/config.go` |
+| `VIDEO_MAX_UPLOAD_MB` |  | `2048` | `backend/internal/config/config.go` |
 | `WEBAUTHN_RP_DISPLAY_NAME` |  | `"MindForge"` | `backend/internal/config/config.go` |
 | `WORKER_POOL_SIZE` |  | `10` | `backend/internal/config/config.go` |
 | `WORKSPACE_ACCEPT_PER_PROJECT_DAY` |  | `50` | `backend/internal/config/config.go` |

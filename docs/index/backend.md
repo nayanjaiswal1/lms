@@ -285,6 +285,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/courses/{courseID}/analytics/lessons` → `h.CourseLessonHelpfulness` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics/questions` → `h.CourseHardQuestions` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics/students` → `h.CourseStudentRisk` · `backend/internal/courses/routes.go`
+- `GET /api/courses/{courseID}/analytics/videos` → `h.CourseVideoDropOff` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/anon-progress/migrate` → `h.MigrateAnonProgress` · `backend/internal/courses/routes.go`
 - `PUT /api/courses/{courseID}/archive` → `h.ArchiveEnrollment` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/certificate-threshold` → `rt.handler` · `backend/internal/certificates/routes.go`
@@ -633,6 +634,14 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/modules/{moduleID}/translations` → `h.ListModuleTranslations` · `backend/internal/courses/routes.go`
 - `DELETE /api/modules/{moduleID}/translations/{locale}` → `h.DeleteModuleTranslation` · `backend/internal/courses/routes.go`
 - `PUT /api/modules/{moduleID}/translations/{locale}` → `h.PutModuleTranslation` · `backend/internal/courses/routes.go`
+- `GET /api/modules/{moduleID}/video` → `h.GetLessonVideo` · `backend/internal/courses/routes.go`
+- `DELETE /api/modules/{moduleID}/video/captions/{language}` → `h.DeleteCaption` · `backend/internal/courses/routes.go`
+- `GET /api/modules/{moduleID}/video/captions/{language}` → `h.GetCaption` · `backend/internal/courses/routes.go`
+- `PUT /api/modules/{moduleID}/video/captions/{language}` → `h.PutCaption` · `backend/internal/courses/routes.go`
+- `GET /api/modules/{moduleID}/video/manage` → `h.ManageVideo` · `backend/internal/courses/routes.go`
+- `POST /api/modules/{moduleID}/video/uploads` → `h.StartVideoUpload` · `backend/internal/courses/routes.go`
+- `POST /api/modules/{moduleID}/video/uploads/{uploadID}/complete` → `h.CompleteVideoUpload` · `backend/internal/courses/routes.go`
+- `POST /api/modules/{moduleID}/watch` → `h.RecordWatch` · `backend/internal/courses/routes.go`
 - `GET /api/my/analytics` → `h.MyAnalytics` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessment-results` → `h.ListMyResults` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessments` → `h.ListMyAssessments` · `backend/internal/assessment/routes.go`
@@ -1426,9 +1435,10 @@ Tables: coupon_courses, coupon_redemptions, coupons, courses
 
 ### courses
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_output_questions, course_prerequisites, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, purchases, question_versions, questions, user_profiles, users
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_output_questions, course_prerequisites, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, lesson_captions, lesson_videos, lesson_watch, module_progress, module_translations, org_members, purchases, question_versions, questions, user_profiles, users
 
 - `access_rules.go`: CourseRef, ModuleAccess, AccessRules, SEO, LockPublicTree, GetAccessRules, SetAccessRules, PutAccessRules, GetSEO, GetPublicSEO, PutSEO
+- `captions.go`: SaveCaption, DeleteCaption, CaptionBody
 - `geo_rules.go`: GetGeoRules, SetGeoRules, CheckGeo, EnrollInBundle, PutGeoRules
 - `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
 - `handler_analytics.go`: CourseAnalytics, CourseHardQuestions, CourseStudentRisk, OrgCourseAnalytics, OrgEnrollmentTrend
@@ -1442,6 +1452,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler_revision.go`: GetRevisionContent, PutRevisionContent
 - `handler_student.go`: GetModuleContent, Enroll, StartCheckout, PurchaseStatus, GetReceipt, RefundPurchase, PreviewCoupon, MyEnrollments, ArchiveEnrollment, Unenroll, UpdateProgress, GetMyProgress, RecordCheckAttempt, GetMyCheckProgress, GetNextTopic, GetAllProgress
 - `handler_translations.go`: ListModuleTranslations, ListPublicModuleTranslations, PutModuleTranslation, DeleteModuleTranslation
+- `handler_video.go`: StartVideoUpload, CompleteVideoUpload, ManageVideo, PutCaption, DeleteCaption, GetLessonVideo, GetCaption, RecordWatch, CourseVideoDropOff
 - `handler_wishlist.go`: GetWishlist, SetWishlist
 - `knowledgecheck.go`: RedactKnowledgeChecks, MarshalJSON
 - `lesson_helpfulness.go`: LessonHelpfulness, CourseLessonHelpfulness
@@ -1456,6 +1467,9 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `repo_translations.go`: ModuleTranslation, ListModuleTranslations, ListPublicModuleTranslations, UpsertModuleTranslation, DeleteModuleTranslation
 - `routes.go`: RegisterRoutes, RegisterPublicRoutes
 - `service.go`: Service, AssetQuota, SetPricing, NewService, DeleteAssetObject, CompleteModule, CompleteModuleForAssessment, GetCourseDetailForViewer, GetCourseTree, GetModuleContent, CheckModuleAccess, GetMyLessonNote, GetMyReflection, SaveLessonNote, LogUnderstanding, GetLearningContext, PresignedUploadURL, UploadAsset, CheckUploadMime, Slugify
+- `video.go`: VideoUpload, VideoUploadRequest, VideoUploadTicket, VideoCaption, LessonVideo, ManagedVideo, VideoSweep, SetVideoStore, StartVideoUpload, CompleteVideoUpload, ManageVideo, NewVideoSweep, Handle
+- `video_store.go`: VideoObject, VideoStore, NewVideoStore, Probe
+- `watch.go`: WatchBeat, WatchState, VideoDropOff, RecordWatch
 
 ### db
 

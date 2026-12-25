@@ -6,6 +6,7 @@ import {
   getCourseStudents,
   getHardestQuestions,
   getLessonHelpfulness,
+  getVideoDropOff,
 } from "@/lib/server/course-analytics";
 import { requireAccess } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -29,6 +30,7 @@ import { FunnelChart } from "@/components/courses/analytics/funnel-chart";
 import { HardestQuestionsTable } from "@/components/courses/analytics/hardest-questions-table";
 import { LessonHelpfulnessTable } from "@/components/courses/analytics/lesson-helpfulness-table";
 import { LessonDropoffTable } from "@/components/courses/analytics/lesson-dropoff-table";
+import { VideoDropoffTable } from "@/components/courses/analytics/video-dropoff-table";
 import { StatTile } from "@/components/courses/analytics/stat-tile";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
@@ -59,7 +61,7 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
     notFound();
   }
 
-  const [analytics, questions, students, helpfulness] = await Promise.all([
+  const [analytics, questions, students, helpfulness, videos] = await Promise.all([
     getCourseAnalytics(
       course.id,
       intParam(sp.days, ANALYTICS_DEFAULT_DAYS, ANALYTICS_MAX_LIMIT),
@@ -73,6 +75,7 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
       limit: intParam(sp.s_limit, ANALYTICS_STUDENTS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT),
     }),
     getLessonHelpfulness(course.id, intParam(sp.h_limit, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT)),
+    getVideoDropOff(course.id, intParam(sp.v_limit, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT)),
   ]);
 
   const { funnel } = analytics;
@@ -112,6 +115,11 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
       <section aria-labelledby="lessons-heading" className="card-base mb-8 p-6">
         <h2 className="section-title mb-4" id="lessons-heading">Lesson drop-off</h2>
         <LessonDropoffTable lessons={analytics.lessons} total={analytics.lessons_total} />
+      </section>
+
+      <section aria-labelledby="videos-heading" className="card-base mb-8 p-6">
+        <h2 className="section-title mb-4" id="videos-heading">Video drop-off</h2>
+        <VideoDropoffTable data={videos} />
       </section>
 
       <section aria-labelledby="helpfulness-heading" className="card-base mb-8 p-6">

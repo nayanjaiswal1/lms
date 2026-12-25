@@ -125,7 +125,7 @@ func main() {
 	}
 	slog.Info("minio private bundle storage ready")
 
-	videoStore, err := courses.NewVideoStore(ctx, cfg.Storage(), cfg.MinioVideoBucket)
+	videoStore, err := courses.NewVideoStore(ctx, cfg.Storage())
 	if err != nil {
 		fatal("minio: video client init failed", err)
 	}

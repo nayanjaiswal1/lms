@@ -223,7 +223,6 @@ type Config struct {
 	MinioPublicUseSSL   bool
 
 	MinioPrivateBucket  string
-	MinioVideoBucket    string
 	VideoMaxUploadBytes int64
 
 	LLMProvider string
@@ -695,7 +694,6 @@ func applyMinioEnv(cfg *Config) {
 		cfg.MinioPublicUseSSL = cfg.MinioUseSSL
 	}
 	cfg.MinioPrivateBucket = getEnvDefault("MINIO_PRIVATE_BUCKET", cfg.MinioBucket+"-private")
-	cfg.MinioVideoBucket = getEnvDefault("MINIO_VIDEO_BUCKET", cfg.MinioBucket+"-videos")
 }
 
 func LoadMinioOnly() *Config {

@@ -235,6 +235,10 @@ presigned URL signatures (signed against `MINIO_PUBLIC_ENDPOINT`) stay valid.
 `DOMAIN` (no scheme, no port). `MINIO_BUCKET` must match the bucket path in
 the Caddyfile.
 
+Lesson videos use a second, private bucket named `<MINIO_BUCKET>-videos`; the backend creates it at startup, so the
+access key must be allowed to. `VIDEO_MAX_UPLOAD_MB` (default 2048) is the largest video an author can upload. Set it
+below any body limit in front of the object store: Cloudflare's Free and Pro plans stop at 100 MB.
+
 Dev's `backend/.env` MinIO block: `MINIO_ENDPOINT` is the Docker-network
 hostname the backend container uses to reach MinIO; `MINIO_PUBLIC_ENDPOINT`
 is what gets baked into URLs returned to the browser and must be reachable

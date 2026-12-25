@@ -23,6 +23,7 @@ All GET, JSON, snake_case. Require `courses.view_analytics` and are rate limited
 |---|---|---|
 | `/api/courses/{courseID}/analytics` | `days` (30, 7-180) | `{course_id, generated_at, funnel, lessons, trend}` |
 | `/api/courses/{courseID}/analytics/questions` | `limit` (10, 1-200), `offset` (0), `min_answers` (5, 1-1000) | `{questions, total, limit, offset}` |
+| `/api/courses/{courseID}/analytics/videos` | `limit` (10, 1-200), `offset` (0) | `{videos, total, limit, offset}`; `reached[n]` = viewers who got to n x 10% of the video. Counts only the lesson's current file |
 | `/api/courses/{courseID}/analytics/lessons` | `limit` (10, 1-200), `offset` (0) | `{lessons, total, limit, offset, min_votes, flag_below_pct}` |
 | `/api/courses/{courseID}/analytics/students` | `risk` (`at_risk`\|`all`, at_risk), `inactive_days` (14, 1-365), `max_progress_pct` (25, 0-100), `limit` (25, 1-200), `offset` | `{students, total, limit, offset}` |
 | `/api/analytics/courses` | `limit` (20, 1-200), `offset`, `mine` (`true`\|`false`, false: `true` limits to courses the caller created) | `{courses, total, limit, offset, mine}` |
