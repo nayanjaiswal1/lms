@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Clock, Star } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";

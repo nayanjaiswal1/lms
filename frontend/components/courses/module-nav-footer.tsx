@@ -1,9 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
 import { LOCKED_MODULE_HINT } from "@/lib/courses/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
 import ROUTES from "@/lib/routes";
-import { getI18n } from "@/lib/server/i18n";
+import { useI18n } from "@/lib/i18n/context";
 
 interface AdjacentModule {
   id: string;
@@ -20,8 +22,8 @@ interface ModuleNavFooterProps {
 
 const NEXT_CLASS = "col-start-2 flex min-w-0 items-center justify-end gap-3 rounded-lg border border-border p-4 text-end";
 
-export async function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeButton }: ModuleNavFooterProps) {
-  const { t } = await getI18n();
+export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeButton }: ModuleNavFooterProps) {
+  const { t } = useI18n();
   if (!prevModule && !nextModule && !completeButton) return null;
 
   const nextBody = nextModule && (

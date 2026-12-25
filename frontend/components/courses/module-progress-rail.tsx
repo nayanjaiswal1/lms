@@ -1,11 +1,13 @@
-import { getI18n } from "@/lib/server/i18n"
+"use client";
+
+import { useI18n } from "@/lib/i18n/context"
 
 interface ModuleProgressRailProps {
   children?: React.ReactNode;
 }
 
-export async function ModuleProgressRail({ children }: ModuleProgressRailProps) {
-  const { t } = await getI18n()
+export function ModuleProgressRail({ children }: ModuleProgressRailProps) {
+  const { t } = useI18n()
   if (!children) return null;
 
   return (
