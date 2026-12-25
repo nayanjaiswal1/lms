@@ -115,11 +115,11 @@ export function MobileNav({ user }: Props) {
       >
         <div className="flex-between px-5 py-5 border-b border-sidebar-border">
           <Link
-            aria-label="Go to dashboard"
             href={ROUTES.DASHBOARD}
             onClick={() => setOpen(false)}
           >
             <BrandMark />
+            <span className="sr-only">Go to dashboard</span>
           </Link>
           <Button aria-label="Close menu"
             className="touch-target flex items-center justify-center rounded-md hover:bg-accent/60 transition-colors duration-fast"

@@ -77,7 +77,9 @@ URL-state equivalent for an imperative, cancelable browser credential API.
 AbortError fires on unmount/navigation (or a second conditional
 request superseding this one) — expected, not a failure to report.
 
-### `if (err instanceof Error && err.name === "SecurityError") {`
+### `if (err instanceof Error && (err.name === "SecurityError" || err.name === "NotSupportedError")) {`
+
+NotSupportedError: the browser has no passkey autofill. A message here once covered the Sign in button and took its click.
 
 SecurityError: this address is not the configured passkey domain. The user did not ask
 for this sign-in, so leave a diagnostic and let them sign in another way.

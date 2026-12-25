@@ -69,13 +69,11 @@ export function MyRewardSummary({
     <div className="flex flex-col gap-2 pt-1">
       {progressPct !== undefined && (
         <div className="progress-track h-1.5">
-          <div
-            aria-label={`${Math.round(progressPct)}% progress to next level`}
-            className="progress-fill h-full transition-all duration-slow ease-smooth"
-            style={
+          <div className="progress-fill h-full transition-all duration-slow ease-smooth" style={
               { "--progress": `${Math.min(100, Math.max(0, progressPct))}%` } as React.CSSProperties
-            }
-          />
+            }>
+              <span className="sr-only">{`${Math.round(progressPct)}% progress to next level`}</span>
+            </div>
         </div>
       )}
       {achievements && achievements.length > 0 && (

@@ -72,6 +72,10 @@ VALUES (
 )
 ON CONFLICT (email) DO NOTHING;
 
+INSERT INTO user_profiles (user_id, completed_at)
+SELECT id, now() FROM users WHERE email = 'student@sadhaklab.in'
+ON CONFLICT (user_id) DO UPDATE SET completed_at = COALESCE(user_profiles.completed_at, EXCLUDED.completed_at);
+
 -- ─── Org membership ───────────────────────────────────────────────────────────
 -- All five users are members of the default org with their respective roles.
 -- The super_admin (platform-level) also gets org 'admin' role for full access in UI.

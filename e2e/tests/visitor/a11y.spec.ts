@@ -6,7 +6,6 @@ import { env } from '../../src/env';
 import { need } from '../../src/need';
 
 async function blockingViolations(page: Page): Promise<string[]> {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .exclude('iframe')
@@ -17,6 +16,8 @@ async function blockingViolations(page: Page): Promise<string[]> {
 }
 
 test.describe('Accessibility: no serious or critical WCAG 2.1 AA problem', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
   for (const path of ['/', '/courses', '/login', '/register', '/paths', `/courses/${PUBLIC_LESSON.course}`]) {
     test(path, async ({ page }) => {
       await page.goto(path);
