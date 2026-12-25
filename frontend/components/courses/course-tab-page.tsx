@@ -5,7 +5,7 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
-const TAB_LABEL: Record<CourseTab, string> = { content: "Content", revision: "Revision", faq: "FAQ", reviews: "Reviews" };
+const TAB_LABEL: Record<CourseTab, string> = { content: "Content", revision: "Revision", faq: "FAQ", discussions: "Discussions", reviews: "Reviews" };
 
 interface CourseTabPageProps {
   course: CourseDetailForViewer;

@@ -256,7 +256,11 @@ func redactTreeForLearner(tree *CourseTree) {
 }
 
 func (s *Service) lockTree(ctx context.Context, userID string, tree *CourseTree) error {
-	if !tree.EnforceSequential {
+	locks, err := s.repo.moduleLocks(ctx, userID, tree.ID)
+	if err != nil {
+		return fmt.Errorf("courses.lockTree: %w", err)
+	}
+	if !tree.EnforceSequential && len(locks) == 0 {
 		return nil
 	}
 	progress, err := s.repo.GetModuleProgressForCourse(ctx, userID, tree.ID)
@@ -271,9 +275,9 @@ func (s *Service) lockTree(ctx context.Context, userID string, tree *CourseTree)
 	for si := range tree.Sections {
 		for mi := range tree.Sections[si].Modules {
 			m := &tree.Sections[si].Modules[mi]
-			if locked {
-				m.Locked = true
-				m.ContentBody, m.StorageKey, m.AssessmentID, m.LabID, m.KnowledgeCheck = nil, nil, nil, nil, nil
+			lock, gated := locks[m.ID]
+			if (gated && !m.IsFreePreview) || (locked && tree.EnforceSequential) {
+				m.lock(lock)
 			}
 			if !done[m.ID] && (m.Type != ModuleTypeLab || m.LabIsRequired) {
 				locked = true
@@ -334,12 +338,27 @@ func (s *Service) checkEnrolled(ctx context.Context, orgID, userID, moduleID str
 
 func (s *Service) checkUnlocked(ctx context.Context, orgID, userID string, m CourseModule) error {
 	seq, err := s.repo.IsSequential(ctx, m.CourseID)
-	if err != nil || !seq {
+	if err != nil {
 		return err
 	}
-	blocker, err := s.repo.BlockingModuleID(ctx, userID, m)
-	if err != nil || blocker == "" {
+	locks, err := s.repo.moduleLocks(ctx, userID, m.CourseID)
+	if err != nil {
 		return err
+	}
+	var locked *ModuleLockedError
+	if lock, gated := locks[m.ID]; gated {
+		locked = &ModuleLockedError{BlockingModuleID: lock.requires, Reason: lock.reason, UnlocksAt: lock.unlocksAt}
+	} else if seq {
+		blocker, err := s.repo.BlockingModuleID(ctx, userID, m)
+		if err != nil {
+			return err
+		}
+		if blocker != "" {
+			locked = &ModuleLockedError{BlockingModuleID: blocker}
+		}
+	}
+	if locked == nil {
+		return nil
 	}
 	staff, err := s.repo.IsOrgStaff(ctx, orgID, userID)
 	if err != nil {
@@ -348,7 +367,7 @@ func (s *Service) checkUnlocked(ctx context.Context, orgID, userID string, m Cou
 	if staff {
 		return nil
 	}
-	return ModuleLockedError{BlockingModuleID: blocker}
+	return *locked
 }
 
 func (s *Service) CheckModuleAccess(ctx context.Context, orgID, userID, moduleID string) (CourseModule, error) {

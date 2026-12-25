@@ -60,6 +60,8 @@ export interface CourseModule {
   knowledge_check?: unknown[];
   copied_from_module_id?: string | null;
   locked?: boolean;
+  lock_reason?: string;
+  unlocks_at?: string | null;
 }
 
 export interface CourseSection {
@@ -364,6 +366,29 @@ export async function getMyCertificateForCourse(courseID: string): Promise<Certi
   } catch {
     return null;
   }
+}
+
+export interface CourseAccessRules {
+  prerequisites: { id: string; slug: string; title: string }[];
+  modules: { module_id: string; unlock_after_days: number | null; requires_module_id: string | null }[];
+}
+
+export function getCourseAccessRules(courseID: string): Promise<CourseAccessRules> {
+  return apiGet<CourseAccessRules>(`/api/courses/${courseID}/access-rules`);
+}
+
+export interface CourseSEO {
+  meta_title: string;
+  meta_description: string;
+  meta_keywords: string[];
+}
+
+export function getCourseSEO(courseID: string): Promise<CourseSEO> {
+  return apiGet<CourseSEO>(`/api/courses/${courseID}/seo`);
+}
+
+export async function getPublicCourseSEO(slug: string): Promise<CourseSEO | null> {
+  return apiGetPublic<CourseSEO>(`/api/public/courses/${slug}/seo`, { revalidate: 60 }).catch(() => null);
 }
 
 export interface CourseGeoRules {

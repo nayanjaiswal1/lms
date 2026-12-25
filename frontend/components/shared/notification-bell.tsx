@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { apiFetch } from "@/lib/client/api";
+import { subscribeLiveEvents } from "@/lib/client/live-events";
 import { cn } from "@/lib/utils";
 import type { ListView, Notification, UnreadCountView } from "@/lib/notifications/types";
 
@@ -23,6 +24,7 @@ const POLL_INTERVAL_MS = 60_000;
 
 let sharedUnreadCount = 0;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+let stopLiveEvents: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
@@ -58,12 +60,17 @@ function subscribeUnreadCount(listener: () => void): () => void {
     void pollUnreadCount();
     pollTimer = setInterval(() => void pollUnreadCount(), POLL_INTERVAL_MS);
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    stopLiveEvents = subscribeLiveEvents((event) => {
+      if (event.kind === "notifications" || event.kind === "sync") void pollUnreadCount();
+    });
   }
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = null;
+      stopLiveEvents?.();
+      stopLiveEvents = null;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     }
   };

@@ -11,7 +11,10 @@ import { CourseTabs } from "@/components/courses/course-tabs";
 import { CourseTracker } from "@/components/courses/course-tracker";
 import { RelatedCourses } from "@/components/courses/related-courses";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { getCourseDetailBySlug, getPublicCourseTree, getEnrollments, getWishlistIds, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
+import { getCourseDetailBySlug, getPublicCourseSEO, getPublicCourseTree, getEnrollments, getWishlistIds, getFinalTest, getMyCertificateForCourse, checkThresholdCertificate } from "@/lib/server/courses";
+import { JsonLd } from "@/components/seo/json-ld";
+import { plainSummary } from "@/lib/seo";
+import { courseJsonLd } from "@/lib/courses/json-ld";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getCourseFAQs } from "@/lib/server/messaging";
@@ -27,7 +30,17 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const signedIn = Boolean((await cookies()).get("access_token")?.value);
   const course = signedIn ? await getCourseDetailBySlug(slug).catch(() => null) : await getPublicCourseTree(slug).catch(() => null);
-  return { title: course?.title ?? "Page not found" };
+  if (!course) return { title: "Page not found" };
+  const seo = await getPublicCourseSEO(slug);
+  const title = seo?.meta_title || course.title;
+  const description = seo?.meta_description || plainSummary(course.description) || undefined;
+  return {
+    title,
+    description,
+    keywords: seo?.meta_keywords,
+    alternates: { canonical: ROUTES.course(slug) },
+    openGraph: { type: "website", title, description, images: course.cover_url ? [course.cover_url] : undefined },
+  };
 }
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {
@@ -38,10 +51,12 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     const tree = await getPublicCourseTree(slug);
     if (!tree) notFound();
     const guestCourse = { ...tree, is_enrolled: false, progress: null, my_rating: null, my_comment: "", bundles: [] };
+    const currency = await getPaymentsCurrency();
     return (
       <div className="page-container">
+        <JsonLd data={courseJsonLd(tree, currency)} />
         <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: tree.title }]} />
-        <PublicOverview guest course={guestCourse} currency={await getPaymentsCurrency()} faqs={[]} />
+        <PublicOverview guest course={guestCourse} currency={currency} faqs={[]} />
       </div>
     );
   }

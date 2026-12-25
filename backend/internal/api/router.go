@@ -35,6 +35,7 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/embedcache"
+	"github.com/mindforge/backend/internal/discussions"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/features"
@@ -90,6 +91,7 @@ import (
 	"github.com/mindforge/backend/internal/profile"
 	"github.com/mindforge/backend/internal/project"
 	"github.com/mindforge/backend/internal/qbank"
+	"github.com/mindforge/backend/internal/realtime"
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/scim"
@@ -118,7 +120,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
+func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
 	r.NotFound(httputil.NotFound)
 	r.MethodNotAllowed(httputil.MethodNotAllowed)
@@ -230,6 +232,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	groupsHandler := groups.NewHandler(groupsSvc, store)
 	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, groupsSvc, labsRuntime)
 	rewardsHandler := rewards.New(pool, rdb)
+	limiter := ratelimit.New(rdb)
 	messagingRouter := messaging.New(pool, authzHandler.Service(), groupsSvc)
 	feedbackRouter := feedback.New(pool, mentoringRouter.Service)
 	knowledgeSvc := knowledge.NewService(pool)
@@ -439,6 +442,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		coursesRouter.RegisterRoutes(r)
 
 		messagingRouter.RegisterRoutes(r)
+		realtime.New(events, pool, limiter).RegisterRoutes(r)
+		discussions.New(pool, notificationsRouter.Service, authzHandler.Service(), limiter).RegisterRoutes(r)
 
 		feedbackRouter.RegisterRoutes(r)
 

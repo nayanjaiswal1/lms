@@ -36,6 +36,7 @@ import (
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgdata"
 	"github.com/mindforge/backend/internal/paths"
+	"github.com/mindforge/backend/internal/realtime"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/webhooks"
@@ -345,7 +346,9 @@ func main() {
 		contentVerifier.Run(workerCtx)
 	}()
 
-	router := api.NewRouter(cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, contentVerifier)
+	events := realtime.NewHub(pool)
+	go events.Run(workerCtx)
+	router := api.NewRouter(events, cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, contentVerifier)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

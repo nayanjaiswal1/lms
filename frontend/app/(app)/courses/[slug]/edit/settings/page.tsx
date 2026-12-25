@@ -1,6 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { getCourseGeoRules, getCourseTree, getFinalTestForEdit, getCertificateRule, getCourseDetailBySlug } from "@/lib/server/courses";
+import { getCourseAccessRules, getCourseGeoRules, getCourses, getCourseSEO, getCourseTree, getFinalTestForEdit, getCertificateRule, getCourseDetailBySlug } from "@/lib/server/courses";
 import { CourseGeoRulesForm } from "@/components/courses/course-geo-rules-form";
+import { CourseAccessRulesForm } from "@/components/courses/course-access-rules-form";
+import { CourseSEOForm } from "@/components/courses/course-seo-form";
+import { LessonImportForm } from "@/components/courses/lesson-import-form";
 import { CourseWizard } from "@/components/courses/course-wizard";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -28,11 +31,14 @@ export default async function CourseSettingsPage({ params }: Props) {
     notFound();
   }
 
-  const [tree, finalTest, certificateRule, geoRules] = await Promise.all([
+  const [tree, finalTest, certificateRule, geoRules, accessRules, seo, courses] = await Promise.all([
     getCourseTree(course.id).catch(() => null),
     getFinalTestForEdit(course.id),
     getCertificateRule(course.id),
     getCourseGeoRules(course.id),
+    getCourseAccessRules(course.id),
+    getCourseSEO(course.id),
+    getCourses(),
   ]);
   if (!tree) {
     notFound();
@@ -54,6 +60,15 @@ export default async function CourseSettingsPage({ params }: Props) {
 
       <PageHeader title="Course settings" description={<p className="page-description">{tree.title}</p>} />
       <CourseWizard certificateRule={certificateRule} course={tree} finalTest={finalTest} />
+      <LessonImportForm courseId={course.id} />
+      <CourseAccessRulesForm
+        key={tree.sections.map((s) => s.modules.length).join()}
+        courseId={course.id}
+        courses={courses.filter((c) => c.id !== course.id).map((c) => ({ id: c.id, title: c.title }))}
+        initial={accessRules}
+        sections={tree.sections}
+      />
+      <CourseSEOForm courseId={course.id} initial={seo} />
       <CourseGeoRulesForm courseId={course.id} initial={geoRules} />
     </div>
   );

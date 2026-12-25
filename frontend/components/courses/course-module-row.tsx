@@ -31,7 +31,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
   const isLastOpened = useLastOpenedId(serverItem.path_id) === serverItem.id;
   const remember = () => setLastOpened(serverItem.path_id, serverItem.id);
   const canTick = module.tickable && !locked;
-  const why = locked ? NOT_TICKABLE_REASON.locked : module.reason;
+  const why = locked ? (module.lockReason ?? NOT_TICKABLE_REASON.locked) : module.reason;
 
   return (
     <li

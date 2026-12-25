@@ -20,10 +20,14 @@ var ErrNotFound = errors.New("courses: not found")
 var ErrForbidden = errors.New("courses: forbidden")
 var ErrConflict = errors.New("courses: conflict")
 
-type ModuleLockedError struct{ BlockingModuleID string }
+type ModuleLockedError struct {
+	BlockingModuleID string
+	Reason           string
+	UnlocksAt        *time.Time
+}
 
 func (e ModuleLockedError) Error() string {
-	return "courses: module locked until " + e.BlockingModuleID + " is complete"
+	return "courses: module locked: " + e.Reason + e.BlockingModuleID
 }
 
 type ValidationError struct {
@@ -1550,7 +1554,10 @@ func (r *Repo) ForkCourse(ctx context.Context, orgID, originalID, creatorID, new
 		if err != nil {
 			return fmt.Errorf("courses: fork course: %w", err)
 		}
-		return copySectionsAndModules(ctx, tx, originalID, newCourse.ID)
+		if err := copySectionsAndModules(ctx, tx, originalID, newCourse.ID); err != nil {
+			return err
+		}
+		return copyAccessRules(ctx, tx, originalID, newCourse.ID)
 	})
 	if err != nil {
 		return Course{}, fmt.Errorf("courses.ForkCourse: %w", err)

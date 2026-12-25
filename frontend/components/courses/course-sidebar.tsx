@@ -69,7 +69,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           {mod.title}
         </span>
         {isLocked ? (
-          <Lock aria-label={mod.locked ? "Complete the previous lesson to unlock" : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
+          <Lock aria-label={mod.locked ? (mod.lock_reason ?? "Complete the previous lesson to unlock") : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
         ) : (
           mod.estimated_minutes && (
             <span className="ml-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>

@@ -170,10 +170,11 @@ type MentorConversation struct {
 }
 
 type DirectMessage struct {
-	ID             string    `json:"id"`
-	OrgID          string    `json:"org_id"`
-	ConversationID string    `json:"conversation_id"`
-	SenderID       string    `json:"sender_id"`
-	Body           string    `json:"body"`
-	CreatedAt      time.Time `json:"created_at"`
+	ID             string     `json:"id"`
+	OrgID          string     `json:"org_id"`
+	ConversationID string     `json:"conversation_id"`
+	SenderID       string     `json:"sender_id"`
+	Body           string     `json:"body"`
+	CreatedAt      time.Time  `json:"created_at"`
+	ReadAt         *time.Time `json:"read_at"`
 }

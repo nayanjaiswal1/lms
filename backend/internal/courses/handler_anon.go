@@ -47,7 +47,15 @@ func (h *Handler) MigrateAnonProgress(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	locks, err := h.repo.moduleLocks(r.Context(), claims.UserID, courseID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	for _, moduleID := range req.CompletedModuleIDs {
+		if _, gated := locks[moduleID]; gated {
+			continue
+		}
 		m, err := h.repo.GetModule(r.Context(), claims.OrgID, moduleID)
 		if err != nil || m.CourseID != courseID || !clientCompletableModuleTypes[m.Type] {
 			continue

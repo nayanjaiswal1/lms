@@ -129,6 +129,7 @@ export interface DirectMessage {
   sender_id: string;
   body: string;
   created_at: string;
+  read_at: string | null;
 }
 
 export function getMyConversations(cursor?: string): Promise<Page<MentorConversation>> {

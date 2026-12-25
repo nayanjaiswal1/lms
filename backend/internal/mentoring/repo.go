@@ -817,11 +817,11 @@ func (r *Repo) ListMyConversations(ctx context.Context, orgID, userID string, p 
 	return page, nil
 }
 
-const directMessageColumns = `id, org_id, thread_id, sender_id, body, created_at`
+const directMessageColumns = `id, org_id, thread_id, sender_id, body, created_at, read_at`
 
 func scanDirectMessage(row rowScanner) (DirectMessage, error) {
 	var m DirectMessage
-	err := row.Scan(&m.ID, &m.OrgID, &m.ConversationID, &m.SenderID, &m.Body, &m.CreatedAt)
+	err := row.Scan(&m.ID, &m.OrgID, &m.ConversationID, &m.SenderID, &m.Body, &m.CreatedAt, &m.ReadAt)
 	return m, err
 }
 

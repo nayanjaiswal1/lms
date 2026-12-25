@@ -123,7 +123,9 @@ type CourseModule struct {
 
 	LabIsRequired bool `json:"lab_is_required,omitempty"`
 
-	Locked bool `json:"locked,omitempty"`
+	Locked     bool       `json:"locked,omitempty"`
+	LockReason string     `json:"lock_reason,omitempty"`
+	UnlocksAt  *time.Time `json:"unlocks_at,omitempty"`
 
 	CopiedFromModuleID *string `json:"copied_from_module_id,omitempty"`
 

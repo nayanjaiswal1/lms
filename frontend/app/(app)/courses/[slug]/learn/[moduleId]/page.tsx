@@ -330,7 +330,9 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
               <div className="empty-state py-16">
                 <Lock aria-hidden className="h-6 w-6 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
-                  {prevModule
+                  {currentModule.lock_reason
+                    ? currentModule.lock_reason
+                    : prevModule
                     ? <>Complete <Link className="font-medium text-foreground underline" href={ROUTES.courseLearnModule(slug, prevModule.id)}>{prevModule.title}</Link> to unlock this lesson.</>
                     : "This lesson is locked."}
                 </p>
@@ -349,6 +351,15 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 initialHelpful={myLessonVote?.helpful ?? null}
                 moduleId={moduleId}
               />
+            )}
+
+            {isEnrolled && !isLocked && (
+              <p className="mt-6 text-sm text-muted-foreground">
+                Stuck on this lesson?{" "}
+                <Link className="font-medium text-primary underline underline-offset-2" href={`${ROUTES.courseDiscussions(slug)}?module_id=${moduleId}`}>
+                  Ask or read the discussions
+                </Link>
+              </p>
             )}
 
             <ModuleNavFooter
