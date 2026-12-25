@@ -77,6 +77,7 @@ func main() {
 		}
 	}
 	metrics.RegisterBackupAge(pool)
+	metrics.RegisterJobQueue(pool)
 
 	if cfg.ShouldSeedDev() {
 		if err := db.SeedDev(ctx, pool); err != nil {

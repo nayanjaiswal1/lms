@@ -29,5 +29,10 @@ retry helm upgrade --install loki grafana/loki --version "$LOKI_VERSION" -n logg
 retry helm upgrade --install alloy grafana/alloy --version "$ALLOY_VERSION" -n logging \
   -f alloy-values.yaml --wait --timeout 10m
 kubectl apply -f grafana-datasource.yaml
+# kps Grafana's dashboard sidecar imports ConfigMaps labelled grafana_dashboard. The kps chart names its Prometheus
+# datasource uid "prometheus"; the docker-compose Grafana uses "Prometheus".
+sed 's/"uid": "Prometheus"/"uid": "prometheus"/' ../../../grafana/dashboards/mindforge-overview.json |
+  kubectl -n monitoring create configmap mindforge-dashboards --from-file=mindforge-overview.json=/dev/stdin --dry-run=client -o yaml |
+  kubectl label --local -f - grafana_dashboard=1 -o yaml | kubectl apply -f -
 kubectl apply -f disk-alerts.yaml -f mindforge-alerts.yaml
 echo "Logs: Grafana > Explore > Loki, e.g. {namespace=\"mindforge\", app=\"backend\"} |= \"/mcp\""

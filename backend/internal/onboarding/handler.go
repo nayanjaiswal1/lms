@@ -251,6 +251,7 @@ var uiPrefSpecs = map[string]struct {
 	"practice_word_wrap":     {oneOf("on", "off"), "on, off"},
 	"practice_minimap":       {oneOf("on", "off"), "on, off"},
 	"practice_shortcuts":     {oneOf("on", "off"), "on, off"},
+	"practice_vim":           {oneOf("on", "off"), "on, off"},
 	"practice_timer":         {oneOf("stopwatch", "countdown"), "stopwatch, countdown"},
 	"practice_timer_minutes": {intBetween(1, 180), "a whole number from 1 to 180"},
 	"accent": {func(v any) bool {

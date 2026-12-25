@@ -53,6 +53,13 @@ spec:
           annotations:
             summary: "Job {{ $labels.handler }} failed or died {{ $value }} times in 15 min"
             runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#jobsfailing
+        - alert: JobQueueStalled
+          expr: max(mindforge_job_queue_oldest_seconds) > 900
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "The oldest due job has waited {{ $value | humanizeDuration }}"
+            runbook_url: https://github.com/nayanjaiswal1/lms/blob/master/docs/runbooks/alerts.md#jobqueuestalled
         - alert: CertificateExpiringSoon
           expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
           for: 1h

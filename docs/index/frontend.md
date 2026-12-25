@@ -587,7 +587,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `practice-editor-tools.tsx`: PracticeEditorTools
 - `practice-editor-window.tsx`: PracticeEditorWindow
 - `practice-editor.tsx`: PracticeEditor
+- `practice-editorial.tsx`: PracticeEditorial
 - `practice-field.tsx`: PracticeField
+- `practice-hint-list.tsx`: PracticeHintList
 - `practice-icon-button.tsx`: PracticeIconButton
 - `practice-layout-menu.tsx`: PracticeLayoutMenuProps, PracticeLayoutMenu
 - `practice-layout-settings.tsx`: PracticeLayoutSettings
@@ -1314,10 +1316,12 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `brand-mark.tsx`: BrandMark
 - `breadcrumb.tsx`: BreadcrumbItem, Breadcrumb
 - `build-version.tsx`: BuildVersion
+- `code-order-question.tsx`: CodeOrderQuestion
 - `duration-chip.tsx`: DurationChip
 - `email-text.tsx`: EmailText
 - `error-panel.tsx`: ErrorPanel
 - `faq-panel.tsx`: FAQPanel
+- `fill-blank-question.tsx`: FillBlankQuestion
 - `focus-check-dialog.tsx`: FocusCheckDialog
 - `go-back-button.tsx`: GoBackButton
 - `invite-next-steps.tsx`: InviteNextSteps
@@ -1631,11 +1635,12 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `actions.ts`: submitExperienceReportAction
 - `answer-sync.ts`: SendAnswer, AnswerSync
 - `card-fields-settings.ts`: CardFieldKey, CARD_FIELD_LABELS, CardFieldsSettings, CARD_FIELDS_DEFAULTS, getCardFieldsSettings, toggleCardField, subscribeCardFieldsSettings
+- `code-order.ts`: CodeBlock, orderedBlocks, moveBlock
 - `config-schema.ts`: ASSESSMENT_SCOPE_OPTIONS, FULLSCREEN_EXIT_OPTIONS, ASSESSMENT_MODE_OPTIONS, AssessmentConfigSchema, AssessmentConfigFormData, SETTING_TOGGLES, PROCTOR_TOGGLES, modeFromProctoring, buildProctoringPayload
 - `server.ts`: ProctoringEvent, getMyAssessments, getAttemptResult, getMyAnalytics, getMyResults, getAssessments, getAssessment, AssessmentQuestionFull, getQuestions, getCategories, getQuestionUsage, getQuestionTags, getAssessmentAnalytics, getAssessmentAttempts, getMyAssessmentAttempts, getAssessmentCandidates, getAttemptProctoringLog, getOrgAnalytics, startAttempt, getEvaluation, getStudentProgress, getSkillTrends, getReviewQueue, getGradingQueue
 - `student-view.ts`: ResultSection, groupResultsBySource, AssignedState, assignedState, sortAssigned
-- `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, ResultSourceType, AssessmentResult, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, SavedAnswer, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
-- `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, AnswerValue, isAnswered, useAnswers
+- `types.ts`: ProctoringConfig, Assessment, AssignedAssessment, ResultSourceType, AssessmentResult, Question, Category, QuestionUsage, StudentCodingContent, RunResult, StudentQuestion, isMCQQuestion, isCodingQuestion, isSubjectiveQuestion, QUESTION_TYPE_LABELS, QuestionSection, Attempt, AttemptMeta, SavedAnswer, AttemptPayload, SESSION_SUPERSEDED_MESSAGE, EvaluationRow, FullEvaluation, SkillTrend, StudentProgress, ReviewQueueItem, ReviewItem, AssessmentAnalytics, AttemptRow, GradingQueue
+- `use-answers.ts`: MCQAnswer, CodingAnswer, TranscriptAnswer, FillBlankAnswer, CodeOrderAnswer, AnswerValue, isAnswered, useAnswers
 - `use-camera-setup.ts`: PermissionStatus, UseCameraSetup, useCameraSetup
 - `use-devtools-detector.ts`: useDevToolsDetector
 - `use-proctor.ts`: useProctor
@@ -1696,10 +1701,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `knowledge-check-settings.tsx`: KnowledgeChecksProvider, useHideKnowledgeChecks, useSetHideKnowledgeChecks
 - `markdown.ts`: TocEntry, KnowledgeCheckQuestion, CodeVariant, Segment, renderModuleMarkdown
 - `module-types.ts`: MODULE_TYPE_ICON, MODULE_TYPE_LABEL, ANON_READABLE_TYPES, moduleKind, moduleKindLabel
-- `practice-actions.ts`: runPracticeAction, submitPracticeAction, listPracticeSubmissionsAction, savePracticeSettingsAction, savePracticeBookmarksAction
+- `practice-actions.ts`: runPracticeAction, submitPracticeAction, listPracticeSubmissionsAction, revealPracticeHintAction, giveUpPracticeAction, getPracticeEditorialAction, savePracticeSettingsAction, savePracticeBookmarksAction
 - `practice-settings.ts`: PRACTICE_TIMER_MINUTES, PracticeSettings, PRACTICE_SETTINGS_DEFAULTS, readPracticeSettings
 - `practice-shortcuts.ts`: PracticeShortcutId, PracticeShortcut, PRACTICE_SHORTCUTS, PRACTICE_EDITOR_SHORTCUTS, findPracticeShortcut
-- `practice-types.ts`: PracticeProblem, PracticeVerdict, PracticeSubmission, PracticeSubmitResult, PracticeStanding, PRACTICE_VERDICT_LABEL, PRACTICE_DIFFICULTY, PRACTICE_LANGUAGE_LABEL
+- `practice-types.ts`: PracticeProblem, PracticeHints, PracticeEditorialState, PracticeVerdict, PracticeSubmission, PracticeSubmitResult, PracticeStanding, PRACTICE_VERDICT_LABEL, PRACTICE_DIFFICULTY, PRACTICE_LANGUAGE_LABEL
 - `progress.ts`: moduleStatus, computeCompletion, LOCKED_MODULE_HINT, minReadSecondsFor
 - `run-cache.ts`: RunCache
 - `runnable-languages.ts`: RUNNABLE_LANGUAGES, isRunnableLanguage
@@ -2079,7 +2084,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `presence.ts`: PresenceStats, getPresenceStats
 - `pricing.ts`: PricingTier, getPublicPricingTiers, getAdminPricingTiers
 - `projects.ts`: Project, listProjectsAction
-- `public.ts`: PublicTestInfo, PublicQuestion, PublicSession, PublicSubmitResult, PublicCandidate, getPublicTest
+- `public.ts`: PublicTestInfo, PublicQuestion, PublicSession, PublicAnswer, PublicSubmitResult, PublicCandidate, getPublicTest
 - `questions.ts`: getQuestionsOverview, Learner, getLearner, listQuestions, countDuplicateQuestions, getQuestion, listJDAnalyses, getJDAnalysis, learningAccess, learningHome
 - `regional-pricing.ts`: RegionalPricingSettings, RegionalPricingCountry, RegionalPricingView, getRegionalPricing
 - `revision-content.ts`: getRevisionContent

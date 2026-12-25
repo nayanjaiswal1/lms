@@ -78,3 +78,15 @@ LIMIT 20;
 ```
 
 `SELECT pg_stat_statements_reset();` starts a fresh measurement window, for example after a fix ships.
+
+## When to add app replicas
+
+Decision (Dec 2026): one replica of each app on the single k3s node, scaled by these triggers and not in advance.
+Shared state already lives in Postgres and Redis, so a second replica needs no code change.
+
+| Part | Add a replica when | Limit |
+|---|---|---|
+| Backend | p95 latency (`HighP95Latency`) fires for a day while pod CPU is above 70%, or a restart must cause no downtime | replicas x `pool_max_conns` + 10 must stay below `max_connections` |
+| Frontend | pod CPU above 70% at peak for a week | memory on the node |
+| Job workers | `JobQueueStalled` fires with no failing handler | raise worker concurrency before adding a backend replica |
+| Node | requested memory above 80% of the node with every limit already measured | add a second k3s node, then turn on `autoscaling` in the chart |

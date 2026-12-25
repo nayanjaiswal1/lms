@@ -4,6 +4,8 @@ Full rationale for every variable across the project's `.env*` files. The files
 themselves only carry the variable, a Required/Optional tag, and its default —
 the "why" lives here so the `.env*` files stay short and scannable.
 
+The complete list, generated from the code with secrets marked, is [docs/index/env.md](docs/index/env.md).
+
 ## Files
 
 | File | Read by | Committed? |

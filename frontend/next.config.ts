@@ -35,7 +35,10 @@ const nextConfig: NextConfig = {
 
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGINS?.split(",").map((h) => h.trim()).filter(Boolean),
 
-  turbopack: { root: projectRoot },
+  turbopack: {
+    root: projectRoot,
+    resolveAlias: { "monaco-editor/esm/vs/editor/editor.api": "./lib/courses/monaco-global.js" },
+  },
 
   transpilePackages: ["postcss", "@nayanjaiswal1/kit"],
 

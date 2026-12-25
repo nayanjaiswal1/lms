@@ -710,6 +710,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `PUT /api/privacy/nominee` → `rt.handler` · `backend/internal/privacy/routes.go`
 - `GET /api/privacy/settings` → `rt.handler` · `backend/internal/privacy/routes.go`
 - `PUT /api/problems/bookmarks` → `h.bookmarks` · `backend/internal/codingpractice/handler.go`
+- `GET /api/problems/{problemID}/editorial` → `h.editorial` · `backend/internal/codingpractice/handler.go`
+- `POST /api/problems/{problemID}/give-up` → `h.giveUp` · `backend/internal/codingpractice/handler.go`
+- `POST /api/problems/{problemID}/hints` → `h.revealHint` · `backend/internal/codingpractice/handler.go`
 - `POST /api/problems/{problemID}/run` → `h.run` · `backend/internal/codingpractice/handler.go`
 - `GET /api/problems/{problemID}/submissions` → `h.history` · `backend/internal/codingpractice/handler.go`
 - `POST /api/problems/{problemID}/submit` → `h.submit` · `backend/internal/codingpractice/handler.go`
@@ -1052,6 +1055,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `import_excel.go`: ParseStudentExcel
 - `mentor_scope.go`
 - `models.go`: ProctoringConfig, MCQOption, MCQContent, TestCase, CodingContent, SubjectiveContent, Category, Question, QuestionUsage, Assessment, Attempt, DefaultProctoring, PracticeProctoring
+- `objective.go`
 - `reaper.go`: AutoSubmitExpiredAttempts
 - `repo.go`: Repo, NewRepo
 - `repo_analytics.go`: AssessmentAnalytics, QuestionStat, StudentAnalytics, OrgAnalytics, AttemptRow, ListAssessmentAttempts
@@ -1185,7 +1189,7 @@ Tables: audit_logs, code_fingerprints, similarity_flags, users
 
 ### codingpractice
 
-Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems, contest_participants, contest_problems, contest_results, contest_submissions, contests, course_modules, courses, users
+Tables: coding_problem_bookmarks, coding_problem_help, coding_problem_submissions, coding_problems, contest_participants, contest_problems, contest_results, contest_submissions, contests, course_modules, courses, users
 
 - `bookmarks.go`
 - `contest.go`: ContestProblem, Contest, ContestInput, ContestProblemInput, ContestBoard, ProblemOption
@@ -1193,6 +1197,7 @@ Tables: coding_problem_bookmarks, coding_problem_submissions, coding_problems, c
 - `contest_finalize.go`: FinalizeHandler, NewFinalizeHandler, Handle
 - `contest_handler.go`
 - `handler.go`: Handler, New, RegisterRoutes
+- `help.go`: HintView, EditorialView, Editorial
 - `run_cache.go`
 - `service.go`: LastSubmission, Problem, SuccessEstimate, Submission, SubmitResult, Standing
 
@@ -1214,12 +1219,13 @@ Tables: assessment_questions, assessments, attempt_answers, coding_problems, con
 - `canonical/course_meta.go`: CourseMeta, Alias, ParseCourseMeta
 - `canonical/doc.go`
 - `canonical/ids.go`: ID, LabBlockID, LabBlockVersionID, LabRecipeID
+- `canonical/objective.go`: FillBlank, CodeOrder
 - `canonical/output_questions.go`: OutputQuestion, NormalizeOutput, ParseOutputQuestions
 - `canonical/parse.go`: Document, Common, SplitFrontmatter
 - `canonical/problem_prompt.go`: SplitProblemPrompt
 - `canonical/recipe.go`: RecipeSpec, RecipeBlock, LoadRecipe, Spec
 - `canonical/text.go`
-- `canonical/types.go`: Kind, Common, Lesson, QuizOption, QuizTestCase, Question, Quiz, LabFile, Task, LabSpec, Lab
+- `canonical/types.go`: Kind, Common, Lesson, QuizOption, QuizTestCase, QuizBlank, Question, Quiz, LabFile, Task, LabSpec, Lab
 - `canonical/validate.go`: Validate
 - `drift/drift.go`: Check, ReadBaseline, ReadBundles, CheckDir
 - `generator/generator.go`: Options, ValidateSectionGroups
@@ -1833,6 +1839,7 @@ Tables: content_reactions, course_faqs, group_messages, groups, users
 Tables: user_concept_state
 
 - `backup.go`: RegisterBackupAge
+- `jobqueue.go`: NewQueueCollector, Describe, Collect, RegisterJobQueue
 - `metrics.go`: KnowledgeRepeat, VetRepeatWarn, CodeRunCache, KnowledgeRecorded, ContextTokens
 
 ### middleware
@@ -1884,6 +1891,10 @@ Tables: notifications, push_subscriptions, user_profiles, users
 - `routes.go`: Router, NewRouter, RegisterRoutes
 - `service.go`: Delivery, Service, NewService, Notify, NotifyMany, List, UnreadCount, MarkRead, MarkAllRead, Delete, ClearAll, PushPublicKey, SavePushSubscription, DeletePushSubscription, DeliveryFrom
 - `unsubscribe.go`: UnsubscribeHandler, WithUnsubscribe, TokenFor, VerifyFor, UnsubscribeURLFor, NewUnsubscribeHandler, RegisterPublicRoutes
+
+### objective
+
+- `objective.go`: Blank, FillBlankContent, CodeBlock, CodeOrderContent, FillBlankAnswer, CodeOrderAnswer, Validate, GradeFillBlank, GradeCodeOrder
 
 ### onboarding
 
