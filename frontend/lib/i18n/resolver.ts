@@ -1,6 +1,6 @@
 import type { FieldErrors, FieldValues, Resolver } from "react-hook-form"
 
-export function localizedErrors<T extends FieldValues>(errors: FieldErrors<T>, text: (english: string) => string): FieldErrors<T> {
+function localizedErrors<T extends FieldValues>(errors: FieldErrors<T>, text: (english: string) => string): FieldErrors<T> {
   const entries = Object.entries(errors).map(([name, error]) => [
     name,
     error && typeof error.message === "string" ? { ...error, message: text(error.message) } : error,

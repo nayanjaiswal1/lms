@@ -1246,6 +1246,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `appearance-panel.tsx`: AppearancePanel
 - `appearance-sample.tsx`: AppearanceSample
 - `interface-preview.tsx`: InterfacePreview
+- `language-select.tsx`: LanguageSelect
 - `learning-panel.tsx`: LearningPanel
 - `notification-channel-matrix.tsx`: NotificationChannelMatrix
 - `notifications-panel.tsx`: NotificationsPanel
@@ -1898,6 +1899,21 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `humanize.ts`: humanizeKey
 
+### lib/i18n/
+
+- `actions.ts`: setLocaleAction
+- `context.tsx`: I18nProvider, useI18n
+
+### lib/i18n/messages/
+
+- `en.ts`: en, MessageKey
+- `hi.ts`: hi
+
+### lib/i18n/
+
+- `resolver.ts`: withLocalizedErrors
+- `translate.ts`: AppLocale, PSEUDO_RTL_LOCALE, Locale, Messages, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, appLocale, resolveLocale, localeDirection, I18n, Translate, createI18n, ENGLISH
+
 ### lib/integrity/
 
 - `actions.ts`: reviewSimilarityFlagAction
@@ -2184,6 +2200,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `groups.ts`: GroupAccess, isGroupStaff, AddMembersResult, WaitlistEntry, Group, GroupMember, GroupInvitation, MemberStatus, MemberProgress, ClassHealth, MasteryStatus, ChapterMasteryCell, ChapterHintStat, BlockersBreakdown, EngagementPoint, GroupAnalytics, ImportRowStatus, ImportMemberRow, ImportReport, getGroupImportReport, getGroups, getMyGroups, getGroupRoster, getGroup, getGroupInvitations, getGroupWaitlist, getGroupCourses, getGroupProgress, getGroupAnalytics, listOfflineTests, getOfflineTest, TestTemplate, listTestTemplates, OrgMemberSummary, getOrgMembersAll, GroupNode, buildGroupTree, GroupOption, flattenGroupOptions
 - `habits.ts`: HabitCadence, HabitType, CustomField, Habit, HabitCompletion, getHabitMonth
 - `highlights.ts`: HighlightSourceType, Highlight, ExplainResponse, getHighlightsForSource, getSavedHighlights, getHighlightAnalytics
+- `i18n.ts`: getLocale, localeMessages, getI18n, staleLocaleCookie
 - `interview-exp.ts`: Post, Entry, Comment, Qna, QnaWithComments, ListFilter, CreatePostInput, listPosts, getPostDetail, FaqStatus, FaqItem, listFaq
 - `interview-prep.ts`: CodingItem, PrepReport, PrepPlan, listPrepPlans, getPrepPlan, getPrepReport
 - `knowledge.ts`: PointStatus, KnowledgePoint
@@ -2223,7 +2240,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `srs.ts`: SRSCard, getDueCards, getStrugglingCards
 - `tasks.ts`: PlanTask, DayPlan, PlanToday, getDayPlanAction, getPlanInboxAction, SchedulePatch, scheduleTaskAction, reorderBacklogAction, LinkTargetType, TaskKind, BoardTask, TemplateFieldKind, TaskTemplate, getBoardAction, patchBoardTaskAction, captureBoardTaskAction, createLinkAction, deleteLinkAction, listTemplatesAction, createTemplateAction, instantiateTemplateAction
 - `tickets.ts`: Ticket, TicketMessage, TicketDetail, getMyTicketsPage, getMyTickets, getTicketQueuePage, getTicketQueue, queuePath, getTicket
-- `ui-prefs.ts`: getKnowledgeChecksHidden, getUiPreferences
+- `ui-prefs.ts`: getAccountLocale, getKnowledgeChecksHidden, getUiPreferences
 - `unavailable.ts`: getUnavailableNotice
 - `weekly-recap.ts`: RecapStat, RecapStreak, WeeklyRecap, getWeeklyRecap, getMonthlyRecap
 - `whats-new.ts`: getAdminWhatsNewEntries

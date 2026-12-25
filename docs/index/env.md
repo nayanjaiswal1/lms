@@ -134,7 +134,7 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `NEXT_PUBLIC_LAB_PROXY_URL` |  |  | `frontend/lib/csp.ts` +1 |
 | `NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED` |  |  | `frontend/components/auth/social-login-buttons.tsx` |
 | `NEXT_PUBLIC_MEDIA_URL` |  |  | `frontend/lib/csp.ts` +1 |
-| `NODE_ENV` |  |  | `frontend/app/actions/site-banner-action.ts` +5 |
+| `NODE_ENV` |  |  | `frontend/app/actions/site-banner-action.ts` +7 |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` |  | `10` | `backend/internal/config/config.go` |
 | `OPS_BACKUP_STALE_HOURS` |  | `0` | `backend/internal/config/config.go` |
 | `OPS_EMAIL_DEAD_MIN_SAMPLE` |  | `5` | `backend/internal/config/config.go` |
