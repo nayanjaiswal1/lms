@@ -8,6 +8,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 
 `METHOD path` → handler · file
 
+- `GET /` → `func(w http.ResponseWriter, r *http.Request) {` · `backend/internal/subscriptions/handler.go`
 - `GET /.well-known/oauth-authorization-server` → `rt.HandleAuthServerMetadata` · `backend/internal/mcpconnect/routes.go`
 - `GET /.well-known/oauth-protected-resource` → `rt.HandleProtectedResourceMetadata` · `backend/internal/mcpconnect/routes.go`
 - `GET /.well-known/oauth-protected-resource/mcp` → `rt.HandleProtectedResourceMetadata` · `backend/internal/mcpconnect/routes.go`
@@ -82,6 +83,13 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/admin/platform/staff` → `rt.list` · `backend/internal/platformstaff/staff.go`
 - `GET /api/admin/platform/staff/lookup` → `rt.lookup` · `backend/internal/platformstaff/staff.go`
 - `PUT /api/admin/platform/staff/{userID}` → `rt.setRole` · `backend/internal/platformstaff/staff.go`
+- `GET /api/admin/platform/subscriptions` → `r.Context` · `backend/internal/subscriptions/handler.go`
+- `PUT /api/admin/platform/subscriptions/plans/{tierID}/trial` → `adminWrite(func(r *http.Request, actorID string, in struct {` · `backend/internal/subscriptions/handler.go`
+- `POST /api/admin/platform/subscriptions/prices` → `adminWrite(func(r *http.Request, actorID string, in PriceInp` · `backend/internal/subscriptions/handler.go`
+- `DELETE /api/admin/platform/subscriptions/prices/{id}` → `adminWrite(func(r *http.Request, actorID string, _ struct{})` · `backend/internal/subscriptions/handler.go`
+- `GET /api/admin/platform/subscriptions/report` → `r.Context` · `backend/internal/subscriptions/handler.go`
+- `PUT /api/admin/platform/subscriptions/routing` → `payments.Routing` · `backend/internal/subscriptions/handler.go`
+- `PUT /api/admin/platform/subscriptions/settings` → `adminWrite(func(r *http.Request, actorID string, in Settings` · `backend/internal/subscriptions/handler.go`
 - `GET /api/admin/platform/tax-rates` → `h.listTaxRates` · `backend/internal/billing/handler.go`
 - `POST /api/admin/platform/tax-rates` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `PUT /api/admin/platform/tax-rates/{id}/active` → `auth.Claims` · `backend/internal/billing/handler.go`
@@ -848,6 +856,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/public/showcase/{orgSlug}` → `h.showcase` · `backend/internal/cohort/handler.go`
 - `GET /api/public/signup-mode` → `rt.getSignupMode` · `backend/internal/accessrequests/handler.go`
 - `GET /api/public/site-status` → `rt.getPublic` · `backend/internal/sitestatus/handler.go`
+- `GET /api/public/subscription-offers` → `func(w http.ResponseWriter, r *http.Request) {` · `backend/internal/subscriptions/handler.go`
 - `GET /api/public/workspaces/{shareToken}` → `h.GetPublicProject` · `backend/internal/workspace/routes.go`
 - `POST /api/public/workspaces/{shareToken}/interest` → `h.SubmitInterest` · `backend/internal/workspace/routes.go`
 - `GET /api/push/config` → `rt.handler` · `backend/internal/notifications/routes.go`
@@ -1063,6 +1072,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `DELETE /api/workspaces/{workspaceID}/tracks/{trackID}/members/{userID}` → `h.LeaveTrack` · `backend/internal/workspace/routes.go`
 - `POST /api/workspaces/{workspaceID}/tracks/{trackID}/members/{userID}/approve` → `h.ApproveTrackMember` · `backend/internal/workspace/routes.go`
 - `POST /api/workspaces/{workspaceID}/transfer-owner` → `h.TransferOwner` · `backend/internal/workspace/routes.go`
+- `POST /cancel` → `context.Context` · `backend/internal/subscriptions/handler.go`
+- `POST /change` → `context.Context` · `backend/internal/subscriptions/handler.go`
+- `POST /checkout` → `context.Context` · `backend/internal/subscriptions/handler.go`
 - `GET /health` → `healthHandler` · `backend/internal/api/router.go`
 - `GET /mcp` → `rt.requireMCPAuth` · `backend/internal/mcpconnect/routes.go`
 - `POST /mcp` → `rt.HandleMCP` · `backend/internal/mcpconnect/routes.go`
@@ -1074,7 +1086,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /oauth/register` → `rt.HandleRegister` · `backend/internal/mcpconnect/routes.go`
 - `POST /oauth/revoke` → `rt.HandleRevoke` · `backend/internal/mcpconnect/routes.go`
 - `POST /oauth/token` → `rt.HandleToken` · `backend/internal/mcpconnect/routes.go`
+- `POST /portal` → `context.Context` · `backend/internal/subscriptions/handler.go`
 - `GET /ready` → `pool.Ping` · `backend/internal/api/router.go`
+- `POST /resume` → `context.Context` · `backend/internal/subscriptions/handler.go`
 - `GET /scim/v2/Groups` → `h.listGroups` · `backend/internal/scim/handler.go`
 - `POST /scim/v2/Groups` → `h.createGroup` · `backend/internal/scim/handler.go`
 - `DELETE /scim/v2/Groups/{id}` → `h.deleteGroup` · `backend/internal/scim/handler.go`
@@ -1090,6 +1104,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /scim/v2/Users/{id}` → `h.getUser` · `backend/internal/scim/handler.go`
 - `PATCH /scim/v2/Users/{id}` → `h.patchUser` · `backend/internal/scim/handler.go`
 - `PUT /scim/v2/Users/{id}` → `h.replaceUser` · `backend/internal/scim/handler.go`
+- `POST /undo-change` → `context.Context` · `backend/internal/subscriptions/handler.go`
 
 ## Packages
 
@@ -1495,11 +1510,11 @@ Tables: content_embeddings
 
 ### entitlements
 
-Tables: account_tier_changes, organizations, plan_limits, pricing_tiers, usage_counters, users
+Tables: account_tier_changes, organizations, plan_limits, platform_settings, pricing_tiers, subscription_prices, usage_counters, users
 
 - `handler.go`: Handler, GetMyUsage, AdminListPlanLimits, AdminSetPlanLimit, AdminSearchUsers, AdminBulkSetUsersTier, AdminUserTierHistory, AdminSetUserSessionLimit, AdminSetUserTier, AdminSetOrgTier
 - `models.go`: Kind, TierChange, AccountUser, PlanLimit, UnlockInfo, UnlockingTier, UsageStatus
-- `repo.go`: Repo, NewRepo, UserTier, OrgTier, TierName, TierAudience, ApplyTierChanges, TierHistory, SearchUsers, SetSessionLimitOverride, GateMap, QuotaLimit, FirstUnlockingTiers, ListPlanLimits, UpsertPlanLimit, GetMonthlySecondsUsed, AddMonthlySeconds
+- `repo.go`: Repo, NewRepo, UserTier, OrgTier, TierName, TierAudience, ApplyTierChanges, ReplaceTierTx, TierHistory, SearchUsers, SetSessionLimitOverride, GateMap, QuotaLimit, FirstUnlockingTiers, ListPlanLimits, UpsertPlanLimit, GetMonthlySecondsUsed, AddMonthlySeconds
 - `routes.go`: Router, New, RegisterRoutes, RegisterPlatformRoutes
 - `service.go`: Service, GateMap, UnlockInfos, NewService, ResolveAccount, OrgGateMap, Enabled, For, TierName, QuotaLimit, OrgQuotaLimit, OrgTierInfo, MonthlySecondsUsed, AddMonthlySeconds, ListPlanLimits, UpsertPlanLimit, SetSessionLimitOverride, SearchUsers, SetAccountTier, SetUsersTier, TierHistory
 
@@ -1984,7 +1999,7 @@ Tables: calendar_event_attendees, calendar_events, change_requests, content_repo
 - `models.go`: Purchase, Report, ChangeRequest, MentorDirectoryEntry, MentorProfile, MentorConversation, DirectMessage, IsValidReportReason, IsValidReportResolution
 - `repo.go`: Repo, StalePendingPurchase, StuckPaymentEvent, StoredPaymentEvent, Error, IsConflict, IsClientError, NewRepo, CreatePurchase, CreatePurchaseTx, LockCouponForCheckoutTx, ExpireStaleCouponHolds, GetLivePendingPurchase, SetProviderRef, GetPurchaseByProviderRef, MarkPurchaseCompletedTx, MarkPurchaseFailed, GetPurchase, MarkPurchaseRefundedTx, MarkPurchaseRefunding, InsertPaymentEvent, MarkPaymentEventProcessedTx, MarkPaymentEventError, RecordPaymentEventFailure, GetPurchaseByPaymentRef, ListStalePendingPurchases, ListStuckPaymentEvents, MarkPaymentEventProcessed, GetLatestPurchase, HasActiveMentor, HasBeenMentoredBy, HasCompletedPurchase, ClaimTicket, AssignTicket, IsMentor, CloseTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, CreateReport, ListReports, ResolveReport, ListReportsByTicket, GetOrCreateConversation, GetConversation, ListMyConversations, CreateDirectMessage, ListDirectMessages, CreateChangeRequest, ListChangeRequests, ListChangeRequestsByTicket, GetChangeRequest, DenyChangeRequest, ApproveChangeRequest, ClaimPaymentEventForReplay, PaymentEventOutcome, MarkPurchaseCountryMismatch
 - `routes.go`: Router, New, RegisterPublicRoutes, RegisterRoutes
-- `service.go`: Service, PackConfirmer, SetBilling, SetPricing, NewService, RequestMentor, ClaimTicket, AssignTicket, CloseTicket, GetTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, GetOrCreateConversation, ListMyConversations, SendConversationMessage, ListConversationMessages, ListTicketChangeRequests, ListTicketReports, HasBeenMentoredBy, HasCompletedPurchase, ReportMentor, ListReports, ResolveReport, RequestMentorChange, ListChangeRequests, ApproveChangeRequest, DenyChangeRequest
+- `service.go`: Service, SubscriptionEvents, PackConfirmer, SetSubscriptions, SetBilling, SetPricing, NewService, RequestMentor, ClaimTicket, AssignTicket, CloseTicket, GetTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, GetOrCreateConversation, ListMyConversations, SendConversationMessage, ListConversationMessages, ListTicketChangeRequests, ListTicketReports, HasBeenMentoredBy, HasCompletedPurchase, ReportMentor, ListReports, ResolveReport, RequestMentorChange, ListChangeRequests, ApproveChangeRequest, DenyChangeRequest
 - `service_purchase.go`: StartCheckout, PurchaseStatus, GetReceipt, Refund, HandleWebhook, ReplayEvent, ReconcilePayments
 
 ### messaging
@@ -2167,12 +2182,19 @@ Tables: completions, concept_sections, courses, jobs, lab_definitions, org_membe
 
 ### payments
 
+Tables: billing_profiles
+
 - `handler.go`: PublicConfig, RegisterPublicRoutes
 - `provider.go`: CheckoutParams, Checkout, EventStatus, Event, Provider, Replayer
 - `razorpay.go`: RazorpayProvider, NewRazorpayProvider, Name, CreateCheckout, Refund, ParseWebhook, ParseStored
+- `razorpay_subscription.go`: SelfService, Price, StartSubscription, ChangeSubscription, CancelSubscription, ResumeSubscription, PortalURL, Subscription
 - `registry.go`: Registry, NewRegistry, Get, Names, FromConfig
+- `routing.go`: RoutingRule, Routing, RouteFunc, Normalize, SetRouting, Candidates, Prefer, TryCheckout, LoadRouting, SaveRouting, RouteFrom
 - `stripe.go`: StripeProvider, NewStripeProvider, Name, CreateCheckout, ParseWebhook, ParseStored, Refund
+- `stripe_subscription.go`: SelfService, Price, StartSubscription, ChangeSubscription, CancelSubscription, ResumeSubscription, Subscription, PortalURL
 - `stub_provider.go`: StubProvider, NewStubProvider, Name, CreateCheckout, Refund, ParseWebhook, ParseStored
+- `stub_subscription.go`: SelfService, Price, StartSubscription, ChangeSubscription, CancelSubscription, ResumeSubscription, Subscription, PortalURL
+- `subscription.go`: ChangeTiming, RecurringPrice, SubscriptionParams, SubscriptionSnapshot, SubscriptionInvoice, SubscriptionEvent, SubscriptionProvider, LinksPaymentOnly, Subscriptions
 
 ### platformaudit
 
@@ -2209,7 +2231,7 @@ Tables: courses, invoices, organizations, payment_events, purchases, session_cre
 Tables: platform_settings
 
 - `platformsettings.go`: SignupMode, SignupClosed, SetSignupMode
-- `sitestatus.go`: Banner, Maintenance, SiteStatus, ActiveAt, Validate, ReadSiteStatus, MaintenanceOn, SetBanner, ClearBanner, SetMaintenance
+- `sitestatus.go`: Banner, Maintenance, SiteStatus, ActiveAt, Validate, ReadSiteStatus, MaintenanceOn, ReadJSON, SetBanner, ClearBanner, SetMaintenance, SaveJSON
 
 ### platformstaff
 
@@ -2264,7 +2286,7 @@ Tables: pricing_tiers
 
 ### privacy
 
-Tables: assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations, legal_acceptances, org_members, project_interests, project_members, purchases, tutor_memory, user_privacy_settings, users
+Tables: assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations, jobs, legal_acceptances, org_members, project_interests, project_members, purchases, subscriptions, tutor_memory, user_privacy_settings, users
 
 - `consent_http.go`: EnforceAIConsent
 - `handler.go`: Handler, HandleExport, HandleDeleteAccount, HandleGetSettings, HandleSetAIConsent, HandleSetNominee
@@ -2392,6 +2414,17 @@ Tables: completions, srs_items
 - `repo.go`: Repo, NewRepo, GetDueCards, GetStrugglingCards, GetDueCardsBySource, CreateCard, CreateCardTx, CreateCardsTx, DeleteUnreviewedByAnnotationTx, UpdateCardAfterReview, GetCard, MaybeCreateCard, RecentFronts, CountBySourceSince, CreateCards
 - `routes.go`: New, RegisterRoutes
 - `service.go`: SM2, ReviewCard
+
+### subscriptions
+
+Tables: audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments, subscription_prices, subscriptions, users
+
+- `admin.go`: FieldError, Settings, AdminPrice, Plan, AdminOverview, PriceInput, Metrics, PlanRevenue, Report, Error, SaveSettings, AddPrice, RemovePrice, SetTrialDays
+- `events.go`: SweepHandler, CancelHandler, ApplyEvent, RecordRefund, Sweep, NewSweepHandler, Handle, NewCancelHandler
+- `handler.go`: Actor, Handler, NewHandler, RegisterPublicRoutes, RegisterRoutes, RegisterPlatformRoutes
+- `service.go`: Account, Service, Offer, ChangeOption, View, Overview, Choice, CheckoutResult, NewService, Offers, Checkout, Change, UndoChange, Cancel, Resume, Portal
+- `state.go`
+- `store.go`
 
 ### systemdesign
 

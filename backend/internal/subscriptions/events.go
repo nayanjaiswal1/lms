@@ -22,6 +22,7 @@ const (
 	linkRetryWindow  = time.Hour
 	sweepBatch       = 200
 	checkoutLifetime = "4 days"
+	confirmWait      = "10 minutes"
 	trialNotice      = "3 days"
 )
 
@@ -142,8 +143,12 @@ func (s *Service) refresh(ctx context.Context, sub subscription) error {
 		return err
 	}
 	ev.At = ev.At.UTC().Truncate(time.Second)
-	return s.edit(ctx, sub.ID, func(tx pgx.Tx, cur *subscription) error {
-		return cur.merge(ev, s.priceIDByRef(ctx, tx, cur.Provider))
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		problem, err := s.applyEventTx(ctx, tx, sub.Provider, ev)
+		if problem != "" {
+			slog.ErrorContext(ctx, "subscriptions: gateway state needs a look", "subscription_id", sub.ID, "problem", problem)
+		}
+		return err
 	})
 }
 
@@ -151,6 +156,17 @@ func (s *Service) Sweep(ctx context.Context, now time.Time) error {
 	cfg, err := s.Settings(ctx)
 	if err != nil {
 		return err
+	}
+	unconfirmed, err := many[subscription](ctx, s.pool, subscriptionSQL+`WHERE s.status = 'incomplete' AND s.provider_ref IS NOT NULL
+		AND s.created_at < $1::timestamptz - interval '`+confirmWait+`' ORDER BY s.created_at LIMIT $2`, now, sweepBatch)
+	if err != nil {
+		return err
+	}
+	var failed error
+	for _, sub := range unconfirmed {
+		if err := s.refresh(ctx, sub); err != nil {
+			failed = errors.Join(failed, fmt.Errorf("subscriptions: confirm %s: %w", sub.ID, err))
+		}
 	}
 	if _, err := s.pool.Exec(ctx, `UPDATE subscriptions SET status = '`+statusExpired+`', ended_at = $1, updated_at = now()
 		WHERE status = 'incomplete' AND created_at < $1::timestamptz - interval '`+checkoutLifetime+`'`, now); err != nil {
@@ -162,7 +178,6 @@ func (s *Service) Sweep(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	var failed error
 	for _, sub := range due {
 		if err := s.settle(ctx, sub, now, cfg.grace()); err != nil {
 			failed = errors.Join(failed, fmt.Errorf("subscriptions: settle %s: %w", sub.ID, err))

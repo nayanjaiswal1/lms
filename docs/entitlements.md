@@ -59,8 +59,8 @@ To put another feature in preview, wire every entry point, then add its key to `
   change writes an `account_tier_changes` audit row in the same transaction):
   `GET /api/admin/users?search=`, `PUT /api/admin/users/{id}/tier`,
   `POST /api/admin/users/tiers/bulk`, `GET /api/admin/users/{id}/tier-history`,
-  `PUT /api/admin/orgs/{id}/tier` (nothing sells a tier upgrade yet, every
-  paid CTA is still "Coming soon"). Individual users have a UI at
+  `PUT /api/admin/orgs/{id}/tier` (a subscription also sets the tier once
+  selling is on, see [billing.md](billing.md#subscriptions)). Individual users have a UI at
   `/platform/users`; org assignment is on `/platform/features/{id}`.
 - Admin limits editor: `/platform/pricing`'s tier cards now have a "Limits"
   button (gate switch / quota number input) for the wired keys above.
@@ -97,6 +97,8 @@ Org tiers carry a `storage_bytes` quota row (period `total`, bytes; no row = unl
 
 ### 1.1 Pricing tiers are presentational only
 
+> Since migration 025 a tier can also be sold as a subscription, which sets the account's `tier_id`. See [billing.md](billing.md#subscriptions).
+
 `backend/internal/pricing/models.go`:
 
 ```go
@@ -114,6 +116,8 @@ Org tiers carry a `storage_bytes` quota row (period `total`, bytes; no row = unl
 - Seed data (in the migration) already implies specific numeric limits in the marketing copy — e.g. "1 lab session at a time" (Free), "Up to 15 lab-hours a month, 2 sessions at once" (Plus), "Up to 40 lab-hours a month, priority queue" (Pro), "2 mentor session credits every month" (Pro), "Up to 10 members" (org Starter), "Unlimited seats" (org Growth) — **none of these are enforced in code today.**
 
 ### 1.2 Payments — real Stripe integration, one-time purchases only
+
+> Outdated: recurring subscriptions exist since migration 025. See [billing.md](billing.md#subscriptions).
 
 `backend/internal/payments/stripe.go`:
 - Real `StripeProvider` against Stripe Checkout (`Mode: payment`, hosted page), confirmed via webhook (`ParseWebhook`, signature-verified).

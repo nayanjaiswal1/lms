@@ -206,6 +206,21 @@ func TestSweepAsksTheGatewayBeforeEndingAccess(t *testing.T) {
 	w.expect(ref, "active", pro)
 }
 
+func TestSweepConfirmsACheckoutWhoseWebhookWasLost(t *testing.T) {
+	w := newWorld(t)
+	ref := w.checkout(w.user, pro)
+	w.must(w.svc.Sweep(context.Background(), w.now.Add(time.Hour)))
+	w.expect(ref, "incomplete", free)
+	w.gateway.state = payments.SubscriptionEvent{Status: payments.SubActive}
+	w.must(w.svc.Sweep(context.Background(), w.now.Add(time.Hour)))
+	w.expect(ref, "active", pro)
+
+	abandoned := w.checkout(w.newUser("walked-away"), pro)
+	w.gateway.state = payments.SubscriptionEvent{}
+	w.must(w.svc.Sweep(context.Background(), w.now.Add(5*24*time.Hour)))
+	w.expect(abandoned, "expired", free)
+}
+
 func TestSecondSubscriptionIsCancelledAndTheIndexAllowsOneLiveRow(t *testing.T) {
 	w := newWorld(t)
 	first, second := w.checkout(w.user, pro), w.checkout(w.user, plus)

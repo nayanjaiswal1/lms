@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function PlatformSubscriptionsPage() {
   await requirePlatformOwner();
   const [admin, report] = await Promise.all([getSubscriptionAdmin(), getSubscriptionReport()]);
+  const sold = admin.plans.filter((plan) => admin.prices.some((price) => price.tier_id === plan.tier_id));
   return (
     <div className="space-y-10">
       <MetricsReport report={report} />
@@ -35,9 +36,13 @@ export default async function PlatformSubscriptionsPage() {
           <h2 className="section-title" id="trials">Free trials</h2>
           <p className="text-sm text-muted-foreground">Days before the first charge. Each person or organization gets one trial. Use 0 for no trial.</p>
         </div>
-        <ul className="grid-responsive">
-          {admin.plans.map((plan) => <TrialForm key={plan.tier_id} plan={plan} />)}
-        </ul>
+        {sold.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Add a plan price first.</p>
+        ) : (
+          <ul className="grid-responsive">
+            {sold.map((plan) => <TrialForm key={plan.tier_id} plan={plan} />)}
+          </ul>
+        )}
       </section>
       <section aria-labelledby="routing" className="space-y-4">
         <div className="space-y-1">
