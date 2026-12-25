@@ -1659,7 +1659,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `actions.ts`: loadMoreDraftsAction, createDraftAction, refineDraftAction, editDraftAction, undoDraftAction, publishDraftAction, deleteDraftAction
 - `server.ts`: isAIDraftingAvailable, getAIDrafts, getAIDraft
-- `types.ts`: DraftKind, Difficulty, DraftRequest, QuestionsContent, CodingContent, OutlineContent, LabContent, AIDraft, KIND_LABELS
+- `types.ts`: DraftKind, DraftRequest, QuestionsContent, CodingContent, OutlineContent, LabContent, AIDraft, KIND_LABELS
 
 ### lib/algo-visualizer/core/
 
@@ -1728,7 +1728,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `actions.ts`: saveBillingProfileAction, taxQuoteAction, loadMoreInvoicesAction, redeemGiftAction, loadMoreEntriesAction, loadMoreMyPayoutsAction, requestPayoutAction, savePayoutMethodAction, joinReferralsAction, claimReferralAction, loadMoreOrgPayoutsAction, settlePayoutAction, saveRevenueSettingsAction, saveRevenueSharesAction, loadMoreTaxRatesAction, addTaxRateAction, setTaxRateActiveAction
 - `referral-cookie.ts`: REFERRAL_COOKIE
 - `server.ts`: getBillingProfile, getMyInvoices, getInvoice, getMyGifts, getEarnings, getEarningEntries, getMyPayouts, getOrgPayouts, getRevenueSettings, getRevenueShares, getTaxRates
-- `types.ts`: BillingProfile, TaxQuote, Invoice, Gift, EarningSource, Balance, EarningsOverview, EarningEntry, Payout, RevenueSettings, RevenueShare, TaxRate, SOURCE_LABELS, PAYOUT_LABELS, percent
+- `types.ts`: BillingProfile, TaxQuote, Invoice, Gift, EarningSource, EarningsOverview, EarningEntry, Payout, RevenueSettings, RevenueShare, TaxRate, SOURCE_LABELS, PAYOUT_LABELS, percent
 
 ### lib/
 
@@ -2027,7 +2027,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `assignments.ts`: AssignmentState, Assignment, AssignmentRecipient, AssignmentOption, AssignmentOptions, MyAssignment, STATE_LABEL, formatDue, dueFromDateInput, dateInputFromDue
 - `pending-invites.ts`: countPendingInvites
-- `reports.ts`: LearnerRow, CourseFunnel, DayStat, CourseRevenue, Engagement, TREND_DAYS, trendDays, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
+- `reports.ts`: LearnerRow, CourseFunnel, DayStat, Engagement, TREND_DAYS, trendDays, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
 - `retention.ts`: retentionValue, retentionOptions, retentionDays
 - `server.ts`: getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, AuditLogFilters, getAuditLogs, getAuditLogActions, getOrgDomains, getOrgAuthConfig, getOrgSSO, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getEngagement, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getWebhooks, getWebhookDeliveries, getOrgRetention
 - `sso-providers.ts`: SSO_PROVIDERS, ssoProviderLabel

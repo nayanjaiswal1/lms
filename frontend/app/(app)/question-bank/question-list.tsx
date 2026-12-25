@@ -9,6 +9,7 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@nayanjaiswal1/kit/ui/accordion";
 import type { Category, Question, QuestionUsage } from "@/lib/assessments/types";
+import { TYPE_FILTERS } from "@/lib/assessments/question-type-filter";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { plainSummary } from "@/lib/seo";
 
@@ -19,7 +20,6 @@ interface Props {
   usage: QuestionUsage[];
 }
 
-const TYPE_FILTERS = ["all", "mcq", "coding", "subjective", "fill_blank", "code_order"] as const;
 const TYPE_FILTER_LABEL: Record<(typeof TYPE_FILTERS)[number], string> = {
   all:        "All types",
   mcq:        "MCQ",
@@ -28,10 +28,6 @@ const TYPE_FILTER_LABEL: Record<(typeof TYPE_FILTERS)[number], string> = {
   fill_blank: "Fill in the blank",
   code_order: "Code ordering",
 };
-
-export function isQuestionTypeFilter(value: string | undefined): value is Exclude<(typeof TYPE_FILTERS)[number], "all"> {
-  return value !== undefined && value !== "all" && (TYPE_FILTERS as readonly string[]).includes(value);
-}
 
 const GROUP_MODES = ["course", "category", "test", "none"] as const;
 const GROUP_MODE_LABEL: Record<(typeof GROUP_MODES)[number], string> = {

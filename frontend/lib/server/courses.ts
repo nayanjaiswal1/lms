@@ -355,7 +355,7 @@ export interface FinalTestConfig {
 
 export async function getFinalTestForEdit(courseID: string): Promise<FinalTestConfig | null> {
   const res = await apiAction<FinalTestConfig>("GET", `/api/courses/${courseID}/final-test`);
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 403) return null;
   if (!res.ok || !res.data) throw new Error(res.error ?? "Could not load the final test.");
   return res.data;
 }

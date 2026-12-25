@@ -37,7 +37,7 @@ func newWorld(t *testing.T) *world {
 		w.scan(u.dst, `INSERT INTO users (email, name) VALUES ($1 || '@`+testdomain.Domain+`', $1) RETURNING id::text`, u.name)
 		w.exec(`INSERT INTO org_members (org_id, user_id) VALUES ($1, $2)`, w.org, *u.dst)
 	}
-	w.scan(&w.course, `INSERT INTO courses (org_id, creator_id, title, slug, status) VALUES ($1, $2, 'Go', 'go', 'published') RETURNING id::text`, w.org, w.teacher)
+	w.scan(&w.course, `INSERT INTO courses (org_id, creator_id, title, slug, status) VALUES ($1, $2, 'Learn Go', 'go', 'published') RETURNING id::text`, w.org, w.teacher)
 	return w
 }
 
@@ -160,12 +160,6 @@ func TestLedgerSplitsRefundsAndPaysOnce(t *testing.T) {
 	}
 	w.must(w.svc.SetCourseShares(ctx, w.org, w.teacher, w.course, []Share{{UserID: w.teacher, ShareBP: 5000}, {UserID: w.partner, ShareBP: 2500}}))
 	first := w.buy("l1", 999)
-	w.tx(func(tx pgx.Tx) error {
-		if err := addSale(ctx, tx, purchase{ID: first, OrgID: w.org, CourseID: &w.course, Currency: "INR"}, SourceInstructor, w.teacher, 999, 5000, 499, 0); err != nil {
-			return err
-		}
-		return nil
-	})
 	if a, b := w.balance(w.teacher, SourceInstructor).AvailableCents, w.balance(w.partner, SourceInstructor).AvailableCents; a != 499 || b != 249 {
 		t.Fatalf("split = %d and %d, want 499 and 249", a, b)
 	}

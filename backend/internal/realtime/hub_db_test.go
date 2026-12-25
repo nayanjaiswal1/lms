@@ -21,7 +21,7 @@ func TestHubDeliversToTheRightUserOnEveryReplica(t *testing.T) {
 		}
 		return v
 	}
-	org := id(`INSERT INTO organizations (slug, name) VALUES ('rt', 'RT') RETURNING id`)
+	org := id(`INSERT INTO organizations (slug, name) VALUES ('rt-org', 'RT') RETURNING id`)
 	alice := id(`INSERT INTO users (email, name) VALUES ('rt-a@` + testdomain.Domain + `', 'A') RETURNING id`)
 	bob := id(`INSERT INTO users (email, name) VALUES ('rt-b@` + testdomain.Domain + `', 'B') RETURNING id`)
 	outsider := id(`INSERT INTO users (email, name) VALUES ('rt-c@` + testdomain.Domain + `', 'C') RETURNING id`)

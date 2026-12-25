@@ -72,7 +72,7 @@ var (
 const pathColumnsTpl = `{a}id, {a}name, {a}slug, {a}description, {a}category, {a}is_system, {a}created_by, {a}created_at, {a}updated_at,
 	COALESCE({a}source_path_ids, '{}'), {a}org_id, {a}is_public, {a}mode, {a}status, {a}goal_description,
 	{a}target_role, {a}skill_level, {a}timeframe_weeks, {a}focus_areas, {a}generation_error, {a}generated_at, {a}group_meta, {a}icon,
-	COALESCE({a}duration_days, {a}shared_start_on::text, {a}timeframe_weeks * 7)`
+	COALESCE({a}duration_days, {a}timeframe_weeks * 7), {a}shared_start_on::text`
 
 var (
 	pathColumns  = strings.ReplaceAll(pathColumnsTpl, "{a}", "")

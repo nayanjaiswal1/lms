@@ -45,7 +45,7 @@ export interface Gift {
 
 export type EarningSource = "instructor" | "affiliate";
 
-export interface Balance {
+interface Balance {
   source: EarningSource;
   currency: string;
   earned_cents: number;

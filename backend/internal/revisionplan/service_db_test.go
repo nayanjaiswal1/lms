@@ -29,7 +29,7 @@ func TestPlanNeedsAFinishedCourseAndReplacesTheOldOne(t *testing.T) {
 	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('plan@`+testdomain.Domain+`', 'P') RETURNING id`).Scan(&userID); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'C', 'plan-c') RETURNING id`, orgID, userID).Scan(&courseID); err != nil {
+	if err := pool.QueryRow(ctx, `INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'Plan course', 'plan-c') RETURNING id`, orgID, userID).Scan(&courseID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Generate(ctx, userID, courseID, orgID); !errors.Is(err, ErrCourseNotComplete) {

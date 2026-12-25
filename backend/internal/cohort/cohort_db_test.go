@@ -42,7 +42,7 @@ func TestCohortFlow(t *testing.T) {
 		id(`INSERT INTO group_members (group_id, user_id, role, added_at) VALUES ($1, $2, 'student', now() - interval '30 days') RETURNING user_id`, group, u)
 	}
 	id(`INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'mentor') RETURNING user_id`, group, mentor)
-	svc := NewService(pool, notifications.NewService(pool, jobs.NewRegistry(), notifications.Delivery{}))
+	svc := NewService(pool, notifications.NewService(pool, emailJobs(), notifications.Delivery{}))
 
 	in := HomeworkInput{Title: "Essay", Kind: KindProject, MaxPoints: 10, DueAt: time.Now().Add(time.Hour), LatePenaltyPercent: 20, AllowLate: true, PeerReviewRequired: true, MinPeerReviews: 2}
 	hw, err := svc.SaveHomework(ctx, org, group, mentor, "", in)
@@ -144,4 +144,14 @@ func TestCohortFlow(t *testing.T) {
 	if err := svc.Decide(ctx, org, group, apps[0].ID, mentor, appRejected, "no"); !errors.Is(err, ErrBadTransition) {
 		t.Fatalf("changed a final decision: %v", err)
 	}
+}
+
+type noopJob struct{}
+
+func (noopJob) Handle(context.Context, jobs.Job) error { return nil }
+
+func emailJobs() *jobs.Registry {
+	reg := jobs.NewRegistry()
+	reg.Register("email.send", noopJob{})
+	return reg
 }

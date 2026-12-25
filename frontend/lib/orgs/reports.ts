@@ -32,7 +32,7 @@ export interface DayStat {
   quizzes_submitted: number;
 }
 
-export interface CourseRevenue {
+interface CourseRevenue {
   course_id: string;
   course: string;
   instructor: string;

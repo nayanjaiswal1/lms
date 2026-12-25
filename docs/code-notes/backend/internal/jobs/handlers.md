@@ -1042,8 +1042,9 @@ Handle runs three passes every tick, in order:
     killed: this stops CPU billing while preserving the student's
     filesystem/process state exactly as docs/labs.md's "Idle-pause" design
     describes. A runtime that can't pause (Kubernetes — see
-    ContainerRuntime.Pause) falls back to the old kill+expire behavior,
-    since there is no cheaper way to reclaim that Pod.
+    ContainerRuntime.Pause) keeps the session running and ends it only after
+    IdleTimeoutMinutes + IdleReapMinutes, so a break costs the learner the same
+    on both runtimes.
  3. reapLongPaused — a paused session that has sat untouched for
     labs.IdleReapMinutes (much longer than the pause threshold) is finally
     closed out. A paused container still holds memory and disk, so it

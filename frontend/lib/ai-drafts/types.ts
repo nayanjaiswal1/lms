@@ -1,5 +1,5 @@
 export type DraftKind = "questions" | "coding" | "outline" | "lab";
-export type Difficulty = "beginner" | "intermediate" | "advanced" | "expert";
+type Difficulty = "beginner" | "intermediate" | "advanced" | "expert";
 
 export interface DraftRequest {
   kind: DraftKind;
