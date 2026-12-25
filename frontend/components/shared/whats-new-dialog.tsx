@@ -71,7 +71,7 @@ export function WhatsNewDialog() {
       <DialogTrigger asChild>
         <Button aria-label="What's new" className="relative touch-target" size="icon" variant="ghost">
           <Sparkles aria-hidden className="h-4 w-4" />
-          {hasUnseen && <span className="absolute right-1 top-1 z-raised h-2 w-2 rounded-full bg-primary" />}
+          {hasUnseen && <span className="absolute end-1 top-1 z-raised h-2 w-2 rounded-full bg-primary" />}
         </Button>
       </DialogTrigger>
       {selected && (
@@ -79,7 +79,7 @@ export function WhatsNewDialog() {
           <DialogTitle className="sr-only">What&apos;s new</DialogTitle>
           <DialogDescription className="sr-only">Recent MindForge feature releases</DialogDescription>
           <div className="flex h-full flex-col sm:max-h-[85dvh] sm:flex-row">
-            <div className="shrink-0 border-b border-border sm:w-52 sm:border-b-0 sm:border-r">
+            <div className="shrink-0 border-b border-border sm:w-52 sm:border-b-0 sm:border-e">
               <div className="p-4 pb-3">
                 <p className="text-sm font-semibold text-foreground">What&apos;s new</p>
                 <p className="text-xs text-muted-foreground">You asked. We built it.</p>
@@ -87,7 +87,7 @@ export function WhatsNewDialog() {
               <div className="flex gap-1 overflow-x-auto px-2 pb-2 sm:flex-col sm:overflow-y-auto sm:px-2 sm:pb-4">
                 {list.entries.map((entry) => (
                   <Button className={cn(
-                      "shrink-0 rounded-md px-3 py-2 text-left transition-colors duration-fast sm:shrink",
+                      "shrink-0 rounded-md px-3 py-2 text-start transition-colors duration-fast sm:shrink",
                       entry.id === selected.id ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
                     )}
                     key={entry.id}

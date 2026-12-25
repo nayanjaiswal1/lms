@@ -57,7 +57,7 @@ export function ConnectorMock() {
   return (
     <div
       aria-hidden
-      className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-terminal-border bg-terminal text-left shadow-lg"
+      className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-terminal-border bg-terminal text-start shadow-lg"
     >
       <div className="flex items-center justify-between border-b border-terminal-border bg-terminal-chrome px-4 py-2.5 text-xs text-terminal-muted-foreground">
         <span className="font-semibold text-terminal-foreground">{app}</span>

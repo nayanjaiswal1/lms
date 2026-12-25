@@ -50,11 +50,11 @@ export function DebugIdeUnavailable({ sessionId, labId, onRetry }: DebugIdeUnava
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button disabled={busy} size="sm" variant="outline" onClick={retry}>
-          {isRetrying && <Loader2 aria-hidden className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+          {isRetrying && <Loader2 aria-hidden className="me-1.5 h-3.5 w-3.5 animate-spin" />}
           Try again
         </Button>
         <Button disabled={busy} size="sm" onClick={endAndRestart}>
-          {isEnding && <Loader2 aria-hidden className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+          {isEnding && <Loader2 aria-hidden className="me-1.5 h-3.5 w-3.5 animate-spin" />}
           End lab and start fresh
         </Button>
       </div>

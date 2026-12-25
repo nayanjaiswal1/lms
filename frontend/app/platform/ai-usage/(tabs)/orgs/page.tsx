@@ -36,35 +36,35 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Org</th>
-                  <th className="pb-2 pr-6 text-right font-medium">Calls</th>
-                  <th className="pb-2 pr-6 text-right font-medium">Failed</th>
-                  <th className="pb-2 pr-6 text-right font-medium">Quota / budget hits</th>
-                  <th className="pb-2 pr-6 text-right font-medium">Cost in range</th>
-                  <th className="pb-2 pr-6 text-right font-medium">This month</th>
-                  <th className="pb-2 text-right font-medium">Monthly budget (USD)</th>
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                  <th className="pb-2 pe-6 font-medium">Org</th>
+                  <th className="pb-2 pe-6 text-end font-medium">Calls</th>
+                  <th className="pb-2 pe-6 text-end font-medium">Failed</th>
+                  <th className="pb-2 pe-6 text-end font-medium">Quota / budget hits</th>
+                  <th className="pb-2 pe-6 text-end font-medium">Cost in range</th>
+                  <th className="pb-2 pe-6 text-end font-medium">This month</th>
+                  <th className="pb-2 text-end font-medium">Monthly budget (USD)</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((o) => (
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={o.org_id}>
-                    <td className="py-3 pr-6 font-medium">{o.org_name}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(o.calls)}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(o.failures)}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">
+                    <td className="py-3 pe-6 font-medium">{o.org_name}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">{formatCount(o.calls)}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">{formatCount(o.failures)}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">
                       {formatCount(o.quota_hits)} / {formatCount(o.budget_hits)}
                     </td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{formatUsd(o.cost_micros)}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">
+                    <td className="py-3 pe-6 text-end tabular-nums">{formatUsd(o.cost_micros)}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">
                       {formatUsd(o.month_spent_micros)}
                       {o.budget_micros !== null && (
-                        <span className="ml-1 text-xs text-muted-foreground">
+                        <span className="ms-1 text-xs text-muted-foreground">
                           of {formatUsd(o.budget_micros)} ({budgetUsedPct(o)}%)
                         </span>
                       )}
                     </td>
-                    <td className="py-3 text-right tabular-nums">
+                    <td className="py-3 text-end tabular-nums">
                       {owner ? (
                         <BudgetForm
                           budgetUsd={o.budget_micros === null ? null : o.budget_micros / 1_000_000}
@@ -81,15 +81,15 @@ export default async function PlatformAiUsageOrgsPage({ searchParams }: { search
                 ))}
                 {hasUnattributed && (
                   <tr className="whitespace-nowrap border-b border-border last:border-0">
-                    <td className="py-3 pr-6 font-medium text-muted-foreground">No organization</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(unattributed.calls)}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{formatCount(unattributed.failures)}</td>
-                    <td className="py-3 pr-6 text-right tabular-nums">
+                    <td className="py-3 pe-6 font-medium text-muted-foreground">No organization</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">{formatCount(unattributed.calls)}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">{formatCount(unattributed.failures)}</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">
                       {formatCount(unattributed.quota_hits)} / {formatCount(unattributed.budget_hits)}
                     </td>
-                    <td className="py-3 pr-6 text-right tabular-nums">{formatUsd(unattributed.cost_micros)}</td>
-                    <td className="py-3 pr-6 text-right text-muted-foreground">—</td>
-                    <td className="py-3 text-right text-muted-foreground">Not applicable</td>
+                    <td className="py-3 pe-6 text-end tabular-nums">{formatUsd(unattributed.cost_micros)}</td>
+                    <td className="py-3 pe-6 text-end text-muted-foreground">—</td>
+                    <td className="py-3 text-end text-muted-foreground">Not applicable</td>
                   </tr>
                 )}
               </tbody>

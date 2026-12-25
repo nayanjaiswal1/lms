@@ -63,7 +63,7 @@ export function WikiTreeNode({
         )}
         draggable={canManage}
         // eslint-disable-next-line no-restricted-syntax -- tree indent depth is unbounded/dynamic, can't be a fixed Tailwind class
-        style={{ paddingLeft: `${depth * 14 + 4}px` }}
+        style={{ paddingInlineStart: `${depth * 14 + 4}px` }}
         onDragOver={canManage ? (e) => { e.preventDefault(); setDragOverId(node.id); } : undefined}
         onDragStart={canManage ? (e) => e.dataTransfer.setData("text/plain", node.id) : undefined}
         onDrop={canManage ? (e) => {

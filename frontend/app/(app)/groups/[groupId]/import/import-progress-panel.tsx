@@ -39,7 +39,7 @@ export function ImportProgressPanel({ groupId, jobId, initialStatus, onRunAnothe
         <div className="flex-between gap-3 rounded-md border border-dashed border-border p-3">
           <p className="text-sm text-muted-foreground">This import is still running in the background.</p>
           <Button disabled={checking} size="sm" variant="outline" onClick={() => void checkStatus()}>
-            <RefreshCw aria-hidden className={`mr-1.5 h-4 w-4 ${checking ? "animate-spin" : ""}`} />
+            <RefreshCw aria-hidden className={`me-1.5 h-4 w-4 ${checking ? "animate-spin" : ""}`} />
             {checking ? "Checking…" : "Check status"}
           </Button>
         </div>
@@ -60,17 +60,17 @@ export function ImportProgressPanel({ groupId, jobId, initialStatus, onRunAnothe
             <ResponsiveTable className="max-h-56 overflow-y-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="pb-2 pr-3 font-medium">Name</th>
-                    <th className="pb-2 pr-3 font-medium">Email</th>
+                  <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+                    <th className="pb-2 pe-3 font-medium">Name</th>
+                    <th className="pb-2 pe-3 font-medium">Email</th>
                     <th className="pb-2 font-medium">Error</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {status.report.failed_rows.map((row) => (
                     <tr className="whitespace-nowrap" key={row.email}>
-                      <td className="py-2 pr-3">{row.full_name}</td>
-                      <td className="py-2 pr-3 text-muted-foreground">{row.email}</td>
+                      <td className="py-2 pe-3">{row.full_name}</td>
+                      <td className="py-2 pe-3 text-muted-foreground">{row.email}</td>
                       <td className="py-2 text-destructive">{row.error_message}</td>
                     </tr>
                   ))}

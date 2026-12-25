@@ -65,7 +65,7 @@ export function RevisionStepList({ state, disabled, rangeFor, onMarkDone, onUndo
           const dateClass = cn("text-xs tabular-nums", tone === "overdue" ? "font-medium text-destructive" : step.state === "upcoming" ? "text-muted-foreground" : "text-foreground");
           return (
             <li className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5" key={step.no}>
-              {i > 0 && <span aria-hidden className={cn("absolute -left-1/2 right-1/2 top-3.5 h-0.5 -translate-y-1/2", step.state === "upcoming" || step.state === "next" ? "bg-border" : "bg-primary")} />}
+              {i > 0 && <span aria-hidden className={cn("absolute -start-1/2 end-1/2 top-3.5 h-0.5 -translate-y-1/2", step.state === "upcoming" || step.state === "next" ? "bg-border" : "bg-primary")} />}
               {act ? (
                 <button
                   aria-label={step.state === "next" ? `Mark revision ${step.no} as done` : `Undo revision ${step.no}`}

@@ -61,7 +61,7 @@ export default async function WorkspacesPage() {
                   <Link className="truncate font-medium hover:underline" href={ROUTES.workspace(i.workspace_id)}>
                     {i.workspace_title}
                   </Link>
-                  <Badge className="ml-2" variant="outline">
+                  <Badge className="ms-2" variant="outline">
                     {i.status}
                   </Badge>
                 </div>
@@ -82,7 +82,7 @@ export default async function WorkspacesPage() {
         <ResponsiveTable className="mt-6">
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
+              <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
                 <th className="px-3 py-2">Title</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">My role</th>
@@ -96,7 +96,7 @@ export default async function WorkspacesPage() {
                     <Link className="truncate font-medium hover:underline" href={ROUTES.workspace(workspace.id)}>
                       {workspace.title}
                     </Link>
-                    <span className="ml-2 text-xs text-muted-foreground">{workspace.key_prefix}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{workspace.key_prefix}</span>
                   </td>
                   <td className="px-3 py-2">
                     <Badge variant={PROJECT_STATUS_VARIANT[workspace.project_status]}>

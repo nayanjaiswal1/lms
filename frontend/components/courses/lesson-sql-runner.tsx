@@ -57,7 +57,7 @@ export function LessonSqlRunner({ initialQuery }: LessonSqlRunnerProps) {
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
         <span className="text-xs font-semibold text-muted-foreground">SQL — Try it Yourself</span>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           {isDirty && (
             <Button
               aria-label="Reset query and database"
@@ -102,7 +102,7 @@ export function LessonSqlRunner({ initialQuery }: LessonSqlRunnerProps) {
               <div className="table-responsive max-h-64">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
+                    <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
                       {outcome.columns.map((col) => (
                         <th className="px-2 py-1 font-medium" key={col}>
                           {col}

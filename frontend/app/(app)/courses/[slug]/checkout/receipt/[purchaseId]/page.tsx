@@ -46,23 +46,23 @@ export default async function ReceiptPage({ params }: Props) {
 
         <dl className="grid grid-cols-2 gap-y-3 text-sm">
           <dt className="text-muted-foreground">Date</dt>
-          <dd className="text-right">{new Date(receipt.purchased_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</dd>
+          <dd className="text-end">{new Date(receipt.purchased_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</dd>
 
           <dt className="text-muted-foreground">Status</dt>
-          <dd className="text-right capitalize">{receipt.status}</dd>
+          <dd className="text-end capitalize">{receipt.status}</dd>
 
           <dt className="text-muted-foreground">Payment method</dt>
-          <dd className="text-right capitalize">{receipt.provider}</dd>
+          <dd className="text-end capitalize">{receipt.provider}</dd>
 
           {receipt.discount_cents > 0 && (
             <>
               <dt className="text-muted-foreground">Discount</dt>
-              <dd className="text-right">-{formatMoney(receipt.discount_cents, receipt.currency)}</dd>
+              <dd className="text-end">-{formatMoney(receipt.discount_cents, receipt.currency)}</dd>
             </>
           )}
 
           <dt className="font-medium text-foreground">Amount paid</dt>
-          <dd className="text-right font-medium text-foreground">
+          <dd className="text-end font-medium text-foreground">
             {formatMoney(receipt.amount_cents, receipt.currency)}
           </dd>
         </dl>

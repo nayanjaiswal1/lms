@@ -66,7 +66,7 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
       </div>
 
       {ssoEnabled && (
-        <div className="space-y-1.5 pl-0">
+        <div className="space-y-1.5 ps-0">
           <Label htmlFor="sso-provider">SSO Provider</Label>
           <Select
             required

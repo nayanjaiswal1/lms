@@ -63,17 +63,17 @@ export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: P
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Code2 aria-hidden="true" size={16} />
             Test questions solved
-            <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.solved_total}</span>
+            <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.solved_total}</span>
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CalendarDays aria-hidden="true" size={16} />
             Active days
-            <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.active_days}</span>
+            <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.active_days}</span>
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Flame aria-hidden="true" size={16} />
             Max streak
-            <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.max_streak}</span>
+            <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.max_streak}</span>
           </p>
         </div>
       )}

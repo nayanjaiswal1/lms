@@ -96,7 +96,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
             {RUNNABLE_LANGUAGES[lang] ?? language}
           </span>
         )}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <Button
             aria-label="Copy code"
             className="touch-target text-code-muted hover:bg-white/10 hover:text-code-foreground"
@@ -175,7 +175,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
               <span className="text-xs font-semibold text-code-muted">Output</span>
               <Button
                 aria-label="Close output"
-                className="touch-target ml-auto text-code-muted hover:bg-white/10 hover:text-code-foreground"
+                className="touch-target ms-auto text-code-muted hover:bg-white/10 hover:text-code-foreground"
                 size="icon"
                 title="Close output (Esc)"
                 variant="ghost"

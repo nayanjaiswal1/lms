@@ -87,7 +87,7 @@ export default async function WikiPagePage({ params }: Props) {
             {canManage && (
               <Button asChild size="sm">
                 <Link href={ROUTES.wikiEdit(spaceSlug, ...path)}>
-                  <Pencil aria-hidden className="mr-2 h-4 w-4" />
+                  <Pencil aria-hidden className="me-2 h-4 w-4" />
                   Edit
                 </Link>
               </Button>

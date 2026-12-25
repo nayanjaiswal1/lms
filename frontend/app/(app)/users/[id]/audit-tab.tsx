@@ -35,17 +35,17 @@ function SecurityEvents({ events }: { events: SecurityEvent[] }) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
-                <th className="pb-2 pr-4 font-medium">When</th>
-                <th className="pb-2 pr-4 font-medium">Event</th>
+              <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
+                <th className="pb-2 pe-4 font-medium">When</th>
+                <th className="pb-2 pe-4 font-medium">Event</th>
                 <th className="pb-2 font-medium">IP network</th>
               </tr>
             </thead>
             <tbody>
               {events.map((e) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={`${e.created_at}-${e.event}`}>
-                  <td className="py-3 pr-4 text-muted-foreground">{formatDateTime(e.created_at)}</td>
-                  <td className="py-3 pr-4"><Badge variant="outline">{e.event}</Badge></td>
+                  <td className="py-3 pe-4 text-muted-foreground">{formatDateTime(e.created_at)}</td>
+                  <td className="py-3 pe-4"><Badge variant="outline">{e.event}</Badge></td>
                   <td className="py-3 text-xs text-muted-foreground">{e.ip ? ipNetwork(e.ip) : "—"}</td>
                 </tr>
               ))}
@@ -70,19 +70,19 @@ function AdminActions({ entries, userId }: { entries: AuditEntry[]; userId: stri
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
-            <th className="pb-2 pr-4 font-medium">When</th>
-            <th className="pb-2 pr-4 font-medium">Action</th>
+          <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
+            <th className="pb-2 pe-4 font-medium">When</th>
+            <th className="pb-2 pe-4 font-medium">Action</th>
             <th className="pb-2 font-medium">Done by</th>
           </tr>
         </thead>
         <tbody>
           {entries.map((e) => (
             <tr className="whitespace-nowrap border-b border-border last:border-0 align-top" key={e.id}>
-              <td className="py-3 pr-4 text-muted-foreground whitespace-nowrap">
+              <td className="py-3 pe-4 text-muted-foreground whitespace-nowrap">
                 {formatDateTime(e.created_at)}
               </td>
-              <td className="py-3 pr-4 whitespace-nowrap">
+              <td className="py-3 pe-4 whitespace-nowrap">
                 <Badge variant={ACTION_BADGE[e.action] ?? "outline"}>{humanizeKey(e.action)}</Badge>
                 {e.diff && (
                   <details className="mt-1.5">

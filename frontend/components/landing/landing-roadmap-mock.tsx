@@ -15,7 +15,7 @@ const MODULES = ["Course · Databases", "Lab · Fix the checkout bug", "Practice
 export function RoadmapMock() {
   const reduce = useReducedMotion();
   return (
-    <div aria-hidden className="mx-auto w-full max-w-3xl rounded-xl border border-border bg-card p-5 text-left shadow-lg sm:p-6">
+    <div aria-hidden className="mx-auto w-full max-w-3xl rounded-xl border border-border bg-card p-5 text-start shadow-lg sm:p-6">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
         Roadmap · job-ready backend engineer · 12 weeks
       </p>

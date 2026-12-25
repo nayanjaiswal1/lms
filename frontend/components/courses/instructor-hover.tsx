@@ -18,7 +18,7 @@ export function InstructorHover({ name, instructor }: InstructorHoverProps) {
   return (
     <HoverCard closeDelay={100} openDelay={250}>
       <HoverCardTrigger asChild>
-        <button className="relative z-raised min-w-0 cursor-default truncate text-left hover:text-foreground hover:underline focus-visible:text-foreground" type="button">
+        <button className="relative z-raised min-w-0 cursor-default truncate text-start hover:text-foreground hover:underline focus-visible:text-foreground" type="button">
           By {name}
         </button>
       </HoverCardTrigger>

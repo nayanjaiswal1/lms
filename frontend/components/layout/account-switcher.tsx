@@ -64,7 +64,7 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   return (
     <AccessGate feature={FEATURES.MULTI_ACCOUNT} mode="hide">
       <DropdownMenuSeparator />
-      <div className="flex items-center justify-between pr-1">
+      <div className="flex items-center justify-between pe-1">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{ACCOUNT_COPY.menuLabel}</DropdownMenuLabel>
         <DropdownMenuItem className="w-auto gap-1 px-2 py-1 text-xs text-primary focus:text-primary" onSelect={() => setManageAccountsOpen(true)}>
           <Settings2 aria-hidden className="h-3.5 w-3.5" />

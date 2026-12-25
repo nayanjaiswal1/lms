@@ -33,7 +33,7 @@ export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCa
               <span className="text-xs uppercase tracking-widest text-primary">Workout Type</span>
               <span className="text-sm">{stringField(entry.workout_type) ?? "—"}</span>
             </div>
-            <div className="flex flex-col text-right">
+            <div className="flex flex-col text-end">
               <span className="text-xs uppercase tracking-widest text-primary">Duration</span>
               <span className="text-sm">{durationCell(entry.duration_minutes)}</span>
             </div>

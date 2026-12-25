@@ -34,7 +34,7 @@ export function ActivityBar({ canRevise, user }: { canRevise: boolean; user: Aut
     ...(canRevise ? [{ label: "Weekly recap", href: ROUTES.WEEKLY_RECAP, icon: CalendarCheck }] : []),
   ];
   return (
-    <nav aria-label="Learning views" className="flex shrink-0 gap-1 overflow-x-auto border-b p-1 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:py-2">
+    <nav aria-label="Learning views" className="flex shrink-0 gap-1 overflow-x-auto border-b p-1 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-e lg:py-2">
       {items.map(({ label, href, icon: Icon, modal, view }) => {
         const base = href.split("?")[0];
         const active = !modal && (view !== undefined ? path === base && current === view : path === base || path.startsWith(`${base}/`));
@@ -44,7 +44,7 @@ export function ActivityBar({ canRevise, user }: { canRevise: boolean; user: Aut
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative flex h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm lg:w-11 lg:justify-center lg:px-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active && "text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary",
+              active && "text-foreground before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary",
             )}
             href={href}
           >

@@ -156,10 +156,10 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
             {page.questions.map((q) => (
               <li className="relative" key={q.id || `${q.concept}/${q.point_key}`}>
                 <details className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 pl-4 pr-4 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 ps-4 pe-4 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-sm font-medium">
-                        {q.starred && <span aria-label="Starred" className="mr-1 text-warning">★</span>}
+                        {q.starred && <span aria-label="Starred" className="me-1 text-warning">★</span>}
                         {q.title}
                       </span>
                       {(!p.topic || q.mastery > 0) && (

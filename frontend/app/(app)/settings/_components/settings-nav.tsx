@@ -69,7 +69,7 @@ export function SettingsDesktopNav({ groups = SETTINGS_NAV }: { groups?: NavGrou
                     'transition-colors duration-fast ease-smooth',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-primary/10 text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
+                      ? 'bg-primary/10 text-primary before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                   href={item.href}

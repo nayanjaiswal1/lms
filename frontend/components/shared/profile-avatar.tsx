@@ -81,7 +81,7 @@ export function ProfileAvatar({
           <Button
             aria-label="Change profile picture"
             className={cn(
-              "absolute bottom-0 right-0",
+              "absolute bottom-0 end-0",
               "w-7 h-7 rounded-full",
               "bg-background border border-border",
               "flex items-center justify-center",

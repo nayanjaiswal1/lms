@@ -136,7 +136,7 @@ export default async function UsersPage({
             <ListSearch label="Search by name or email" param="search" />
             <UserFilters roleOptions={roles} />
             {canManageMembers && (
-              <div className="ml-auto">
+              <div className="ms-auto">
                 <AddPeoplePanel orgId={orgId} />
               </div>
             )}

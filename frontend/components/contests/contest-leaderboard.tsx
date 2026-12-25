@@ -11,9 +11,9 @@ function Row({ row, scoring, me }: { row: BoardRow; scoring: ContestScoring; me:
   return (
     <tr className={cn("border-t border-border", me && "bg-muted")}>
       <td className="px-3 py-2 font-semibold tabular-nums">{row.rank}</td>
-      <td className="max-w-48 truncate px-3 py-2">{row.name}{me && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{scoring === "icpc" ? row.solved : row.score}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{scoring === "icpc" ? row.penalty_minutes : row.solved}</td>
+      <td className="max-w-48 truncate px-3 py-2">{row.name}{me && <span className="ms-1 text-xs text-muted-foreground">(you)</span>}</td>
+      <td className="px-3 py-2 text-end tabular-nums">{scoring === "icpc" ? row.solved : row.score}</td>
+      <td className="px-3 py-2 text-end tabular-nums">{scoring === "icpc" ? row.penalty_minutes : row.solved}</td>
       {row.cells.map((c) => (
         <td className="px-3 py-2 text-center text-xs tabular-nums" key={c.problem_id}>
           {c.solved ? (
@@ -42,10 +42,10 @@ export function ContestLeaderboard({ board, scoring, meId }: ContestLeaderboardP
           <caption className="sr-only">Contest standings</caption>
           <thead className="text-xs text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 text-left" scope="col">#</th>
-              <th className="px-3 py-2 text-left" scope="col">Name</th>
-              <th className="px-3 py-2 text-right" scope="col">{scoring === "icpc" ? "Solved" : "Score"}</th>
-              <th className="px-3 py-2 text-right" scope="col">{scoring === "icpc" ? "Penalty" : "Solved"}</th>
+              <th className="px-3 py-2 text-start" scope="col">#</th>
+              <th className="px-3 py-2 text-start" scope="col">Name</th>
+              <th className="px-3 py-2 text-end" scope="col">{scoring === "icpc" ? "Solved" : "Score"}</th>
+              <th className="px-3 py-2 text-end" scope="col">{scoring === "icpc" ? "Penalty" : "Solved"}</th>
               {board.problems.map((p) => (
                 <th className="px-3 py-2 text-center" key={p.id} scope="col" title={p.title}>{problemLetter(p.position)}</th>
               ))}

@@ -65,7 +65,7 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop click-to-close; keyboard users get native Esc via onClose
     <dialog
       aria-labelledby="issue-drawer-title"
-      className="ae-drawer safe-bottom m-0 ml-auto flex h-dvh max-h-dvh w-full max-w-3xl flex-col border-0 border-l border-border/30 bg-card p-0 text-foreground shadow-modal"
+      className="ae-drawer safe-bottom m-0 ms-auto flex h-dvh max-h-dvh w-full max-w-3xl flex-col border-0 border-s border-border/30 bg-card p-0 text-foreground shadow-modal"
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
@@ -106,7 +106,7 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
             </Button>
             <Button
               aria-label="Close drawer"
-              className="ml-1"
+              className="ms-1"
               size="icon"
               type="button"
               variant="ghost"
@@ -278,10 +278,10 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
         )}
 
         {d && tab === "activity" && (
-          <ol className="flex flex-col gap-2 border-l border-border/50 pl-4">
+          <ol className="flex flex-col gap-2 border-s border-border/50 ps-4">
             {d.activity.map((a) => (
               <li className="m-body-sm text-foreground" key={a.id}>
-                <span className="m-label-sm mr-2 text-xs text-muted-foreground">{a.time}</span>
+                <span className="m-label-sm me-2 text-xs text-muted-foreground">{a.time}</span>
                 {a.text}
               </li>
             ))}
@@ -292,7 +292,7 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
           <div className="flex items-center gap-2 rounded-lg bg-muted p-3">
             <GitMerge aria-hidden className="size-4 text-success" />
             <span className="m-label-md text-foreground">{d.merge_request}</span>
-            <span className="m-label-sm ml-auto text-muted-foreground">{d.branch}</span>
+            <span className="m-label-sm ms-auto text-muted-foreground">{d.branch}</span>
           </div>
         )}
       </div>

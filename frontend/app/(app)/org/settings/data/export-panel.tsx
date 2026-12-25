@@ -49,12 +49,12 @@ export function ExportPanel({ exports }: ExportPanelProps) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap text-left text-muted-foreground">
-                <th className="py-2 pr-4 font-medium">Requested</th>
-                <th className="py-2 pr-4 font-medium">By</th>
-                <th className="py-2 pr-4 font-medium">Status</th>
-                <th className="py-2 pr-4 font-medium">Size</th>
-                <th className="py-2 pr-4 font-medium">Link expires</th>
+              <tr className="whitespace-nowrap text-start text-muted-foreground">
+                <th className="py-2 pe-4 font-medium">Requested</th>
+                <th className="py-2 pe-4 font-medium">By</th>
+                <th className="py-2 pe-4 font-medium">Status</th>
+                <th className="py-2 pe-4 font-medium">Size</th>
+                <th className="py-2 pe-4 font-medium">Link expires</th>
                 <th className="py-2 font-medium">
                   <span className="sr-only">Download</span>
                 </th>
@@ -63,13 +63,13 @@ export function ExportPanel({ exports }: ExportPanelProps) {
             <tbody>
               {exports.map((e) => (
                 <tr className="whitespace-nowrap border-t border-border" key={e.id}>
-                  <td className="py-2 pr-4">{when(e.created_at)}</td>
-                  <td className="py-2 pr-4 whitespace-normal">{e.requested_by_name || "Removed user"}</td>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">{when(e.created_at)}</td>
+                  <td className="py-2 pe-4 whitespace-normal">{e.requested_by_name || "Removed user"}</td>
+                  <td className="py-2 pe-4">
                     <Badge variant={e.status === "failed" ? "destructive" : "secondary"}>{STATUS_LABEL[e.status]}</Badge>
                   </td>
-                  <td className="py-2 pr-4">{e.size_bytes === null ? "—" : formatBytes(e.size_bytes)}</td>
-                  <td className="py-2 pr-4">{e.status === "ready" || e.status === "expired" ? when(e.expires_at) : "—"}</td>
+                  <td className="py-2 pe-4">{e.size_bytes === null ? "—" : formatBytes(e.size_bytes)}</td>
+                  <td className="py-2 pe-4">{e.status === "ready" || e.status === "expired" ? when(e.expires_at) : "—"}</td>
                   <td className="py-2">
                     {e.downloadable && (
                       <Button asChild size="sm" variant="outline">

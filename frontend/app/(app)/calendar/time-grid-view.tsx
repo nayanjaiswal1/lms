@@ -120,9 +120,9 @@ export function TimeGridView({
       {allDayEvents.length > 0 && (
         // eslint-disable-next-line no-restricted-syntax -- column count varies with view, not expressible as a static token
         <div className="grid border-b border-border bg-muted/40" style={{ gridTemplateColumns: columns }}>
-          <div className="flex items-center justify-end border-r border-border pr-1.5 text-xs text-muted-foreground">All day</div>
+          <div className="flex items-center justify-end border-e border-border pe-1.5 text-xs text-muted-foreground">All day</div>
           {days.map((day) => (
-            <div className="flex min-w-0 flex-col gap-0.5 border-r border-border p-1 last:border-r-0" key={day.toISOString()}>
+            <div className="flex min-w-0 flex-col gap-0.5 border-e border-border p-1 last:border-e-0" key={day.toISOString()}>
               {allDayEvents
                 .filter((ev) => isSameDay(new Date(ev.starts_at), day))
                 .map((ev) => (
@@ -142,10 +142,10 @@ export function TimeGridView({
       <div className="relative h-[70dvh] overflow-y-auto overscroll-contain" ref={scrollToNow}>
         {/* eslint-disable-next-line no-restricted-syntax -- column count and total-day height are computed from view state, not expressible as static tokens */}
         <div className="relative grid" style={{ gridTemplateColumns: columns, height: `${24 * PX_PER_HOUR}px` }}>
-          <div className="relative border-r border-border">
+          <div className="relative border-e border-border">
             {HOURS.map((h) => (
               <div
-                className="absolute inset-x-0 -translate-y-1/2 pr-1.5 text-right text-xs tabular-nums text-muted-foreground"
+                className="absolute inset-x-0 -translate-y-1/2 pe-1.5 text-end text-xs tabular-nums text-muted-foreground"
                 key={h}
                 // eslint-disable-next-line no-restricted-syntax -- hour marker offset is computed from PX_PER_HOUR, not expressible as a static token
                 style={{ top: `${h * PX_PER_HOUR}px` }}
@@ -163,7 +163,7 @@ export function TimeGridView({
               // eslint-disable jsx-a11y/prefer-tag-over-role -- the day column hosts nested interactive EventBlocks and dnd handlers; a native <button> cannot contain interactive elements
               <div
                 aria-label={`Create an event on ${day.toDateString()}`}
-                className={cn("relative cursor-pointer border-r border-border last:border-r-0", isToday(day) && "bg-primary/5")}
+                className={cn("relative cursor-pointer border-e border-border last:border-e-0", isToday(day) && "bg-primary/5")}
                 key={day.toISOString()}
                 role="button"
                 tabIndex={0}
@@ -240,7 +240,7 @@ export function TimeGridView({
                     // eslint-disable-next-line no-restricted-syntax -- now-line offset is computed from the current minute, no token can express it
                     style={{ top: `${nowTop}px` }}
                   >
-                    <span className="absolute -left-1 -top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card" />
+                    <span className="absolute -start-1 -top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card" />
                   </div>
                 )}
               </div>
@@ -255,8 +255,8 @@ export function TimeGridView({
               // eslint-disable-next-line no-restricted-syntax -- now-line offset is computed from the current minute, no token can express it
               style={{ top: `${nowTop}px` }}
             >
-              <div className="absolute left-14 right-0 top-1/2 h-px bg-primary/40" />
-              <span className="relative ml-0.5 inline-block rounded-pill bg-primary px-1 text-xs font-semibold tabular-nums text-primary-foreground">
+              <div className="absolute start-14 end-0 top-1/2 h-px bg-primary/40" />
+              <span className="relative ms-0.5 inline-block rounded-pill bg-primary px-1 text-xs font-semibold tabular-nums text-primary-foreground">
                 {formatTimeLabel(now)}
               </span>
             </div>

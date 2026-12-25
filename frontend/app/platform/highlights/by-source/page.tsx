@@ -49,19 +49,19 @@ export default async function PlatformHighlightsBySourcePage() {
         <ResponsiveTable className="mt-8">
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="pb-2 pr-6 font-medium">Source type</th>
-                <th className="pb-2 pr-4 font-medium">Cached entries</th>
-                <th className="pb-2 pr-4 font-medium">Total served</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="pb-2 pe-6 font-medium">Source type</th>
+                <th className="pb-2 pe-4 font-medium">Cached entries</th>
+                <th className="pb-2 pe-4 font-medium">Total served</th>
                 <th className="pb-2 font-medium">Most-served example</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0 hover:bg-muted/30 transition-colors" key={row.source_type}>
-                  <td className="py-3 pr-6 font-medium">{row.source_type}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">{row.entry_count}</td>
-                  <td className="py-3 pr-4 text-foreground font-medium">{row.total_served}</td>
+                  <td className="py-3 pe-6 font-medium">{row.source_type}</td>
+                  <td className="py-3 pe-4 text-muted-foreground">{row.entry_count}</td>
+                  <td className="py-3 pe-4 text-foreground font-medium">{row.total_served}</td>
                   <td className="py-3 max-w-md">
                     <span className="line-clamp-2 text-muted-foreground">{row.top_text}</span>
                   </td>

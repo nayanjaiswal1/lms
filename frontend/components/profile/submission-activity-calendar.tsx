@@ -69,7 +69,7 @@ export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeD
             {weeks.map((_, wi) => (
               <div className="relative h-3 w-2.5 shrink-0" key={wi}>
                 {labels[wi] && (
-                  <span className="absolute left-0 top-0 text-xs leading-none text-muted-foreground whitespace-nowrap">
+                  <span className="absolute start-0 top-0 text-xs leading-none text-muted-foreground whitespace-nowrap">
                     {labels[wi]}
                   </span>
                 )}

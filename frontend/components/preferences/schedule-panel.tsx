@@ -48,7 +48,7 @@ export function SchedulePanel({ values, timezones, onChange }: SchedulePanelProp
                 value={[goal]}
                 onValueChange={([hrs]) => onChange({ weekly_goal_hrs: hrs })}
               />
-              <output aria-live="off" className="w-16 shrink-0 text-right text-sm font-medium tabular-nums" htmlFor="pref-goal-hrs">
+              <output aria-live="off" className="w-16 shrink-0 text-end text-sm font-medium tabular-nums" htmlFor="pref-goal-hrs">
                 {`${goal} h`}
               </output>
             </div>

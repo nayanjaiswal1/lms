@@ -31,9 +31,9 @@ export function DesignFeedbackPanel({ moduleId, attemptId, initialFeedback }: De
     <div className="flex flex-col gap-3">
       <Button className="w-full sm:w-auto" disabled={isPending} onClick={handleClick}>
         {isPending ? (
-          <Loader2 aria-hidden className="mr-2 h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden className="me-2 h-4 w-4 animate-spin" />
         ) : (
-          <Sparkles aria-hidden className="mr-2 h-4 w-4" />
+          <Sparkles aria-hidden className="me-2 h-4 w-4" />
         )}
         {isPending ? "Reviewing your board…" : feedback ? "Get feedback again" : "Get feedback"}
       </Button>

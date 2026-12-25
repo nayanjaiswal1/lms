@@ -65,7 +65,7 @@ export function UploadStep({ groupId, onParsed }: UploadStepProps) {
             "Parsing…"
           ) : (
             <>
-              <FileSpreadsheet aria-hidden className="mr-2 h-4 w-4" />
+              <FileSpreadsheet aria-hidden className="me-2 h-4 w-4" />
               Parse Roster
             </>
           )}

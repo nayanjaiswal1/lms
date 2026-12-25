@@ -21,10 +21,10 @@ const HIGHLIGHTS = [
 
 export function AuthBrandPanel() {
   return (
-    <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-sidebar-border bg-sidebar p-12 lg:flex">
+    <aside className="relative hidden flex-col justify-between overflow-hidden border-e border-sidebar-border bg-sidebar p-12 lg:flex">
       <Flame
         aria-hidden
-        className="pointer-events-none absolute -bottom-16 -right-16 h-80 w-80 text-primary/5"
+        className="pointer-events-none absolute -bottom-16 -end-16 h-80 w-80 text-primary/5"
       />
 
       <BrandMark className="relative" />

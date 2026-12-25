@@ -15,7 +15,7 @@ export function FindToggles({ pathname }: { pathname: string }) {
   const router = useRouter();
   const params = useSearchParams();
   return (
-    <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+    <span className="absolute end-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
       {TOGGLES.map(({ key, label, icon: Icon }) => {
         const on = params.get(key) === "1";
         return (

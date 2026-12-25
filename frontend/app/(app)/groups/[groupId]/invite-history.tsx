@@ -68,7 +68,7 @@ interface InviteRowProps {
 function InviteRow({ groupId, invitation, indented }: InviteRowProps) {
   const status = inviteStatus(invitation);
   return (
-    <div className={`flex items-center gap-3 px-3 py-2.5 text-sm ${indented ? "pl-8" : ""}`}>
+    <div className={`flex items-center gap-3 px-3 py-2.5 text-sm ${indented ? "ps-8" : ""}`}>
       <span className="flex-1 min-w-0 truncate font-medium">{invitation.email}</span>
       <span className="flex items-center gap-1.5 shrink-0">
         {statusBadge(status)}
@@ -78,10 +78,10 @@ function InviteRow({ groupId, invitation, indented }: InviteRowProps) {
           </span>
         )}
       </span>
-      <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">
+      <span className="w-20 shrink-0 text-end text-xs text-muted-foreground">
         {formatDate(invitation.invited_at)}
       </span>
-      <span className="w-16 shrink-0 text-right">
+      <span className="w-16 shrink-0 text-end">
         {status === "pending" && (
           <InviteRowActions groupId={groupId} email={invitation.email} invitationId={invitation.id} />
         )}
@@ -118,7 +118,7 @@ function InviteGroup({ groupId, group }: InviteGroupProps) {
             </Badge>
           ))}
         </span>
-        <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">
+        <span className="w-20 shrink-0 text-end text-xs text-muted-foreground">
           {new Date(latestInvitedAt(group)).toLocaleDateString()}
         </span>
         <span className="w-16 shrink-0" />

@@ -16,7 +16,7 @@ export function HardestQuestionsTable({ data }: { data: HardestQuestions }) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Question</th>
               <th className="pb-2 font-medium">Lesson</th>
               <th className="pb-2 font-medium">Answers</th>
@@ -26,9 +26,9 @@ export function HardestQuestionsTable({ data }: { data: HardestQuestions }) {
           <tbody className="divide-y divide-border">
             {data.questions.map((q) => (
               <tr className="whitespace-nowrap" key={q.assessment_question_id}>
-                <td className="max-w-xs py-3 pr-4"><p className="truncate font-medium">{q.title}</p></td>
-                <td className="max-w-xs py-3 pr-4"><p className="truncate text-muted-foreground">{q.module_title}</p></td>
-                <td className="py-3 pr-4">{q.answered} ({q.students} students)</td>
+                <td className="max-w-xs py-3 pe-4"><p className="truncate font-medium">{q.title}</p></td>
+                <td className="max-w-xs py-3 pe-4"><p className="truncate text-muted-foreground">{q.module_title}</p></td>
+                <td className="py-3 pe-4">{q.answered} ({q.students} students)</td>
                 <td className="py-3 font-medium text-primary">{Math.round(q.correct_rate)}%</td>
               </tr>
             ))}

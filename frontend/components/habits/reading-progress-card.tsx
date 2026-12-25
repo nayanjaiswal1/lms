@@ -33,7 +33,7 @@ export function ReadingProgressCard({ habits, month, metadata }: ReadingProgress
               <span className="text-xs uppercase tracking-widest text-primary">Book / Topic</span>
               <span className="text-sm">{stringField(entry.book) ?? "—"}</span>
             </div>
-            <div className="flex flex-col text-right">
+            <div className="flex flex-col text-end">
               <span className="text-xs uppercase tracking-widest text-primary">Pages This Month</span>
               <span className="flex items-center justify-end gap-1.5 text-sm">
                 <BookOpen aria-hidden className="size-3.5 text-primary" />

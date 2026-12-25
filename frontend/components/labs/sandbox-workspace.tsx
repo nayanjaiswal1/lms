@@ -134,7 +134,7 @@ export function SandboxWorkspace({ sessionId, lab, onScoreChange }: SandboxWorks
         )}
 
         <div className="flex flex-1 min-h-0">
-          <aside className="w-56 shrink-0 border-r border-border overflow-hidden">
+          <aside className="w-56 shrink-0 border-e border-border overflow-hidden">
             <LabFileTree
               files={filesState.files}
               isBusy={filesState.isLoading || filesState.isSaving}

@@ -16,7 +16,7 @@ export function OrgAssessmentMock() {
   return (
     <div
       aria-hidden
-      className="mx-auto grid w-full max-w-2xl gap-px overflow-hidden rounded-xl border border-terminal-border bg-terminal-border text-left shadow-lg sm:grid-cols-2"
+      className="mx-auto grid w-full max-w-2xl gap-px overflow-hidden rounded-xl border border-terminal-border bg-terminal-border text-start shadow-lg sm:grid-cols-2"
     >
       <div className="bg-terminal p-5 text-terminal-foreground">
         <p className="font-mono text-xs uppercase tracking-widest text-terminal-muted-foreground">Proctoring</p>

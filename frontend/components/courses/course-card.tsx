@@ -55,7 +55,7 @@ export async function CourseCard({
   const content = (
     <>
       {owned && (
-        <div className="absolute right-2 top-2 z-dropdown rounded-md bg-background/80 backdrop-blur-sm">
+        <div className="absolute end-2 top-2 z-dropdown rounded-md bg-background/80 backdrop-blur-sm">
           <ManageCourseMenu
             canEdit={canEdit ?? false}
             canViewAnalytics={canViewAnalytics ?? false}
@@ -66,7 +66,7 @@ export async function CourseCard({
         </div>
       )}
       {showPrice && wishlisted !== undefined && (
-        <div className="absolute right-2 top-2 z-dropdown rounded-md bg-background/80 backdrop-blur-sm">
+        <div className="absolute end-2 top-2 z-dropdown rounded-md bg-background/80 backdrop-blur-sm">
           <WishlistButton courseId={course.id} initial={wishlisted} />
         </div>
       )}
@@ -118,7 +118,7 @@ export async function CourseCard({
             )}
             <DurationChip days={course.duration_days} />
             {showPrice && (
-              <span className="ml-auto shrink-0 text-sm font-bold text-foreground">
+              <span className="ms-auto shrink-0 text-sm font-bold text-foreground">
                 {course.is_free
                   ? "Free"
                   : formatMoney(course.price_cents, currency)}

@@ -45,7 +45,7 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => void setView("insights")}>
-            <ChartNoAxesColumn aria-hidden className="mr-2 h-4 w-4" />
+            <ChartNoAxesColumn aria-hidden className="me-2 h-4 w-4" />
             Insights
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setOpen(true)}>Revision schedule</DropdownMenuItem>
@@ -60,16 +60,16 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => downloadExport(slug, items)}>
-            <Download aria-hidden className="mr-2 h-4 w-4" />
+            <Download aria-hidden className="me-2 h-4 w-4" />
             Export progress
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
-            <Upload aria-hidden className="mr-2 h-4 w-4" />
+            <Upload aria-hidden className="me-2 h-4 w-4" />
             Import progress
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setResetOpen(true)}>
-            <RotateCcw aria-hidden className="mr-2 h-4 w-4" />
+            <RotateCcw aria-hidden className="me-2 h-4 w-4" />
             Reset sheet
           </DropdownMenuItem>
         </DropdownMenuContent>

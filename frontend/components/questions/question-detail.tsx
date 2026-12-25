@@ -86,7 +86,7 @@ export function QuestionDetail({ q, access, flat = false }: { q: Detail; access:
                 {a.answer && <p className="whitespace-pre-wrap text-sm">{a.answer}</p>}
                 {a.code && <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">{a.code}</pre>}
                 {a.feedback && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{a.feedback}</p>}
-                {a.gaps.length > 0 && <ul className="list-disc pl-5 text-sm text-muted-foreground">{a.gaps.map((g) => <li key={g}>{g}</li>)}</ul>}
+                {a.gaps.length > 0 && <ul className="list-disc ps-5 text-sm text-muted-foreground">{a.gaps.map((g) => <li key={g}>{g}</li>)}</ul>}
               </li>
             ))}
           </ol>

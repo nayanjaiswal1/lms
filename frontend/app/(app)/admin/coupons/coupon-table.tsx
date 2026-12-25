@@ -85,12 +85,12 @@ export function CouponTable({
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-6 font-medium">Code</th>
-              <th className="pb-2 pr-6 font-medium">Discount</th>
-              <th className="pb-2 pr-6 font-medium">Courses</th>
-              <th className="pb-2 pr-6 font-medium">Redemptions</th>
-              <th className="pb-2 pr-6 font-medium">Status</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="pb-2 pe-6 font-medium">Code</th>
+              <th className="pb-2 pe-6 font-medium">Discount</th>
+              <th className="pb-2 pe-6 font-medium">Courses</th>
+              <th className="pb-2 pe-6 font-medium">Redemptions</th>
+              <th className="pb-2 pe-6 font-medium">Status</th>
               <th className="pb-2 font-medium" />
             </tr>
           </thead>
@@ -100,7 +100,7 @@ export function CouponTable({
                 className="whitespace-nowrap border-b border-border last:border-0"
                 key={c.id}
               >
-                <td className="min-w-0 py-3 pr-6">
+                <td className="min-w-0 py-3 pe-6">
                   <p className="font-mono font-medium">{c.code}</p>
                   {c.description && (
                     <p className="truncate text-xs text-muted-foreground">
@@ -108,23 +108,23 @@ export function CouponTable({
                     </p>
                   )}
                 </td>
-                <td className="py-3 pr-6 text-muted-foreground">
+                <td className="py-3 pe-6 text-muted-foreground">
                   {formatDiscount(c, money)}
                 </td>
-                <td className="min-w-0 max-w-64 truncate py-3 pr-6 text-muted-foreground">
+                <td className="min-w-0 max-w-64 truncate py-3 pe-6 text-muted-foreground">
                   {formatScope(c, courseTitleById)}
                 </td>
-                <td className="py-3 pr-6 text-muted-foreground">
+                <td className="py-3 pe-6 text-muted-foreground">
                   {formatRedemptions(c)}
                 </td>
-                <td className="py-3 pr-6">
+                <td className="py-3 pe-6">
                   {c.is_active ? (
                     <Badge variant="default">Active</Badge>
                   ) : (
                     <Badge variant="secondary">Inactive</Badge>
                   )}
                 </td>
-                <td className="py-3 text-right">
+                <td className="py-3 text-end">
                   <div className="flex justify-end gap-2">
                     <EditCouponDialog
                       coupon={c}

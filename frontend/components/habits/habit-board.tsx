@@ -192,7 +192,7 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
         <div
           className={cn(
             "flex flex-wrap gap-1.5",
-            grid ? "items-center" : "flex-col items-end border-l border-border/50 pl-3",
+            grid ? "items-center" : "flex-col items-end border-s border-border/50 ps-3",
           )}
         >
           {allTags.map((tag) => (

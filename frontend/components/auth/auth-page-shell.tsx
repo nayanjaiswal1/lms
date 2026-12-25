@@ -44,12 +44,12 @@ export function AuthPageShell({
         </header>
 
         <div className="m-auto flex w-full max-w-sm flex-col gap-8">
-          <div className="flex flex-col gap-2 text-center sm:text-left">
+          <div className="flex flex-col gap-2 text-center sm:text-start">
             <h1>{title}</h1>
             <p className="text-muted-foreground">{description}</p>
           </div>
           {children}
-          <div className="flex flex-col gap-2 text-center text-sm text-muted-foreground sm:text-left">
+          <div className="flex flex-col gap-2 text-center text-sm text-muted-foreground sm:text-start">
             {footerExtra}
             <p>
               {alternatePrompt}{" "}
@@ -60,7 +60,7 @@ export function AuthPageShell({
           </div>
         </div>
 
-        <footer className="text-center text-xs text-muted-foreground sm:text-left">
+        <footer className="text-center text-xs text-muted-foreground sm:text-start">
           © {copyrightYear()} MindForge. All rights reserved.
         </footer>
       </section>

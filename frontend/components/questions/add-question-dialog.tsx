@@ -49,7 +49,7 @@ export function AddQuestionDialog({ topics, topic, trigger, open: openProp, onOp
     <Dialog onOpenChange={setOpen} open={open}>
       {openProp === undefined && (
         <DialogTrigger asChild>
-          {trigger ?? <Button><Plus aria-hidden className="mr-2 h-4 w-4" />Add question</Button>}
+          {trigger ?? <Button><Plus aria-hidden className="me-2 h-4 w-4" />Add question</Button>}
         </DialogTrigger>
       )}
       <DialogContent>

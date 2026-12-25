@@ -78,7 +78,7 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
                 value={[draft.fontSize]}
                 onValueChange={([fontSize]) => onChange({ fontSize })}
               />
-              <output className="w-12 text-right text-sm font-medium tabular-nums" htmlFor="ap-size">{draft.fontSize} px</output>
+              <output className="w-12 text-end text-sm font-medium tabular-nums" htmlFor="ap-size">{draft.fontSize} px</output>
               {UI_FONT_SIZE_PRESETS.map((p) => (
                 <Button
                   aria-pressed={draft.fontSize === p.value}

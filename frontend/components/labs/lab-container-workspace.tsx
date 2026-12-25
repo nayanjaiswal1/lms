@@ -152,7 +152,7 @@ export function LabContainerWorkspace({
       ))}
 
       {!statusSlot && statusControl}
-      <div className="ml-auto flex items-center gap-3 shrink-0">{!endSlot && checkControl}</div>
+      <div className="ms-auto flex items-center gap-3 shrink-0">{!endSlot && checkControl}</div>
     </div>
   )
 
@@ -186,7 +186,7 @@ export function LabContainerWorkspace({
 
         {activePanel === "files" && (
           <div className="absolute inset-0 flex">
-            <aside className="w-56 shrink-0 border-r border-border overflow-hidden">
+            <aside className="w-56 shrink-0 border-e border-border overflow-hidden">
               <LabFileTree
                 files={filesState.files}
                 isBusy={filesState.isLoading || filesState.isSaving}

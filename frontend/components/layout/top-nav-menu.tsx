@@ -48,7 +48,7 @@ export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContent
                   <span className="truncate text-sm font-medium">{item.label}</span>
                   {item.description && <span className="line-clamp-2 text-xs text-muted-foreground">{item.description}</span>}
                 </span>
-                {onPath(item) && <Check aria-hidden className="ml-auto h-4 w-4 shrink-0" />}
+                {onPath(item) && <Check aria-hidden className="ms-auto h-4 w-4 shrink-0" />}
               </Link>
             </DropdownMenuItem>
           ))}

@@ -79,7 +79,7 @@ export function LabConsoleWorkspace({
         <div className="flex h-11 shrink-0 items-center gap-2 px-3">
           <TerminalSquare aria-hidden className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           <span className="text-xs font-medium text-foreground">Console</span>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ms-auto flex items-center gap-1">
             {drawerState !== "closed" && (
               <Button
                 aria-label={drawerState === "expanded" ? "Collapse console" : "Expand console"}

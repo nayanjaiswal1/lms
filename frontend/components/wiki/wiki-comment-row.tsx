@@ -41,7 +41,7 @@ export function WikiCommentRow({
   }
 
   return (
-    <div className={isReply ? "ml-8 mt-2" : "mt-4"}>
+    <div className={isReply ? "ms-8 mt-2" : "mt-4"}>
       <div className="rounded-lg border border-border bg-card p-3 text-sm">
         {isEditing ? (
           <form className="form-stack" onSubmit={(e) => handleSubmit(e, "edit")}>
@@ -78,7 +78,7 @@ export function WikiCommentRow({
       </div>
 
       {isReplying && (
-        <form className="ml-4 mt-2 form-stack" onSubmit={(e) => handleSubmit(e, "reply")}>
+        <form className="ms-4 mt-2 form-stack" onSubmit={(e) => handleSubmit(e, "reply")}>
           <Textarea disabled={pending} name="content" placeholder="Write a reply…" ref={(el) => el?.focus()} rows={2} />
           <div className="flex gap-2">
             <Button disabled={pending} size="sm" type="submit">{pending ? "Posting…" : "Reply"}</Button>

@@ -27,7 +27,7 @@ export function PlanningBottomNav() {
           >
             <span className="relative">
               <Icon aria-hidden className="size-5" />
-              {active && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-(--ae-brand-500)" />}
+              {active && <span className="absolute -end-1 -top-1 size-2 rounded-full bg-(--ae-brand-500)" />}
             </span>
             <span className={cn("mt-0.5 text-xs", active ? "font-bold" : "font-medium")}>{label}</span>
           </Link>

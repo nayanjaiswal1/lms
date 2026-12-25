@@ -28,7 +28,7 @@ export function CaptureMock() {
   };
 
   return (
-    <div aria-hidden className="mx-auto grid max-w-4xl items-center gap-4 text-left md:grid-cols-3">
+    <div aria-hidden className="mx-auto grid max-w-4xl items-center gap-4 text-start md:grid-cols-3">
       <ul className="flex flex-col gap-2">
         {INPUTS.map(({ icon: Icon, text }, index) => (
           <motion.li

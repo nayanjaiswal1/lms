@@ -38,7 +38,7 @@ export function ValidationPanel({ analysis, updates, recipe }: ValidationPanelPr
         {count("error") > 0 && <Badge className="badge-destructive" variant="outline">{count("error")} errors</Badge>}
         {count("warning") > 0 && <Badge className="badge-warning" variant="outline">{count("warning")} warnings</Badge>}
         {updates.length > 0 && <Badge className="badge-info" variant="outline">{updates.length} updates</Badge>}
-        <span className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="ms-auto flex items-center gap-3 text-xs text-muted-foreground">
           {analysis.difficulty && <Badge className={cn(`difficulty-${analysis.difficulty}`)} variant="outline">{analysis.difficulty}</Badge>}
           <span>
             {analysis.variant_count}

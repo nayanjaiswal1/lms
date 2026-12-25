@@ -39,7 +39,7 @@ export function ProfileHeader({ profile, uploadAction }: Props) {
   const pct = Math.min(100, Math.max(0, completion_score))
 
   return (
-    <header className="card-raised flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
+    <header className="card-raised flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-start">
       <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 112 112">
           <circle className="stroke-muted" cx="56" cy="56" fill="none" r={RING_RADIUS} strokeWidth="4" />

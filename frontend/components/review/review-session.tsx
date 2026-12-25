@@ -325,7 +325,7 @@ function McqOption({ option, picked, correct, disabled, keyHint, onPick }: McqOp
     <Button
       aria-keyshortcuts={String(keyHint)}
       className={cn(
-        "flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-lg border p-4 text-left font-normal shadow-card transition-[border-color,background-color,box-shadow,opacity] duration-fast",
+        "flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-lg border p-4 text-start font-normal shadow-card transition-[border-color,background-color,box-shadow,opacity] duration-fast",
         state,
       )}
       disabled={disabled}

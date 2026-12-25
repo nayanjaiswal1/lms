@@ -45,27 +45,27 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
       </div>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border text-left">
+          <tr className="border-b border-border text-start">
             <th className="py-2" scope="col">Item</th>
-            <th className="py-2 text-right" scope="col">Amount</th>
+            <th className="py-2 text-end" scope="col">Amount</th>
           </tr>
         </thead>
         <tbody className="tabular-nums">
           <tr>
             <td className="py-2">{item}</td>
-            <td className="py-2 text-right">{money(invoice.total_cents - invoice.tax_cents)}</td>
+            <td className="py-2 text-end">{money(invoice.total_cents - invoice.tax_cents)}</td>
           </tr>
           {tax_name && (
             <tr>
               <td className="py-2">{tax_name} ({percent(tax_rate_bp)})</td>
-              <td className="py-2 text-right">{money(invoice.tax_cents)}</td>
+              <td className="py-2 text-end">{money(invoice.tax_cents)}</td>
             </tr>
           )}
         </tbody>
         <tfoot className="tabular-nums">
           <tr className="border-t border-border font-medium">
-            <th className="py-2 text-left" scope="row">Total</th>
-            <td className="py-2 text-right">{money(invoice.total_cents)}</td>
+            <th className="py-2 text-start" scope="row">Total</th>
+            <td className="py-2 text-end">{money(invoice.total_cents)}</td>
           </tr>
         </tfoot>
       </table>

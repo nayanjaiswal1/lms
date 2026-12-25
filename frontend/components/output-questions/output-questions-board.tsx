@@ -51,7 +51,7 @@ export function OutputQuestionsBoard({ courseTitle, courseSlug, questions }: Out
     <FormProvider {...form}>
       <form noValidate onSubmit={check}>
         <div className="sticky top-0 z-sticky flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur">
-          <p aria-live="polite" className="mr-auto font-mono text-xs">
+          <p aria-live="polite" className="me-auto font-mono text-xs">
             {grade ? (
               <>
                 <span className="font-semibold text-foreground">{grade.correct}/{grade.attempted}</span>

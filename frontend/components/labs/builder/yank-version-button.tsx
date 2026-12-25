@@ -54,7 +54,7 @@ export function YankVersionButton({ blockId, versionId, version }: YankVersionBu
   return (
     <>
       <Button disabled={pending} size="sm" type="button" variant="outline" onClick={preview}>
-        <Ban aria-hidden className="mr-2 h-4 w-4" />
+        <Ban aria-hidden className="me-2 h-4 w-4" />
         Yank
       </Button>
       <Dialog open={labs !== null} onOpenChange={(open) => !open && setLabs(null)}>
@@ -71,7 +71,7 @@ export function YankVersionButton({ blockId, versionId, version }: YankVersionBu
               <p className="font-semibold">
                 {labs.length} published lab{labs.length === 1 ? "" : "s"} built from it:
               </p>
-              <ul className="list-disc pl-5 text-muted-foreground">
+              <ul className="list-disc ps-5 text-muted-foreground">
                 {labs.map((l) => (
                   <li key={l.id}>{l.title}</li>
                 ))}

@@ -73,32 +73,32 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-2 pr-4 font-medium">Learner</th>
-                <th className="py-2 pr-4 font-medium">Groups</th>
-                <th className="py-2 pr-4 font-medium">Courses</th>
-                <th className="py-2 pr-4 font-medium">Complete</th>
-                <th className="py-2 pr-4 font-medium">Last active</th>
-                <th className="py-2 pr-4 font-medium">Best score</th>
+              <tr className="text-start text-muted-foreground">
+                <th className="py-2 pe-4 font-medium">Learner</th>
+                <th className="py-2 pe-4 font-medium">Groups</th>
+                <th className="py-2 pe-4 font-medium">Courses</th>
+                <th className="py-2 pe-4 font-medium">Complete</th>
+                <th className="py-2 pe-4 font-medium">Last active</th>
+                <th className="py-2 pe-4 font-medium">Best score</th>
                 <th className="py-2 font-medium">Assessment time</th>
               </tr>
             </thead>
             <tbody>
               {page.items.map((r) => (
                 <tr className="border-t border-border" key={r.user_id}>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     <Link className="font-medium text-foreground hover:underline" href={`${ROUTES.ORG_REPORTS_SKILLS}${reportQuery({ user_id: r.user_id })}`}>
                       {r.name}
                     </Link>
                     <div className="text-xs text-muted-foreground">{r.email}</div>
                   </td>
-                  <td className="py-2 pr-4">{r.groups.length ? r.groups.join(", ") : "—"}</td>
-                  <td className="py-2 pr-4 tabular-nums">{r.enrolled_courses}</td>
-                  <td className="py-2 pr-4 tabular-nums">{r.percent_complete}%</td>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">{r.groups.length ? r.groups.join(", ") : "—"}</td>
+                  <td className="py-2 pe-4 tabular-nums">{r.enrolled_courses}</td>
+                  <td className="py-2 pe-4 tabular-nums">{r.percent_complete}%</td>
+                  <td className="py-2 pe-4">
                     {r.last_active_at ? formatDate(r.last_active_at) : "Never"}
                   </td>
-                  <td className="py-2 pr-4 tabular-nums">
+                  <td className="py-2 pe-4 tabular-nums">
                     {r.best_score_percent === null ? "—" : `${Math.round(r.best_score_percent)}%`}
                   </td>
                   <td className="py-2 tabular-nums">{formatMinutes(r.assessment_seconds)}</td>

@@ -21,7 +21,7 @@ export function LessonDropoffTable({ lessons, total }: LessonDropoffTableProps) 
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Lesson</th>
               <th className="pb-2 font-medium">Started</th>
               <th className="pb-2 font-medium">Completed</th>
@@ -32,13 +32,13 @@ export function LessonDropoffTable({ lessons, total }: LessonDropoffTableProps) 
           <tbody className="divide-y divide-border">
             {lessons.map((l) => (
               <tr className="whitespace-nowrap" key={l.module_id}>
-                <td className="max-w-xs py-3 pr-4">
+                <td className="max-w-xs py-3 pe-4">
                   <p className="truncate font-medium">{l.title}</p>
                   <p className="truncate text-xs text-muted-foreground">{l.section_title}</p>
                 </td>
-                <td className="py-3 pr-4">{l.started}</td>
-                <td className="py-3 pr-4">{l.completed}</td>
-                <td className="py-3 pr-4">{Math.round(l.completion_rate)}%</td>
+                <td className="py-3 pe-4">{l.started}</td>
+                <td className="py-3 pe-4">{l.completed}</td>
+                <td className="py-3 pe-4">{Math.round(l.completion_rate)}%</td>
                 <td className="py-3 text-muted-foreground">{l.drop_off}</td>
               </tr>
             ))}

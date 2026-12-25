@@ -50,22 +50,22 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
 
   return (
     <tr className={cn("group whitespace-nowrap", selected && "bg-accent/40")}>
-      <th className="sticky left-0 z-raised border-r border-border bg-card p-2 text-left font-normal">
+      <th className="sticky start-0 z-raised border-e border-border bg-card p-2 text-start font-normal">
         <div className="flex items-center gap-1.5">
           {clickable ? (
             <Button aria-expanded={selected}
-              className="flex min-w-0 flex-1 items-center gap-1.5 text-left hover:text-primary"
+              className="flex min-w-0 flex-1 items-center gap-1.5 text-start hover:text-primary"
               type="button"
               variant="unstyled"
               onClick={onSelect}
             >
               <HabitIcon className="size-3 shrink-0 text-muted-foreground" fallback={rowFallbackIcon} icon={habit.icon} />
-              <span className="min-w-0 flex-1 truncate pr-1">{habit.name}</span>
+              <span className="min-w-0 flex-1 truncate pe-1">{habit.name}</span>
             </Button>
           ) : (
             <>
               <HabitIcon className="size-3 shrink-0 text-muted-foreground" fallback={rowFallbackIcon} icon={habit.icon} />
-              <span className="min-w-0 flex-1 truncate pr-1">{habit.name}</span>
+              <span className="min-w-0 flex-1 truncate pe-1">{habit.name}</span>
             </>
           )}
         </div>
@@ -76,7 +76,7 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
         const missed =
           cell.interactive && !done && cell.endDay <= elapsed && target === 1 && dateAt(month, cell.endDay) >= createdOn;
         return (
-          <td className="h-9 border-l border-border p-0 text-center" colSpan={cell.endDay - cell.startDay + 1} key={cell.period}>
+          <td className="h-9 border-s border-border p-0 text-center" colSpan={cell.endDay - cell.startDay + 1} key={cell.period}>
             {cell.interactive ? (
               <Button aria-label={
                   target > 1
@@ -104,17 +104,17 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
           </td>
         );
       })}
-      <td className="border-l border-border p-2 text-center text-muted-foreground">
+      <td className="border-s border-border p-2 text-center text-muted-foreground">
         {doneCount}/{interactiveCells.length}
       </td>
-      <td className="border-l border-border p-2 text-center">
+      <td className="border-s border-border p-2 text-center">
         {streak > 0 && (
           <Badge className="border-transparent bg-primary/10 text-primary" variant="outline">
             {streak} {streak === 1 ? "DAY" : "DAYS"}
           </Badge>
         )}
       </td>
-      <td className="border-l border-border p-1 text-center">
+      <td className="border-s border-border p-1 text-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

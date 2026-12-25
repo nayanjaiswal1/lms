@@ -87,7 +87,7 @@ export function DocTab({ workspaceId, item, doc, members }: DocTabProps) {
             The spec changed since you opened it — reload before reviewing.
           </span>
           <Button size="sm" variant="outline" onClick={() => { setStale(false); router.refresh(); }}>
-            <RefreshCw aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+            <RefreshCw aria-hidden className="me-1.5 h-3.5 w-3.5" />
             Reload
           </Button>
         </div>

@@ -30,7 +30,7 @@ export default async function HabitsPage({ searchParams }: HabitsPageProps) {
 
   return (
     <div className="page-container relative">
-        <div className="absolute right-4 top-4 z-raised flex items-center gap-2 print:hidden sm:right-6 sm:top-6">
+        <div className="absolute end-4 top-4 z-raised flex items-center gap-2 print:hidden sm:end-6 sm:top-6">
           <HabitExportButton />
           <HabitViewSwitch />
           <AccessGate feature={FEATURES.WHAT_NOW} mode="hide">

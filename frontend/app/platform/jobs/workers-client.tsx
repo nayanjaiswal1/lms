@@ -44,11 +44,11 @@ export function WorkersClient({ initialData }: Props) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="w-full pt-3 pb-2 pl-4 pr-6 font-medium">Instance ID</th>
-              <th className="pt-3 pb-2 pr-6 font-medium">Slots</th>
-              <th className="pt-3 pb-2 pr-6 font-medium">Last Seen</th>
-              <th className="pt-3 pb-2 pr-4 font-medium">Role</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="w-full pt-3 pb-2 ps-4 pe-6 font-medium">Instance ID</th>
+              <th className="pt-3 pb-2 pe-6 font-medium">Slots</th>
+              <th className="pt-3 pb-2 pe-6 font-medium">Last Seen</th>
+              <th className="pt-3 pb-2 pe-4 font-medium">Role</th>
             </tr>
           </thead>
           <tbody>
@@ -61,12 +61,12 @@ export function WorkersClient({ initialData }: Props) {
 
               return (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={worker.instance_id}>
-                  <td className="max-w-0 py-3 pl-4 pr-6">
+                  <td className="max-w-0 py-3 ps-4 pe-6">
                     <span className="block min-w-0 truncate font-mono text-xs" title={worker.instance_id}>
                       {worker.instance_id}
                     </span>
                   </td>
-                  <td className="py-3 pr-6">
+                  <td className="py-3 pe-6">
                     {/* eslint-disable-next-line no-restricted-syntax -- table column minimum width constraint is intentional */}
                     <div className="flex items-center gap-2 min-w-[120px]">
                       <div className="progress-track flex-1">
@@ -81,10 +81,10 @@ export function WorkersClient({ initialData }: Props) {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 pr-6 text-muted-foreground">
+                  <td className="py-3 pe-6 text-muted-foreground">
                     {relativeTime(worker.last_seen)}
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4">
                     {isLeader ? (
                       <Badge className="gap-1" variant="default">
                         <span aria-hidden>★</span> Leader

@@ -18,7 +18,7 @@ export default async function ArchivedCoursesPage() {
       <PageHeader description={COPY.ARCHIVED_SUBTITLE} title={COPY.ARCHIVED_TITLE}>
         <Button asChild variant="outline">
           <Link href={ROUTES.COURSES}>
-            <ArrowLeft aria-hidden className="mr-2 h-4 w-4" />
+            <ArrowLeft aria-hidden className="me-2 h-4 w-4" />
             My Courses
           </Link>
         </Button>

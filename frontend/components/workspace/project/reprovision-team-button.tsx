@@ -23,7 +23,7 @@ export function ReprovisionTeamButton({ teamId }: ReprovisionTeamButtonProps) {
 
   return (
     <Button disabled={pending} size="sm" variant="outline" onClick={run}>
-      <RefreshCw aria-hidden className="mr-1.5 h-4 w-4" />
+      <RefreshCw aria-hidden className="me-1.5 h-4 w-4" />
       {pending ? "Queuing…" : "Reprovision"}
     </Button>
   );

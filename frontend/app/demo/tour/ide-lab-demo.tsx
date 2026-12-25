@@ -67,14 +67,14 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
                 <RotateCcw aria-hidden className="h-3.5 w-3.5" />
               </Button>
               <Button size="sm" onClick={() => setExec((e) => ({ files: ws.files, run: e.run + 1, results: null }))}>
-                <Play aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                <Play aria-hidden className="me-1.5 h-3.5 w-3.5" />
                 Run
               </Button>
             </div>
           </div>
 
           <div className="grid min-w-0 md:grid-cols-[12rem_1fr]">
-            <aside aria-label="Explorer" className="border-b border-border bg-muted/50 p-2 md:border-b-0 md:border-r">
+            <aside aria-label="Explorer" className="border-b border-border bg-muted/50 p-2 md:border-b-0 md:border-e">
               <p className="mb-1 flex items-center gap-2 px-2 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 <Files aria-hidden className="h-3.5 w-3.5" />
                 Explorer
@@ -106,7 +106,7 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
                   <Button
                     aria-selected={name === ws.active}
                     className={cn(
-                      "h-auto rounded-none border-r border-border px-4 py-2 font-mono text-xs",
+                      "h-auto rounded-none border-e border-border px-4 py-2 font-mono text-xs",
                       name === ws.active ? "bg-background text-foreground" : "bg-muted/50 text-muted-foreground",
                     )}
                     key={name}
@@ -142,7 +142,7 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
                 onResults={(results) => setExec((e) => ({ ...e, results }))}
               />
             </div>
-            <div className="flex min-w-0 flex-col gap-2 border-t border-border p-4 md:border-l md:border-t-0">
+            <div className="flex min-w-0 flex-col gap-2 border-t border-border p-4 md:border-s md:border-t-0">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Terminal</p>
               <pre className="min-h-64 flex-1 overflow-x-auto whitespace-pre rounded-md bg-muted p-3 font-mono text-xs" role="log">
                 {terminal}

@@ -67,7 +67,7 @@ export function MobileNav({ user }: Props) {
           </div>
         )}
         {user && (
-          <div className="ml-auto flex shrink-0 items-center">
+          <div className="ms-auto flex shrink-0 items-center">
             <WhatsNewDialog />
             <NotificationBell />
           </div>
@@ -109,7 +109,7 @@ export function MobileNav({ user }: Props) {
         aria-label="Main navigation"
         className={cn(
           "sidebar-drawer transition-transform",
-          open ? "translate-x-0" : "-translate-x-full",
+          open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
         )}
         inert={!open}
       >
@@ -148,7 +148,7 @@ export function MobileNav({ user }: Props) {
             >
               <span className="relative inline-flex">
                 <item.icon aria-hidden className="h-5 w-5" />
-                <NavLinkHint className="absolute -right-0.5 -top-0.5" />
+                <NavLinkHint className="absolute -end-0.5 -top-0.5" />
               </span>
               <span className="bottom-nav-item-label">{item.label}</span>
             </Link>

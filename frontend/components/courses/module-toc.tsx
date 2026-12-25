@@ -28,13 +28,13 @@ export function ModuleToc({ entries, title = "On this page", renderTrailing, cla
   return (
     <nav aria-label={title} className={cn("flex flex-col gap-2", className)}>
       <p className="section-label border-b border-border pb-2">{title}</p>
-      <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto pr-2">
+      <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto pe-2">
         {entries.map((entry) => (
           <li key={entry.id} ref={entry.id === activeId ? revealInList : undefined}>
             <a
               className={cn(
-                "flex items-center justify-between gap-2 border-l-2 border-border py-1 pl-3 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground",
-                entry.level === 2 ? "font-medium" : "pl-6",
+                "flex items-center justify-between gap-2 border-s-2 border-border py-1 ps-3 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground",
+                entry.level === 2 ? "font-medium" : "ps-6",
                 entry.id === activeId && "border-primary font-medium text-primary hover:text-primary",
               )}
               href={`#${entry.id}`}

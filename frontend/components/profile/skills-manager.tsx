@@ -143,8 +143,8 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
             {skills.map((skill) => (
               <li
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card pl-3 text-sm text-foreground lg:min-h-9",
-                  readonly && "pr-3"
+                  "inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card ps-3 text-sm text-foreground lg:min-h-9",
+                  readonly && "pe-3"
                 )}
                 key={skill.id}
               >

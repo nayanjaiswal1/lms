@@ -44,11 +44,11 @@ export default async function ReviewQueuePage({ params }: PageProps) {
         <ResponsiveTable className="mt-6">
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-3 pr-4 font-medium">Student</th>
-                <th className="pb-3 pr-4 font-medium">Assessment</th>
-                <th className="pb-3 pr-4 font-medium">Composite</th>
-                <th className="pb-3 pr-4 font-medium">Injection score</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+                <th className="pb-3 pe-4 font-medium">Student</th>
+                <th className="pb-3 pe-4 font-medium">Assessment</th>
+                <th className="pb-3 pe-4 font-medium">Composite</th>
+                <th className="pb-3 pe-4 font-medium">Injection score</th>
                 <th className="pb-3 font-medium">Flagged at</th>
                 <th className="pb-3" />
               </tr>
@@ -74,19 +74,19 @@ function ReviewRow({ item }: { item: ReviewQueueItem }) {
 
   return (
     <tr className="whitespace-nowrap">
-      <td className="py-3 pr-4">
+      <td className="py-3 pe-4">
         <span className="font-medium">{item.user_name}</span>
       </td>
-      <td className="py-3 pr-4 text-muted-foreground">{item.assessment_title}</td>
-      <td className="py-3 pr-4 tabular-nums">
+      <td className="py-3 pe-4 text-muted-foreground">{item.assessment_title}</td>
+      <td className="py-3 pe-4 tabular-nums">
         {item.composite_score !== null ? Math.round(item.composite_score) : "—"}
       </td>
-      <td className="py-3 pr-4">
+      <td className="py-3 pe-4">
         <Badge variant={item.injection_score >= 40 ? "destructive" : "secondary"}>
           {item.injection_score}
         </Badge>
       </td>
-      <td className="py-3 pr-4 text-muted-foreground">{flaggedAt}</td>
+      <td className="py-3 pe-4 text-muted-foreground">{flaggedAt}</td>
       <td className="py-3">
         <Button asChild size="sm" variant="outline">
           <Link href={ROUTES.assessmentResult(item.attempt_id)}>

@@ -194,7 +194,7 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile, titleError }: 
             />
             <Button
               aria-label="Remove cover image"
-              className="absolute right-2 top-2 h-7 w-7 rounded-full"
+              className="absolute end-2 top-2 h-7 w-7 rounded-full"
               size="icon"
               type="button"
               variant="secondary"

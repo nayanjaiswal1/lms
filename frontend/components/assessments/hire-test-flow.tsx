@@ -207,7 +207,7 @@ function TestRunner({
             {(q.content.options ?? []).map((opt) => {
               const isSelected = selected.includes(opt.id);
               return (
-                <Button className={`flex items-start gap-3 rounded-lg border p-4 text-left text-sm transition-colors duration-fast ease-smooth ${
+                <Button className={`flex items-start gap-3 rounded-lg border p-4 text-start text-sm transition-colors duration-fast ease-smooth ${
                     isSelected
                       ? "border-primary bg-primary/10 font-medium text-foreground"
                       : "border-border bg-card hover:border-primary/40 hover:bg-muted"

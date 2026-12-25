@@ -134,7 +134,7 @@ export function PathTableRow({
         <StatusIcon aria-hidden className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
       </Button>
 
-      <div className="flex min-w-0 flex-1 flex-col pl-1 leading-tight">
+      <div className="flex min-w-0 flex-1 flex-col ps-1 leading-tight">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             {safeHref(item.external_url) ? (
@@ -164,7 +164,7 @@ export function PathTableRow({
                 aria-label={item.is_starred ? "Unstar" : "Star"}
                 aria-pressed={item.is_starred}
                 className={cn(
-                  "relative ml-1 h-4 w-4 shrink-0 text-muted-foreground after:absolute after:-inset-2.5 hover:text-primary",
+                  "relative ms-1 h-4 w-4 shrink-0 text-muted-foreground after:absolute after:-inset-2.5 hover:text-primary",
                   item.is_starred && "text-primary",
                 )}
                 type="button"

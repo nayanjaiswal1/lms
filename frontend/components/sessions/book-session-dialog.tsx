@@ -127,7 +127,7 @@ export function BookSessionDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className={className} size="default">
-          <CalendarPlus aria-hidden className="mr-1.5 h-4 w-4" />
+          <CalendarPlus aria-hidden className="me-1.5 h-4 w-4" />
           {triggerLabel}
         </Button>
       </DialogTrigger>

@@ -32,7 +32,7 @@ export function PresenceStrip({ stats, questions }: { stats: PresenceStats | nul
               <span aria-hidden className="progress-track h-2 flex-1">
                 <span className="progress-fill block" style={{ "--progress": `${Math.round(((stats.buckets[i] ?? 0) / total) * 100)}%` } as React.CSSProperties} />
               </span>
-              <span className="w-10 text-right tabular-nums">{stats.buckets[i] ?? 0}</span>
+              <span className="w-10 text-end tabular-nums">{stats.buckets[i] ?? 0}</span>
             </li>
           ))}
         </ul>

@@ -12,7 +12,7 @@ const ROW = "grid grid-cols-[1fr_auto] items-center gap-4 px-5 sm:grid-cols-[2fr
 
 export function OrgMembersMock() {
   return (
-    <div aria-hidden className="overflow-hidden rounded-xl border border-border bg-card text-left shadow-lg">
+    <div aria-hidden className="overflow-hidden rounded-xl border border-border bg-card text-start shadow-lg">
       <div className="flex items-center justify-between gap-3 border-b border-border bg-muted px-5 py-4">
         <p className="text-sm font-semibold">Acme Institute · Members</p>
         <span className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background">Invite members</span>

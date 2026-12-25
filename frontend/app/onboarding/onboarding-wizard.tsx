@@ -58,7 +58,7 @@ export function OnboardingWizard() {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="relative flex flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-4 pb-4 pt-6 sm:px-6">
-        <Flame aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 text-primary/5 sm:h-72 sm:w-72" />
+        <Flame aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-56 w-56 text-primary/5 sm:h-72 sm:w-72" />
 
         <div className="relative flex w-full max-w-3xl flex-col gap-8">
           <header className="relative flex items-center">

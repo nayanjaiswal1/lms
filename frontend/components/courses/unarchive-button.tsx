@@ -28,7 +28,7 @@ export function UnarchiveButton({ courseId, courseTitle }: UnarchiveButtonProps)
 
   return (
     <Button aria-label={`Unarchive ${courseTitle}`} disabled={pending} size="sm" type="button" variant="outline" onClick={unarchive}>
-      <ArchiveRestore aria-hidden className="mr-2 h-4 w-4" />
+      <ArchiveRestore aria-hidden className="me-2 h-4 w-4" />
       Unarchive
     </Button>
   );

@@ -17,8 +17,8 @@ export function NotificationChannelMatrix({ notifications, showPush, onToggle }:
       <table className="w-full text-sm">
         <caption className="sr-only">Which notifications reach you by each channel</caption>
         <thead>
-          <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
-            <th className="py-2 pr-4 font-medium" scope="col">Category</th>
+          <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
+            <th className="py-2 pe-4 font-medium" scope="col">Category</th>
             {channels.map((c) => (
               <th className="w-20 py-2 text-center font-medium" key={c.value} scope="col">{c.label}</th>
             ))}
@@ -27,7 +27,7 @@ export function NotificationChannelMatrix({ notifications, showPush, onToggle }:
         <tbody className="divide-y divide-border">
           {NOTIFICATION_CATEGORY_OPTIONS.map((cat) => (
             <tr className="whitespace-nowrap" key={cat.value}>
-              <th className="whitespace-normal py-3 pr-4 text-left font-normal" scope="row">
+              <th className="whitespace-normal py-3 pe-4 text-start font-normal" scope="row">
                 <span className="block font-medium text-foreground">{cat.label}</span>
                 <span className="block text-xs text-muted-foreground">{cat.description}</span>
               </th>

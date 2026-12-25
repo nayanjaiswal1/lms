@@ -46,7 +46,7 @@ export function GenerateAnswerButton({ id }: { id: string }) {
       }
       variant="outline"
     >
-      <Sparkles aria-hidden className="mr-2 h-4 w-4" />
+      <Sparkles aria-hidden className="me-2 h-4 w-4" />
       {pending ? "Writing answer…" : "Generate model answer"}
     </Button>
   );
@@ -103,7 +103,7 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
         </div>
         {ai && (
           <Button disabled={pending} size="sm" type="submit">
-            <Sparkles aria-hidden className="mr-2 size-4" />
+            <Sparkles aria-hidden className="me-2 size-4" />
             {pending ? "Saving…" : "Grade with AI"}
           </Button>
         )}

@@ -70,7 +70,7 @@ export function PublicOverview({ course, currency, faqs, guest = false, wishlist
                     </summary>
 
                     {section.modules.length === 0 ? (
-                      <p className="border-t border-border px-6 py-3 pl-10 text-sm text-muted-foreground">No lessons yet.</p>
+                      <p className="border-t border-border px-6 py-3 ps-10 text-sm text-muted-foreground">No lessons yet.</p>
                     ) : (
                       <ul className="flex list-none flex-col">
                         {section.modules.map((mod) => {
@@ -95,10 +95,10 @@ export function PublicOverview({ course, currency, faqs, guest = false, wishlist
                           return (
                             <li className="border-t border-border first:border-t-0" key={mod.id}>
                               {isLocked ? (
-                                <div className="flex items-center gap-3 px-6 py-3 pl-10 text-sm text-muted-foreground">{row}</div>
+                                <div className="flex items-center gap-3 px-6 py-3 ps-10 text-sm text-muted-foreground">{row}</div>
                               ) : (
                                 <Link
-                                  className="flex items-center gap-3 px-6 py-3 pl-10 text-sm text-foreground transition-colors duration-fast hover:bg-muted"
+                                  className="flex items-center gap-3 px-6 py-3 ps-10 text-sm text-foreground transition-colors duration-fast hover:bg-muted"
                                   href={ROUTES.courseLearnModule(course.slug, mod.id)}
                                   prefetch={false}
                                 >

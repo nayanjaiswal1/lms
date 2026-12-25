@@ -39,7 +39,7 @@ export function LandingHeroStage({
   return (
     <section aria-labelledby="hero-heading" className="relative overflow-hidden bg-primary/5 pt-16 sm:pt-24">
       <div aria-hidden className={`absolute inset-0 ${styles.dotGrid}`} />
-      <div aria-hidden className="absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+      <div aria-hidden className="absolute -top-24 start-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
 
       <div className="page-container relative">
         <div className="mx-auto max-w-4xl text-center">
@@ -54,7 +54,7 @@ export function LandingHeroStage({
           </Reveal>
           <h1 className="mt-6 text-balance text-5xl font-extrabold leading-tight tracking-tight sm:text-7xl" id="hero-heading">
             {sentences.map((sentence, index) => (
-              <span className={`mr-3 inline-block last:mr-0 sm:mr-5 ${index === sentences.length - 1 ? "text-primary" : ""}`} key={sentence}>
+              <span className={`me-3 inline-block last:me-0 sm:me-5 ${index === sentences.length - 1 ? "text-primary" : ""}`} key={sentence}>
                 {sentence}
               </span>
             ))}
@@ -74,7 +74,7 @@ export function LandingHeroStage({
               <LandingStage>{stage}</LandingStage>
             </div>
           </div>
-          <div className="absolute -bottom-2 right-2 flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold shadow-lg sm:bottom-8 sm:-right-4">
+          <div className="absolute -bottom-2 end-2 flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold shadow-lg sm:bottom-8 sm:-end-4">
             <CircleCheck aria-hidden className="h-5 w-5 text-success" />
             {chip}
           </div>

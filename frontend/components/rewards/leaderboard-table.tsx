@@ -138,7 +138,7 @@ export function LeaderboardTable({
                 <p className={cn("truncate text-sm font-medium", isMe && "text-primary")}>
                   {entry.name}
                   {isMe && (
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>
+                    <span className="ms-1.5 text-xs font-normal text-muted-foreground">(you)</span>
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -148,7 +148,7 @@ export function LeaderboardTable({
 
               <p className="text-sm font-semibold tabular-nums">
                 {entry.total_xp.toLocaleString()}
-                <span className="ml-1 text-xs font-normal text-muted-foreground">XP</span>
+                <span className="ms-1 text-xs font-normal text-muted-foreground">XP</span>
               </p>
             </div>
 

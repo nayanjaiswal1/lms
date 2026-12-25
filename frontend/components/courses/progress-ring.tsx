@@ -22,7 +22,7 @@ export function ProgressRing({ pct, completed, total }: ProgressRingProps) {
       <TooltipTrigger asChild>
         <button
           aria-label={detail}
-          className="relative z-raised ml-auto h-9 w-9 shrink-0 rounded-full text-primary"
+          className="relative z-raised ms-auto h-9 w-9 shrink-0 rounded-full text-primary"
           type="button"
         >
           <svg aria-hidden className="h-full w-full" viewBox="0 0 36 36">

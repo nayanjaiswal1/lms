@@ -156,7 +156,7 @@ export default async function UserDetailPage({ params }: PageProps) {
             <Badge variant="destructive">account: {user.account_status}</Badge>
           )}
 
-          <span className="ml-auto text-sm text-muted-foreground">
+          <span className="ms-auto text-sm text-muted-foreground">
             Joined {formatDate(user.joined_at)}
           </span>
         </div>

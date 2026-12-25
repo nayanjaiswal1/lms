@@ -23,7 +23,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
   const visibleGroups = withPlatformGroups(drawer ? [groups[0], ...learnGroups, ...groups.slice(1)].filter(Boolean) : groups, user);
 
   return (
-    <div className="flex flex-col gap-6 flex-1 min-h-0 overflow-y-auto px-3 py-6 mr-1">
+    <div className="flex flex-col gap-6 flex-1 min-h-0 overflow-y-auto px-3 py-6 me-1">
       {visibleGroups.map((group, i) => (
         <div className="flex flex-col gap-1" key={group.label ?? `group-${i}`}>
           {group.label && !collapsed && (
@@ -56,12 +56,12 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
               >
                 <span className="relative inline-flex shrink-0">
                   <item.icon aria-hidden className="h-4 w-4 scale-90" />
-                  {collapsed && <NavLinkHint className="absolute -right-0.5 -top-0.5" />}
+                  {collapsed && <NavLinkHint className="absolute -end-0.5 -top-0.5" />}
                 </span>
                 {!collapsed && (
                   <>
                     {item.label}
-                    <NavLinkHint className="ml-auto" />
+                    <NavLinkHint className="ms-auto" />
                   </>
                 )}
               </HoverPrefetchLink>

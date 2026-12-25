@@ -33,7 +33,7 @@ export function CourseSidebarDrawer({
       <div className="app-subheader -mx-4 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:hidden">
         <Link
           aria-label="Back to course overview"
-          className="touch-target -ml-2 flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-foreground"
+          className="touch-target -ms-2 flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-foreground"
           href={ROUTES.course(course.slug)}
         >
           <ArrowLeft aria-hidden className="h-5 w-5" />
@@ -62,9 +62,9 @@ export function CourseSidebarDrawer({
         aria-hidden={!open}
         aria-label="Course contents"
         className={cn(
-          "fixed inset-y-0 right-0 z-modal flex w-72 sidebar-drawer-right flex-col border-l border-sidebar-border bg-sidebar transition-transform duration-normal ease-smooth lg:hidden",
+          "fixed inset-y-0 end-0 z-modal flex w-72 sidebar-drawer-right flex-col border-s border-sidebar-border bg-sidebar transition-transform duration-normal ease-smooth lg:hidden",
           "safe-top safe-bottom safe-right",
-          open ? "translate-x-0" : "translate-x-full",
+          open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full",
         )}
         inert={!open}
       >

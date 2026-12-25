@@ -47,7 +47,7 @@ export function LabPreviewPane({ sessionId, previewPort, ports, onSelectPort }: 
               >
                 :{port}
                 {process_name && (
-                  <span className="ml-1 text-muted-foreground">({process_name})</span>
+                  <span className="ms-1 text-muted-foreground">({process_name})</span>
                 )}
               </Button>
             ))}
@@ -57,7 +57,7 @@ export function LabPreviewPane({ sessionId, previewPort, ports, onSelectPort }: 
             App preview — port {previewPort}
           </span>
         )}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <Button
             aria-label="Reload preview"
             className="touch-target text-muted-foreground hover:text-foreground"

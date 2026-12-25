@@ -15,7 +15,7 @@ function OptionList({ item }: { item: ReviewItem }) {
   const correct = new Set(item.correct_answer?.selected ?? []);
   if (!item.options || item.options.length === 0) return null;
   return (
-    <ul aria-label="Answer options" className="flex flex-col gap-1.5 pl-6">
+    <ul aria-label="Answer options" className="flex flex-col gap-1.5 ps-6">
       {item.options.map((o) => {
         const isPicked = picked.has(o.id);
         const isCorrect = correct.has(o.id);
@@ -41,7 +41,7 @@ function OptionList({ item }: { item: ReviewItem }) {
 function BlankList({ item }: { item: ReviewItem }) {
   const given = answerList(item.answer, "blanks");
   return (
-    <ol aria-label="Blanks" className="flex flex-col gap-1.5 pl-6 text-sm">
+    <ol aria-label="Blanks" className="flex flex-col gap-1.5 ps-6 text-sm">
       {(item.correct_answer?.blanks ?? []).map((accepted, i) => (
         <li className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-border px-3 py-2" key={i}>
           <span>Blank {i + 1}: {given[i]?.trim() ? <code>{given[i]}</code> : <em>not answered</em>}</span>
@@ -66,7 +66,7 @@ function OrderReview({ item }: { item: ReviewItem }) {
   const lines = (ids: string[]) => ids.map((id) => text.get(id) ?? "");
   const given = answerList(item.answer, "order");
   return (
-    <div className="flex flex-col gap-3 pl-6 md:flex-row">
+    <div className="flex flex-col gap-3 ps-6 md:flex-row">
       <OrderColumn
         label={given.length > 0 ? "Your order" : "Not answered. Lines as shown"}
         lines={given.length > 0 ? lines(given) : (item.options ?? []).map((o) => o.text)}
@@ -104,12 +104,12 @@ export function ReviewRow({ item }: { item: ReviewItem }) {
       {item.type === "code_order" && <OrderReview item={item} />}
 
       {item.type === "coding" && item.coding_result && (
-        <p className="pl-6 text-xs text-muted-foreground">
+        <p className="ps-6 text-xs text-muted-foreground">
           Tests passed {item.coding_result.tests_passed}/{item.coding_result.tests_total} · {item.coding_result.status}
         </p>
       )}
 
-      {item.explanation && <p className="pl-6 text-sm text-muted-foreground"><InlineText text={item.explanation} /></p>}
+      {item.explanation && <p className="ps-6 text-sm text-muted-foreground"><InlineText text={item.explanation} /></p>}
     </article>
   );
 }

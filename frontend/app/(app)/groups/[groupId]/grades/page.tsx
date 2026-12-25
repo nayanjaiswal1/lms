@@ -53,23 +53,23 @@ export default async function GroupGradesPage({ params }: Props) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 pr-4 font-medium" scope="col">Name</th>
-                {PARTS.map((p) => <th className="pb-2 pr-4 font-medium" key={p.key} scope="col">{p.label}</th>)}
-                <th className="pb-2 pr-4 font-medium" scope="col">Final</th>
-                <th className="pb-2 pr-4 font-medium" scope="col">Course progress</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+                <th className="pb-2 pe-4 font-medium" scope="col">Name</th>
+                {PARTS.map((p) => <th className="pb-2 pe-4 font-medium" key={p.key} scope="col">{p.label}</th>)}
+                <th className="pb-2 pe-4 font-medium" scope="col">Final</th>
+                <th className="pb-2 pe-4 font-medium" scope="col">Course progress</th>
                 {is_staff && <th className="pb-2 font-medium" scope="col">Needs attention</th>}
               </tr>
             </thead>
             <tbody>
               {items.map((s) => (
                 <tr className="border-b border-border last:border-0" key={s.user_id}>
-                  <td className="py-3 pr-4 font-medium">{is_staff ? <UserLink userId={s.user_id}>{s.name}</UserLink> : s.name}</td>
-                  {PARTS.map((p) => <td className="py-3 pr-4 tabular-nums" key={p.key}>{percent(s[p.key])}</td>)}
-                  <td className="py-3 pr-4 tabular-nums">
+                  <td className="py-3 pe-4 font-medium">{is_staff ? <UserLink userId={s.user_id}>{s.name}</UserLink> : s.name}</td>
+                  {PARTS.map((p) => <td className="py-3 pe-4 tabular-nums" key={p.key}>{percent(s[p.key])}</td>)}
+                  <td className="py-3 pe-4 tabular-nums">
                     {s.final === null ? "–" : <Badge variant={s.passed ? "default" : "destructive"}>{s.final}%</Badge>}
                   </td>
-                  <td className="py-3 pr-4 tabular-nums">{pace(s)}</td>
+                  <td className="py-3 pe-4 tabular-nums">{pace(s)}</td>
                   {is_staff && (
                     <td className="py-3">
                       <div className="flex flex-wrap gap-1">

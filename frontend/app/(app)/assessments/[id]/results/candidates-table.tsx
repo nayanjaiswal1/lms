@@ -23,25 +23,25 @@ export function CandidatesTable({ page, loadMore }: { page: Page<PublicCandidate
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-            <th className="py-3 pr-4 font-medium">Candidate</th>
-            <th className="py-3 pr-4 font-medium">Email</th>
-            <th className="py-3 pr-4 font-medium">Status</th>
-            <th className="py-3 pr-4 font-medium">Score</th>
-            <th className="py-3 pr-4 font-medium">Result</th>
-            <th className="py-3 pr-4 font-medium">Duration</th>
+          <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+            <th className="py-3 pe-4 font-medium">Candidate</th>
+            <th className="py-3 pe-4 font-medium">Email</th>
+            <th className="py-3 pe-4 font-medium">Status</th>
+            <th className="py-3 pe-4 font-medium">Score</th>
+            <th className="py-3 pe-4 font-medium">Result</th>
+            <th className="py-3 pe-4 font-medium">Duration</th>
           </tr>
         </thead>
         <tbody>
           {candidates.map((c) => (
             <tr className="whitespace-nowrap border-b border-border/60" key={c.id}>
-              <td className="py-3 pr-4 font-medium">{c.name}</td>
-              <td className="py-3 pr-4 text-muted-foreground">{c.email}</td>
-              <td className="py-3 pr-4 capitalize text-muted-foreground">{c.status}</td>
-              <td className="py-3 pr-4 tabular-nums">
+              <td className="py-3 pe-4 font-medium">{c.name}</td>
+              <td className="py-3 pe-4 text-muted-foreground">{c.email}</td>
+              <td className="py-3 pe-4 capitalize text-muted-foreground">{c.status}</td>
+              <td className="py-3 pe-4 tabular-nums">
                 {c.percentage !== undefined ? `${Math.round(c.percentage)}%` : "—"}
               </td>
-              <td className="py-3 pr-4">
+              <td className="py-3 pe-4">
                 {c.passed === undefined ? (
                   <span className="text-muted-foreground">—</span>
                 ) : c.passed ? (
@@ -50,7 +50,7 @@ export function CandidatesTable({ page, loadMore }: { page: Page<PublicCandidate
                   <span className="text-destructive">Failed</span>
                 )}
               </td>
-              <td className="py-3 pr-4 tabular-nums text-muted-foreground">
+              <td className="py-3 pe-4 tabular-nums text-muted-foreground">
                 {fmt(c.duration_sec)}
               </td>
             </tr>

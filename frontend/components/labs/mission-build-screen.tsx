@@ -36,7 +36,7 @@ export function MissionBuildScreen({ title }: MissionBuildScreenProps) {
         <p className="max-w-md truncate text-sm text-muted-foreground">{title}</p>
       </div>
 
-      <ol aria-live="polite" className="flex w-full max-w-xs flex-col gap-3 text-left">
+      <ol aria-live="polite" className="flex w-full max-w-xs flex-col gap-3 text-start">
         {MISSION_BUILD_STEPS.map((step, index) => {
           const done = index < current
           const active = index === current

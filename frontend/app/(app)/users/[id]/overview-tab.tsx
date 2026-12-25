@@ -21,7 +21,7 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-foreground truncate">
           {entry.title}
-          {(entry.count ?? 0) > 1 && <span className="ml-1.5 text-xs text-muted-foreground">×{entry.count}</span>}
+          {(entry.count ?? 0) > 1 && <span className="ms-1.5 text-xs text-muted-foreground">×{entry.count}</span>}
         </p>
         {entry.summary && <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{entry.summary}</p>}
       </div>

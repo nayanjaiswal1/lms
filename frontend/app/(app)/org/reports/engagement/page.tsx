@@ -78,22 +78,22 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-muted-foreground">
-                  <th className="py-2 pr-4 font-medium">First active</th>
-                  <th className="py-2 pr-4 font-medium">Learners</th>
+                <tr className="text-start text-muted-foreground">
+                  <th className="py-2 pe-4 font-medium">First active</th>
+                  <th className="py-2 pe-4 font-medium">Learners</th>
                   {Array.from({ length: Math.max(0, months - 1) }, (_, i) => (
-                    <th className="py-2 pr-4 font-medium" key={i}>Month {i + 1}</th>
+                    <th className="py-2 pe-4 font-medium" key={i}>Month {i + 1}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {report.cohorts.map((c) => (
                   <tr className="border-t border-border tabular-nums" key={c.month}>
-                    <td className="py-2 pr-4">{monthLabel.format(new Date(c.month))}</td>
-                    <td className="py-2 pr-4">{c.learners}</td>
+                    <td className="py-2 pe-4">{monthLabel.format(new Date(c.month))}</td>
+                    <td className="py-2 pe-4">{c.learners}</td>
                     {Array.from({ length: Math.max(0, months - 1) }, (_, i) => {
                       const back = c.retained[i + 1];
-                      return <td className="py-2 pr-4" key={i}>{back === undefined ? "—" : `${Math.round((back / c.learners) * 100)}%`}</td>;
+                      return <td className="py-2 pe-4" key={i}>{back === undefined ? "—" : `${Math.round((back / c.learners) * 100)}%`}</td>;
                     })}
                   </tr>
                 ))}

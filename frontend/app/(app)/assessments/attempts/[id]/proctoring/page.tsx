@@ -89,7 +89,7 @@ export default async function ProctoringLogPage({ params, searchParams }: PagePr
             </p>
           </div>
           {attempt.percentage !== null && (
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-3xl font-bold tabular-nums">{Math.round(attempt.percentage)}%</p>
               {attempt.passed !== null && (
                 <Badge variant={attempt.passed ? "default" : "destructive"}>
@@ -190,7 +190,7 @@ export default async function ProctoringLogPage({ params, searchParams }: PagePr
                       </p>
                     )}
                   </div>
-                  <div className="shrink-0 text-right">
+                  <div className="shrink-0 text-end">
                     <p className="text-xs text-muted-foreground tabular-nums">
                       {ts.toLocaleTimeString()}
                     </p>

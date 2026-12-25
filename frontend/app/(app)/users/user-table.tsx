@@ -82,8 +82,8 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
-                <th className="pb-2 pr-6 font-medium">
+              <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
+                <th className="pb-2 pe-6 font-medium">
                   <span className="inline-flex items-center gap-3">
                     <Checkbox
                       aria-label="Select all users"
@@ -93,7 +93,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                     Name
                   </span>
                 </th>
-                <th className="pb-2 pr-6 font-medium">
+                <th className="pb-2 pe-6 font-medium">
                   <span className="inline-flex items-center gap-0.5">
                     Roles
                     <RoleLegend />
@@ -105,7 +105,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
             <tbody>
               {users.map((user) => (
                 <tr className="border-b border-border last:border-0 whitespace-nowrap" key={user.id}>
-                  <td className="py-3 pr-6">
+                  <td className="py-3 pe-6">
                     <div className="flex items-center gap-3 min-w-0">
                       {user.manageable ? (
                         <Checkbox
@@ -132,7 +132,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                         {user.status !== "active" && (
                           <span
                             aria-hidden
-                            className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${
+                            className={`absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${
                               user.status === "suspended" ? "bg-destructive" : "bg-muted-foreground"
                             }`}
                           />
@@ -145,7 +145,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                           </UserLink>
                           {user.status !== "active" && (
                             <sup
-                              className={`ml-1 font-semibold ${
+                              className={`ms-1 font-semibold ${
                                 user.status === "suspended" ? "text-destructive" : "text-muted-foreground"
                               }`}
                             >
@@ -153,7 +153,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                             </sup>
                           )}
                           {user.accountStatus && user.accountStatus !== "active" && (
-                            <sup className="ml-1 font-semibold text-destructive">{user.accountStatus}</sup>
+                            <sup className="ms-1 font-semibold text-destructive">{user.accountStatus}</sup>
                           )}
                         </div>
                         {user.title && <div className="text-xs text-foreground truncate">{user.title}</div>}
@@ -161,7 +161,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 pr-6">
+                  <td className="py-3 pe-6">
                     <div className="flex items-center gap-2 flex-wrap">
                       {user.orgRole && (
                         <Badge className={orgRoleBadgeClass(user.orgRole)} variant="outline">
@@ -171,7 +171,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                       <RoleBadges roleNames={user.roleNames} />
                     </div>
                   </td>
-                  <td className="py-3 text-right">
+                  <td className="py-3 text-end">
                     <div className="flex items-center justify-end gap-1">
                       <UserRowControls
                         accountStatus={user.accountStatus ?? "active"}

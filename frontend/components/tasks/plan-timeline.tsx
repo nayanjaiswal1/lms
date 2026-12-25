@@ -122,14 +122,14 @@ export function PlanTimeline({
               // eslint-disable-next-line no-restricted-syntax -- hour gridline offset is computed from PX_PER_HOUR, not expressible as a static token
               style={{ top: `${h * PX_PER_HOUR}px` }}
             >
-              <span className="absolute -translate-y-1/2 pl-2 text-xs text-muted-foreground">
+              <span className="absolute -translate-y-1/2 ps-2 text-xs text-muted-foreground">
                 {h === 0 ? "" : new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric" })}
               </span>
             </div>
           ))}
 
           <div
-            className="absolute inset-0 ml-14"
+            className="absolute inset-0 ms-14"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();

@@ -27,7 +27,7 @@ export function RegeneratePathButton({ pathId, label }: { pathId: string; label:
 
   return (
     <Button disabled={pending} size="sm" variant="outline" onClick={handleClick}>
-      <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
+      <RefreshCw aria-hidden className="me-2 h-4 w-4" />
       {pending ? "Starting…" : label}
     </Button>
   );

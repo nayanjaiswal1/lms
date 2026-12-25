@@ -34,13 +34,13 @@ function SocialField({
       <div className="relative flex items-center">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 flex items-center text-muted-foreground"
+          className="pointer-events-none absolute start-3 flex items-center text-muted-foreground"
         >
           {icon}
         </span>
         <Input
           autoComplete="url"
-          className="pl-9"
+          className="ps-9"
           defaultValue={defaultValue ?? ""}
           id={id}
           inputMode="url"

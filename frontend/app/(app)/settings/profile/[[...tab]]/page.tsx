@@ -88,7 +88,7 @@ export default async function SettingsProfilePage({
   return (
     <div className="space-y-6">
       <Link
-        className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         href={ROUTES.SETTINGS_PROFILE}
       >
         <ArrowLeft aria-hidden="true" size={16} />

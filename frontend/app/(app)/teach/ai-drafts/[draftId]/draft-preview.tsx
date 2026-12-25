@@ -46,7 +46,7 @@ function Coding({ content }: { content: CodingContent }) {
         </div>
       ))}
       {content.hints && content.hints.length > 0 && (
-        <ol aria-label="Hints" className="list-decimal pl-5 text-sm">{content.hints.map((h) => <li key={h}>{h}</li>)}</ol>
+        <ol aria-label="Hints" className="list-decimal ps-5 text-sm">{content.hints.map((h) => <li key={h}>{h}</li>)}</ol>
       )}
     </article>
   );

@@ -77,7 +77,7 @@ export default async function WikiPageEditPage({ params }: Props) {
             <WikiVersionHistory canRestore={canManage} pageId={page.id} />
             <Button asChild size="sm" variant="outline">
               <Link href={ROUTES.wikiPage(spaceSlug, ...path)}>
-                <Eye aria-hidden className="mr-2 h-4 w-4" />
+                <Eye aria-hidden className="me-2 h-4 w-4" />
                 View
               </Link>
             </Button>

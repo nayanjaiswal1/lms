@@ -28,7 +28,7 @@ const TICKET_STATUS_COPY: Record<string, string> = {
   assigned: "You have an assigned mentor.",
 };
 
-const PERSONAL_ROW = "card-base flex flex-col gap-3 p-4 border-l-4 border-l-primary sm:flex-row sm:items-center";
+const PERSONAL_ROW = "card-base flex flex-col gap-3 p-4 border-s-4 border-s-primary sm:flex-row sm:items-center";
 
 function ticketIdByMentor(tickets: Ticket[]): Map<string, string> {
   return new Map(

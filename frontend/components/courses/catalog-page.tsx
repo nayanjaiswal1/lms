@@ -236,19 +236,19 @@ export async function CatalogPage({
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <Link href={`${ROUTES.COURSES}?status=enrolled`}>
-              <BookOpen aria-hidden className="mr-2 h-4 w-4" />
+              <BookOpen aria-hidden className="me-2 h-4 w-4" />
               My courses
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link href={ROUTES.COURSES_WISHLIST}>
-              <Heart aria-hidden className="mr-2 h-4 w-4" />
+              <Heart aria-hidden className="me-2 h-4 w-4" />
               Wishlist
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link href={ROUTES.COURSES_ARCHIVED}>
-              <Archive aria-hidden className="mr-2 h-4 w-4" />
+              <Archive aria-hidden className="me-2 h-4 w-4" />
               {COURSE_ENROLLMENT_COPY.ARCHIVED_LINK}
             </Link>
           </Button>
@@ -256,13 +256,13 @@ export async function CatalogPage({
             <>
               <Button asChild variant="outline">
                 <Link href={ROUTES.BUNDLE_NEW}>
-                  <Library aria-hidden className="mr-2 h-4 w-4" />
+                  <Library aria-hidden className="me-2 h-4 w-4" />
                   New bundle
                 </Link>
               </Button>
               <Button asChild>
                 <Link href={ROUTES.COURSE_NEW}>
-                  <Plus aria-hidden className="mr-2 h-4 w-4" />
+                  <Plus aria-hidden className="me-2 h-4 w-4" />
                   New course
                 </Link>
               </Button>

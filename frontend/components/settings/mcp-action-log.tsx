@@ -118,7 +118,7 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
                       <span className="text-xs text-muted-foreground">
                         {entry.target_type}
                         {entry.target_id && (
-                          <span className="ml-1 font-mono text-foreground">#{entry.target_id.slice(0, 8)}</span>
+                          <span className="ms-1 font-mono text-foreground">#{entry.target_id.slice(0, 8)}</span>
                         )}
                       </span>
                     )}
@@ -128,7 +128,7 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
 
                   {canRevert && (
                     <Button size="sm" variant="outline" onClick={() => setRevertTarget(entry)}>
-                      <Undo2 aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                      <Undo2 aria-hidden className="me-1.5 h-3.5 w-3.5" />
                       Revert
                     </Button>
                   )}
@@ -140,17 +140,17 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
                   <ResponsiveTable>
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-border text-left text-muted-foreground">
-                          <th className="py-1.5 pr-4 font-medium">Field</th>
-                          <th className="py-1.5 pr-4 font-medium">Before</th>
+                        <tr className="border-b border-border text-start text-muted-foreground">
+                          <th className="py-1.5 pe-4 font-medium">Field</th>
+                          <th className="py-1.5 pe-4 font-medium">Before</th>
                           <th className="py-1.5 font-medium">After</th>
                         </tr>
                       </thead>
                       <tbody>
                         {changes.map((c) => (
                           <tr className="border-b border-border/60 align-top last:border-0" key={c.field}>
-                            <th className="py-1.5 pr-4 text-left font-medium text-muted-foreground" scope="row">{c.field}</th>
-                            <td className="break-words py-1.5 pr-4 text-muted-foreground">{c.before}</td>
+                            <th className="py-1.5 pe-4 text-start font-medium text-muted-foreground" scope="row">{c.field}</th>
+                            <td className="break-words py-1.5 pe-4 text-muted-foreground">{c.before}</td>
                             <td className="break-words py-1.5 text-foreground">{c.after}</td>
                           </tr>
                         ))}

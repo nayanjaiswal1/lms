@@ -39,7 +39,7 @@ export function HabitGrid({ habits, month, counts, metadata, onDelete, onToggle,
           <table className="w-full min-w-max border-collapse text-sm">
             <thead>
               <tr className="whitespace-nowrap">
-                <th className="sticky left-0 z-raised border-r border-b border-border bg-card p-2 text-left font-medium">
+                <th className="sticky start-0 z-raised border-e border-b border-border bg-card p-2 text-start font-medium">
                   Habit
                 </th>
                 {Array.from({ length: days }, (_, i) => {

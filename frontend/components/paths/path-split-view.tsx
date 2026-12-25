@@ -69,7 +69,7 @@ export function PathSplitView(props: PathSplitViewProps) {
           </ResizablePanel>
           <ResizableHandle withHandle orientation="horizontal" />
           <ResizablePanel defaultSize="68%" id="path-notes" minSize="30%">
-            <div className="min-h-0 h-full flex-1 overflow-y-auto pl-4 pt-3">
+            <div className="min-h-0 h-full flex-1 overflow-y-auto ps-4 pt-3">
               <PathNotesPanel
                 activeItemId={activeItemId}
                 isEditing={notesEditing}

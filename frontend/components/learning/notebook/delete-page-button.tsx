@@ -22,7 +22,7 @@ export function DeletePageButton({ topic, href }: { topic: string; href: string 
   return (
     <>
       <Button onClick={() => setOpen(true)} size="sm" variant="outline">
-        <Trash2 aria-hidden className="mr-2 h-4 w-4" />
+        <Trash2 aria-hidden className="me-2 h-4 w-4" />
         Delete page
       </Button>
       <ConfirmDialog

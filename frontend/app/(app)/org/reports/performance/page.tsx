@@ -37,19 +37,19 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-muted-foreground">
-                  <th className="py-2 pr-4 font-medium" scope="col">Course</th>
-                  <th className="py-2 pr-4 font-medium" scope="col">New learners</th>
+                <tr className="text-start text-muted-foreground">
+                  <th className="py-2 pe-4 font-medium" scope="col">Course</th>
+                  <th className="py-2 pe-4 font-medium" scope="col">New learners</th>
                   <th className="py-2 font-medium" scope="col">Finished so far</th>
                 </tr>
               </thead>
               <tbody>
                 {report.courses.map((c) => (
                   <tr className="border-t border-border tabular-nums" key={c.course_id}>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <Link className="font-medium hover:underline" href={ROUTES.orgReportsCourse(c.course_id)}>{c.title}</Link>
                     </td>
-                    <td className="py-2 pr-4">{c.enrolled}</td>
+                    <td className="py-2 pe-4">{c.enrolled}</td>
                     <td className="py-2">{c.completed} ({funnelPercent(c.completed, c.enrolled)}%)</td>
                   </tr>
                 ))}
@@ -67,17 +67,17 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-muted-foreground">
-                  <th className="py-2 pr-4 font-medium" scope="col">Question</th>
-                  <th className="py-2 pr-4 font-medium" scope="col">Learners who tried</th>
+                <tr className="text-start text-muted-foreground">
+                  <th className="py-2 pe-4 font-medium" scope="col">Question</th>
+                  <th className="py-2 pe-4 font-medium" scope="col">Learners who tried</th>
                   <th className="py-2 font-medium" scope="col">Got it right</th>
                 </tr>
               </thead>
               <tbody>
                 {report.questions.map((q) => (
                   <tr className="border-t border-border tabular-nums" key={q.question_id}>
-                    <td className="py-2 pr-4 font-medium">{plainSummary(q.title) || q.title}</td>
-                    <td className="py-2 pr-4">{q.tried}</td>
+                    <td className="py-2 pe-4 font-medium">{plainSummary(q.title) || q.title}</td>
+                    <td className="py-2 pe-4">{q.tried}</td>
                     <td className="py-2">{q.solved} ({funnelPercent(q.solved, q.tried)}%)</td>
                   </tr>
                 ))}

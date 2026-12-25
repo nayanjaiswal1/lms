@@ -163,7 +163,7 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
     <Dialog modal={false} open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <UserPlus aria-hidden className="mr-1.5 h-4 w-4" />
+          <UserPlus aria-hidden className="me-1.5 h-4 w-4" />
           Add people
         </Button>
       </DialogTrigger>
@@ -173,12 +173,12 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
           if ((e.target as HTMLElement).closest("search")) e.preventDefault();
         }}
       >
-        <DialogHeader className="flex-row items-center gap-2 pr-16 space-y-0">
+        <DialogHeader className="flex-row items-center gap-2 pe-16 space-y-0">
           {view === "history" ? (
             <>
               <Button
                 aria-label="Back to add people"
-                className="touch-target -ml-2 shrink-0"
+                className="touch-target -ms-2 shrink-0"
                 size="icon"
                 variant="ghost"
                 onClick={() => void setView("people")}
@@ -214,7 +214,7 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
               Use the search bar above to find people, or type “Name email@{PLACEHOLDER_DOMAIN}” to invite someone new.
             </p>
             <Button className="shrink-0" disabled={selected.size === 0 || submitting} onClick={() => void addSelected()}>
-              <Plus aria-hidden className="mr-1.5 h-4 w-4" />
+              <Plus aria-hidden className="me-1.5 h-4 w-4" />
               Add{selected.size > 0 ? ` (${selected.size})` : ""}
             </Button>
           </div>
@@ -232,7 +232,7 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
                 )}
               </p>
               <Button disabled={!parsedInvite || submitting} size="sm" onClick={() => void inviteNew()}>
-                <Plus aria-hidden className="mr-1.5 h-4 w-4" />
+                <Plus aria-hidden className="me-1.5 h-4 w-4" />
                 Invite
               </Button>
             </div>

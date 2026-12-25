@@ -215,7 +215,7 @@ function AssessmentRow({ assessment }: AssessmentRowProps) {
         <>
           {dueDateLabel}
           {attemptsLeft > 0 && attemptsLeft < assessment.max_attempts && (
-            <span className="ml-2 text-muted-foreground">
+            <span className="ms-2 text-muted-foreground">
               · {attemptsLeft} attempt{attemptsLeft !== 1 ? "s" : ""} left
             </span>
           )}

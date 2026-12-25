@@ -17,7 +17,7 @@ interface ModuleNavFooterProps {
   completeButton?: React.ReactNode;
 }
 
-const NEXT_CLASS = "col-start-2 flex min-w-0 items-center justify-end gap-3 rounded-lg border border-border p-4 text-right";
+const NEXT_CLASS = "col-start-2 flex min-w-0 items-center justify-end gap-3 rounded-lg border border-border p-4 text-end";
 
 export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeButton }: ModuleNavFooterProps) {
   if (!prevModule && !nextModule && !completeButton) return null;

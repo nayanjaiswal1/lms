@@ -54,7 +54,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                 >
                   <div className="relative aspect-[800/340] overflow-hidden rounded-lg">
                     <Image alt="" aria-hidden className="object-cover" fill loading="lazy" sizes="(min-width: 768px) 33vw, 100vw" src={cardArt(course.slug, course.title)} />
-                    <span className="absolute right-3 top-3 rounded-full bg-background/80 p-1.5 text-foreground">
+                    <span className="absolute end-3 top-3 rounded-full bg-background/80 p-1.5 text-foreground">
                       <ArrowUpRight
                         aria-hidden
                         className="h-4 w-4 transition-transform duration-normal ease-smooth group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -74,7 +74,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                       </span>
                     ) : null}
                     <DurationChip className="text-muted-foreground" days={course.duration_days} />
-                    <span className="ml-auto text-sm font-semibold">
+                    <span className="ms-auto text-sm font-semibold">
                       {course.is_free ? "Free" : formatMoney(course.price_cents, currency)}
                     </span>
                   </div>

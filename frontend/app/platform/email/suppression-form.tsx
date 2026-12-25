@@ -36,7 +36,7 @@ export function SuppressionForm() {
         value={search}
       />
       <form
-        className="flex w-full gap-2 sm:ml-auto sm:w-auto"
+        className="flex w-full gap-2 sm:ms-auto sm:w-auto"
         onSubmit={(e) => {
           e.preventDefault();
           add();

@@ -67,24 +67,24 @@ export default async function PlatformAiUsagePage({ searchParams }: { searchPara
               <ResponsiveTable>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                      <th className="pb-2 pr-6 font-medium">Day</th>
-                      <th className="pb-2 pr-6 text-right font-medium">Calls</th>
-                      <th className="pb-2 pr-6 text-right font-medium">Failed</th>
-                      <th className="pb-2 pr-6 text-right font-medium">User quota hits</th>
-                      <th className="pb-2 pr-6 text-right font-medium">Org budget hits</th>
-                      <th className="pb-2 text-right font-medium">Cost</th>
+                    <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                      <th className="pb-2 pe-6 font-medium">Day</th>
+                      <th className="pb-2 pe-6 text-end font-medium">Calls</th>
+                      <th className="pb-2 pe-6 text-end font-medium">Failed</th>
+                      <th className="pb-2 pe-6 text-end font-medium">User quota hits</th>
+                      <th className="pb-2 pe-6 text-end font-medium">Org budget hits</th>
+                      <th className="pb-2 text-end font-medium">Cost</th>
                     </tr>
                   </thead>
                   <tbody>
                     {report.series.map((d) => (
                       <tr className="whitespace-nowrap border-b border-border last:border-0" key={d.day}>
-                        <td className="py-3 pr-6">{formatDate(d.day)}</td>
-                        <td className="py-3 pr-6 text-right tabular-nums">{formatCount(d.calls)}</td>
-                        <td className="py-3 pr-6 text-right tabular-nums">{formatCount(d.failures)}</td>
-                        <td className="py-3 pr-6 text-right tabular-nums">{formatCount(d.quota_hits)}</td>
-                        <td className="py-3 pr-6 text-right tabular-nums">{formatCount(d.budget_hits)}</td>
-                        <td className="py-3 text-right font-medium tabular-nums">{formatUsd(d.cost_micros)}</td>
+                        <td className="py-3 pe-6">{formatDate(d.day)}</td>
+                        <td className="py-3 pe-6 text-end tabular-nums">{formatCount(d.calls)}</td>
+                        <td className="py-3 pe-6 text-end tabular-nums">{formatCount(d.failures)}</td>
+                        <td className="py-3 pe-6 text-end tabular-nums">{formatCount(d.quota_hits)}</td>
+                        <td className="py-3 pe-6 text-end tabular-nums">{formatCount(d.budget_hits)}</td>
+                        <td className="py-3 text-end font-medium tabular-nums">{formatUsd(d.cost_micros)}</td>
                       </tr>
                     ))}
                   </tbody>

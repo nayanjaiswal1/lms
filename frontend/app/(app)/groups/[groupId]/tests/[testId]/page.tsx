@@ -36,15 +36,15 @@ export default async function OfflineTestDetailPage({ params }: Props) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-              <th className="pb-2 pr-4 font-medium">Student</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+              <th className="pb-2 pe-4 font-medium">Student</th>
               <th className="pb-2 font-medium">Score</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {test.scores.map((s) => (
               <tr className="whitespace-nowrap" key={s.user_id}>
-                <td className="py-2.5 pr-4">
+                <td className="py-2.5 pe-4">
                   <div className="flex flex-col">
                     <span className="font-medium">{s.user_name}</span>
                     <span className="text-xs text-muted-foreground">{s.email}</span>

@@ -87,7 +87,7 @@ export function LabResourcesPanel({
                 <div className="flex flex-col gap-0.5">
                   {items.map((item, i) => (
                     <div
-                      className="text-xs font-mono text-muted-foreground truncate pl-2"
+                      className="text-xs font-mono text-muted-foreground truncate ps-2"
                       key={`${item.metadata?.namespace ?? "default"}/${item.metadata?.name ?? i}`}
                     >
                       {item.metadata?.namespace && item.metadata.namespace !== "default"

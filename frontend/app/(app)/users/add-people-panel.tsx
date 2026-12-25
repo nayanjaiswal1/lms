@@ -27,17 +27,17 @@ export function AddPeoplePanel({ orgId }: Props) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <UserPlus aria-hidden className="mr-1.5 h-4 w-4" />
+          <UserPlus aria-hidden className="me-1.5 h-4 w-4" />
           Add people
         </Button>
       </DialogTrigger>
       <DialogContent className="modal-responsive max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader className="flex-row items-center gap-2 pr-16 space-y-0">
+        <DialogHeader className="flex-row items-center gap-2 pe-16 space-y-0">
           {view === "history" ? (
             <>
               <Button
                 aria-label="Back to add people"
-                className="touch-target -ml-2 shrink-0"
+                className="touch-target -ms-2 shrink-0"
                 size="icon"
                 variant="ghost"
                 onClick={() => void setView("add")}

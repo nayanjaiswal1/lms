@@ -40,7 +40,7 @@ export function SubmissionGrader({ groupId, homework, submission }: SubmissionGr
         {submission.peer_total > 0 && (
           <Badge variant="outline">Peers: {submission.peer_rating ?? "–"} / 5 ({submission.peer_done} of {submission.peer_total})</Badge>
         )}
-        <Badge className="ml-auto" variant={submission.graded_at ? "default" : "secondary"}>
+        <Badge className="ms-auto" variant={submission.graded_at ? "default" : "secondary"}>
           {submission.graded_at ? `${submission.score} / ${homework.max_points}` : "Not graded"}
         </Badge>
       </summary>

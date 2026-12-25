@@ -36,7 +36,7 @@ function ContextBlock({ highlight }: { highlight: Highlight }) {
     return (
       <div className="flex flex-col gap-2">
         <p className="text-xs text-muted-foreground leading-relaxed">{snippet}</p>
-        <blockquote className="text-sm font-medium leading-relaxed text-foreground border-l-2 border-primary pl-3">
+        <blockquote className="text-sm font-medium leading-relaxed text-foreground border-s-2 border-primary ps-3">
           &ldquo;{selected}&rdquo;
         </blockquote>
       </div>

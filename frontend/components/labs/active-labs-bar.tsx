@@ -63,7 +63,7 @@ export function ActiveLabsBar() {
           <span
             aria-hidden
             className={cn(
-              "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-secondary",
+              "absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-secondary",
               isRunning ? "bg-success animate-pulse" : "bg-warning",
             )}
           />
@@ -108,7 +108,7 @@ export function ActiveLabsBar() {
             {statusLabel}
           </output>
           <LabTimer expiresAt={session.expires_at} onExpired={handleEnd} />
-          <div className="ml-auto flex items-center gap-1.5 pl-2">
+          <div className="ms-auto flex items-center gap-1.5 ps-2">
             <Button asChild className="h-7 w-20 px-2.5 text-xs" size="sm" title={COPY.RESUME_LABEL}>
               <Link href={ROUTES.labSession(session.session_id)}>
                 <Play aria-hidden className="h-3.5 w-3.5" />

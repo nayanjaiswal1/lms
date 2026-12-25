@@ -56,12 +56,12 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
     >
       {completed ? (
         <>
-          <CheckCircle2 aria-hidden className="mr-2 h-4 w-4" />
+          <CheckCircle2 aria-hidden className="me-2 h-4 w-4" />
           Completed
         </>
       ) : (
         <>
-          {locked ? <Lock aria-hidden className="mr-2 h-4 w-4" /> : <Check aria-hidden className="mr-2 h-4 w-4" />}
+          {locked ? <Lock aria-hidden className="me-2 h-4 w-4" /> : <Check aria-hidden className="me-2 h-4 w-4" />}
           Mark as complete
         </>
       )}

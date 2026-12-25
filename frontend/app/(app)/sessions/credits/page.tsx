@@ -77,25 +77,25 @@ export default async function SessionCreditsPage() {
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Date</th>
-                  <th className="pb-2 pr-6 font-medium">Reason</th>
-                  <th className="pb-2 pr-6 font-medium">Change</th>
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                  <th className="pb-2 pe-6 font-medium">Date</th>
+                  <th className="pb-2 pe-6 font-medium">Reason</th>
+                  <th className="pb-2 pe-6 font-medium">Change</th>
                   <th className="pb-2 font-medium">Note</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map((entry) => (
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={entry.id}>
-                    <td className="py-3 pr-6 text-muted-foreground">
+                    <td className="py-3 pe-6 text-muted-foreground">
                       {new Date(entry.created_at).toLocaleDateString(undefined, {
                         year: "numeric",
                         month: "short",
                         day: "numeric",
                       })}
                     </td>
-                    <td className="py-3 pr-6">{REASON_LABEL[entry.reason]}</td>
-                    <td className={cn("py-3 pr-6 font-medium", entry.delta >= 0 ? "text-success" : "text-destructive")}>
+                    <td className="py-3 pe-6">{REASON_LABEL[entry.reason]}</td>
+                    <td className={cn("py-3 pe-6 font-medium", entry.delta >= 0 ? "text-success" : "text-destructive")}>
                       {entry.delta >= 0 ? `+${entry.delta}` : entry.delta}
                     </td>
                     <td className="min-w-0 max-w-64 whitespace-normal py-3 text-muted-foreground">

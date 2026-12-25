@@ -36,13 +36,13 @@ export function LandingLoop({ eyebrow, title, body, steps }: LandingLoopProps) {
         <div className="mx-auto mt-10 max-w-3xl sm:grid sm:grid-cols-2 sm:gap-x-6">
           <LoopMock labels={steps.map((step) => step.label)} />
           <Stagger className="mt-2 sm:contents">
-            <ol className="flex flex-col gap-6 border-l-2 border-border pl-6 sm:contents">
+            <ol className="flex flex-col gap-6 border-s-2 border-border ps-6 sm:contents">
               {steps.map(({ label, description }, index) => (
                 <li className={cn("relative sm:text-center", SLOT[index])} key={label}>
                   <StaggerItem>
                     <span
                       aria-hidden
-                      className="absolute -left-7.5 top-1.5 h-3 w-3 rounded-full bg-fanout-sun sm:hidden"
+                      className="absolute -start-7.5 top-1.5 h-3 w-3 rounded-full bg-fanout-sun sm:hidden"
                     />
                     <Float delay={index * 0.7}>
                       <h3 className="text-xl font-semibold tracking-tight">{label}</h3>

@@ -69,10 +69,10 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           {mod.title}
         </span>
         {isLocked ? (
-          <Lock aria-label={mod.locked ? (mod.lock_reason ?? "Complete the previous lesson to unlock") : "Requires enrollment"} className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
+          <Lock aria-label={mod.locked ? (mod.lock_reason ?? "Complete the previous lesson to unlock") : "Requires enrollment"} className="ms-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
         ) : (
           mod.estimated_minutes && (
-            <span className="ml-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
+            <span className="ms-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
           )
         )}
       </>
@@ -86,7 +86,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
             <button
               type="button"
               aria-disabled="true"
-              className="flex cursor-not-allowed items-start gap-3 border-l-[3px] border-transparent py-2.5 pl-4 pr-3 text-left text-sm text-muted-foreground"
+              className="flex cursor-not-allowed items-start gap-3 border-s-[3px] border-transparent py-2.5 ps-4 pe-3 text-start text-sm text-muted-foreground"
             >
               {row}
             </button>
@@ -103,7 +103,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
       <Link
         aria-current={isCurrent ? "page" : undefined}
         className={cn(
-          "flex items-start gap-3 border-l-[3px] border-transparent py-2.5 pl-4 pr-3 text-sm text-foreground transition-colors duration-fast hover:bg-muted",
+          "flex items-start gap-3 border-s-[3px] border-transparent py-2.5 ps-4 pe-3 text-sm text-foreground transition-colors duration-fast hover:bg-muted",
           isCurrent && "border-primary bg-muted font-medium text-primary hover:bg-muted",
         )}
         href={ROUTES.courseLearnModule(course.slug, mod.id)}
@@ -127,10 +127,10 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         </div>
 
         <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label="Search lessons"
-            className="pl-9 pr-9 focus-visible:ring-offset-0"
+            className="ps-9 pe-9 focus-visible:ring-offset-0"
             placeholder="Search lessons…"
             type="text"
             value={query}
@@ -138,7 +138,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           />
           {isSearching && (
             <Button aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors duration-fast hover:text-foreground"
+              className="absolute end-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors duration-fast hover:text-foreground"
               type="button"
               variant="unstyled"
               onClick={() => setQuery("")}

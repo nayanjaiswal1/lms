@@ -19,7 +19,7 @@ export default async function WishlistPage() {
       <PageHeader description="Courses you saved for later." title="Wishlist">
         <Button asChild variant="outline">
           <Link href={ROUTES.COURSES}>
-            <ArrowLeft aria-hidden className="mr-2 h-4 w-4" />
+            <ArrowLeft aria-hidden className="me-2 h-4 w-4" />
             Back to courses
           </Link>
         </Button>

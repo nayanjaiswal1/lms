@@ -29,7 +29,7 @@ export function TaskSwitch() {
   const switchLink = <SwitchIconLink href={target} icon={Icon} label={label} />;
 
   return (
-    <div className="absolute right-4 top-4 z-raised flex items-center gap-2 sm:right-6 sm:top-6">
+    <div className="absolute end-4 top-4 z-raised flex items-center gap-2 sm:end-6 sm:top-6">
       <SwitchIconLink href={ROUTES.HABITS} icon={Repeat} label="Open Habits" />
       <SwitchIconLink href={pathname === ROUTES.NOW ? ROUTES.NOW_FOCUS_WALL : ROUTES.FOCUS_WALL} icon={StickyNote} label="Open Focus Wall" />
       {onPlan ? <AccessGate feature={FEATURES.WHAT_NOW} mode="hide">{switchLink}</AccessGate> : switchLink}

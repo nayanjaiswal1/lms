@@ -41,7 +41,7 @@ export function CodingItemPanel({ planId, roundId, item, itemIndex, isLast }: Co
 
   return (
     <div className="flex min-h-[520px] flex-col overflow-hidden rounded-lg border border-border lg:min-h-[640px] lg:flex-row">
-      <div className="flex flex-col gap-5 overflow-y-auto border-b border-border p-5 lg:w-[42%] lg:border-b-0 lg:border-r">
+      <div className="flex flex-col gap-5 overflow-y-auto border-b border-border p-5 lg:w-[42%] lg:border-b-0 lg:border-e">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Problem {itemIndex + 1} · {item.skill}
         </p>
@@ -94,7 +94,7 @@ export function CodingItemPanel({ planId, roundId, item, itemIndex, isLast }: Co
         <div className="flex-between gap-3 border-t border-border p-3">
           {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
           <Button
-            className="ml-auto"
+            className="ms-auto"
             disabled={pending || !code.trim()}
             onClick={() => formAction()}
           >

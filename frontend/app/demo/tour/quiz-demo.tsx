@@ -44,7 +44,7 @@ export function QuizDemo() {
           {question.options.map((option, i) => (
             <Button
               className={cn(
-                "flex h-auto w-full items-center justify-start rounded-lg border border-border px-4 py-2.5 text-left font-mono text-sm",
+                "flex h-auto w-full items-center justify-start rounded-lg border border-border px-4 py-2.5 text-start font-mono text-sm",
                 answered && i === question.answer && "border-success bg-success/10",
                 answered && i === state.picked && i !== question.answer && "border-destructive bg-destructive/10",
               )}

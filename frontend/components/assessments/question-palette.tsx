@@ -42,7 +42,7 @@ export function QuestionPalette({
 
   if (collapsed) {
     return (
-      <aside className="hidden lg:flex w-10 shrink-0 flex-col items-center border-l border-border bg-card/50 py-3">
+      <aside className="hidden lg:flex w-10 shrink-0 flex-col items-center border-s border-border bg-card/50 py-3">
         <Button
           aria-label="Show question palette"
           className="touch-target h-8 w-8"
@@ -57,7 +57,7 @@ export function QuestionPalette({
   }
 
   return (
-    <aside className="hidden lg:flex w-52 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border bg-card/50 p-4">
+    <aside className="hidden lg:flex w-52 shrink-0 flex-col gap-4 overflow-y-auto border-s border-border bg-card/50 p-4">
       <div className="flex-between">
         <span className="text-xs font-medium text-muted-foreground">Progress</span>
         <Button

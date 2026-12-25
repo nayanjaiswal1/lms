@@ -143,10 +143,10 @@ export function LibraryPickerDialog({ sectionId, open, onOpenChange, onAdded }: 
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-col gap-2">
               <div className="relative">
-                <Search aria-hidden className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search aria-hidden className="absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   aria-label="Search the library"
-                  className="pl-9"
+                  className="ps-9"
                   placeholder="Search labs, quizzes, notes…"
                   value={list.query}
                   onChange={(e) => handleQueryChange(e.target.value)}
@@ -180,7 +180,7 @@ export function LibraryPickerDialog({ sectionId, open, onOpenChange, onAdded }: 
               )}
               {list.items.map((item) => (
                 <Button className={cn(
-                    "touch-target flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors",
+                    "touch-target flex flex-col items-start gap-1 rounded-md border p-3 text-start transition-colors",
                     selection?.item.id === item.id
                       ? "border-primary bg-muted"
                       : "border-border hover:bg-muted/60",

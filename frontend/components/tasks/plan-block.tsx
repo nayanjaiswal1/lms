@@ -25,12 +25,12 @@ export function PlanBlock({ task, style, timeLabel, resizeHandlers, onDragStart,
   return (
     <div
       draggable
-      className="group absolute inset-x-0.5 z-raised flex flex-col gap-0.5 overflow-hidden rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-left text-xs"
+      className="group absolute inset-x-0.5 z-raised flex flex-col gap-0.5 overflow-hidden rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-start text-xs"
       style={style}
       onDragStart={onDragStart}
     >
       <Button aria-label={`Unschedule ${task.title}`}
-        className="absolute right-1 top-1 hidden h-4 w-4 items-center justify-center rounded-full bg-background text-muted-foreground group-hover:flex"
+        className="absolute end-1 top-1 hidden h-4 w-4 items-center justify-center rounded-full bg-background text-muted-foreground group-hover:flex"
         type="button"
         variant="unstyled"
         onClick={(e) => {

@@ -8,7 +8,7 @@ import { VoteButtons } from "@/components/interview-exp/vote-buttons";
 import { AddCommentForm } from "@/components/interview-exp/add-comment-form";
 import type { Comment } from "@/lib/server/interview-exp";
 
-const INDENT_CLASS = ["ml-0", "ml-3", "ml-6", "ml-9", "ml-12", "ml-14", "ml-16"];
+const INDENT_CLASS = ["ms-0", "ms-3", "ms-6", "ms-9", "ms-12", "ms-14", "ms-16"];
 
 interface CommentNodeProps {
   comment: Comment;
@@ -21,7 +21,7 @@ export function CommentNode({ comment, qnaId, depth = 0 }: CommentNodeProps) {
   const indent = INDENT_CLASS[Math.min(depth, INDENT_CLASS.length - 1)];
 
   return (
-    <div className={cn("flex flex-col gap-2 border-l border-border pl-3", indent)}>
+    <div className={cn("flex flex-col gap-2 border-s border-border ps-3", indent)}>
       <div className="flex gap-2">
         <VoteButtons myVote={comment.my_vote} score={comment.score} targetId={comment.id} targetType="comment" />
         <div className="flex flex-1 flex-col gap-1">

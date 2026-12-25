@@ -67,7 +67,7 @@ export function Sidebar({ user }: Props) {
             <span className="sr-only">Go to dashboard</span>
           </Link>
           {user && !collapsed && (
-            <div className="ml-auto flex items-center">
+            <div className="ms-auto flex items-center">
               <WhatsNewDialog />
               <NotificationBell />
             </div>
@@ -80,7 +80,7 @@ export function Sidebar({ user }: Props) {
 
       <Button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         className={cn(
-          "absolute top-9 -right-3 z-raised flex-center h-6 w-6 rounded-full",
+          "absolute top-9 -end-3 z-raised flex-center h-6 w-6 rounded-full",
           "border border-border bg-background text-muted-foreground shadow-card",
           "opacity-0 group-hover:opacity-100 hover:!opacity-100 hover:text-foreground hover:border-foreground/30",
           "transition-all duration-fast"

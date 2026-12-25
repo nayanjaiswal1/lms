@@ -65,7 +65,7 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">
                   {s.device_hint ?? "Unknown device"}
-                  {s.current && <Badge className="ml-2" variant="secondary">This device</Badge>}
+                  {s.current && <Badge className="ms-2" variant="secondary">This device</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {s.ip ? `${ipNetwork(s.ip)} · ` : ""}Signed in {formatOptionalDate(s.started_at)} · Active {formatOptionalDate(s.last_active_at)}

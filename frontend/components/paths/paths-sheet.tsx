@@ -17,13 +17,13 @@ export function PathsSheet({ paths }: PathsSheetProps) {
     <div className="table-responsive">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
+          <tr className="border-b text-start text-xs text-muted-foreground">
             <th className="px-3 py-2 font-medium">Name</th>
             <th className="px-3 py-2 font-medium">Category</th>
             <th className="px-3 py-2 font-medium">Duration</th>
             <th className="whitespace-nowrap px-3 py-2 font-medium">Status</th>
-            <th className="px-3 py-2 text-right font-medium">Items</th>
-            <th className="px-3 py-2 text-right font-medium">Progress</th>
+            <th className="px-3 py-2 text-end font-medium">Items</th>
+            <th className="px-3 py-2 text-end font-medium">Progress</th>
           </tr>
         </thead>
         <tbody>
@@ -41,13 +41,13 @@ export function PathsSheet({ paths }: PathsSheetProps) {
                 <td className="px-3 py-2 text-muted-foreground">{path.category ?? ""}</td>
                 <td className="px-3 py-2 text-muted-foreground">{path.duration_days ? formatDuration(path.duration_days) : ""}</td>
                 <td className="px-3 py-2">{status && <Badge variant="outline">{status}</Badge>}</td>
-                <td className="px-3 py-2 text-right tabular-nums">
+                <td className="px-3 py-2 text-end tabular-nums">
                   {path.solved_count}/{path.item_count}
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex items-center justify-end gap-2">
                     <ProgressRing className="stroke-primary" pct={pct} size={18} />
-                    <span className="w-9 text-right tabular-nums text-muted-foreground">{pct}%</span>
+                    <span className="w-9 text-end tabular-nums text-muted-foreground">{pct}%</span>
                   </div>
                 </td>
               </tr>

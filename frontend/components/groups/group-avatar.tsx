@@ -110,7 +110,7 @@ export function GroupAvatar({
           />
           <Button
             aria-label="Change group image"
-            className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background hover:bg-muted transition-colors duration-fast touch-target disabled:opacity-50"
+            className="absolute bottom-0 end-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background hover:bg-muted transition-colors duration-fast touch-target disabled:opacity-50"
             disabled={isUploading}
             type="button"
             variant="unstyled"
@@ -121,7 +121,7 @@ export function GroupAvatar({
           {displaySrc && (
             <Button
               aria-label="Remove group image"
-              className="absolute bottom-0 left-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background hover:bg-muted transition-colors duration-fast touch-target"
+              className="absolute bottom-0 start-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background hover:bg-muted transition-colors duration-fast touch-target"
               type="button"
               variant="unstyled"
               onClick={handleRemove}

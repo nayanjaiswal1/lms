@@ -129,7 +129,7 @@ export function ProctorPreflight({
                       className="h-full w-full object-cover"
                       stream={setup.stream}
                     />
-                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-ai px-2.5 py-1 text-xs font-semibold text-ai-foreground shadow">
+                    <span className="absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-ai px-2.5 py-1 text-xs font-semibold text-ai-foreground shadow">
                       <span aria-hidden className="block h-1.5 w-1.5 animate-pulse rounded-full bg-ai-foreground" />
                       Live
                     </span>
@@ -222,7 +222,7 @@ export function ProctorPreflight({
               <h2 className="font-semibold" id="step-camera">
                 Camera &amp; Microphone
               </h2>
-              <span className="ml-auto rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+              <span className="ms-auto rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
                 Required
               </span>
             </div>
@@ -282,7 +282,7 @@ export function ProctorPreflight({
               <h2 className="font-semibold" id="step-phone">
                 Secondary Camera via Phone
               </h2>
-              <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+              <span className="ms-auto rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                 Optional
               </span>
             </div>
@@ -298,10 +298,10 @@ export function ProctorPreflight({
                   aria-label="QR code to connect phone as secondary camera"
                   className="relative flex h-36 w-36 shrink-0 flex-col items-center justify-center self-center overflow-hidden rounded-lg border-2 border-dashed border-border bg-background p-2 sm:self-auto"
                 >
-                  <div className="absolute left-2 top-2 h-4 w-4 rounded-sm border-l-2 border-t-2 border-foreground/60" />
-                  <div className="absolute right-2 top-2 h-4 w-4 rounded-sm border-r-2 border-t-2 border-foreground/60" />
-                  <div className="absolute bottom-2 left-2 h-4 w-4 rounded-sm border-b-2 border-l-2 border-foreground/60" />
-                  <div className="absolute bottom-2 right-2 h-4 w-4 rounded-sm border-b-2 border-r-2 border-foreground/60" />
+                  <div className="absolute start-2 top-2 h-4 w-4 rounded-sm border-s-2 border-t-2 border-foreground/60" />
+                  <div className="absolute end-2 top-2 h-4 w-4 rounded-sm border-e-2 border-t-2 border-foreground/60" />
+                  <div className="absolute bottom-2 start-2 h-4 w-4 rounded-sm border-b-2 border-s-2 border-foreground/60" />
+                  <div className="absolute bottom-2 end-2 h-4 w-4 rounded-sm border-b-2 border-e-2 border-foreground/60" />
                   <QrCode aria-hidden className="h-16 w-16 text-foreground/70" />
                   <span className="mt-1 text-center text-xs leading-tight text-muted-foreground">
                     QR ready after launch

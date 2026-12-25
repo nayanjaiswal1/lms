@@ -102,12 +102,12 @@ export function LabStartButton({ lab, className, label = "Launch Lab", idleVaria
     >
       {isStarting || isProvisioningThisLab ? (
         <>
-          <Loader2 aria-hidden className="mr-2 h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden className="me-2 h-4 w-4 animate-spin" />
           {buttonLabel}
         </>
       ) : (
         <>
-          <Terminal aria-hidden className="mr-2 h-4 w-4" />
+          <Terminal aria-hidden className="me-2 h-4 w-4" />
           {buttonLabel}
         </>
       )}

@@ -36,7 +36,7 @@ export function LeetcodeImportForm() {
 
   return (
     <div className="space-y-4">
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+      <ol className="list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
         <li>Sign in at leetcode.com in this browser.</li>
         <li>Open developer tools → Application (Storage in Firefox) → Cookies → https://leetcode.com.</li>
         <li>Copy the value of <code>LEETCODE_SESSION</code> and paste it below.</li>

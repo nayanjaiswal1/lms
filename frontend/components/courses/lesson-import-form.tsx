@@ -68,7 +68,7 @@ export function LessonImportForm({ courseId }: { courseId: string }) {
         {file && file.check.errors.length > 0 && (
           <>
             <p className="font-medium text-destructive">Fix {file.check.errors.length} {file.check.errors.length === 1 ? "problem" : "problems"} and choose the file again:</p>
-            <ul className="max-h-60 list-disc overflow-y-auto pl-5">
+            <ul className="max-h-60 list-disc overflow-y-auto ps-5">
               {file.check.errors.map((e) => <li key={`${e.row}-${e.field}-${e.message}`}>Row {e.row}, {e.field}: {e.message}</li>)}
             </ul>
           </>

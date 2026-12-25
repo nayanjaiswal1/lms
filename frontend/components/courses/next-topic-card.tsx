@@ -102,7 +102,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
           </Link>
         </Button>
         <Button className="h-7 px-3 text-xs" disabled={pending} size="sm" variant="outline" onClick={handleNext}>
-          {pending ? <Loader2 aria-hidden className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Compass aria-hidden className="mr-1.5 h-3.5 w-3.5" />}
+          {pending ? <Loader2 aria-hidden className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Compass aria-hidden className="me-1.5 h-3.5 w-3.5" />}
           Show another
         </Button>
       </div>
