@@ -26,6 +26,7 @@ import {
   applyResumeAction,
 } from '../actions'
 import { cn } from '@/lib/utils'
+import { getI18n } from "@/lib/server/i18n"
 
 const EDIT_TABS = [
   { key: 'edit',        label: 'Edit' },
@@ -41,6 +42,7 @@ export default async function SettingsProfilePage({
 }: {
   params: Promise<{ tab?: string[] }>
 }) {
+  const { t } = await getI18n()
   const profile = await fetchMyProfile()
   if (!profile) redirect(ROUTES.LOGIN)
 
@@ -49,7 +51,7 @@ export default async function SettingsProfilePage({
   const rawTab = segments[0]
   if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
   if (rawTab === 'profile') redirect(ROUTES.settingsProfileTab('edit'))
-  const activeTab: TabKey | undefined = rawTab ? TABS.find((t) => t.key === rawTab)?.key : 'overview'
+  const activeTab: TabKey | undefined = rawTab ? TABS.find((tab) => tab.key === rawTab)?.key : 'overview'
   if (!activeTab) notFound()
 
   const rewardProfile = await getMyRewardProfile()
@@ -92,7 +94,7 @@ export default async function SettingsProfilePage({
         href={ROUTES.SETTINGS_PROFILE}
       >
         <ArrowLeft aria-hidden="true" size={16} />
-        Back to profile overview
+        {t("Back to profile overview")}
       </Link>
 
       <ProfileHeader profile={profile} uploadAction={uploadAvatarAction} />
@@ -102,7 +104,7 @@ export default async function SettingsProfilePage({
         score={profile.completion_score}
       />
 
-      <nav aria-label="Profile settings sections" className="border-b border-border">
+      <nav aria-label={t("Profile settings sections")} className="border-b border-border">
         <ul className="-mb-px flex overflow-x-auto">
           {EDIT_TABS.map((tab) => {
             const isActive = tab.key === activeTab
@@ -119,7 +121,7 @@ export default async function SettingsProfilePage({
                   )}
                   href={ROUTES.settingsProfileTab(tab.key)}
                 >
-                  {tab.label}
+                  {t(tab.label)}
                 </Link>
               </li>
             )
@@ -159,8 +161,8 @@ export default async function SettingsProfilePage({
                 <div className="card-base empty-state p-6">
                   <History aria-hidden="true" className="empty-state-icon" />
                   <div className="space-y-1">
-                    <p className="font-medium text-foreground">Nothing tracked yet</p>
-                    <p className="text-sm">Complete a module or review a card and it shows up here.</p>
+                    <p className="font-medium text-foreground">{t("Nothing tracked yet")}</p>
+                    <p className="text-sm">{t("Complete a module or review a card and it shows up here.")}</p>
                   </div>
                 </div>
               ) : (

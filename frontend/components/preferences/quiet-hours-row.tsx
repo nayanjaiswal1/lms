@@ -3,6 +3,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select"
 import { PrefRow } from "@/components/preferences/pref-row"
 import { QUIET_HOUR_OPTIONS } from "@/lib/constants"
+import { useI18n } from "@/lib/i18n/context"
 
 interface QuietHoursRowProps {
   start: unknown
@@ -19,6 +20,7 @@ function hour(v: unknown): number | null {
 }
 
 export function QuietHoursRow({ start, end, onChange }: QuietHoursRowProps) {
+  const { t } = useI18n()
   const from = hour(start)
   const to = hour(end)
   const on = from !== null && to !== null && from !== to
@@ -32,20 +34,20 @@ export function QuietHoursRow({ start, end, onChange }: QuietHoursRowProps) {
 
   return (
     <PrefRow
-      description="Push alerts wait until quiet hours end, in your time zone. They still appear in your inbox."
-      label="Quiet hours"
+      description={t("Push alerts wait until quiet hours end, in your time zone. They still appear in your inbox.")}
+      label={t("Quiet hours")}
       labelId="pref-quiet-hours"
     >
       <div className="flex items-center gap-2">
         {(["start", "end"] as const).map((which, i) => (
           <div className="flex items-center gap-2" key={which}>
-            {i === 1 && <span className="text-sm text-muted-foreground">to</span>}
+            {i === 1 && <span className="text-sm text-muted-foreground">{t("to")}</span>}
             <Select value={on ? String(which === "start" ? from : to) : OFF} onValueChange={(v) => pick(which, v)}>
-              <SelectTrigger aria-label={which === "start" ? "Quiet hours start" : "Quiet hours end"} className="w-28">
+              <SelectTrigger aria-label={which === "start" ? t("Quiet hours start") : t("Quiet hours end")} className="w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={OFF}>Off</SelectItem>
+                <SelectItem value={OFF}>{t("Off")}</SelectItem>
                 {QUIET_HOUR_OPTIONS.map((o) => (
                   <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                 ))}

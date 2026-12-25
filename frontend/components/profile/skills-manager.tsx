@@ -15,8 +15,10 @@ import {
 } from "@nayanjaiswal1/kit/ui/select"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
+import type { MessageKey } from "@/lib/i18n/messages/en"
 import { SUGGESTED_SKILLS } from "@/lib/constants"
 import type { Skill } from "@/lib/profile/types"
+import { useI18n } from "@/lib/i18n/context"
 
 interface Props {
   skills: Skill[]
@@ -31,7 +33,7 @@ const LEVEL_DOT: Record<Skill["skill_level"], string> = {
   advanced:     "bg-primary",
 }
 
-const LEVEL_LABELS: Record<Skill["skill_level"], string> = {
+const LEVEL_LABELS: Record<Skill["skill_level"], MessageKey> = {
   beginner:     "Beginner",
   intermediate: "Intermediate",
   advanced:     "Advanced",
@@ -41,6 +43,7 @@ const LEVELS = Object.keys(LEVEL_LABELS) as Skill["skill_level"][]
 const MAX_SUGGESTIONS = 6
 
 export function SkillsManager({ skills, addAction, removeAction, readonly = false }: Props) {
+  const { t, text, plural } = useI18n()
   const [skillName,  setSkillName]  = useState("")
   const [skillLevel, setSkillLevel] = useState<Skill["skill_level"]>("beginner")
 
@@ -50,12 +53,12 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
 
   async function handleAdd(formData: FormData) {
     if (taken.has(typed)) {
-      toast.error(`${skillName.trim()} is already on your list.`)
+      toast.error(t("{name} is already on your list.", { name: skillName.trim() }))
       return
     }
     const result = await addAction(undefined, formData)
     if (result.error) {
-      toast.error(result.error)
+      toast.error(text(result.error))
       return
     }
     setSkillName("")
@@ -66,32 +69,32 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
     <SettingsSection
       action={
         <span className="text-sm text-muted-foreground">
-          {skills.length} {skills.length === 1 ? "skill" : "skills"}
+          {plural({ one: "{count} skill", other: "{count} skills" }, skills.length)}
         </span>
       }
-      description="Add at least three to complete your profile. The dot shows your level."
+      description={t("Add at least three to complete your profile. The dot shows your level.")}
       id="skills"
-      title="Skills"
+      title={t("Skills")}
     >
       {!readonly && (
         <form action={handleAdd} className="mb-6 rounded-lg bg-muted p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="min-w-0 flex-1 space-y-1.5">
-              <Label htmlFor="skill-name-input">Skill name</Label>
+              <Label htmlFor="skill-name-input">{t("Skill name")}</Label>
               <Input
                 required
                 autoComplete="off"
                 className="bg-background"
                 id="skill-name-input"
                 name="skill_name"
-                placeholder="e.g. TypeScript"
+                placeholder={t("e.g. TypeScript")}
                 value={skillName}
                 onChange={(e) => setSkillName(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="skill-level-trigger">Level</Label>
+              <Label htmlFor="skill-level-trigger">{t("Level")}</Label>
               <input name="skill_level" type="hidden" value={skillLevel} />
               <Select
                 value={skillLevel}
@@ -103,7 +106,7 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
                 <SelectContent>
                   {LEVELS.map((level) => (
                     <SelectItem key={level} value={level}>
-                      {LEVEL_LABELS[level]}
+                      {t(LEVEL_LABELS[level])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -112,13 +115,13 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
 
             <Button className="w-full md:w-auto" size="lg" type="submit">
               <Plus aria-hidden="true" className="h-4 w-4" />
-              Add skill
+              {t("Add skill")}
             </Button>
           </div>
           {suggestions.length > 0 && (
             <fieldset className="mt-3 flex flex-wrap items-center gap-2">
-              <legend className="sr-only">Suggested skills</legend>
-              <span aria-hidden className="text-xs text-muted-foreground">Suggestions:</span>
+              <legend className="sr-only">{t("Suggested skills")}</legend>
+              <span aria-hidden className="text-xs text-muted-foreground">{t("Suggestions:")}</span>
               {suggestions.map((s) => (
                 <Button key={s} size="sm" type="button" variant="outline" onClick={() => setSkillName(s)}>
                   {s}
@@ -132,9 +135,9 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
       {skills.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-8 text-center">
           <Sparkles aria-hidden="true" className="h-6 w-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">No skills yet</p>
+          <p className="text-sm font-medium text-foreground">{t("No skills yet")}</p>
           <p className="max-w-xs text-sm text-muted-foreground">
-            {readonly ? "Nothing listed here yet." : "Type a skill above, or pick one of the suggestions."}
+            {readonly ? t("Nothing listed here yet.") : t("Type a skill above, or pick one of the suggestions.")}
           </p>
         </div>
       ) : (
@@ -153,12 +156,12 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
                   className={cn("h-2 w-2 shrink-0 rounded-full", LEVEL_DOT[skill.skill_level])}
                 />
                 <span className="min-w-0 break-all">{skill.skill_name}</span>
-                <span className="sr-only">({LEVEL_LABELS[skill.skill_level]})</span>
+                <span className="sr-only">({t(LEVEL_LABELS[skill.skill_level])})</span>
 
                 {!readonly && (
                   <form action={() => { void removeAction(skill.id) }} className="contents">
                     <Button
-                      aria-label={`Remove ${skill.skill_name}`}
+                      aria-label={t("Remove {name}", { name: skill.skill_name })}
                       className="touch-target-dense rounded-md text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-foreground lg:h-9 lg:w-9"
                       type="submit"
                       variant="unstyled"
@@ -171,11 +174,11 @@ export function SkillsManager({ skills, addAction, removeAction, readonly = fals
             ))}
           </ul>
 
-          <ul aria-label="Skill level legend" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <ul aria-label={t("Skill level legend")} className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {LEVELS.map((level) => (
               <li className="inline-flex items-center gap-1.5" key={level}>
                 <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", LEVEL_DOT[level])} />
-                {LEVEL_LABELS[level]}
+                {t(LEVEL_LABELS[level])}
               </li>
             ))}
           </ul>

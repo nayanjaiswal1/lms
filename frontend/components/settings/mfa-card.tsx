@@ -7,6 +7,7 @@ import { beginMfaSetupAction, enableMfaAction } from "@/app/(app)/settings/secur
 import { MfaRecoveryRegenerate } from "@/components/settings/mfa-recovery-regenerate";
 import { MfaDisableForm } from "@/components/settings/mfa-disable-form";
 import { MfaEnrollment } from "@/components/shared/mfa-enrollment";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface MfaStatus {
   enabled: boolean;
@@ -19,6 +20,7 @@ interface MfaCardProps {
 }
 
 export function MfaCard({ status }: MfaCardProps) {
+  const { t, plural } = useI18n();
   const router = useRouter();
   const refresh = () => router.refresh();
 
@@ -27,19 +29,18 @@ export function MfaCard({ status }: MfaCardProps) {
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground" id="mfa-heading">
           <ShieldCheck aria-hidden className="h-5 w-5 text-primary" />
-          Two-factor authentication
+          {t("Two-factor authentication")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Require a code from an authenticator app, in addition to your password, when you sign in.
-          {status.required && " It is required for your role."}
+          {t("Require a code from an authenticator app, in addition to your password, when you sign in.")}
+          {status.required && ` ${t("It is required for your role.")}`}
         </p>
       </div>
 
       {status.enabled ? (
         <>
           <p className="text-sm text-foreground">
-            Enabled. {status.recovery_codes_remaining} recovery code
-            {status.recovery_codes_remaining === 1 ? "" : "s"} remaining.
+            {plural({ one: "Enabled. {count} recovery code remaining.", other: "Enabled. {count} recovery codes remaining." }, status.recovery_codes_remaining)}
           </p>
           <MfaRecoveryRegenerate onDone={refresh} />
           {!status.required && <MfaDisableForm onDisabled={refresh} />}
@@ -47,9 +48,9 @@ export function MfaCard({ status }: MfaCardProps) {
       ) : (
         <MfaEnrollment
           begin={beginMfaSetupAction}
-          continueLabel="Done"
+          continueLabel={t("Done")}
           finish={enableMfaAction}
-          startLabel="Set up two-factor authentication"
+          startLabel={t("Set up two-factor authentication")}
           onComplete={refresh}
         />
       )}

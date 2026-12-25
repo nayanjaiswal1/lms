@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { UserAchievement } from '@/lib/server/rewards'
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   achievements: UserAchievement[] | null
@@ -15,14 +16,15 @@ const TIER_RING: Record<UserAchievement['definition']['badge_tier'], string> = {
 
 const GALLERY_SIZE = 6
 
-export function BadgesPanel({ achievements }: Props) {
+export async function BadgesPanel({ achievements }: Props) {
+  const { t } = await getI18n()
   const earned = achievements ?? []
   const lockedSlots = Math.max(0, GALLERY_SIZE - earned.length)
 
   return (
-    <section aria-label="Badges" className="card-base p-6 w-full sm:w-64 shrink-0">
+    <section aria-label={t("Badges")} className="card-base p-6 w-full sm:w-64 shrink-0">
       <div className="flex items-baseline justify-between mb-4">
-        <h2 className="text-sm font-semibold text-foreground">Badges</h2>
+        <h2 className="text-sm font-semibold text-foreground">{t("Badges")}</h2>
         <span className="text-lg font-bold text-foreground tabular-nums">{earned.length}</span>
       </div>
 

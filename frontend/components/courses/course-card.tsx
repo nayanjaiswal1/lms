@@ -14,7 +14,7 @@ import { WishlistButton } from "@/components/courses/wishlist-button";
 import type { Course } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";

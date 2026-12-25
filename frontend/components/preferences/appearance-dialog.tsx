@@ -11,6 +11,7 @@ import { trackSave } from "@/lib/preferences/save-status"
 import { saveUiPreferencesAction } from "@/lib/ui-prefs-actions"
 import { showUiPreferences } from "@/lib/ui-prefs-client"
 import { DEFAULT_UI_PREFERENCES, UI_FONT_SIZE_PRESETS, type UiPreferences } from "@/lib/constants"
+import { useI18n } from "@/lib/i18n/context"
 
 const save = trackSave(saveUiPreferencesAction)
 const DEFAULT_THEME = "system"
@@ -24,6 +25,7 @@ interface AppearanceDialogProps {
 }
 
 export function AppearanceDialog({ saved, onSaved }: AppearanceDialogProps) {
+  const { t, text } = useI18n()
   const { theme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<AppearanceDraft>({ ...saved, theme: DEFAULT_THEME })
@@ -69,13 +71,13 @@ export function AppearanceDialog({ saved, onSaved }: AppearanceDialogProps) {
       if (Object.keys(changes).length > 0) {
         const result = await save(changes)
         if (!result.ok) {
-          toast.error(result.error ?? "Couldn't save your appearance.")
+          toast.error(text(result.error ?? "Couldn't save your appearance."))
           return
         }
       }
       onSaved(account)
       setOpen(false)
-      toast.success("Appearance saved")
+      toast.success(t("Appearance saved"))
     })
   }
 
@@ -84,12 +86,12 @@ export function AppearanceDialog({ saved, onSaved }: AppearanceDialogProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline">Customize appearance</Button>
+        <Button type="button" variant="outline">{t("Customize appearance")}</Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] w-full max-w-4xl flex-col gap-0 p-0">
         <DialogHeader className="border-b border-border p-6">
-          <DialogTitle>Customize appearance</DialogTitle>
-          <DialogDescription>Changes show right away. Save keeps them; cancel puts back what you had.</DialogDescription>
+          <DialogTitle>{t("Customize appearance")}</DialogTitle>
+          <DialogDescription>{t("Changes show right away. Save keeps them; cancel puts back what you had.")}</DialogDescription>
         </DialogHeader>
 
         <div className="grid min-h-0 flex-1 gap-8 overflow-y-auto p-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -101,12 +103,12 @@ export function AppearanceDialog({ saved, onSaved }: AppearanceDialogProps) {
 
         <DialogFooter className="flex-col-reverse gap-2 border-t border-border bg-muted p-4 sm:flex-row sm:items-center sm:justify-between sm:space-x-0">
           <Button disabled={pending || sameValues(draft, defaults)} type="button" variant="ghost" onClick={reset}>
-            Reset to defaults
+            {t("Reset to defaults")}
           </Button>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button disabled={pending} type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            <Button disabled={pending} type="button" variant="outline" onClick={() => handleOpenChange(false)}>{t("Cancel")}</Button>
             <Button aria-busy={pending} disabled={pending || unchanged} type="button" onClick={submit}>
-              {pending ? "Saving…" : "Save changes"}
+              {pending ? t("Saving…") : t("Save changes")}
             </Button>
           </div>
         </DialogFooter>

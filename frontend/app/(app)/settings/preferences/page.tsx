@@ -3,10 +3,14 @@ import { redirect } from 'next/navigation'
 import { fetchMyProfile } from '@/lib/profile/server'
 import { apiGet } from '@/lib/server/api'
 import { getUiPreferences } from '@/lib/server/ui-prefs'
+import { getI18n } from '@/lib/server/i18n'
 import ROUTES from '@/lib/routes'
 import { PreferencesWorkspace } from '@/components/preferences/preferences-workspace'
 
-export const metadata: Metadata = { title: 'Preferences' }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t("Preferences") }
+}
 
 export default async function SettingsPreferencesPage() {
   const [profile, uiPrefs, push] = await Promise.all([

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { SETTINGS_NAV, type NavGroup } from '@/lib/nav'
+import { useI18n } from "@/lib/i18n/context"
 
 type SettingsNavItem = NavGroup['items'][number]
 
@@ -12,12 +13,13 @@ function isActiveItem(item: SettingsNavItem, pathname: string): boolean {
 }
 
 export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
+  const { t, text } = useI18n()
   const pathname = usePathname()
   const items = groups.flatMap((group) => group.items)
   if (items.length <= 1) return null
 
   return (
-    <nav aria-label="Settings sections" className="mb-6 lg:hidden">
+    <nav aria-label={t("Settings sections")} className="mb-6 lg:hidden">
       <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1">
         {items.map((item) => {
           const Icon = item.icon
@@ -37,7 +39,7 @@ export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup
               key={item.href}
             >
               <Icon aria-hidden="true" className={cn('h-4 w-4 shrink-0', isActive && 'text-primary')} />
-              {item.label}
+              {text(item.label)}
             </Link>
           )
         })}
@@ -47,16 +49,17 @@ export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup
 }
 
 export function SettingsDesktopNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
+  const { t, text } = useI18n()
   const pathname = usePathname()
   if (groups.flatMap((group) => group.items).length <= 1) return null
 
   return (
     <aside className="hidden w-full shrink-0 lg:sticky lg:top-20 lg:block lg:w-52">
-      <nav aria-label="Settings sections" className="space-y-6">
+      <nav aria-label={t("Settings sections")} className="space-y-6">
         {groups.map((group) => (
           <div className="space-y-1" key={group.label ?? 'group'}>
             {group.label && (
-              <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</p>
+              <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{text(group.label)}</p>
             )}
             {group.items.map((item) => {
               const Icon = item.icon
@@ -76,7 +79,7 @@ export function SettingsDesktopNav({ groups = SETTINGS_NAV }: { groups?: NavGrou
                   key={item.href}
                 >
                   <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  {item.label}
+                  {text(item.label)}
                 </Link>
               )
             })}

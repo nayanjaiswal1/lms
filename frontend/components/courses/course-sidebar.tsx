@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import { ModuleProblemLinks } from "@/components/courses/module-problem-links";
 import { ModuleTypeIcon } from "@/components/courses/module-type-icon";

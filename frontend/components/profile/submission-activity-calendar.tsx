@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 import type { CalendarDay } from '@/lib/profile/types'
 import { monthLabels, type Cell } from '@/lib/profile/activity-calendar'
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   calendar: CalendarDay[]
@@ -47,19 +48,20 @@ function buildWeeks(calendar: CalendarDay[]): (Cell | null)[][] {
   return weeks
 }
 
-export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeDays, maxStreak }: Props) {
+export async function SubmissionActivityCalendar({ calendar, totalSubmissions, activeDays, maxStreak }: Props) {
+  const { t, text, rich, plural } = await getI18n()
   const weeks = buildWeeks(calendar)
   const labels = monthLabels(weeks)
 
   return (
-    <section aria-label="Submission activity" className="card-base p-6">
+    <section aria-label={t("Submission activity")} className="card-base p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
         <h2 className="text-sm font-medium text-foreground">
-          <span className="font-bold">{totalSubmissions}</span> submissions in the past year
+          {rich("{count} submissions in the past year", { count: <span className="font-bold" key="count">{totalSubmissions}</span> })}
         </h2>
         <div className="flex gap-4 text-xs text-muted-foreground">
-          <span>Total active days: <span className="font-semibold text-foreground">{activeDays}</span></span>
-          <span>Max streak: <span className="font-semibold text-foreground">{maxStreak}</span></span>
+          <span>{t("Total active days:")} <span className="font-semibold text-foreground">{activeDays}</span></span>
+          <span>{t("Max streak:")} <span className="font-semibold text-foreground">{maxStreak}</span></span>
         </div>
       </div>
 
@@ -70,7 +72,7 @@ export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeD
               <div className="relative h-3 w-2.5 shrink-0" key={wi}>
                 {labels[wi] && (
                   <span className="absolute start-0 top-0 text-xs leading-none text-muted-foreground whitespace-nowrap">
-                    {labels[wi]}
+                    {text(labels[wi])}
                   </span>
                 )}
               </div>
@@ -87,7 +89,7 @@ export function SubmissionActivityCalendar({ calendar, totalSubmissions, activeD
                       cell ? BUCKET_CLASS[bucketOf(cell.count)] : 'bg-transparent',
                     )}
                     key={di}
-                    title={cell ? `${cell.date}: ${cell.count} submission${cell.count === 1 ? '' : 's'}` : undefined}
+                    title={cell ? `${cell.date}: ${plural({ one: "{count} submission", other: "{count} submissions" }, cell.count)}` : undefined}
                   />
                 ))}
               </div>

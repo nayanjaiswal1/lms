@@ -14,6 +14,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { FEATURES } from "@/lib/features"
 import { NOTIFICATION_LABELS } from "@/lib/constants"
 import type { PreferenceValues } from "@/lib/preferences/types"
+import { useI18n } from "@/lib/i18n/context"
 
 const PushDeviceRow = dynamic(
   () => import("@/components/preferences/push-device-row").then((m) => m.PushDeviceRow),
@@ -43,6 +44,7 @@ function Toggle({ id, label, description, checked, onCheckedChange }: ToggleProp
 }
 
 export function NotificationsPanel({ notifications, pushPublicKey, onChange }: NotificationsPanelProps) {
+  const { t } = useI18n()
   const set = (key: string) => (value: boolean) => onChange({ notifications: { ...notifications, [key]: value } })
   const canViewReports = usePermissions().has(PERMISSIONS.ADMIN.VIEW_REPORTS)
   const hideChecks = useHideKnowledgeChecks()
@@ -50,7 +52,7 @@ export function NotificationsPanel({ notifications, pushPublicKey, onChange }: N
 
   return (
     <>
-      <SettingsSection description="Choose what reaches you, and where. Your inbox always keeps every notice." id="notifications" title="Notifications">
+      <SettingsSection description={t("Choose what reaches you, and where. Your inbox always keeps every notice.")} id="notifications" title={t("Notifications")}>
         <div className="divide-y divide-border">
           {pushPublicKey && (
             <Suspense fallback={null}>
@@ -73,38 +75,38 @@ export function NotificationsPanel({ notifications, pushPublicKey, onChange }: N
           )}
           <Toggle
             checked={notifications.weekly_recap !== false}
-            description="A Monday summary of last week and what is due."
+            description={t("A Monday summary of last week and what is due.")}
             id="pref-recap"
-            label={NOTIFICATION_LABELS.weeklyRecap}
+            label={t(NOTIFICATION_LABELS.weeklyRecap)}
             onCheckedChange={set("weekly_recap")}
           />
           {canViewReports && (
             <Toggle
               checked={notifications.monthly_report !== false}
-              description="Active learners, completions and revenue for your organization, on the 1st."
+              description={t("Active learners, completions and revenue for your organization, on the 1st.")}
               id="pref-monthly-report"
-              label="Monthly organization report"
+              label={t("Monthly organization report")}
               onCheckedChange={set("monthly_report")}
             />
           )}
           <AccessGate feature={FEATURES.REVISION_DIGEST} mode="hide">
             <Toggle
               checked={notifications.revision_digest !== false}
-              description={NOTIFICATION_LABELS.dailyRecapDescription}
+              description={t(NOTIFICATION_LABELS.dailyRecapDescription)}
               id="pref-digest"
-              label={NOTIFICATION_LABELS.dailyRecap}
+              label={t(NOTIFICATION_LABELS.dailyRecap)}
               onCheckedChange={set("revision_digest")}
             />
           </AccessGate>
         </div>
       </SettingsSection>
 
-      <SettingsSection description="How lessons behave in every course." id="courses" title="Courses">
+      <SettingsSection description={t("How lessons behave in every course.")} id="courses" title={t("Courses")}>
         <Toggle
           checked={!hideChecks}
-          description="Show a short check at the end of each lesson. Turn off to complete lessons without answering."
+          description={t("Show a short check at the end of each lesson. Turn off to complete lessons without answering.")}
           id="pref-knowledge-checks"
-          label="Knowledge checks"
+          label={t("Knowledge checks")}
           onCheckedChange={(show) => setHideKnowledgeChecks(!show)}
         />
       </SettingsSection>

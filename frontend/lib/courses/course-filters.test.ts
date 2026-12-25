@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { catalogFacets, filterAndSortCourses, parseCourseFilters } from "@/components/courses/course-filters";
 import type { Course } from "@/lib/server/courses";
+
+vi.mock("server-only", () => ({}));
 
 const course = (id: string, over: Partial<Course>): Course =>
   ({

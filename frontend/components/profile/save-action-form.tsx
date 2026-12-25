@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react"
 import { toast } from "sonner"
+import { useI18n } from "@/lib/i18n/context"
 
 export interface SaveResult {
   error?: string
@@ -16,9 +17,10 @@ interface Props {
 }
 
 export function SaveActionForm({ action, successMessage, className, children }: Props) {
+  const { text } = useI18n()
   const [state, dispatch] = useActionState(async (_prev: SaveResult, formData: FormData) => {
     const result = await action(formData)
-    if (result.error) toast.error(result.error)
+    if (result.error) toast.error(text(result.error))
     else toast.success(successMessage)
     return result
   }, {})
@@ -30,7 +32,7 @@ export function SaveActionForm({ action, successMessage, className, children }: 
       {children}
       {error && (
         <p className="text-sm text-destructive" role="alert">
-          {error}
+          {text(error)}
         </p>
       )}
     </form>

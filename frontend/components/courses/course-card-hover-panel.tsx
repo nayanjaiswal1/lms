@@ -6,7 +6,7 @@ import { DifficultyPill } from "@/components/courses/difficulty-pill";
 import { DurationChip } from "@/components/shared/duration-chip";
 import type { Course } from "@/lib/server/courses";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 import { formatHours } from "@/lib/courses/tracker";
 import { useI18n } from "@/lib/i18n/context";

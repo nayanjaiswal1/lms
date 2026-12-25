@@ -3,36 +3,38 @@ import { Button } from '@nayanjaiswal1/kit/ui/button'
 import { Switch } from '@nayanjaiswal1/kit/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
 import { SaveActionForm } from '@/components/profile/save-action-form'
-export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
+import { getI18n } from "@/lib/server/i18n"
+export async function ProfileVisibilityForm({ profile }: { profile: Profile }) {
+  const { t } = await getI18n()
   const TOGGLES: { name: string; label: string; description: string; checked: boolean }[] = [
     {
       name: 'public_enabled',
-      label: 'Public profile',
-      description: 'Allow anyone to view your profile at your public URL.',
+      label: t("Public profile"),
+      description: t("Allow anyone to view your profile at your public URL."),
       checked: profile.public_enabled,
     },
     {
       name: 'show_skills',
-      label: 'Show skills',
-      description: 'Display your skills on your public profile.',
+      label: t("Show skills"),
+      description: t("Display your skills on your public profile."),
       checked: profile.show_skills,
     },
     {
       name: 'show_achievements',
-      label: 'Show achievements',
-      description: 'Display your badges and achievements publicly.',
+      label: t("Show achievements"),
+      description: t("Display your badges and achievements publicly."),
       checked: profile.show_achievements,
     },
     {
       name: 'show_certificates',
-      label: 'Show certificates',
-      description: 'Display your earned certificates publicly.',
+      label: t("Show certificates"),
+      description: t("Display your earned certificates publicly."),
       checked: profile.show_certificates,
     },
     {
       name: 'show_activity',
-      label: 'Show activity',
-      description: 'Display your learning activity publicly.',
+      label: t("Show activity"),
+      description: t("Display your learning activity publicly."),
       checked: profile.show_activity,
     },
   ]
@@ -40,14 +42,14 @@ export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
   return (
     <section aria-labelledby="visibility-heading" className="card-base p-6 space-y-5">
       <h2 className="text-lg font-semibold text-foreground" id="visibility-heading">
-        Profile visibility
+        {t("Profile visibility")}
       </h2>
 
       <SaveActionForm
         action={updatePrivacyAction}
         className="space-y-4"
-        key={TOGGLES.map((t) => `${t.name}:${t.checked}`).join(',')}
-        successMessage="Visibility saved."
+        key={TOGGLES.map((toggle) => `${toggle.name}:${toggle.checked}`).join(',')}
+        successMessage={t("Visibility saved.")}
       >
         {TOGGLES.map(({ name, label, description, checked }) => (
           <label
@@ -72,7 +74,7 @@ export function ProfileVisibilityForm({ profile }: { profile: Profile }) {
 
         <div className="flex justify-end pt-2">
           <Button className="px-5 py-2.5" type="submit">
-            Save visibility
+            {t("Save visibility")}
           </Button>
         </div>
       </SaveActionForm>

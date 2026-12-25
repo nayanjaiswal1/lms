@@ -5,6 +5,7 @@ import type { Stats } from "@/lib/profile/types"
 import { XPProgressBar } from "@/components/rewards/xp-progress-bar"
 import { formatDate } from "@/lib/tickets/format"
 import type { UserAchievement, UserRewardProfile } from "@/lib/server/rewards"
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   stats: Stats | null
@@ -28,18 +29,19 @@ function xpReasonLabel(reason: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : "XP earned"
 }
 
-function XpSummary({ reward }: { reward: UserRewardProfile }) {
+async function XpSummary({ reward }: { reward: UserRewardProfile }) {
+  const { t, text, intlLocale } = await getI18n()
   const recent = reward.recent_xp.slice(0, 5)
   return (
     <div className="mb-5 flex flex-col gap-3">
       <XPProgressBar level={reward.level} totalXP={reward.total_xp} />
       {recent.length > 0 && (
-        <ul aria-label="Recent XP" className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        <ul aria-label={t("Recent XP")} className="flex flex-col divide-y divide-border rounded-lg border border-border">
           {recent.map((e) => (
             <li className="flex items-center justify-between gap-3 px-3 py-2 text-sm" key={e.id}>
-              <span className="min-w-0 truncate">{xpReasonLabel(e.reason)}</span>
+              <span className="min-w-0 truncate">{text(xpReasonLabel(e.reason))}</span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                +{e.xp_amount} XP · {formatDate(e.created_at)}
+                +{e.xp_amount} XP · {formatDate(e.created_at, intlLocale)}
               </span>
             </li>
           ))}
@@ -56,7 +58,8 @@ const TIER_RING: Record<UserAchievement["definition"]["badge_tier"], string> = {
   platinum: "border-ai/40 bg-ai/10",
 }
 
-export function AchievementsCard({ stats, achievements, reward }: Props) {
+export async function AchievementsCard({ stats, achievements, reward }: Props) {
+  const { t, text, plural } = await getI18n()
   const certCount = stats?.certificates_earned ?? 0
   const earned = achievements ?? []
 
@@ -65,12 +68,12 @@ export function AchievementsCard({ stats, achievements, reward }: Props) {
       action={
         <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
           <Award aria-hidden="true" className={cn("h-4 w-4", certCount > 0 && "text-primary")} />
-          {certCount} {certCount === 1 ? "certificate" : "certificates"}
+          {plural({ one: "{count} certificate", other: "{count} certificates" }, certCount)}
         </span>
       }
-      description="Your XP, level and badges. Certificates come from finishing a course and passing its final test."
+      description={t("Your XP, level and badges. Certificates come from finishing a course and passing its final test.")}
       id="achievements"
-      title="Achievements"
+      title={t("Achievements")}
     >
       {reward && <XpSummary reward={reward} />}
       {earned.length > 0 ? (
@@ -90,16 +93,16 @@ export function AchievementsCard({ stats, achievements, reward }: Props) {
               <p className="text-xs font-semibold leading-tight text-foreground">
                 {achievement.definition.name}
               </p>
-              <p className="text-xs capitalize text-muted-foreground">{achievement.definition.badge_tier}</p>
+              <p className="text-xs capitalize text-muted-foreground">{text(achievement.definition.badge_tier)}</p>
             </li>
           ))}
         </ul>
       ) : (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-8 text-center">
           <Trophy aria-hidden="true" className="h-6 w-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">No badges yet</p>
+          <p className="text-sm font-medium text-foreground">{t("No badges yet")}</p>
           <p className="max-w-xs text-sm text-muted-foreground">
-            Solve problems, pass tests and complete courses to earn your first one.
+            {t("Solve problems, pass tests and complete courses to earn your first one.")}
           </p>
         </div>
       )}

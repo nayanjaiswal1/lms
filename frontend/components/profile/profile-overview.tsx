@@ -9,6 +9,7 @@ import { RecentSubmissionsList } from '@/components/profile/recent-submissions-l
 import type { Profile, ProfileOverview as ProfileOverviewData } from '@/lib/profile/types'
 import type { MyRankResponse, UserRewardProfile } from '@/lib/server/rewards'
 import type { Group } from '@/lib/server/groups'
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   profile: Profile
@@ -18,7 +19,8 @@ interface Props {
   groups: Group[]
 }
 
-export function ProfileOverview({ profile, overview, rewardProfile, rank, groups }: Props) {
+export async function ProfileOverview({ profile, overview, rewardProfile, rank, groups }: Props) {
+  const { t } = await getI18n()
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <aside className="w-full lg:w-[280px] flex-shrink-0 space-y-6">
@@ -51,8 +53,8 @@ export function ProfileOverview({ profile, overview, rewardProfile, rank, groups
           </>
         ) : (
           <div className="card-base empty-state p-6">
-            <p className="font-medium text-foreground">Activity is unavailable right now</p>
-            <p className="text-sm">Try refreshing the page in a moment.</p>
+            <p className="font-medium text-foreground">{t("Activity is unavailable right now")}</p>
+            <p className="text-sm">{t("Try refreshing the page in a moment.")}</p>
           </div>
         )}
       </div>

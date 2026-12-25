@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 import { BuildVersion } from "@/components/shared/build-version";
 import { SettingsDesktopNav, SettingsMobileNav } from "@/app/(app)/settings/_components/settings-nav";
+import { getI18n } from "@/lib/server/i18n";
 
-export function SettingsFrame({ children }: { children: ReactNode }) {
+export async function SettingsFrame({ children }: { children: ReactNode }) {
+  const { t } = await getI18n();
   return (
     <div className="page-container min-h-dvh">
       <div className="py-6 lg:py-10">
         <header className="mb-6 space-y-1 lg:mb-8">
-          <h1 className="page-title text-foreground">Settings</h1>
-          <p className="page-description">Manage your profile, sign-in security, privacy and connected tools.</p>
+          <h1 className="page-title text-foreground">{t("Settings")}</h1>
+          <p className="page-description">{t("Manage your profile, sign-in security, privacy and connected tools.")}</p>
         </header>
 
         <SettingsMobileNav />

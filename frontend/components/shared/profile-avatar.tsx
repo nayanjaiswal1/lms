@@ -6,6 +6,7 @@ import { Camera } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
 import { AvatarCropDialog } from "@nayanjaiswal1/kit/ui/avatar-crop-dialog";
+import { useI18n } from "@/lib/i18n/context";
 
 interface Props {
   avatarUrl: string | null;
@@ -30,6 +31,7 @@ export function ProfileAvatar({
   editable = false,
   uploadAction,
 }: Props) {
+  const { t } = useI18n();
   const {
     preview,
     loadFailed,
@@ -49,14 +51,14 @@ export function ProfileAvatar({
       {displaySrc && !loadFailed ? (
         // oxlint-disable-next-line @next/next/no-img-element
         <img
-          alt={`${name} avatar`}
+          alt={t("{name} avatar", { name })}
           className={cn("rounded-full object-cover w-full h-full")}
           src={displaySrc}
           onError={() => setLoadFailed(true)}
         />
       ) : (
         <div
-          aria-label={`${name} avatar`}
+          aria-label={t("{name} avatar", { name })}
           className={cn(
             "rounded-full w-full h-full flex items-center justify-center",
             "bg-primary text-primary-foreground font-semibold select-none",
@@ -71,7 +73,7 @@ export function ProfileAvatar({
         <>
           <input
             accept="image/jpeg,image/png"
-            aria-label="Upload profile picture"
+            aria-label={t("Upload profile picture")}
             className="sr-only"
             name="avatar"
             ref={inputRef}
@@ -79,7 +81,7 @@ export function ProfileAvatar({
             onChange={handleFileChange}
           />
           <Button
-            aria-label="Change profile picture"
+            aria-label={t("Change profile picture")}
             className={cn(
               "absolute bottom-0 end-0",
               "w-7 h-7 rounded-full",
