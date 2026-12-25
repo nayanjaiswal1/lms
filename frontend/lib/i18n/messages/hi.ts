@@ -1298,4 +1298,11 @@ export const hi: Messages = {
   "{name} is turned off for your organization. Features are switched on by the platform team: ask support to enable {name}.": "{name} आपके संगठन के लिए बंद है। फ़ीचर प्लेटफ़ॉर्म टीम चालू करती है: सपोर्ट से {name} चालू करने को कहें।",
   "{name} isn't turned on for your organization.": "{name} आपके संगठन के लिए चालू नहीं है।",
   "This feature": "यह फ़ीचर",
+
+  "Something went wrong": "कुछ गड़बड़ हो गई",
+  "Stay on track with email recaps?": "ईमेल रीकैप से पढ़ाई पर नज़र रखें?",
+  "Choose which summaries to get. You can change this anytime in Settings.": "चुनें कि आपको कौन से रीकैप चाहिए। इसे सेटिंग में कभी भी बदल सकते हैं।",
+  "Save choices": "पसंद सेव करें",
+  "Email preferences saved.": "ईमेल की पसंद सेव हो गई।",
+  "Could not save your choices. Please try again.": "आपकी पसंद सेव नहीं हो सकी। कृपया फिर से कोशिश करें।",
 }

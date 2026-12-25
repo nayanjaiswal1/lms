@@ -1075,3 +1075,6 @@ html[data-motion="reduced"] .card-interactive:hover { transform: none !important
   right: 0.125rem;
   transform: translateX(calc(var(--i, 0) * -100%));
 }
+
+/* Devanagari joins letters, so tracked text breaks it; the Latin font's space is too narrow between Hindi words. */
+:lang(hi) { letter-spacing: normal; word-spacing: 0.1em; }

@@ -16,7 +16,7 @@ interface ErrorPanelProps {
   title?: string;
 }
 
-export function ErrorPanel({ error, reset, title = "Something went wrong" }: ErrorPanelProps) {
+export function ErrorPanel({ error, reset, title }: ErrorPanelProps) {
   const { t, text } = useI18n();
   const router = useRouter();
   useEffect(() => {
@@ -50,7 +50,7 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
       }
       description={error.digest ? t("Error ID: {id}", { id: error.digest }) : t("An unexpected error occurred.")}
       illustration={<ErrorIllustration />}
-      title={text(title)}
+      title={title ? text(title) : t("Something went wrong")}
     />
   );
 }

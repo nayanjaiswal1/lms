@@ -1296,6 +1296,13 @@ export const en = [
   "{name} is turned off for your organization. Features are switched on by the platform team: ask support to enable {name}.",
   "{name} isn't turned on for your organization.",
   "This feature",
+
+  "Something went wrong",
+  "Stay on track with email recaps?",
+  "Choose which summaries to get. You can change this anytime in Settings.",
+  "Save choices",
+  "Email preferences saved.",
+  "Could not save your choices. Please try again.",
 ] as const
 
 export type MessageKey = (typeof en)[number]
