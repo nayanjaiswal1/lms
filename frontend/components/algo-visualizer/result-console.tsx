@@ -178,7 +178,7 @@ export function ResultConsole({
             ) : (
               lines.map((line, i) => (
                 <div
-                  className={i >= printed ? "opacity-40" : undefined}
+                  className={i >= printed ? "opacity-70" : undefined}
                   key={i}
                 >
                   {line || " "}
