@@ -96,6 +96,9 @@ func normalizeStripe(event stripe.Event, rawBody []byte) (Event, error) {
 		if err != nil {
 			return Event{}, fmt.Errorf("payments: stripe decode checkout session: %w", err)
 		}
+		if session.Mode == stripe.CheckoutSessionModeSubscription {
+			return stripeSubscriptionCheckout(event, session, rawBody), nil
+		}
 
 		if session.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid {
 			return Event{ID: event.ID, Type: string(event.Type), ProviderRef: session.ID, Status: StatusIgnored, Raw: rawBody}, nil
@@ -124,10 +127,24 @@ func normalizeStripe(event stripe.Event, rawBody []byte) (Event, error) {
 		if err != nil {
 			return Event{}, fmt.Errorf("payments: stripe decode checkout session: %w", err)
 		}
+		if session.Mode == stripe.CheckoutSessionModeSubscription {
+			return stripeSubscriptionCheckout(event, session, rawBody), nil
+		}
 		return Event{ID: event.ID, Type: string(event.Type), ProviderRef: session.ID, Status: StatusFailed, Raw: rawBody}, nil
 
 	case stripe.EventTypeChargeRefunded, stripe.EventTypeChargeDisputeCreated:
 		return parseStripeReversal(event, rawBody)
+
+	case stripe.EventTypeCustomerSubscriptionCreated, stripe.EventTypeCustomerSubscriptionUpdated,
+		stripe.EventTypeCustomerSubscriptionDeleted, stripe.EventTypeCustomerSubscriptionTrialWillEnd,
+		stripe.EventTypeCustomerSubscriptionPaused, stripe.EventTypeCustomerSubscriptionResumed:
+		return parseStripeSubscription(event, rawBody)
+
+	case stripe.EventTypeInvoicePaid, stripe.EventTypeInvoicePaymentFailed:
+		return parseStripeInvoice(event, rawBody)
+
+	case stripe.EventTypeInvoicePaymentPaid:
+		return parseStripeInvoicePayment(event, rawBody)
 
 	default:
 		return Event{ID: event.ID, Type: string(event.Type), Status: StatusIgnored, Raw: rawBody}, nil

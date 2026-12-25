@@ -51,10 +51,11 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		}
 	}
 
-	provider, err := s.providers.Get(req.Provider)
+	gateways, err := s.providers.Candidates(ctx, req.UserID, s.currency, req.Provider)
 	if err != nil {
 		return courses.CheckoutSession{}, fmt.Errorf("mentoring.StartCheckout: %w", err)
 	}
+	provider := gateways[0]
 
 	var couponID *string
 	var coupon *coupons.Coupon
@@ -152,13 +153,16 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		return s.completeZeroTotalCheckout(ctx, purchase, discountCents)
 	}
 
-	checkout, err := provider.CreateCheckout(ctx, payments.CheckoutParams{
+	params := payments.CheckoutParams{
 		PurchaseID: purchase.ID, OrgID: req.OrgID, UserID: req.UserID, CourseID: req.CourseID,
 		CourseTitle: course.Title, AmountCents: finalAmount, Currency: s.currency,
 		SuccessURL: s.frontendURL + "/courses/" + course.Slug + "/checkout/return?purchase_id=" + purchase.ID,
 		CancelURL:  s.frontendURL + "/courses/" + course.Slug + "?checkout=cancelled",
 
 		RequireBillingCountry: price.PPPPercent > 0,
+	}
+	provider, checkout, err := payments.TryCheckout(ctx, gateways, func(p payments.Provider) (payments.Checkout, error) {
+		return p.CreateCheckout(ctx, params)
 	})
 	if err != nil {
 		if markErr := s.repo.MarkPurchaseFailed(ctx, purchase.ID); markErr != nil {
@@ -166,7 +170,7 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		}
 		return courses.CheckoutSession{}, fmt.Errorf("mentoring: start checkout: %w", err)
 	}
-	if err := s.repo.SetProviderRef(ctx, purchase.ID, checkout.ProviderRef); err != nil {
+	if err := s.repo.SetProviderRef(ctx, purchase.ID, provider.Name(), checkout.ProviderRef); err != nil {
 		return courses.CheckoutSession{}, err
 	}
 
@@ -388,6 +392,15 @@ func (s *Service) reversePack(ctx context.Context, providerName string, ev payme
 			return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
 		}
 	}
+	if s.subscriptions != nil {
+		matched, err := s.subscriptions.RecordRefund(ctx, providerName, ev)
+		if err != nil {
+			return s.failEvent(ctx, eventRowID, "subscription refund: "+err.Error(), err)
+		}
+		if matched {
+			return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
+		}
+	}
 	slog.Error("mentoring: refund/dispute for unknown purchase", "provider", providerName, "payment_ref", ev.PaymentRef, "event_type", ev.Type)
 	return s.repo.MarkPaymentEventError(ctx, eventRowID, "no purchase for payment_ref")
 }
@@ -413,7 +426,11 @@ func (s *Service) HandleWebhook(ctx context.Context, providerName string, rawBod
 	return s.processEvent(ctx, provider.Name(), ev, eventRowID)
 }
 
-var ErrNotReplayable = errors.New("mentoring: payment event is not replayable")
+var (
+	ErrNotReplayable = errors.New("mentoring: payment event is not replayable")
+
+	errNoSubscriptions = errors.New("mentoring: subscription events are not wired")
+)
 
 func (s *Service) ReplayEvent(ctx context.Context, eventRowID string) (string, error) {
 	row, err := s.repo.ClaimPaymentEventForReplay(ctx, eventRowID)
@@ -441,6 +458,16 @@ func (s *Service) ReplayEvent(ctx context.Context, eventRowID string) (string, e
 func (s *Service) processEvent(ctx context.Context, providerName string, ev payments.Event, eventRowID string) error {
 	if ev.Status == payments.StatusIgnored {
 		return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
+	}
+
+	if ev.Status == payments.StatusSubscription {
+		if s.subscriptions == nil {
+			return s.failEvent(ctx, eventRowID, errNoSubscriptions.Error(), errNoSubscriptions)
+		}
+		if err := s.subscriptions.ApplyEvent(ctx, providerName, *ev.Subscription, eventRowID); err != nil {
+			return s.failEvent(ctx, eventRowID, "apply subscription event: "+err.Error(), err)
+		}
+		return nil
 	}
 
 	if ev.Status == payments.StatusRefunded {

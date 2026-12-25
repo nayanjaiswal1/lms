@@ -56,6 +56,12 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		t.Fatalf("seed audit: %v", err)
 	}
 
+	if _, err := pool.Exec(ctx, `WITH p AS (INSERT INTO subscription_prices (tier_id, billing_interval, currency, amount_cents, provider, provider_price_ref)
+		VALUES ('individual_pro', 'month', 'INR', 100, 'stub', 'month_100_inr') RETURNING id)
+		INSERT INTO subscriptions (user_id, price_id, provider, provider_ref, status) SELECT $1, id, 'stub', 'sub_erase', 'active' FROM p`, userID); err != nil {
+		t.Fatalf("seed subscription: %v", err)
+	}
+
 	exported, err := repo.ExportData(ctx, userID)
 	if err != nil {
 		t.Fatalf("export: %v", err)
@@ -93,6 +99,12 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 	}
 	if n := count(`SELECT count(*) FROM legal_acceptances WHERE user_id = $1`); n != 1 {
 		t.Errorf("retained consent record was deleted: %d", n)
+	}
+	if n := count(`SELECT count(*) FROM subscriptions WHERE user_id = $1 AND status = 'canceled'`); n != 1 {
+		t.Errorf("subscription not kept and ended: %d", n)
+	}
+	if n := count(`SELECT count(*) FROM jobs WHERE handler = 'subscriptions.cancel' AND payload ->> 'ref' = 'sub_erase' AND $1::uuid IS NOT NULL`); n != 1 {
+		t.Errorf("gateway cancel not queued: %d", n)
 	}
 	if len(store.deleted) != 1 || store.deleted[0] != "captures/u/abc.png" {
 		t.Errorf("capture blob not deleted: %v", store.deleted)

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/mindforge/backend/internal/platformsettings"
 )
 
 type Repo struct {
@@ -120,6 +121,29 @@ func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, 
 		return 0, fmt.Errorf("entitlements: commit tier change: %w", err)
 	}
 	return len(changedIDs), nil
+}
+
+func ReplaceTierTx(ctx context.Context, tx pgx.Tx, kind, accountID, from, to, reason string) (bool, error) {
+	table, ok := tierTables[kind]
+	if !ok {
+		return false, fmt.Errorf("entitlements: unknown account kind %q", kind)
+	}
+	if from == to {
+		return false, nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE `+table+` SET tier_id = $3, updated_at = now() WHERE id = $1 AND tier_id = $2`, accountID, from, to)
+	if err != nil {
+		return false, fmt.Errorf("entitlements: replace %s tier: %w", kind, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO account_tier_changes (account_kind, account_id, old_tier_id, new_tier_id, reason) VALUES ($1, $2, $3, $4, $5)`,
+		kind, accountID, from, to, reason); err != nil {
+		return false, fmt.Errorf("entitlements: audit tier change: %w", err)
+	}
+	return true, nil
 }
 
 func (r *Repo) TierHistory(ctx context.Context, kind, accountID string) ([]TierChange, error) {
@@ -250,10 +274,13 @@ func (r *Repo) QuotaLimit(ctx context.Context, tierID, featureKey string) (limit
 
 func (r *Repo) FirstUnlockingTiers(ctx context.Context, audience string) (map[string]UnlockingTier, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name, NOT t.cta_disabled FROM plan_limits pl
+		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name, NOT t.cta_disabled OR (sold.enabled AND EXISTS (
+		        SELECT 1 FROM subscription_prices sp WHERE sp.tier_id = t.id AND sp.active)) AS on_sale
+		 FROM plan_limits pl
 		 JOIN pricing_tiers t ON t.id = pl.tier_id
+		 CROSS JOIN LATERAL (SELECT COALESCE((SELECT (value::jsonb ->> 'enabled')::boolean FROM platform_settings WHERE key = '`+platformsettings.KeySubscriptions+`'), false) AS enabled) sold
 		 WHERE t.audience = $1 AND pl.kind = 'gate' AND pl.bool_value = true
-		 ORDER BY pl.feature_key, t.cta_disabled ASC, t.position ASC`,
+		 ORDER BY pl.feature_key, on_sale DESC, t.position ASC`,
 		audience,
 	)
 	if err != nil {

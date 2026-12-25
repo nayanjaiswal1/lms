@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	razorpay "github.com/razorpay/razorpay-go"
@@ -79,10 +80,11 @@ type razorpayWebhookPayload struct {
 	Payload struct {
 		Payment struct {
 			Entity struct {
-				ID       string `json:"id"`
-				OrderID  string `json:"order_id"`
-				Amount   int    `json:"amount"`
-				Currency string `json:"currency"`
+				ID        string `json:"id"`
+				OrderID   string `json:"order_id"`
+				InvoiceID string `json:"invoice_id"`
+				Amount    int    `json:"amount"`
+				Currency  string `json:"currency"`
 			} `json:"entity"`
 		} `json:"payment"`
 		Refund struct {
@@ -97,6 +99,9 @@ type razorpayWebhookPayload struct {
 				PaymentID string `json:"payment_id"`
 			} `json:"entity"`
 		} `json:"dispute"`
+		Subscription struct {
+			Entity razorpaySubscription `json:"entity"`
+		} `json:"subscription"`
 	} `json:"payload"`
 	CreatedAt int64 `json:"created_at"`
 }
@@ -117,7 +122,7 @@ func (p *RazorpayProvider) ParseWebhook(rawBody []byte, h http.Header) (Event, e
 
 	eventID := h.Get("X-Razorpay-Event-Id")
 	if eventID == "" {
-		eventID = payload.Event + ":" + payload.Payload.Payment.Entity.ID + ":" + strconv.FormatInt(payload.CreatedAt, 10)
+		eventID = payload.Event + ":" + payload.Payload.Payment.Entity.ID + payload.Payload.Subscription.Entity.ID + ":" + strconv.FormatInt(payload.CreatedAt, 10)
 	}
 	return normalizeRazorpay(payload, eventID, rawBody), nil
 }
@@ -131,6 +136,12 @@ func (p *RazorpayProvider) ParseStored(rawBody []byte, eventID string) (Event, e
 }
 
 func normalizeRazorpay(payload razorpayWebhookPayload, eventID string, rawBody []byte) Event {
+	if payload.Payload.Subscription.Entity.ID != "" {
+		return normalizeRazorpaySubscription(payload, eventID, rawBody)
+	}
+	if payload.Payload.Payment.Entity.InvoiceID != "" && strings.HasPrefix(payload.Event, "payment.") && payload.Event != "payment.dispute.created" {
+		return Event{ID: eventID, Type: payload.Event, Status: StatusIgnored, Raw: rawBody}
+	}
 	switch payload.Event {
 	case "payment.captured":
 		return Event{

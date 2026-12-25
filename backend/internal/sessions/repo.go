@@ -509,10 +509,10 @@ func (r *Repo) CreateFreePackPurchase(ctx context.Context, p PackPurchase) (Pack
 	return p, nil
 }
 
-func (r *Repo) SetPurchaseProviderRef(ctx context.Context, purchaseID, providerRef string) error {
+func (r *Repo) SetPurchaseProviderRef(ctx context.Context, purchaseID, provider, providerRef string) error {
 	if _, err := r.pool.Exec(ctx,
-		`UPDATE purchases SET provider_ref = $2 WHERE id = $1 AND product_type = 'session_pack'`,
-		purchaseID, providerRef,
+		`UPDATE purchases SET provider = $2, provider_ref = $3 WHERE id = $1 AND product_type = 'session_pack'`,
+		purchaseID, provider, providerRef,
 	); err != nil {
 		return fmt.Errorf("sessions: set provider ref: %w", err)
 	}
