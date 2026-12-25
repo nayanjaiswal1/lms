@@ -28,8 +28,7 @@ is 50 ms of CPU per slice, and several threads or a probe that starts a shell an
 Compare the throttled share with the CPU panel before changing a limit.
 
 **CPU per request.** On the k3s node, `sudo bash scripts/cpu-per-request.sh > docs/qa/cpu-per-request-$(date +%F).md`
-prints CPU time per request for every pod and endpoint, with instructions, cycles and IPC when `perf` is installed. No
-baseline is recorded yet.
+prints CPU time per request for every pod and endpoint, with instructions, cycles and IPC when `perf` is installed. Baseline: [25 Dec 2026](cpu-per-request-2026-12-25.md); the landing page costs about 70 ms of frontend CPU, `/healthz` about 7 ms.
 
 **Accessibility** (`e2e/tests/visitor/a11y.spec.ts`, axe). Fails on any serious or critical WCAG 2.1 AA
 problem on the listed public and signed-in pages. Third-party frames (Turnstile) are left out.
