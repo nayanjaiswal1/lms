@@ -355,10 +355,10 @@ Both come back `no-store` otherwise, and a `no-store` fetch response also disabl
 
 the enrolled course page is the paths list over a course's sections (components/courses/course-tracker.tsx)
 
-### `files: ["app/api/tasks/**", "app/api/org-reports/**", "app/api/org-assignments/**", "ap...`
+### `files: ["app/api/tasks/**", "app/api/ai-drafts/**", "app/api/org-assignments/**", "ap...`
 
 account-actions: the switch response sets session cookies and its body feeds resolveLoginDestination, so the raw Response is needed.
-org-reports/export, org-assignments/export: the response is a streamed text/csv download, not a JSON envelope.
+lib/server/csv-proxy.ts (org-reports, course-analytics and recap exports), org-assignments/export: the response is a streamed text/csv download, not a JSON envelope.
 org-data: the response is a streamed application/zip download, not a JSON envelope.
 
 ## next.config.ts

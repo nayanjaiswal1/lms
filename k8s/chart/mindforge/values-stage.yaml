@@ -1,6 +1,13 @@
 domain: stage.sadhaklab.in
 image:
   registry: ghcr.io/nayanjaiswal1
+# Own namespaces next to scripts/deploy-k8s.sh's mindforge-stage, so staging can share a cluster with production.
+namespaces:
+  labs: mindforge-stage-labs
+  piston: mindforge-stage-piston
+# Cluster-scoped and owned by one release; on a cluster without production, set it to true.
+sysbox:
+  runtimeClass: false
 replicas: { backend: 1, frontend: 1, labproxy: 1 }
 config:
   ENV: staging

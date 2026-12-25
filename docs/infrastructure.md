@@ -170,7 +170,7 @@ labproxy runs on the lab network and must not be able to forge login tokens or r
 Platform debug labs are verified in CI and imported on deploy, never built in the app (docs/debug-labs.md "Platform labs: CI artifacts").
 
 - **Binary:** the backend image ships `/app/coursegen` next to `/app/server`; `kubectl exec -i deploy/backend -- /app/coursegen blocks import --expect-runtime-id ID -` imports with the pod's own `DATABASE_URL` / `MINIO_*`.
-- **Jenkins:** `BUILD_AGENT` (existing param) also runs stage `Lab artifacts` (needs Docker + Go; `built-in` = `--parallel 1`). Verify cache: `~/.cache/mindforge-lab-verify` on that agent, `$JENKINS_HOME/mindforge-lab-verify-cache` on the built-in. Only `lab-reports/` is archived.
+- **Verify:** by hand with `scripts/ci-lab-artifacts.sh` ([release.md](release.md), "Labs and course content"; needs Docker; `LAB_VERIFY_PARALLEL` defaults to 1). Verify cache: `~/.cache/mindforge-lab-verify`. Only `lab-reports/` may be shared.
 - **Script:** `scripts/import-lab-artifacts.sh --target k8s|local [--partial] [--from-cache CACHE] DIR`; env `LAB_IMAGE` (override the image the runtime stamp is read from), `NAMESPACE` (default `mindforge`).
 - **Secret:** a labset holds graders and fix/cheat overlays. Never archive, publish or upload it anywhere but the private bucket (the importer does that).
 
@@ -225,6 +225,7 @@ Spaced repetition (SM-2): pure math — no AI.
 - `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` — dynamic client registration `/oauth/register` (default 10 / 1h)
 - `USER_RATE_LIMIT_MAX` / `USER_RATE_LIMIT_WINDOW` — per-user budget on every authenticated route (default 600 / 1m)
 - `LLM_USER_MAX_PER_HOUR` / `LLM_USER_MAX_PER_DAY` — per-user LLM call caps, enforced by `ai.QuotaProvider` wrapping the provider so every AI feature shares one budget; exceeding it returns `429` (default 60 / 300)
+- `LLM_GLOBAL_DAILY_BUDGET_USD` — estimated AI spend allowed per UTC day across all organisations (default 0 = off). Calls made without an organisation are counted but not stopped
 - `COUPON_RATE_LIMIT_MAX` / `COUPON_RATE_LIMIT_WINDOW` — coupon-code attempts on
   `/coupon/preview` and `/checkout` (default 10 / 1m). Keyed **per user**, not per IP:
   browser-facing calls all arrive from the Next.js server on one address, so an IP-keyed
@@ -314,7 +315,7 @@ Metrics are Prometheus (`internal/metrics`):
 
 Dashboards are Grafana (`grafana` service in both compose files), provisioned automatically from `grafana/provisioning/` (Prometheus datasource) and `grafana/dashboards/mindforge-overview.json` (request rate/latency/5xx, job run rate by handler+status, job duration p95) — no manual setup needed after `compose up`. Also no published port; tunnel the same way as Prometheus. Dev login is `admin`/`admin`; prod reads the password from `GRAFANA_ADMIN_PASSWORD` (see `ENV_VARS.md`).
 
-No alerting configured yet — add Grafana alert rules against the same Prometheus datasource when that's actually needed.
+Alert rules and alert mail on k3s: [runbooks/alerts.md](runbooks/alerts.md). The compose stack has dashboards only.
 
 No distributed tracing — this is a single Go monolith, not multiple services calling each other, so span-level tracing has little payoff today. Revisit if the architecture actually splits into separate services.
 
@@ -364,6 +365,6 @@ checkout → webhook → enrollment flow.
 
 ## Logs survive deploys (Loki)
 
-`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` runs on every deploy (Jenkins `Monitoring` stage, `deploy-remote-k3s.sh`; idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
+`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` runs from every deploy path (`deploy-by-hand.sh`, `deploy-ideapad.sh` when a monitoring file changed, `deploy-remote-k3s.sh`; idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
 
 postgres, redis and minio roll only on a Secret change (`mindforge.secretRollAnnotations`); the per-build ConfigMap checksum no longer restarts them.

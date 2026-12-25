@@ -32,7 +32,7 @@ export default async function CourseFunnelPage({ params }: { params: Promise<{ c
   ];
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         description="How many of your enrolled learners reach each step of this course."
         title={funnel.title}

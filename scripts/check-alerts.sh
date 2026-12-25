@@ -18,4 +18,13 @@ run() {
 }
 run promtool prom/prometheus:v2.55.1 check rules rules.yml disk-alerts.yml
 run promtool prom/prometheus:v2.55.1 test rules mindforge-alerts.test.yml
-run amtool prom/alertmanager:v0.28.1 check-config alertmanager.yaml
+SMTP_USER='a"b' ALERT_EMAIL=to@example.invalid EMAIL_FROM=from@example.invalid \
+  "$(command -v python3 || command -v python)" render-alertmanager.py < alertmanager.yaml > "$tmp/rendered.yaml"
+am() { run amtool prom/alertmanager:v0.28.1 "$@"; }
+am check-config alertmanager.yaml
+am check-config rendered.yaml
+route() { am config routes test --config.file=alertmanager.yaml --verify.receivers="$@"; }
+route null alertname=Watchdog severity=none
+route null alertname=CPUThrottlingHigh severity=info
+route email alertname=BackendDown severity=critical namespace=mindforge
+route email alertname=JobsFailing severity=warning

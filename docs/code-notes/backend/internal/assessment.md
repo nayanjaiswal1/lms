@@ -1866,6 +1866,16 @@ Only add scores for users with attempts
 UpdateOfflineTestScore edits a single student's score within a test.
 The table's CHECK constraint rejects a score outside 0..max_score.
 
+## session_token.go
+
+### `func storedSessionTokens`
+
+`assessment_attempts.active_session_token` holds the SHA-256 of the token, so a database leak hands out no live
+attempt. These are the stored values a presented token may match: its hash, and (ponytail: no migration, so pods of
+the previous release keep working during a rolling update) the token itself for attempts started before hashing.
+A presented value as long as a hash is only ever compared by its own hash, otherwise a leaked hash would work as a
+token through that fallback. Drop the fallback once no attempt from before the change is in use.
+
 ## repo_public.go
 
 ### `type PublicAttempt`
@@ -2143,6 +2153,7 @@ Business-rule errors distinct from data errors, mapped to 4xx by handlers.
 
 checkSession verifies the caller's session token is still the attempt's
 active one. It does not check ownership — callers must do that separately.
+The stored value is a hash: see session_token.go.
 
 ### `func (Service) SetStatus`
 

@@ -29,6 +29,8 @@ CHART=k8s/chart/mindforge
 VALUES="${CHART}/values-${ENV_NAME}.yaml"
 SECRETS="k8s/secrets.${ENV_NAME}.env"
 NS=mindforge
+# Staging may share a cluster with production, so it never touches production's namespace or release.
+[[ "$ENV_NAME" != stage ]] || NS=mindforge-stage
 
 command -v kubectl &>/dev/null || error "kubectl is not installed."
 command -v helm &>/dev/null || error "helm is not installed."
@@ -39,7 +41,7 @@ if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
   error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
 # Stateless random secrets nothing else has to match, so a fresh cluster can mint them itself.
-GENERATED_KEYS="PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET"
+GENERATED_KEYS="PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET METRICS_TOKEN"
 # Optional in the backend (config.go): empty is valid (TURNSTILE_SECRET_KEY only with CAPTCHA_DISABLED or outside
 # production, where config.go itself refuses to start without it), so a missing key must not block the deploy.
 OPTIONAL_KEYS="EMBED_API_KEY TURNSTILE_SECRET_KEY"
@@ -80,7 +82,7 @@ if [[ -n "${IMAGE_TAG:-}" ]]; then IMAGE_ARGS+=(--set "image.tag=${IMAGE_TAG}");
 if [[ -n "${IMAGE_REGISTRY:-}" ]]; then IMAGE_ARGS+=(--set "image.registry=${IMAGE_REGISTRY}")
 # LOCAL_IMAGES=1: images were imported into this k3s (build-k3s-local-images.sh), so ignore the values file's registry.
 elif [[ "${LOCAL_IMAGES:-}" == 1 ]]; then IMAGE_ARGS+=(--set "image.registry="); fi
-# Jenkins exports both; --set-string keeps a numeric build number a string.
+# --set-string keeps a numeric build number a string.
 if [[ -n "${APP_VERSION:-}" ]]; then IMAGE_ARGS+=(--set-string "build.version=${APP_VERSION}"); fi
 if [[ -n "${GIT_COMMIT:-}" ]]; then IMAGE_ARGS+=(--set-string "build.commit=${GIT_COMMIT:0:8}"); fi
 IMAGE_ARGS+=(--set-string "build.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)")

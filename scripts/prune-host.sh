@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Free disk on the k3s/Jenkins box: unused Docker images/containers, size-capped build cache, anonymous volumes,
-# stale CI/tool caches, old Jenkins workspace copies and journal logs. Named Docker volumes (registry, databases) are never touched.
+# Free disk on the k3s box: unused Docker images/containers, size-capped build cache, anonymous volumes,
+# stale CI/tool caches and journal logs. Named Docker volumes (registry, databases) are never touched.
 # Above ~85% disk the kubelet GCs imported-but-not-yet-running images, which broke a deploy (frontend ErrImagePull).
 # Safe to run from cron: running containers and k3s's own containerd images are untouched, and it does nothing while a build runs.
 # Never removed: lab sandbox images, bundle/lab verify caches and the ensure-go toolchain. Losing any of them makes the
@@ -16,16 +16,14 @@ IMAGE_AGE="${PRUNE_IMAGE_AGE:-72h}"      # keep recent images so the next build 
 # a new image id (re-verify), so the cap leaves room for the lab layers beside the app builds.
 CACHE_KEEP="${PRUNE_CACHE_KEEP:-30GB}"
 TOOL_CACHE_DAYS="${PRUNE_TOOL_CACHE_DAYS:-14}"
-WORKSPACE_DAYS="${PRUNE_WORKSPACE_DAYS:-7}"
 JOURNAL_MAX="${PRUNE_JOURNAL_MAX:-200M}"
-# tool caches (go build, pip, bun, npm; mine, Jenkins' and the GitHub runner's), space-separated
-CACHE_DIRS="${PRUNE_CACHE_DIRS:-$HOME/.cache/go-build $HOME/.cache/pip $HOME/.npm/_cacache /var/lib/jenkins/.cache /home/jenkins-agent/.cache /home/gh-runner/.cache}"
+# tool caches (go build, pip, bun, npm; mine and the GitHub runner's), space-separated
+CACHE_DIRS="${PRUNE_CACHE_DIRS:-$HOME/.cache/go-build $HOME/.cache/pip $HOME/.npm/_cacache /home/gh-runner/.cache}"
 # Go marks a cache entry each time a build uses it (mtime), so busy CI never ages entries past TOOL_CACHE_DAYS, and many
 # branches fill it with fresh entries faster than any age rule frees: cap by size, evicting least recently used first.
 GO_CACHE_MAX_GB="${PRUNE_GO_CACHE_MAX_GB:-15}"
-# unquoted on use, so the globs expand: every user's cache, plus Jenkins' on the k3s box (its home is /var/lib/jenkins)
-GO_CACHES="${PRUNE_GO_CACHES:-/root/.cache/go-build /home/*/.cache/go-build /var/lib/jenkins/.cache/go-build}"
-WORKSPACE_ROOTS="${PRUNE_WORKSPACE_ROOTS:-/var/lib/jenkins/workspace /home/jenkins-agent/jenkins/workspace}"
+# unquoted on use, so the globs expand: every user's cache
+GO_CACHES="${PRUNE_GO_CACHES:-/root/.cache/go-build /home/*/.cache/go-build}"
 # cron has no WSL interop env, so Docker Desktop's CLI may be missing or unreachable: skip the docker steps then, prune the rest
 have_docker() { command -v docker >/dev/null && docker info >/dev/null 2>&1; }
 KEEP_DIRS=(-name mindforge-go -o -name mindforge-bundle-verify -o -name 'mindforge-lab-verify*')
@@ -91,10 +89,6 @@ for d in $GO_CACHES; do
     trim_go_cache "$d"
     echo "go cache $d over ${GO_CACHE_MAX_GB}G: trimmed to $(du -sh "$d" | cut -f1)"
   fi
-done
-# parallel-build workspace copies (mindforge@2, @3...) idle for N days; the main workspace is never matched
-for w in $WORKSPACE_ROOTS; do
-  sudo -n find "$w" -maxdepth 1 -name '*@*' -not -name '*@tmp' -mtime "+$WORKSPACE_DAYS" -exec rm -rf {} + 2>/dev/null || true
 done
 # work dirs a killed go build left behind (an interrupted whole-program deadcode leaves GBs); live builds are minutes old
 find /tmp -maxdepth 1 -name "go-build*" -mmin +360 -exec rm -rf {} + 2>/dev/null || true

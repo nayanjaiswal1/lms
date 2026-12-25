@@ -22,7 +22,7 @@ export default async function PlatformWhatsNewPage() {
       {entries.length === 0 ? (
         <p className="empty-state mt-6">No entries yet — add one to populate the sidebar panel.</p>
       ) : (
-        <div className="stack-md mt-6">
+        <div className="space-y-4 mt-6">
           {entries.map((entry) => (
             <EntryRow entry={entry} key={entry.id} />
           ))}

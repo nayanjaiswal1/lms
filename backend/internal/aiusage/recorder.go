@@ -35,12 +35,14 @@ type Recorder struct {
 	pool   *pgxpool.Pool
 	prices Prices
 	alerts Alerter
+
+	dailyCapMicros int64
 }
 
 var _ llm.UsageSink = (*Recorder)(nil)
 
-func NewRecorder(pool *pgxpool.Pool, prices Prices, alerts Alerter) *Recorder {
-	return &Recorder{pool: pool, prices: prices, alerts: alerts}
+func NewRecorder(pool *pgxpool.Pool, prices Prices, alerts Alerter, dailyCapUSD float64) *Recorder {
+	return &Recorder{pool: pool, prices: prices, alerts: alerts, dailyCapMicros: int64(dailyCapUSD * microsPerUSD)}
 }
 
 func (r *Recorder) SetAlerts(a Alerter) { r.alerts = a }
@@ -50,7 +52,37 @@ func monthStart(now time.Time) time.Time {
 	return time.Date(n.Year(), n.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
+func (r *Recorder) checkDailyCap(ctx context.Context, now time.Time) error {
+	if r.dailyCapMicros <= 0 {
+		return nil
+	}
+	day := now.UTC().Format(time.DateOnly)
+	var spent int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT COALESCE(sum(cost_micros), 0)::bigint FROM ai_usage_daily WHERE day = $1`, day).Scan(&spent); err != nil {
+		return fmt.Errorf("aiusage: check daily cap: %w", err)
+	}
+	if spent < r.dailyCapMicros {
+		return nil
+	}
+	if r.alerts != nil {
+		if err := r.alerts.NotifyPlatformAdmins(ctx, opsalert.Alert{
+			Type: TypeBudget, Title: "Daily AI spend cap reached: AI features are paused until midnight UTC",
+			Body:      fmt.Sprintf("%s spent today across all organisations; the cap is %s.", usd(spent), usd(r.dailyCapMicros)),
+			LinkURL:   budgetLink,
+			DedupeKey: "aidailycap:" + day,
+			Priority:  notifications.PriorityHigh,
+		}); err != nil {
+			slog.ErrorContext(ctx, "aiusage: daily cap alert failed", "error", err)
+		}
+	}
+	return llm.ErrBudgetExceeded
+}
+
 func (r *Recorder) CheckBudget(ctx context.Context, orgID string) error {
+	if err := r.checkDailyCap(ctx, time.Now()); err != nil {
+		return err
+	}
 	var budget, spent int64
 	err := r.pool.QueryRow(ctx,
 		`SELECT b.monthly_budget_micros, COALESCE(s.cost_micros, 0)

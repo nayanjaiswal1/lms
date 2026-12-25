@@ -22,8 +22,8 @@ LAB_IMAGE_SPECS=(
   "lab-images/lab-netsec/Dockerfile|mindforge/lab-netsec:1|lab-images"
 )
 
-# Where lab_image_resolve and push-lab-images.sh remember what was built and served from which inputs. Jenkins keeps it
-# in JENKINS_HOME (the nightly prune deletes old files under ~/.cache). Deleting it forces a rebuild, e.g. to pick up a
+# Where lab_image_resolve and push-lab-images.sh remember what was built and served from which inputs. Keep it
+# outside the caches scripts/prune-host.sh cleans. Deleting it forces a rebuild, e.g. to pick up a
 # newer base image; a rebuilt image gets a new id, so its labs are verified again.
 LAB_IMAGE_STATE_DIR="${LAB_IMAGE_STATE_DIR:-$HOME/.cache/mindforge-lab-image-state}"
 
@@ -121,7 +121,7 @@ lab_image_layers() {
   sha256sum <<<"$layers" | cut -c1-64
 }
 
-# The verified-images record ('Bundle verify' writes it) holds for one lab-images/ tree AND one bundle content tree:
+# The verified-images record (ci-bundle-verify.sh writes it) holds for one lab-images/ tree AND one bundle content tree:
 # images verified against other content (e.g. a change that was later reverted) must not be pushed.
 lab_record_header() { echo "# lab-images $(git rev-parse HEAD:lab-images) content $(git rev-parse HEAD:content/bundles)"; }
 lab_record_current() { [[ -f "$1" && "$(head -n1 "$1")" == "$(lab_record_header)" ]]; }

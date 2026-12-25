@@ -249,13 +249,18 @@ func TestCourseAnalytics(t *testing.T) {
 			f.exec(`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, currency, provider_ref, status)
 			        VALUES ($1, $2, $3, $4, 'USD', $5, $6)`, orgA, creator, course2, row.cents, fmt.Sprintf("rev-%d", i), row.status)
 		}
+		f.exec(`WITH inv AS (
+			INSERT INTO invoices (org_id, purchase_id, kind, number, total_cents, tax_cents, currency, details)
+			SELECT org_id, id, 'invoice', 'I-rev', 1000, 0, 'USD', '{}' FROM purchases WHERE provider_ref = 'rev-0' RETURNING id, org_id, purchase_id)
+			INSERT INTO invoices (org_id, purchase_id, invoice_id, kind, number, total_cents, tax_cents, currency, details)
+			SELECT org_id, purchase_id, id, 'credit_note', 'C-rev', 250, 0, 'USD', '{}' FROM inv`)
 		got, _, err := repo.CourseSummaries(ctx, orgA, nil, 10, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, c := range got {
-			if c.CourseID == course2 && (c.GrossCents != 1400 || c.RefundedCents != 400 || c.NetCents != 1000 || c.Currency != "USD") {
-				t.Errorf("course2 revenue = %+v, want gross 1400 refunded 400 net 1000", c)
+			if c.CourseID == course2 && (c.GrossCents != 1400 || c.RefundedCents != 650 || c.NetCents != 750 || c.Currency != "USD") {
+				t.Errorf("course2 revenue = %+v, want gross 1400 refunded 650 net 750", c)
 			}
 			if c.CourseID == course1 && (c.GrossCents != 0 || c.NetCents != 0) {
 				t.Errorf("course1 revenue = %+v, want zero", c)

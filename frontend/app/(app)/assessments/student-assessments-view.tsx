@@ -8,8 +8,10 @@ import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { AssignedCard } from "@/app/(app)/assessments/assigned-card";
 import { ResultsBySource } from "@/app/(app)/assessments/results-by-source";
 import { getMyAnalytics, getMyAssessments, getMyResults } from "@/lib/assessments/server";
+import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { sortAssigned } from "@/lib/assessments/student-view";
 import ROUTES from "@/lib/routes";
+import { getMyPermissions } from "@/lib/server/permissions";
 
 function formatMinutes(seconds: number): string {
   const minutes = Math.round(seconds / 60);
@@ -17,7 +19,7 @@ function formatMinutes(seconds: number): string {
 }
 
 export async function StudentAssessmentsView({ children }: { children?: ReactNode }) {
-  const [assessments, analytics, results] = await Promise.all([getMyAssessments(), getMyAnalytics(), getMyResults()]);
+  const [assessments, analytics, results, permissions] = await Promise.all([getMyAssessments(), getMyAnalytics(), getMyResults(), getMyPermissions()]);
   const assigned = sortAssigned(assessments, new Date().getTime());
   const hasResults = results.items.length > 0;
 
@@ -56,7 +58,14 @@ export async function StudentAssessmentsView({ children }: { children?: ReactNod
 
           {hasResults && (
             <section aria-labelledby="results-heading">
-              <h2 className="section-title" id="results-heading">Your results</h2>
+              <div className="flex-between gap-4">
+                <h2 className="section-title" id="results-heading">Your results</h2>
+                {permissions.includes(PERMISSIONS.PRACTICE.USE) && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={ROUTES.ASSESSMENTS_SKILLS}>Skill progress</Link>
+                  </Button>
+                )}
+              </div>
               <dl className="mt-4 grid grid-cols-2 gap-y-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-4">
                 <Figure label="Attempts marked" value={String(analytics.completed)} />
                 <Figure label="Attempts passed" value={String(analytics.passed)} />

@@ -171,6 +171,15 @@ func (s *Service) Learners(ctx context.Context, orgID string, f Filter, cursor s
 
 func dayEnd(t time.Time) time.Time { return t.AddDate(0, 0, 1) }
 
+func groupScope(a *args, groupID string) string {
+	if groupID == "" {
+		return ""
+	}
+	return ` AND EXISTS (WITH RECURSIVE ` + groups.SubtreeCTE("sub", a.add(groupID)) + `
+		SELECT 1 FROM group_members gm JOIN sub ON sub.id = gm.group_id
+		WHERE gm.user_id = om.user_id AND gm.role = 'student')`
+}
+
 func learnerSQL(orgID string, f Filter) (string, args) {
 	var a args
 	org := a.add(orgID)
@@ -215,13 +224,7 @@ func learnerSQL(orgID string, f Filter) (string, args) {
 				WHERE a2.user_id = om.user_id AND a2.org_id = om.org_id` + attemptRange + attemptCourse + `))`
 	}
 
-	groupScope := ""
-	if f.GroupID != "" {
-		g := a.add(f.GroupID)
-		groupScope = ` AND EXISTS (WITH RECURSIVE ` + groups.SubtreeCTE("sub", g) + `
-			SELECT 1 FROM group_members gm JOIN sub ON sub.id = gm.group_id
-			WHERE gm.user_id = om.user_id AND gm.role = 'student')`
-	}
+	inGroup := groupScope(&a, f.GroupID)
 	enrolFilter := ""
 	if f.CourseID != "" {
 		enrolFilter = ` AND EXISTS (SELECT 1 FROM enrollments e JOIN courses c ON c.id = e.course_id AND c.org_id = om.org_id
@@ -256,7 +259,7 @@ func learnerSQL(orgID string, f Filter) (string, args) {
 				JOIN course_modules cm ON cm.course_id = e.course_id AND cm.assessment_id IS NOT NULL AND cm.deleted_at IS NULL
 				WHERE e.user_id = om.user_id)` + attemptScope + `
 	) t ON true
-	WHERE om.org_id = ` + org + ` AND om.status = 'active' AND om.role = 'learner'` + groupScope + enrolFilter + activity
+	WHERE om.org_id = ` + org + ` AND om.status = 'active' AND om.role = 'learner'` + inGroup + enrolFilter + activity
 	return sql, a
 }
 

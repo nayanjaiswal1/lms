@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Post-deploy smoke test for a published host: what a visitor and a student actually hit.
 #   bash scripts/verify-public.sh <public-host>      (kubectl context must point at the cluster)
-# Fails the Jenkins build when the site is up but unusable (no content, lab pages 404, wrong redirects).
+# Fails when the site is up but unusable (no content, lab pages 404, wrong redirects).
 set -euo pipefail
 host="${1:?usage: verify-public.sh <public-host>}"
 fail=0

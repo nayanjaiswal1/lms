@@ -30,7 +30,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
   const scoring = CONTEST_SCORING_OPTIONS.find((o) => o.value === contest.scoring);
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         badge={<ContestPhaseBadge phase={contest.phase} />}
         description={`${formatContestTime(contest.starts_at, tz)} – ${formatContestTime(contest.ends_at, tz)} · ${contest.participants} registered`}
@@ -38,7 +38,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
       >
         <ContestActions canManage={canManage} contest={contest} />
       </PageHeader>
-      <section className="card-base stack-sm p-5">
+      <section className="card-base space-y-3 p-5">
         {contest.description && <p className="whitespace-pre-line text-sm">{contest.description}</p>}
         <p className="text-sm text-muted-foreground">
           {scoring?.label} scoring. {scoring?.description}
@@ -47,7 +47,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
         </p>
         {contest.registered && contest.phase === "upcoming" && <p className="text-sm">You’re registered. Problems open at the start time.</p>}
       </section>
-      <section className="stack-sm">
+      <section className="space-y-3">
         <h2 className="section-title">Problems</h2>
         <ol className="list-stack">
           {contest.problems.map((p) => (
@@ -60,7 +60,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
         </ol>
       </section>
       {board && (
-        <section className="stack-sm">
+        <section className="space-y-3">
           <h2 className="section-title">Leaderboard</h2>
           <ContestLeaderboard board={board} meId={user?.id ?? null} scoring={contest.scoring} />
         </section>

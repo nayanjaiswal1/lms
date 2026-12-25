@@ -18,7 +18,7 @@ interface ChangeRequestHistoryProps {
 export function ChangeRequestHistory({ requests, showOrg = false, heading = "Recent decisions" }: ChangeRequestHistoryProps) {
   if (requests.length === 0) return null;
   return (
-    <section aria-label="Recent decisions" className="stack-sm">
+    <section aria-label="Recent decisions" className="space-y-3">
       {heading && <h2 className="text-sm font-medium text-foreground">{heading}</h2>}
       <ul className="list-stack">
         {requests.map((r) => (

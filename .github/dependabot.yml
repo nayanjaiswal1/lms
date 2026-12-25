@@ -19,6 +19,6 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: all
   - package-ecosystem: docker
-    directories: ["/backend", "/frontend"]
+    directories: ["/", "/backend", "/frontend", "/k8s/images/minio"]
     patterns: ["*"]
     multi-ecosystem-group: all

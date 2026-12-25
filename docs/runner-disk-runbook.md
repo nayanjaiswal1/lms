@@ -5,7 +5,7 @@ How the C: drive filled up, what was changed, and how to keep it from happening 
 ## Topology
 
 - The CI runners (`runs-on: [self-hosted, linux]`) are **GitHub Actions runners inside WSL2 Ubuntu**:
-  `/home/gh-runner/runner-1..4` (`laptop-wsl-1..4`), plus a Jenkins agent at `/home/jenkins-agent`.
+  `/home/gh-runner/runner-1..4` (`laptop-wsl-1..4`).
 - The runners build images and run integration tests against **Docker Desktop** (WSL2 backend).
 - Both the Ubuntu distro and Docker store their data in **dynamic `.vhdx` files on `C:`**:
   - `%LOCALAPPDATA%\Packages\CanonicalGroupLimited.Ubuntu_79rhkp1fndgsc\LocalState\ext4.vhdx`
@@ -43,7 +43,7 @@ free-space number.
 | Kept named volume `pg-perf-lab_pgdata` and all `mindforge/lab-*` images | no data loss |
 
 Existing config reused as-is: `~/.docker/daemon.json` already caps BuildKit
-(`builder.gc.defaultKeepStorage = 20GB`), and `Jenkinsfile` already calls `disk-guard.sh` before deploy.
+(`builder.gc.defaultKeepStorage = 20GB`), and `scripts/deploy-ideapad.sh` calls `disk-guard.sh` before a deploy.
 
 ## One remaining manual step (requires Administrator)
 

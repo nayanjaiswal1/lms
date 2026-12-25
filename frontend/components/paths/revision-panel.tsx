@@ -72,8 +72,8 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
           {skipped
             ? "No revision needed"
             : complete
-              ? `All ${state.total} revisions done`
-              : `${state.done} of ${state.total} revisions done`}
+              ? `All ${state.total} done`
+              : `${state.done} of ${state.total} done`}
           {item.solved_at ? " · solved " : ""}
           {item.solved_at && (
             <DatePickButton

@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@nayanjaiswal1/kit/ui/select";
+import { callStackAt } from "@/lib/algo-visualizer/core/call-stack";
 import { narrateStep } from "@/lib/algo-visualizer/core/narrate";
 import { DEFAULT_POINTER_NAMES } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
@@ -21,9 +22,11 @@ import { CodeView } from "./code-view";
 import { LivePreviewPanel } from "./live-preview-panel";
 import { PlaybackControls } from "./playback-controls";
 import { ResultConsole } from "./result-console";
+import { VisualizerPanels } from "./visualizer-panels";
 import { useVisualizerState } from "./use-visualizer-state";
 
 const CUSTOM_SAMPLE = "custom";
+const NO_OPS = { compares: 0, writes: 0, swaps: 0 };
 interface SourceState {
   language: LanguageId;
   code: string;
@@ -92,8 +95,8 @@ export function AlgoVisualizerPageContent() {
 
   return (
     <div className="page-container flex max-w-none flex-col gap-3 lg:h-[calc(100dvh-var(--header-height)-4rem)]">
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="h-96 min-h-0 lg:h-auto">
+      <VisualizerPanels
+        code={
           <CodeView
             code={source.code}
             foldComments={!dirty && state.steps.length > 0}
@@ -139,52 +142,51 @@ export function AlgoVisualizerPageContent() {
               </>
             }
           />
-        </div>
-        <div className="flex min-h-0 flex-col gap-3">
-          <div className="h-96 min-h-0 lg:h-auto lg:flex-1">
-            <LivePreviewPanel
-              caption={narration.caption}
-              footer={
-                <PlaybackControls
-                  currentIndex={state.currentIndex}
-                  playing={state.playing}
-                  speedMs={state.speedMs}
-                  total={state.steps.length}
-                  onFirst={visualizer.first}
-                  onLast={visualizer.last}
-                  onNext={visualizer.next}
-                  onPrev={visualizer.prev}
-                  onReset={visualizer.first}
-                  onSeek={visualizer.seek}
-                  onSpeedChange={visualizer.setSpeed}
-                  runnable={dirty}
-                  onTogglePlay={dirty ? runAndPlay : visualizer.togglePlay}
-                />
-              }
-              key={state.runId}
-              locals={currentStep?.locals ?? {}}
-              phase={narration.phase}
-              pointerNames={DEFAULT_POINTER_NAMES}
-              prevLocals={prevStep?.locals}
-              stepIndex={state.currentIndex}
-              steps={state.steps}
-            />
-          </div>
-
-          <div className="h-56 shrink-0">
-            <ResultConsole
-              sample={currentSample}
-              dirty={dirty}
-              error={state.error}
-              lines={state.outputLines}
-              printed={printedCount}
-              linesRun={visitedLines.size}
-              locals={currentStep?.locals ?? {}}
-              total={state.steps.length}
-            />
-          </div>
-        </div>
-      </div>
+        }
+        preview={
+          <LivePreviewPanel
+            caption={narration.caption}
+            footer={
+              <PlaybackControls
+                currentIndex={state.currentIndex}
+                playing={state.playing}
+                speedMs={state.speedMs}
+                total={state.steps.length}
+                onFirst={visualizer.first}
+                onLast={visualizer.last}
+                onNext={visualizer.next}
+                onPrev={visualizer.prev}
+                onReset={visualizer.first}
+                onSeek={visualizer.seek}
+                onSpeedChange={visualizer.setSpeed}
+                runnable={dirty}
+                onTogglePlay={dirty ? runAndPlay : visualizer.togglePlay}
+              />
+            }
+            key={state.runId}
+            locals={currentStep?.locals ?? {}}
+            phase={narration.phase}
+            pointerNames={DEFAULT_POINTER_NAMES}
+            prevLocals={prevStep?.locals}
+            stepIndex={state.currentIndex}
+            steps={state.steps}
+          />
+        }
+        console={
+          <ResultConsole
+            sample={currentSample}
+            dirty={dirty}
+            error={state.error}
+            lines={state.outputLines}
+            printed={printedCount}
+            linesRun={visitedLines.size}
+            locals={currentStep?.locals ?? {}}
+            ops={currentStep?.ops ?? NO_OPS}
+            stack={callStackAt(state.steps, state.currentIndex)}
+            total={state.steps.length}
+          />
+        }
+      />
     </div>
   );
 }

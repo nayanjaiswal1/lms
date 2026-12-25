@@ -71,7 +71,7 @@ func TestRender(t *testing.T) {
 	}
 }
 
-func TestWeekStartAndWindow(t *testing.T) {
+func TestWeekStart(t *testing.T) {
 	if got := WeekKey(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); got != "2026-W53" {
 		t.Errorf("WeekKey = %s, want 2026-W53", got)
 	}
@@ -87,11 +87,50 @@ func TestWeekStartAndWindow(t *testing.T) {
 			t.Errorf("WeekStart(%q) must fail", bad)
 		}
 	}
-	from, to, prev := Window(start, friday)
-	if !to.Equal(friday) || !prev.Equal(start.AddDate(0, 0, -7)) || !from.Equal(start) {
-		t.Errorf("running week must end at now: %v %v %v", from, to, prev)
+}
+
+func TestPeriodWindow(t *testing.T) {
+	day := func(m time.Month, d int) time.Time { return time.Date(2026, m, d, 0, 0, 0, 0, time.UTC) }
+	week, err := weekPeriod("2026-W41")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, to, _ := Window(start, friday.AddDate(0, 0, 14)); !to.Equal(start.AddDate(0, 0, 7)) {
-		t.Errorf("past week must span 7 days, got end %v", to)
+	feb, err := monthPeriod("2026-02")
+	if err != nil || feb.prev != "2026-01" || feb.next != "2026-03" {
+		t.Fatalf("february: %+v, %v", feb, err)
+	}
+	march, err := monthPeriod("2026-03")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name            string
+		p               period
+		now, to, prevTo time.Time
+		running         bool
+	}{
+		{"running week stops at now and compares the same span", week, friday, friday, friday.AddDate(0, 0, -7), true},
+		{"past week spans 7 days", week, friday.AddDate(0, 0, 14), day(10, 12), day(10, 5), false},
+		{"past month compares whole months of different length", feb, day(6, 1), day(3, 1), day(2, 1), false},
+		{"running month compares the same span", march, day(3, 11), day(3, 11), day(2, 11), true},
+		{"a longer running month never counts its own days twice", march, day(3, 31), day(3, 31), day(3, 1), true},
+	} {
+		if to, prevTo, running := tc.p.window(tc.now); !to.Equal(tc.to) || !prevTo.Equal(tc.prevTo) || running != tc.running {
+			t.Errorf("%s: got %v %v %v", tc.name, to, prevTo, running)
+		}
+	}
+	for _, bad := range []string{"", "2026-00", "2026-13", "2026-W41", "2026-1"} {
+		if _, err := monthPeriod(bad); err == nil {
+			t.Errorf("monthPeriod(%q) must fail", bad)
+		}
+	}
+}
+
+func TestWriteCSV(t *testing.T) {
+	var b strings.Builder
+	err := WriteCSV(&b, "2026-10", []Stat{{Label: "Quizzes taken", Count: 4, Previous: 1}}, []HabitStreak{{Name: "a, \"b\"", Streak: 3, Cadence: habit.CadenceDaily}})
+	want := "Period,Measure,Value,Unit,Period before\n2026-10,Quizzes taken,4,times,1\n2026-10,\"Habit streak: a, \"\"b\"\"\",3,days,\n"
+	if err != nil || b.String() != want {
+		t.Fatalf("got %q, %v", b.String(), err)
 	}
 }

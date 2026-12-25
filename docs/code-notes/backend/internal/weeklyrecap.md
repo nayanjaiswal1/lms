@@ -11,7 +11,7 @@ Handler serves the recap page's data.
 
 ### `func (Handler) RegisterRoutes`
 
-RegisterRoutes mounts GET /api/me/weekly-recap, gated on the same code as
+RegisterRoutes mounts the weekly and monthly recap and their CSV exports, gated on the same code as
 the Revision area the recap sends learners back to (content.srs).
 
 ### `func (Handler) Get`
@@ -137,11 +137,24 @@ and job idempotency keys share.
 WeekStart parses a WeekKey into the Monday 00:00 UTC that opens the week.
 It rejects keys that are not a real ISO week (e.g. "2026-W54").
 
-### `func Window`
+## month.go
 
-Window returns the half-open [from, to) span a week's activity is counted
-over, and the start of the same-length span before it (used for the
-change-vs-last-week figures). The running week is cut at now.
+### `type period`
+
+One week or month and its neighbours; the weekly and monthly reports share everything below it.
+
+### `func (period) window`
+
+The running period is cut at now and compared with the same part of the one before. Months differ in length, so on
+31 March the comparison stops at the end of February instead of counting days of March in both.
+
+### `type MonthRecap`
+
+The monthly report has no path summaries: those describe the last 7 days only.
+
+### `func WriteCSV`
+
+One row per measure for either period. Habit names are typed by the user, so they pass through the formula guard.
 
 ## weeklyrecap_test.go
 
@@ -153,6 +166,6 @@ change-vs-last-week figures). The running week is cut at now.
 
 Mon, Wed, Fri
 
-### `func TestWeekStartAndWindow`
+### `func TestWeekStart`
 
 2027-01-01 still belongs to ISO week 53 of 2026.

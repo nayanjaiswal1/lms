@@ -416,7 +416,7 @@ revert both URLs to `localhost` when done.
 
 | Var | Default | Purpose |
 |---|---|---|
-| `METRICS_TOKEN` | – | Bearer token for `/metrics`; endpoint returns 404 in production when unset |
+| `METRICS_TOKEN` | – | Bearer token for `/metrics`; endpoint returns 404 in production when unset. On Kubernetes `scripts/deploy-k8s.sh` generates it and Prometheus reads it from the app Secret |
 | `PUBLIC_RATE_LIMIT_MAX` / `_WINDOW` | 120 / 1m | Per-IP budget on public routes |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` | 10 / 1h | Per-IP budget on `/oauth/register` |
 | `TURNSTILE_SITE_KEY` | – (required outside `ENV=development`) | Public Cloudflare Turnstile widget key. The frontend reads it at request time from `GET /api/public/captcha`, so no rebuild is needed to change it. Chart: `config.TURNSTILE_SITE_KEY` |
@@ -425,6 +425,7 @@ revert both URLs to `localhost` when done.
 | `CAPTCHA_BYPASS_SECRET` | – | Shared with the frontend server (same var) so demo login and admin password reset can skip the widget; empty = no bypass |
 | `USER_RATE_LIMIT_MAX` / `_WINDOW` | 600 / 1m | Per-user budget, authenticated routes |
 | `LLM_USER_MAX_PER_HOUR` / `_PER_DAY` | 60 / 300 | Per-user LLM call caps (429 when exceeded) |
+| `LLM_GLOBAL_DAILY_BUDGET_USD` | `0` (off) | Estimated AI spend per UTC day across all organisations; at the cap, org-scoped AI calls stop until midnight UTC and platform admins are alerted once |
 | `PAYMENT_RECONCILE_STALE_MINUTES` | 30 | Age before a stuck payment is alerted on |
 | `MAX_BODY_BYTES` | 8 MiB | Global request body cap |
 | `AUTH_MAX_BODY_BYTES` | 16 KiB | Body cap on unauthenticated `/api/auth/*` routes (413 above it) |

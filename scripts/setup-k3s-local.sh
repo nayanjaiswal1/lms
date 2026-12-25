@@ -39,7 +39,7 @@ fi
 # k3s bundles Traefik but its Gateway API provider is off by default. This
 # HelmChartConfig must exist before (or be present when re-triggering) the
 # bundled Traefik chart install — k3s's helm-controller watches this directory.
-# Copied only when it differs, so a re-run (every Jenkins build) doesn't touch the mtime k3s's helm-controller watches.
+# Copied only when it differs, so a re-run doesn't touch the mtime k3s's helm-controller watches.
 TRAEFIK_CFG=/var/lib/rancher/k3s/server/manifests/k3s-traefik-config.yaml
 ensure_traefik_cfg() {
   sudo mkdir -p "$(dirname "$TRAEFIK_CFG")"

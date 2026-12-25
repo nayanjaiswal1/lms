@@ -1,8 +1,11 @@
 import { AlertTriangle, CheckCircle2, Circle, PencilLine } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nayanjaiswal1/kit/ui/tabs";
 import { formatValue } from "@/lib/algo-visualizer/core/format";
+import type { StackFrame } from "@/lib/algo-visualizer/core/call-stack";
+import type { OpCounts } from "@/lib/algo-visualizer/core/types";
 import type { Sample } from "@/lib/algo-visualizer/samples";
 import { cn } from "@/lib/utils";
+import { CallStackList } from "./call-stack-list";
 
 type RunStatus = "idle" | "edited" | "error" | "finished";
 
@@ -36,6 +39,8 @@ interface ResultConsoleProps {
   lines: string[];
   printed: number;
   locals: Record<string, unknown>;
+  ops: OpCounts;
+  stack: StackFrame[];
   sample?: Sample;
 }
 
@@ -73,6 +78,8 @@ export function ResultConsole({
   lines,
   printed,
   locals,
+  ops,
+  stack,
   sample,
 }: ResultConsoleProps) {
   const status: RunStatus = error
@@ -85,6 +92,9 @@ export function ResultConsole({
   const { label, tone, Icon } = STATUS[status];
   const stats = [
     ["Lines run", String(linesRun)],
+    ["Comparisons", String(ops.compares)],
+    ["Writes", String(ops.writes)],
+    ["Swaps", String(ops.swaps)],
     ["Output", status === "finished" ? `${lines.length} ${lines.length === 1 ? "line" : "lines"}` : `${printed} of ${lines.length} lines`],
   ];
   const entries = Object.entries(locals);
@@ -103,7 +113,7 @@ export function ResultConsole({
         >
           <Icon aria-hidden className="h-4 w-4" /> {label}
         </p>
-        <dl className="flex shrink-0 gap-4">
+        <dl className="flex flex-wrap gap-x-4 gap-y-1">
           {stats.map(([name, value]) => (
             <div className="flex gap-1.5" key={name}>
               <dt className="text-terminal-muted-foreground">{name}</dt>
@@ -139,6 +149,7 @@ export function ResultConsole({
         {[
           ["result", "Result"],
           ["variables", `Variables (${entries.length})`],
+          ["stack", `Call stack (${stack.length})`],
         ].map(([value, text]) => (
           <TabsTrigger
             className="flex-none rounded-none border-0 border-b-2 border-transparent px-0 text-terminal-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-terminal-foreground data-[state=active]:shadow-none"
@@ -167,7 +178,7 @@ export function ResultConsole({
             ) : (
               lines.map((line, i) => (
                 <div
-                  className={i >= printed ? "opacity-40" : undefined}
+                  className={i >= printed ? "opacity-70" : undefined}
                   key={i}
                 >
                   {line || " "}
@@ -204,6 +215,9 @@ export function ResultConsole({
             </tbody>
           </table>
         )}
+      </TabsContent>
+      <TabsContent className="min-h-0 flex-1 overflow-auto px-3 py-2" value="stack">
+        <CallStackList frames={stack} />
       </TabsContent>
     </Tabs>
   );

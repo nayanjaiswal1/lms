@@ -11,7 +11,7 @@ set -euo pipefail
 # shellcheck source=lib-backup-k8s.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-backup-k8s.sh"
 
-dir="${BACKUP_DIR:-${JENKINS_HOME:-$HOME}/mindforge-db-backups}"
+dir="${BACKUP_DIR:-$HOME/mindforge-db-backups}"
 scratch="mindforge_drill"
 tables="${DRILL_TABLES:-users organizations org_members}"
 step="starting"

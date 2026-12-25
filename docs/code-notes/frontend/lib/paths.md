@@ -359,9 +359,21 @@ Largest topics first.
 
 Problems solved plus revisions done, by local day (`YYYY-MM-DD`).
 
-### `nextUp: PathItem | null;`
+### `unsolved: PathItem[];`
 
-The first problem (in path order) not solved yet, or null when all are.
+Problems not solved yet, in path order.
+
+### `streak: number;`
+
+Days in a row with a solve or revision on this path. A day still in progress does not break it: with nothing done today it counts up to yesterday.
+
+### `schedule: { date: string; count: number }[];`
+
+Revisions planned for each of the next seven days, tomorrow first. What is due now is in `toRevise`.
+
+### `week: { solved: number; revised: number; previous: number };`
+
+The last seven days including today; `previous` is solves plus revisions in the seven days before.
 
 ### `toRevise: RevisionDue[];`
 

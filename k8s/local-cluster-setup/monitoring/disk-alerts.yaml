@@ -1,5 +1,5 @@
 # Node disk alerts. Apply: kubectl apply -f k8s/local-cluster-setup/monitoring/disk-alerts.yaml (scripts/setup-monitoring.sh does).
-# Alertmanager is disabled in kps-values.yaml, so these show on Prometheus /alerts and in Grafana alerting only.
+# Mailed once Alertmanager is on (docs/runbooks/alerts.md); until then they show on Prometheus /alerts and in Grafana only.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:

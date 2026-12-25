@@ -39,8 +39,9 @@ TARGET="${1:-all}"
 case "$TARGET" in backend|frontend|all) ;; *) error "usage: $0 [backend|frontend|all]" ;; esac
 IMAGES=()
 
-# Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from Jenkins, empty locally.
-LABELS=(--label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
+# Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from the caller's env.
+# `source` links the ghcr package to this repo, which GITHUB_TOKEN needs to manage it.
+LABELS=(--label "org.opencontainers.image.source=https://github.com/nayanjaiswal1/lms" --label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
 
 # build <image> <source dir> <docker build args...>: with REUSE_IMAGES=1 an image already built from the same source
 # tree, host settings and build script is kept (the frontend would otherwise rebuild for its version stamp alone).

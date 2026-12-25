@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -108,12 +109,13 @@ func (r *Repo) CreatePublicAttempt(ctx context.Context, assessmentID, name, emai
 		return PublicAttempt{}, ErrNoAttemptsLeft
 	}
 
+	att.SessionToken = authtoken.RandomHex(sessionTokenBytes)
 	err = tx.QueryRow(ctx,
 		`INSERT INTO assessment_attempts (assessment_id, org_id, user_id, anonymous_identity, status, started_at, active_session_token)
-		 SELECT id, org_id, NULL, $2, 'in_progress', now(), gen_random_uuid()::text FROM assessments WHERE id = $1
-		 RETURNING id, active_session_token, started_at`,
-		assessmentID, anonJSON,
-	).Scan(&att.ID, &att.SessionToken, &att.StartedAt)
+		 SELECT id, org_id, NULL, $2, 'in_progress', now(), $3 FROM assessments WHERE id = $1
+		 RETURNING id, started_at`,
+		assessmentID, anonJSON, authtoken.Hash(att.SessionToken),
+	).Scan(&att.ID, &att.StartedAt)
 	if err != nil {
 		return PublicAttempt{}, fmt.Errorf("assessment: create public attempt: %w", err)
 	}
@@ -131,7 +133,7 @@ func (r *Repo) CreatePublicAttempt(ctx context.Context, assessmentID, name, emai
 func (r *Repo) GetPublicAttemptByToken(ctx context.Context, token string) (PublicAttempt, error) {
 	att, err := scanPublicAttempt(r.pool.QueryRow(ctx,
 		`SELECT `+publicAttemptColumns+` FROM assessment_attempts
-		 WHERE active_session_token = $1 AND user_id IS NULL`, token))
+		 WHERE active_session_token = ANY($1) AND user_id IS NULL`, storedSessionTokens(token)))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublicAttempt{}, ErrNotFound
 	}
@@ -154,8 +156,8 @@ func (r *Repo) FinalizePublicAttempt(ctx context.Context, token string, answersR
 		`UPDATE assessment_attempts
 		 SET answers = $2, score = $3, max_score = $4, percentage = $5,
 		     passed = $6, status = 'submitted', submitted_at = now(), duration_seconds = $7, updated_at = now()
-		 WHERE active_session_token = $1 AND status = 'in_progress' AND user_id IS NULL`,
-		token, answersRaw, totalScore, maxScore, pct, passed, durationSec,
+		 WHERE active_session_token = ANY($1) AND status = 'in_progress' AND user_id IS NULL`,
+		storedSessionTokens(token), answersRaw, totalScore, maxScore, pct, passed, durationSec,
 	)
 	if err != nil {
 		return PublicAttempt{}, fmt.Errorf("assessment: submit public attempt: %w", err)

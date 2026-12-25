@@ -28,11 +28,3 @@ func WeekStart(key string) (time.Time, error) {
 	}
 	return monday, nil
 }
-
-func Window(start, now time.Time) (from, to, prevFrom time.Time) {
-	to = start.Add(weekDuration)
-	if now.Before(to) {
-		to = now
-	}
-	return start, to, start.Add(-weekDuration)
-}

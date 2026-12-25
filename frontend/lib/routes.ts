@@ -52,6 +52,7 @@ const ROUTES = {
   LEADERBOARD:         "/leaderboard",
   REVIEW:              "/learning/revision",
   WEEKLY_RECAP:        "/learning/recap",
+  MONTHLY_RECAP:       "/learning/recap/monthly",
   LEARNING:            "/learning",
   LEARNING_OVERVIEW:   "/learning/overview",
   LEARNING_MISTAKES:   "/learning/mistakes",
@@ -94,6 +95,7 @@ const ROUTES = {
 
   ASSESSMENTS:         "/assessments",
   ASSESSMENTS_MINE:    "/assessments/mine",
+  ASSESSMENTS_SKILLS:  "/assessments/skills",
 
   INTERVIEW_PREP:      "/interview-prep",
 
@@ -111,6 +113,7 @@ const ROUTES = {
   BILLING:             "/billing",
   INVOICES:            "/invoices",
   EARNINGS:            "/earnings",
+  EARNINGS_COURSES:    "/earnings/courses",
   REDEEM:              "/redeem",
   invoice:             (id: string) => `/invoices/${id}`,
 
@@ -205,6 +208,8 @@ const ROUTES = {
   ORG_SETTINGS_DATA:       "/org/settings/data",
   ORG_REPORTS:             "/org/reports",
   ORG_REPORTS_ENGAGEMENT:  "/org/reports/engagement",
+  ORG_REPORTS_SKILLS:      "/org/reports/skills",
+  ORG_REPORTS_PERFORMANCE: "/org/reports/performance",
   ORG_ASSIGNMENTS:         "/org/assignments",
   orgAssignment:        (id: string) => `/org/assignments/${id}`,
   orgReportsCourse:     (courseId: string) => `/org/reports/courses/${courseId}`,

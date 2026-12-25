@@ -23,7 +23,7 @@ export default async function EditContestPage({ params }: EditContestPageProps) 
   if (!contest) notFound();
   if (contest.phase === "running" || contest.phase === "ended") redirect(ROUTES.contest(id));
   return (
-    <div className="page-container-sm stack-lg">
+    <div className="page-container-sm space-y-6">
       <PageHeader description="Changes are allowed until the contest starts." title={`Edit ${contest.title}`} />
       <ContestFormLoader contest={contest} />
     </div>

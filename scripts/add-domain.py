@@ -2,8 +2,7 @@
 """Publish a domain on the ideapad cluster through the Cloudflare Tunnel.
 
     export CLOUDFLARE_API_TOKEN=$(cat <secrets dir>/CLOUDFLARE_API_TOKEN)
-    export JENKINS_URL=http://ideapad:8080 JENKINS_USER=<user> JENKINS_TOKEN=<api token>
-    scripts/add-domain.py example.com [--skip-deploy]
+    scripts/add-domain.py example.com
 
 Idempotent; safe to re-run. Does, in order:
   1. Cloudflare zone (created if missing) and its nameservers
@@ -11,20 +10,17 @@ Idempotent; safe to re-run. Does, in order:
   3. proxied DNS records for the apex and www pointing at the tunnel
   4. www -> apex 301 redirect rule
   5. the domain on the Turnstile widget's allowed hostnames
-  6. queue the Jenkins job (DEPLOY_ENV=ideapad, PUBLIC_HOST=<domain>): it rebuilds the
-     frontend with the domain baked in and helm-upgrades the cluster
-Then prints what no API can do: nameservers at the registrar, Google and GitHub OAuth URIs.
+Then prints what is left: nameservers at the registrar, Google and GitHub OAuth URIs, and the deploy that bakes
+the domain into the frontend (scripts/deploy-by-hand.sh).
 
 Token scopes: Account Settings:Read, Cloudflare Tunnel:Edit, Turnstile:Edit,
 Zone:Edit, DNS:Edit, Single Redirect:Edit (zone rulesets).
 """
 import argparse
-import base64
 import json
 import os
 import sys
 import urllib.error
-import urllib.parse
 import urllib.request
 
 API = "https://api.cloudflare.com/client/v4"
@@ -101,29 +97,14 @@ def ensure_turnstile_host(account, sitekey, domain):
     cf("PUT", path, {"name": widget["name"], "mode": widget["mode"], "domains": domains})
 
 
-def trigger_jenkins(domain):
-    """Queue the mindforge job: it builds the images with the domain baked in and helm-upgrades."""
-    base = os.environ["JENKINS_URL"].rstrip("/")
-    params = urllib.parse.urlencode({
-        "DEPLOY_ENV": "ideapad", "PUBLIC_HOST": domain, "GOOGLE_OAUTH_ENABLED": "true"})
-    token = base64.b64encode(f"{os.environ['JENKINS_USER']}:{os.environ['JENKINS_TOKEN']}".encode()).decode()
-    req = urllib.request.Request(f"{base}/job/mindforge/buildWithParameters?{params}", method="POST",
-                                 headers={"Authorization": f"Basic {token}"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.headers.get("Location", "")
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("domain")
     p.add_argument("--tunnel-name", default=os.environ.get("TUNNEL_NAME", "sadhaklab"))
     p.add_argument("--widget-name", default=os.environ.get("TURNSTILE_WIDGET", "mindforge"))
-    p.add_argument("--skip-deploy", action="store_true", help="Cloudflare side only; do not queue the Jenkins build")
     a = p.parse_args()
-    required = ["CLOUDFLARE_API_TOKEN"] + ([] if a.skip_deploy else ["JENKINS_URL", "JENKINS_USER", "JENKINS_TOKEN"])
-    for var in required:
-        if not os.environ.get(var):
-            sys.exit(f"set {var}")
+    if not os.environ.get("CLOUDFLARE_API_TOKEN"):
+        sys.exit("set CLOUDFLARE_API_TOKEN")
 
     account = cf("GET", "/accounts")[0]["id"]
     tunnel = next(t for t in cf("GET", f"/accounts/{account}/cfd_tunnel?is_deleted=false&name={a.tunnel_name}"))["id"]
@@ -137,16 +118,14 @@ def main():
     ensure_turnstile_host(account, sitekey, a.domain)
     print(f"cloudflare: zone {status}, tunnel route, DNS, www redirect, Turnstile host done")
 
-    if not a.skip_deploy:
-        print("jenkins: build queued", trigger_jenkins(a.domain))
-
     print(f"""
-Manual steps (no API exists):
+Manual steps:
   1. Registrar: set nameservers to {', '.join(nameservers)}  (zone is {status}; Cloudflare flips to active on its own)
   2. Google Cloud console > Auth Platform > Clients > MindForge:
        Authorized JavaScript origin   https://{a.domain}
        Authorized redirect URI        https://{a.domain}/api/auth/google/callback
-  3. GitHub OAuth app (only if GitHub sign-in is enabled): callback https://{a.domain}/api/auth/github/callback""")
+  3. GitHub OAuth app (only if GitHub sign-in is enabled): callback https://{a.domain}/api/auth/github/callback
+  4. On the ideapad, from a clean checkout: bash scripts/deploy-by-hand.sh {a.domain}""")
 
 
 if __name__ == "__main__":

@@ -45,50 +45,67 @@ func NewService(pool *pgxpool.Pool) *Service {
 }
 
 func (s *Service) Build(ctx context.Context, userID, orgID, key string, now time.Time) (Recap, error) {
-	start, err := WeekStart(key)
+	p, err := weekPeriod(key)
 	if err != nil {
 		return Recap{}, err
 	}
-	now = now.UTC()
-	from, to, prevFrom := Window(start, now)
-	if !from.Before(to) {
-		return Recap{}, fmt.Errorf("weeklyrecap: week %s has not started", key)
-	}
-	running := to.Equal(now)
-
-	counts, err := s.activity.CountByKind(ctx, userID, orgID, from, to)
+	b, err := s.build(ctx, userID, orgID, p, now.UTC())
 	if err != nil {
-		return Recap{}, fmt.Errorf("weeklyrecap: counts: %w", err)
+		return Recap{}, err
 	}
-
-	prev, err := s.activity.CountByKind(ctx, userID, orgID, prevFrom, prevFrom.Add(to.Sub(from)))
-	if err != nil {
-		return Recap{}, fmt.Errorf("weeklyrecap: previous counts: %w", err)
-	}
-
-	today := to.Add(-time.Nanosecond).Truncate(24 * time.Hour)
-	habits, completions, err := s.habits.ListForRange(ctx, userID, today.AddDate(0, 0, -MaxStreakLookbackDays), today)
-	if err != nil {
-		return Recap{}, fmt.Errorf("weeklyrecap: habits: %w", err)
-	}
-
-	out := Recap{
-		Week:     key,
-		PrevWeek: WeekKey(prevFrom),
-		Start:    from,
-		End:      to,
-		Stats:    stats(counts, prev),
-		Streaks:  Streaks(habits, completions, today),
-		Paths:    []paths.WeekSummary{},
-	}
-	if !running {
-		out.NextWeek = WeekKey(start.Add(weekDuration))
+	out := Recap{Week: p.key, PrevWeek: p.prev, NextWeek: b.next, Start: p.start, End: b.end, Stats: b.stats, Streaks: b.streaks, Paths: []paths.WeekSummary{}}
+	if !b.running {
 		return out, nil
 	}
-	if out.Paths, err = s.paths.WeekSummaries(ctx, orgID, userID, now); err != nil {
+	if out.Paths, err = s.paths.WeekSummaries(ctx, orgID, userID, now.UTC()); err != nil {
 		return Recap{}, fmt.Errorf("weeklyrecap: path weeks: %w", err)
 	}
 	return out, nil
+}
+
+func (s *Service) BuildMonth(ctx context.Context, userID, orgID, key string, now time.Time) (MonthRecap, error) {
+	p, err := monthPeriod(key)
+	if err != nil {
+		return MonthRecap{}, err
+	}
+	b, err := s.build(ctx, userID, orgID, p, now.UTC())
+	if err != nil {
+		return MonthRecap{}, err
+	}
+	return MonthRecap{Month: p.key, PrevMonth: p.prev, NextMonth: b.next, Start: p.start, End: b.end, Stats: b.stats, Streaks: b.streaks}, nil
+}
+
+type built struct {
+	end     time.Time
+	next    string
+	running bool
+	stats   []Stat
+	streaks []HabitStreak
+}
+
+func (s *Service) build(ctx context.Context, userID, orgID string, p period, now time.Time) (built, error) {
+	to, prevTo, running := p.window(now)
+	if !p.start.Before(to) {
+		return built{}, fmt.Errorf("weeklyrecap: %s has not started", p.key)
+	}
+	counts, err := s.activity.CountByKind(ctx, userID, orgID, p.start, to)
+	if err != nil {
+		return built{}, fmt.Errorf("weeklyrecap: counts: %w", err)
+	}
+	prev, err := s.activity.CountByKind(ctx, userID, orgID, p.prevStart, prevTo)
+	if err != nil {
+		return built{}, fmt.Errorf("weeklyrecap: previous counts: %w", err)
+	}
+	today := to.Add(-time.Nanosecond).Truncate(24 * time.Hour)
+	habits, completions, err := s.habits.ListForRange(ctx, userID, today.AddDate(0, 0, -MaxStreakLookbackDays), today)
+	if err != nil {
+		return built{}, fmt.Errorf("weeklyrecap: habits: %w", err)
+	}
+	b := built{end: to, running: running, stats: stats(counts, prev), streaks: Streaks(habits, completions, today)}
+	if !running {
+		b.next = p.next
+	}
+	return b, nil
 }
 
 func stats(counts, prev map[string]int) []Stat {

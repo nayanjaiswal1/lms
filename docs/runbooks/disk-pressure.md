@@ -41,7 +41,7 @@ Typical causes seen: dangling anonymous volumes from lab sandbox containers (63 
    sudo systemctl start mindforge-docker-prune.service     # or: sudo /usr/local/sbin/mindforge-docker-prune.sh
    df -h /                                                 # target: below 80%
    ```
-   Still high: `bash scripts/prune-host.sh --apply` (unused images older than 72 h except lab images, tool caches, old Jenkins workspaces, journal).
+   Still high: `bash scripts/prune-host.sh --apply` (unused images older than 72 h except lab images, tool caches, journal).
 2. The kubelet clears the taint on its own once `/` is below the eviction line (about a minute). Check:
    `kubectl describe node ideapad | grep Taints` shows `<none>`.
 3. Pods that stayed down: `kubectl get pods -A | grep -v -E 'Running|Completed'`. Pods stuck in `Pending` start by themselves after the taint is gone.
@@ -57,7 +57,7 @@ Typical causes seen: dangling anonymous volumes from lab sandbox containers (63 
 
 ## Backups
 
-- `mindforge`: `mindforge-db-backup.timer` runs `scripts/backup-db.sh` daily 02:30 (keeps the newest 7 in `~/mindforge-db-backups`). Jenkins also runs it before every deploy. `mindforge-db-restore-drill.timer` runs `scripts/restore-drill-k8s.sh` Sundays 03:30 against the newest dump.
+- `mindforge`: `mindforge-db-backup.timer` runs `scripts/backup-db.sh` daily 02:30 (keeps the newest 7 in `~/mindforge-db-backups`). Every deploy script also runs it first. `mindforge-db-restore-drill.timer` runs `scripts/restore-drill-k8s.sh` Sundays 03:30 against the newest dump.
 - `fms`: CronJob `postgres-backup` (daily 03:00, PVC `postgres-backups`, keeps 7).
 - MinIO data has no scheduled backup yet.
 - Restore dry-run, fms: restore the newest `/backup/fms-*.dump` into a throwaway database (`CREATE DATABASE restore_dryrun`, `pg_restore --no-owner --exit-on-error`), compare table counts, drop it.

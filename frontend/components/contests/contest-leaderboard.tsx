@@ -35,7 +35,7 @@ export function ContestLeaderboard({ board, scoring, meId }: ContestLeaderboardP
   }
   const meOffBoard = board.me && !board.rows.some((r) => r.user_id === board.me?.user_id);
   return (
-    <div className="stack-sm">
+    <div className="space-y-3">
       {board.frozen && <p className="text-sm text-muted-foreground">The scoreboard is frozen. Final standings appear when the contest ends.</p>}
       <div className="table-responsive card-base p-0">
         <table className="w-full text-sm">

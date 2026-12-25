@@ -36,15 +36,38 @@ describe("buildInsights", () => {
     expect(out.byDifficulty.map((d) => d.label)).toEqual(["Easy", "Hard"]);
   });
 
-  it("picks the first unsolved problem and lists due revisions, most overdue first", () => {
+  it("lists unsolved problems in path order and due revisions, most overdue first", () => {
     const more = [
       ...items,
       item({ id: "e", status: "known", solved_at: day(-9), revision_at: day(-6), order_index: 5 }),
       item({ id: "f", order_index: 0 }),
     ];
     const r = buildInsights(more, STEPS, NOW);
-    expect(r.nextUp?.id).toBe("f");
+    expect(r.unsolved.map((i) => i.id)).toEqual(["f", "c", "d"]);
     expect(r.toRevise.map((d) => [d.item.id, d.daysUntil])).toEqual([["e", -6], ["a", -2]]);
+  });
+
+  it("keeps a streak alive until today is over and breaks it on a missed day", () => {
+    const solved = (id: string, n: number) => item({ id, status: "known", solved_at: day(n), no_revision: true });
+    expect(buildInsights([solved("a", -1), solved("b", -2), solved("c", -4)], STEPS, NOW).streak).toBe(2);
+    expect(buildInsights([solved("a", 0), solved("b", -1)], STEPS, NOW).streak).toBe(2);
+    expect(buildInsights([solved("a", -2)], STEPS, NOW).streak).toBe(0);
+  });
+
+  it("plans the next seven days and compares this week with the last, leaving no-revision items out of the plan", () => {
+    const r = buildInsights(
+      [
+        item({ id: "a", status: "known", solved_at: day(-3), revision_at: day(2) }),
+        item({ id: "b", status: "known", solved_at: day(-10), reviews: [day(-6)], revision_at: day(8) }),
+        item({ id: "c", status: "known", solved_at: day(-1), revision_at: day(2), no_revision: true }),
+      ],
+      STEPS,
+      NOW,
+    );
+    expect(r.schedule).toHaveLength(7);
+    expect(r.schedule.filter((d) => d.count > 0)).toEqual([{ date: "2026-03-12", count: 1 }]);
+    expect(r.week).toEqual({ solved: 2, revised: 1, previous: 1 });
+    expect(r.toRevise).toEqual([]);
   });
 
   it("builds a daily cumulative series that ends today and activity by day", () => {

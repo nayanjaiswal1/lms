@@ -16,6 +16,11 @@ const (
 	kindCreditNote = "credit_note"
 )
 
+const (
+	CreditedCentsSQL = `COALESCE((SELECT sum(cn.total_cents - cn.tax_cents) FROM invoices cn WHERE cn.purchase_id = p.id AND cn.kind = 'credit_note'), 0)`
+	RefundedCentsSQL = `CASE WHEN p.status = 'refunded' THEN p.amount_cents - p.tax_cents ELSE ` + CreditedCentsSQL + ` END`
+)
+
 var numberPrefix = map[string]string{kindInvoice: "INV", kindCreditNote: "CN"}
 
 type Invoice struct {

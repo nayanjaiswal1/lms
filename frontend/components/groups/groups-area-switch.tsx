@@ -23,7 +23,7 @@ export function GroupsAreaSwitch({ area, showProjects }: GroupsAreaSwitchProps) 
     <nav aria-label="Groups area" className="segmented mb-4">
       <span aria-hidden className="segmented-pill" style={{ "--i": activeIndex, ...TAB_WIDTH } as React.CSSProperties} />
       {OPTIONS.map((o) => (
-        <Link aria-pressed={o.value === area} className="segmented-item text-sm" href={o.href} key={o.value} replace style={TAB_WIDTH}>
+        <Link aria-current={o.value === area ? "page" : undefined} className="segmented-item text-sm" href={o.href} key={o.value} replace style={TAB_WIDTH}>
           {o.label}
         </Link>
       ))}

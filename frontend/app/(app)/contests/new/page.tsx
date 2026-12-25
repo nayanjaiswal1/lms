@@ -8,7 +8,7 @@ export const metadata = { title: "New contest" };
 export default async function NewContestPage() {
   await requireAnyPermission([PERMISSIONS.CONTESTS.MANAGE]);
   return (
-    <div className="page-container-sm stack-lg">
+    <div className="page-container-sm space-y-6">
       <PageHeader description="Pick coding problems from your organisation's courses. It stays a draft until you publish it." title="New contest" />
       <ContestFormLoader contest={null} />
     </div>

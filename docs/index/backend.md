@@ -534,12 +534,15 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/me/billing-profile` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `PUT /api/me/billing-profile` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/me/earnings` → `auth.Claims` · `backend/internal/billing/handler.go`
+- `GET /api/me/earnings/courses` → `h.myRevenue` · `backend/internal/orgreports/handler.go`
 - `GET /api/me/earnings/entries` → `h.listEntries` · `backend/internal/billing/handler.go`
 - `GET /api/me/events` → `rt.stream` · `backend/internal/realtime/handler.go`
 - `GET /api/me/experiments/{key}` → `h.variant` · `backend/internal/experiments/handler.go`
 - `GET /api/me/features` → `rt.handler` · `backend/internal/features/routes.go`
 - `GET /api/me/gifts` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/me/invoices` → `h.listInvoices` · `backend/internal/billing/handler.go`
+- `GET /api/me/monthly-recap` → `h.GetMonth` · `backend/internal/weeklyrecap/handler.go`
+- `GET /api/me/monthly-recap/export.csv` → `h.ExportMonth` · `backend/internal/weeklyrecap/handler.go`
 - `GET /api/me/page-visits` → `rt.handler` · `backend/internal/pagevisits/handler.go`
 - `POST /api/me/page-visits` → `rt.handler` · `backend/internal/pagevisits/handler.go`
 - `PUT /api/me/payout-method` → `auth.Claims` · `backend/internal/billing/handler.go`
@@ -555,12 +558,14 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/me/referral/claim` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/me/roles` → `authzHandler.HandleGetMyRoles` · `backend/internal/api/router.go`
 - `GET /api/me/skill-gap` → `h.Get` · `backend/internal/skillgap/handler.go`
+- `GET /api/me/skill-progress` → `h.mySkills` · `backend/internal/orgreports/handler.go`
 - `GET /api/me/tax-quote` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/me/threads/unread` → `rt.unread` · `backend/internal/realtime/handler.go`
 - `POST /api/me/threads/{id}/read` → `rt.markRead` · `backend/internal/realtime/handler.go`
 - `POST /api/me/threads/{id}/typing` → `rt.typing` · `backend/internal/realtime/handler.go`
 - `GET /api/me/usage` → `rt.handler` · `backend/internal/entitlements/routes.go`
 - `GET /api/me/weekly-recap` → `h.Get` · `backend/internal/weeklyrecap/handler.go`
+- `GET /api/me/weekly-recap/export.csv` → `h.ExportWeek` · `backend/internal/weeklyrecap/handler.go`
 - `GET /api/mentor-change-requests` → `rt.handler` · `backend/internal/mentoring/routes.go`
 - `POST /api/mentor-change-requests/{requestID}/approve` → `rt.handler` · `backend/internal/mentoring/routes.go`
 - `POST /api/mentor-change-requests/{requestID}/deny` → `rt.handler` · `backend/internal/mentoring/routes.go`
@@ -666,7 +671,10 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/org/reports/learners` → `h.learners` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/learners/export.csv` → `h.exportCSV` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/options` → `h.options` · `backend/internal/orgreports/handler.go`
+- `GET /api/org/reports/performance` → `h.performance` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/revenue/export.csv` → `h.exportRevenue` · `backend/internal/orgreports/handler.go`
+- `GET /api/org/reports/skills` → `h.skills` · `backend/internal/orgreports/handler.go`
+- `GET /api/org/reports/skills/export.csv` → `h.exportSkills` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/revenue-settings` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `PUT /api/org/revenue-settings` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/org/scim` → `h.get` · `backend/internal/scim/admin.go`
@@ -1182,6 +1190,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `sanitize.go`: StudentQuestion, StudentCodingView, SampleOnly
 - `sanitize_transcript.go`: SanitizeTranscript
 - `service.go`: Service, NewService, SetStatus, Publish, StartAttempt, ResumeAttempt, SaveAnswer, SaveMarks, RunSample, SubmitPublicAttempt, Submit, RecordEvent
+- `session_token.go`
 
 ### assignments
 
@@ -2082,11 +2091,13 @@ Tables: org_auth_config, refresh_tokens, user_mfa
 
 ### orgreports
 
-Tables: assessment_attempts, course_modules, course_sections, courses, enrollments, group_members, groups, module_progress, org_members, product_events_daily, purchases, user_active_days, users
+Tables: assessment_attempts, assessments, attempt_answers, course_modules, course_sections, courses, earnings, enrollments, group_members, groups, module_progress, org_members, payouts, product_events_daily, purchases, questions, user_active_days, users
 
-- `engagement.go`: DayStat, Cohort, CourseRevenue, Engagement, DailyAverage, Revenue, WriteRevenueCSV, RenderMonthly
+- `engagement.go`: DayStat, Cohort, CourseRevenue, Engagement, DailyAverage, Revenue, InstructorRevenue, WriteRevenueCSV, RenderMonthly
 - `handler.go`: Handler, NewHandler, RegisterRoutes
+- `performance.go`: TopCourse, HardQuestion, Performance
 - `report.go`: Filter, Row, FunnelModule, Funnel, Option, Options, Service, Page, NewService, Learners, ExportCSV
+- `skills.go`: SkillPoint, SkillProgress, SkillPage, SkillFilter, OrgSkills, MySkills, WriteSkillsCSV
 
 ### orgs
 
@@ -2188,7 +2199,7 @@ Tables: access_requests, content_reports, conversations, jobs, org_change_reques
 
 ### platformpayments
 
-Tables: courses, organizations, payment_events, purchases, session_credit_packs, users
+Tables: courses, invoices, organizations, payment_events, purchases, session_credit_packs, users
 
 - `routes.go`: Router, NewRouter, RegisterPlatformRoutes
 - `service.go`: Refunder, RefundFunc, Replayer, Service, PurchaseFilter, Purchase, Event, PurchaseDetail, RefundResult, ReplayResult, RevenuePoint, Refund, New, ListPurchases, GetPurchase, ListEvents, Replay, Revenue
@@ -2465,11 +2476,12 @@ Tables: audit_logs, organizations, webhook_deliveries, webhook_endpoints
 
 ### weeklyrecap
 
-- `handler.go`: Handler, New, RegisterRoutes, Get
+- `handler.go`: Handler, New, RegisterRoutes, Get, GetMonth, ExportWeek, ExportMonth
+- `month.go`: MonthRecap, WriteCSV
 - `render.go`: Change, Render
-- `service.go`: Stat, Recap, Service, HasContent, NewService, Build
+- `service.go`: Stat, Recap, Service, HasContent, NewService, Build, BuildMonth
 - `streak.go`: HabitStreak, CurrentStreak, Streaks
-- `week.go`: WeekKey, WeekStart, Window
+- `week.go`: WeekKey, WeekStart
 
 ### whatsnew
 

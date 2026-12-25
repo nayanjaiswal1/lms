@@ -28,7 +28,7 @@ export default async function CodeSimilarityPage({ params, searchParams }: CodeS
   const page = await getSimilarityFlags(status, cursor);
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         description="Accepted answers that closely match another learner's answer to the same question. Flags never change scores; you decide what happened."
         title="Code similarity"

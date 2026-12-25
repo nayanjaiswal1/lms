@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/platformaudit"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
@@ -333,11 +334,17 @@ func (s *Service) Revenue(ctx context.Context, granularity string, days int) ([]
 		     AND purchased_at >= date_trunc($1, (now() - make_interval(days => $2)) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
 		   GROUP BY 1, 2
 		), refunds AS (
-		  SELECT date_trunc($1, refunded_at AT TIME ZONE 'UTC') AS bucket, currency,
-		         0::bigint, 0, sum(amount_cents - tax_cents)::bigint, count(*)::int
-		    FROM purchases
-		   WHERE status = 'refunded' AND refunded_at IS NOT NULL
-		     AND refunded_at >= date_trunc($1, (now() - make_interval(days => $2)) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+		  SELECT date_trunc($1, r.at AT TIME ZONE 'UTC') AS bucket, r.currency, 0::bigint, 0, sum(r.cents)::bigint, count(*)::int
+		    FROM (
+		      SELECT i.issued_at AS at, p.currency, i.total_cents - i.tax_cents AS cents
+		        FROM invoices i JOIN purchases p ON p.id = i.purchase_id
+		       WHERE i.kind = 'credit_note'
+		      UNION ALL
+		      SELECT p.refunded_at, p.currency, p.amount_cents - p.tax_cents - `+billing.CreditedCentsSQL+`
+		        FROM purchases p
+		       WHERE p.status = 'refunded' AND p.refunded_at IS NOT NULL
+		    ) r
+		   WHERE r.cents > 0 AND r.at >= date_trunc($1, (now() - make_interval(days => $2)) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
 		   GROUP BY 1, 2
 		)
 		SELECT bucket AT TIME ZONE 'UTC', currency, sum(cents)::bigint, sum(rcents)::bigint, sum(n)::int, sum(rn)::int

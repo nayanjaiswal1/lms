@@ -40,7 +40,7 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
   }, {});
 
   return (
-    <form action={submit} className="stack-md rounded-xl border border-border p-4">
+    <form action={submit} className="space-y-4 rounded-xl border border-border p-4">
       <div className="grid-responsive-4 items-end gap-3">
         <Field label="Assign a">
           <Select

@@ -65,7 +65,7 @@ The in-cluster Postgres (chart `postgres.args`) and `docker-compose.prod.yml` st
 
 Migration `093_pg_stat_statements` creates the extension when the role is a superuser, as it is for the
 in-cluster database. On a managed database without superuser rights, enable it from the provider's console.
-The server flags take effect on the next Postgres restart, and the Jenkins deploy rolls the pod when the chart
+The server flags take effect on the next Postgres restart, and a deploy rolls the pod when the chart
 changes.
 
 Top queries by total time:

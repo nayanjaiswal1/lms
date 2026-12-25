@@ -29,6 +29,55 @@ RegisterRoutes mounts the org report routes under /api/org/reports.
 
 Checked before any byte is written: a streamed 200 cannot be un-sent.
 
+## engagement.go
+
+### `func (Service) Revenue`
+
+Refunds follow `billing.RefundedCentsSQL`, shared with course analytics.
+The instructor share sums every instructor on the course and leaves out affiliate commission. A failed payout releases
+its earnings (`billing.SettlePayout`), so that money shows as not paid yet. Not paid yet goes negative when a sale is
+refunded after its payout: the instructor owes it back from later sales.
+
+### `func (Service) InstructorRevenue`
+
+Same figures, cut to one instructor: only sales that credited them, and only their own earnings in the share and payout
+columns, so a co-instructor's amounts never show. Served at GET /api/me/earnings/courses for any signed-in user, like
+the other /api/me/earnings routes: there is no earnings permission code, the caller's id from the token is the limit.
+
+## performance.go
+
+### `const performanceRows, minQuestionLearners`
+
+Fixed top-10 lists, so there is no paging. A question needs 5 learners before it can be called hard.
+
+### `func (Service) Performance`
+
+Counts learners, not answers: retrying a question does not make it look harder. Request rate, 5xx rate and p95 latency
+are in Grafana (`grafana/dashboards/mindforge-overview.json`), not here.
+
+## skills.go
+
+### `package`
+
+A skill is a question tag, as in `skillgap`, so both features read the same evidence. Progress is read from marked
+answers by the month they were submitted; no history table is needed because answers are never overwritten by later
+attempts. Only evaluated attempts count, so half-marked ones do not move the figures.
+ponytail: aggregates the org's answers for up to 12 months on every page; move to a monthly rollup when an org's page
+gets slow.
+
+### `func skillChange`
+
+Compares the first and last month with at least `skillgap.MinEvidence` answers. Fewer answers swing the percentage too
+much to call it progress, so the change is null.
+
+### `func (Service) MySkills`
+
+Leaves out assessments with `show_results` off: a percentage would give away marks the teacher has hidden.
+
+### `func WriteSkillsCSV`
+
+Reads the first page before writing anything, so a bad filter still returns a proper error status.
+
 ## report.go
 
 ### `package`

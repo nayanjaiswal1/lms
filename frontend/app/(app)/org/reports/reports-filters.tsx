@@ -5,11 +5,10 @@ import { Download } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { ReportOptions } from "@/lib/orgs/reports";
 import { reportQuery } from "@/lib/orgs/reports";
 
-const ALL = "all";
+import { PickerField } from "./picker-field";
 
 const FILTER_PARAMS = {
   group_id: parseAsString,
@@ -80,34 +79,6 @@ export function ReportsFilters({ options }: ReportsFiltersProps) {
           Export CSV
         </a>
       </Button>
-    </div>
-  );
-}
-
-interface PickerFieldProps {
-  label: string;
-  options: { id: string; label: string }[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-}
-
-function PickerField({ label, options, value, onChange }: PickerFieldProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <Select onValueChange={(v) => onChange(v === ALL ? null : v)} value={value ?? ALL}>
-        <SelectTrigger aria-label={label}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>All</SelectItem>
-          {options.map((o) => (
-            <SelectItem key={o.id} value={o.id}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   );
 }

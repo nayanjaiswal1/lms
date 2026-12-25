@@ -17,7 +17,7 @@ export function RequestList({ page, canApprove }: RequestListProps) {
 
   return (
     <>
-      <div className="stack-md mt-6">
+      <div className="space-y-4 mt-6">
         {items.map((request) => (
           <RequestRow canApprove={canApprove} key={request.id} request={request} />
         ))}

@@ -125,4 +125,7 @@ in-progress period never breaks a streak).
 - The `/learning/recap` page counts studied days out of the days the week has
   run so far (a week two days old reads "of 2 days"); per-course counts use a
   rolling last-7-days window and say so.
+- Monthly report: `/learning/recap/monthly` over `GET /api/me/monthly-recap?month=YYYY-MM`, the same counts and streaks
+  for a calendar month (UTC). Not emailed.
+- Both have a CSV of the learner's own data: `GET /api/me/{weekly,monthly}-recap/export.csv`.
 - Streak lookback is capped at 366 days.

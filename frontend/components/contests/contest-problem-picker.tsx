@@ -29,7 +29,7 @@ export function ContestProblemPicker({ chosenIds, onAdd }: ContestProblemPickerP
     });
 
   return (
-    <div className="stack-sm">
+    <div className="space-y-3">
       <div className="flex gap-2">
         <Input
           aria-label="Search coding problems"

@@ -38,7 +38,7 @@ const TOKEN_CLASS: Record<TokenClass, string> = {
   string: "text-habit-green",
   number: "text-habit-orange",
   comment: "italic text-muted-foreground",
-  call: "text-habit-blue",
+  call: "text-primary",
   plain: "text-foreground",
 };
 
@@ -137,7 +137,7 @@ export function CodeView({
                       })
                     }
                   >
-                    <span className="w-8 shrink-0 text-right text-muted-foreground/60">
+                    <span className="w-8 shrink-0 text-right text-muted-foreground">
                       {lineNo}
                     </span>
                     {isOpen ? (
@@ -159,7 +159,7 @@ export function CodeView({
                     )}
                     ref={isCurrent ? activeRef : undefined}
                   >
-                    <span className="w-8 shrink-0 select-none text-right text-muted-foreground/60">
+                    <span className="w-8 shrink-0 select-none text-right text-muted-foreground">
                       {lineNo}
                     </span>
                     <span>
