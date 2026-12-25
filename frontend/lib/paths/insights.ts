@@ -30,7 +30,7 @@ export interface Insights {
   series: { date: string; total: number }[];
 }
 
-export interface RevisionDue {
+interface RevisionDue {
   item: PathItem;
   daysUntil: number;
 }

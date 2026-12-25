@@ -2067,7 +2067,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `group-items.ts`: GroupBy, META_PREFIX, GroupOption, ItemGroup, DAY_GROUP, hasDay, groupOptions, groupItems, phaseGroups
 - `guest-progress.ts`: GuestState, percentOf, readGuestId, readGuestDone, clearGuest, pingOnline, GuestStore
 - `icons.tsx`: PathIcon, GroupIcon
-- `insights.ts`: Tally, RevisionBucket, Insights, RevisionDue, buildInsights
+- `insights.ts`: Tally, RevisionBucket, Insights, buildInsights
 - `last-opened-scope.ts`: LAST_OPENED_SCOPE
 - `last-opened.ts`: getLastOpened, setLastOpened, claimScroll, useLastOpenedId, useClearLastOpenedOnClick, scrollIfLastOpened, LAST_OPENED_ROW, useRememberOpened
 - `learning.ts`: overloadedDays, activeDays, plainNote, noteDoc
