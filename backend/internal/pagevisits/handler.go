@@ -34,7 +34,7 @@ func (h *Handler) Record(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	if err := h.repo.Record(r.Context(), claims.UserID, req.Visits); err != nil {
+	if err := h.repo.Record(r.Context(), claims.OrgID, claims.UserID, req.Visits); err != nil {
 		writeDomainError(w, err)
 		return
 	}

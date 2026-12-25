@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Member, OrgDataExport, OrgRetention } from "@/lib/orgs/types";
+import type { WebhookDelivery, WebhookList } from "@/lib/orgs/webhooks";
 import type { OrgUsage } from "@/lib/orgs/usage";
 import { fetchAllPages, type Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type {
@@ -12,6 +13,7 @@ import type {
 import {
   reportQuery,
   type CourseFunnel,
+  type Engagement,
   type LearnerRow,
   type ReportFilters,
   type ReportOptions,
@@ -112,6 +114,10 @@ export async function getLearnerReport(filters: ReportFilters): Promise<Page<Lea
   return apiGet<Page<LearnerRow>>(`/api/org/reports/learners${reportQuery(filters)}`);
 }
 
+export async function getEngagement(days: number): Promise<Engagement> {
+  return apiGet<Engagement>(`/api/org/reports/engagement?days=${days}`);
+}
+
 export async function getReportOptions(): Promise<ReportOptions> {
   return apiGet<ReportOptions>("/api/org/reports/options");
 }
@@ -142,6 +148,14 @@ export async function getMyAssignments(): Promise<MyAssignment[]> {
 
 export async function getOrgDataExports(): Promise<OrgDataExport[]> {
   return apiGet<OrgDataExport[]>("/api/org/data/exports");
+}
+
+export async function getWebhooks(): Promise<WebhookList> {
+  return apiGet<WebhookList>("/api/org/webhooks");
+}
+
+export async function getWebhookDeliveries(id: string): Promise<Page<WebhookDelivery>> {
+  return apiGetPage<WebhookDelivery>(`/api/org/webhooks/${encodeURIComponent(id)}/deliveries`);
 }
 
 export async function getOrgRetention(): Promise<OrgRetention> {

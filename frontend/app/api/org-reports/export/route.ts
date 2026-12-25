@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { baseURL, authHeaders } from "@/lib/server/api";
-import { reportQuery } from "@/lib/orgs/reports";
+import { reportQuery, trendDays } from "@/lib/orgs/reports";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,11 @@ export async function GET(req: NextRequest) {
     from: p.get("from") ?? undefined,
     to: p.get("to") ?? undefined,
   });
-  const res = await fetch(`${baseURL()}/api/org/reports/learners/export.csv${query}`, {
+  const target =
+    p.get("kind") === "revenue"
+      ? `/api/org/reports/revenue/export.csv?days=${trendDays(p.get("days") ?? undefined)}`
+      : `/api/org/reports/learners/export.csv${query}`;
+  const res = await fetch(`${baseURL()}${target}`, {
     headers: await authHeaders(),
     cache: "no-store",
   });

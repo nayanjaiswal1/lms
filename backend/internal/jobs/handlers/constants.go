@@ -45,6 +45,7 @@ const (
 
 	HandlerWeeklyRecap     = "weekly_recap.fanout"
 	HandlerWeeklyRecapUser = "weekly_recap.user"
+	HandlerMonthlyReport   = "reports.monthly"
 
 	HandlerCapturesProcess = "captures.process"
 

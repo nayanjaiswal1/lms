@@ -196,3 +196,43 @@ func TestFunnel_CountsAndScope(t *testing.T) {
 		t.Fatalf("another org's course: %v", err)
 	}
 }
+
+func TestEngagement_ActivityCohortsAndNetRevenue(t *testing.T) {
+	f, ctx := seed(t)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := f.svc.pool.Exec(ctx, q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	end := time.Date(2026, 3, 20, 12, 0, 0, 0, time.UTC)
+	for _, a := range []struct{ user, day string }{
+		{f.l1, "2026-01-30"}, {f.l1, "2026-03-19"}, {f.l2, "2026-01-30"}, {f.l2, "2026-02-10"},
+	} {
+		exec(`INSERT INTO user_active_days (org_id, user_id, day) VALUES ($1, $2, $3::date)`, f.org, a.user, a.day)
+	}
+	for ref, status := range map[string]string{"p1": "completed", "p2": "refunded", "p3": "pending"} {
+		exec(`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, currency, provider, provider_ref, status, purchased_at)
+			VALUES ($1, $2, $3, 1000, 'INR', 'razorpay', $4, $5, '2026-03-20T10:00:00Z')`, f.org, f.l1, f.course, ref, status)
+	}
+	e, err := f.svc.Engagement(ctx, f.org, end, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(e.Days) != 30 || e.Days[28].ActiveLearners != 1 {
+		t.Fatalf("days: %+v", e.Days)
+	}
+	if e.MonthlyActive != 1 || e.PreviousActive != 2 || e.Churned != 1 {
+		t.Fatalf("active=%d previous=%d churned=%d, want 1/2/1", e.MonthlyActive, e.PreviousActive, e.Churned)
+	}
+	if len(e.Cohorts) != 1 || !slices.Equal(e.Cohorts[0].Retained, []int{2, 1, 1}) {
+		t.Fatalf("cohorts: %+v", e.Cohorts)
+	}
+	if len(e.Revenue) != 1 || e.Revenue[0].GrossCents != 2000 || e.Revenue[0].NetCents != 1000 || e.Revenue[0].RefundsCount != 1 {
+		t.Fatalf("revenue: %+v", e.Revenue)
+	}
+	other, err := f.svc.Engagement(ctx, f.otherOrg, end, 30)
+	if err != nil || other.MonthlyActive != 0 || len(other.Revenue) != 0 {
+		t.Fatalf("another org sees %+v, %v", other, err)
+	}
+}

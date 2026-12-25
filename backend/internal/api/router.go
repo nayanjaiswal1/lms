@@ -104,6 +104,7 @@ import (
 	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/tutormemory"
 	"github.com/mindforge/backend/internal/useroverview"
+	"github.com/mindforge/backend/internal/webhooks"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 	"github.com/mindforge/backend/internal/whatsnew"
 	"github.com/mindforge/backend/internal/wiki"
@@ -463,6 +464,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())
+
+		webhooks.New(pool, secretsVault).RegisterRoutes(r, authzHandler.Service())
 
 		orgdata.NewHandler(orgdata.NewService(pool, labsPrivateStore, jobsRegistry)).RegisterRoutes(r, authzHandler.Service())
 
