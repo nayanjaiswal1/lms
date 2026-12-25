@@ -1289,7 +1289,7 @@ leave the row stuck in "generating".
 
 LLMPayload is the JSON payload for llm.task jobs.
 
-course_outline | interview_review
+interview_review
 
 course_id or practice_session_id
 
@@ -1314,28 +1314,6 @@ the safe answer by calling this instead of hand-rolling the comparison.
 
 Handle dispatches an LLM job to the appropriate task handler.
 
-### `func (LLMHandler) handleCourseOutline`
-
-handleCourseOutline generates and stores an AI course outline for a course that
-has only its default "Introduction" section and no modules yet.
-
-Fetch the course to verify it exists and retrieve org_id for tenant isolation.
-
-Tenant isolation: if the job is scoped to an org, verify the course belongs to it.
-
-Idempotency: skip if the course already has at least one module generated.
-A freshly created course has exactly one section ("Introduction") and no modules.
-
-Resolve generation parameters from job payload overrides or course
-defaults. The clamps and fallbacks live in ai.OutlineParams.Normalize so
-this job and the instructor's sync preview cannot disagree.
-
-Persist the outline inside a transaction.
-
-Remove the auto-created "Introduction" section so we can replace it with the
-AI-generated structure.
-
-Update the course updated_at so the frontend knows generation is complete.
 
 ### `func (LLMHandler) handleInterviewReview`
 

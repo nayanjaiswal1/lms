@@ -357,3 +357,9 @@ HTTP.
 SM2 is pure, so it is checked here without a database (DB-backed review
 behaviour lives in drill_db_test.go): its quality→schedule mapping is
 exactly what gets persisted into completions on every review.
+
+## service.go
+
+### `const maxIntervalDays`
+
+SM-2 multiplies the interval on every good answer. Without a cap, repeated "easy" answers overflow into dates Postgres rejects, so it stops at 3650 days.

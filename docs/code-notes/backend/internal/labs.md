@@ -5196,3 +5196,9 @@ probeFailures calls, and whose liveness is controllable.
 The sandbox's entrypoint exited (lab-k8s bails when kube-apiserver never
 came up). Without the liveness check this would poll until the caller's
 entire provisioning budget drained, turning a 5s failure into a 3m one.
+
+## provision_resume.go
+
+### `func (Service) ResumeProvisioning`
+
+A server that dies during setup leaves a session in provisioning. The setup holds a 30 second Redis lease, so a missing lease means nobody is working on it. A second key counts tries; after two the session fails, so a broken image cannot loop.
