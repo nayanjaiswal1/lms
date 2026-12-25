@@ -315,7 +315,7 @@ Metrics are Prometheus (`internal/metrics`):
 
 Dashboards are Grafana (`grafana` service in both compose files), provisioned automatically from `grafana/provisioning/` (Prometheus datasource) and `grafana/dashboards/mindforge-overview.json` (request rate/latency/5xx, job run rate by handler+status, job duration p95) — no manual setup needed after `compose up`. Also no published port; tunnel the same way as Prometheus. Dev login is `admin`/`admin`; prod reads the password from `GRAFANA_ADMIN_PASSWORD` (see `ENV_VARS.md`).
 
-No alerting configured yet — add Grafana alert rules against the same Prometheus datasource when that's actually needed.
+Alert rules and alert mail on k3s: [runbooks/alerts.md](runbooks/alerts.md). The compose stack has dashboards only.
 
 No distributed tracing — this is a single Go monolith, not multiple services calling each other, so span-level tracing has little payoff today. Revisit if the architecture actually splits into separate services.
 
@@ -365,6 +365,6 @@ checkout → webhook → enrollment flow.
 
 ## Logs survive deploys (Loki)
 
-`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` is run by `deploy-remote-k3s.sh`, and by hand on the ideapad after a change (idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
+`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` runs from every deploy path (`deploy-by-hand.sh`, `deploy-ideapad.sh` when a monitoring file changed, `deploy-remote-k3s.sh`; idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
 
 postgres, redis and minio roll only on a Secret change (`mindforge.secretRollAnnotations`); the per-build ConfigMap checksum no longer restarts them.

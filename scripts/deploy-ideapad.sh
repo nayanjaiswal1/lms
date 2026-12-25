@@ -35,4 +35,11 @@ $K env IMAGE_TAG="$TAG" IMAGE_REGISTRY="${IMAGE_REGISTRY:-ghcr.io/nayanjaiswal1}
 for d in backend frontend labproxy; do $K kubectl -n mindforge rollout status "deploy/$d" --timeout=5m || rollback; done
 echo "== smoke"; KUBECTL="$K kubectl" bash scripts/verify-public.sh "$HOST" || rollback
 git rev-parse HEAD > "$STATE_DIR/last-green-sha"
+# Scrape targets, alert rules, dashboards, Loki: applied when they changed since the last successful run. A failure is retried
+# on the next deploy and never undoes this one.
+monitored="$(cat "$STATE_DIR/monitoring-sha" 2>/dev/null || true)"
+if [[ -z "$monitored" ]] || ! git diff --quiet "$monitored" HEAD -- k8s/local-cluster-setup/monitoring grafana/dashboards scripts/setup-monitoring.sh; then
+  echo "== monitoring"
+  if $K bash scripts/setup-monitoring.sh; then git rev-parse HEAD > "$STATE_DIR/monitoring-sha"; else echo "monitoring setup failed; the deploy stands" >&2; fi
+fi
 echo "deployed $VERSION ($TAG)"

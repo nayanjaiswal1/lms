@@ -10,15 +10,16 @@ export const options = {
     login: { executor: 'constant-vus', vus: 2, duration: '20s', exec: 'login' },
     courses: { executor: 'constant-vus', vus: 5, duration: '30s', exec: 'courses' },
     attempt: { executor: 'per-vu-iterations', vus: 1, iterations: 100, maxDuration: '1m', exec: 'attempt' },
-    ...(__ENV.LAB_ID ? { lab: { executor: 'per-vu-iterations', vus: 1, iterations: 3, maxDuration: '3m', exec: 'lab' } } : {}),
+    ...(__ENV.LAB_ID ? { lab: { executor: 'per-vu-iterations', startTime: '25s', vus: 1, iterations: 3, maxDuration: '3m', exec: 'lab' } } : {}),
   },
   thresholds: {
     checks: ['rate>0.99'],
+    'checks{scenario:attempt}': ['rate>0.99'],
     'http_req_duration{name:login}': ['p(95)<1000'],
     'http_req_duration{name:courses}': ['p(95)<300'],
     'http_req_duration{name:submit}': ['p(95)<500'],
     'http_reqs{name:submit}': ['count>90'],
-    ...(__ENV.LAB_ID ? { 'http_req_duration{name:lab}': ['p(95)<5000'] } : {}),
+    ...(__ENV.LAB_ID ? { 'http_req_duration{name:lab}': ['p(95)<5000'], 'checks{scenario:lab}': ['rate==1'], 'http_reqs{name:lab}': ['count>2'] } : {}),
   },
 };
 
@@ -72,13 +73,13 @@ export function courses() {
 
 let signedIn = false;
 
-function ensureSignedIn() {
-  if (!signedIn) must(signIn(__ENV.LEARNER_EMAIL), 'sign-in');
+function ensureSignedIn(email) {
+  if (!signedIn) must(signIn(email), 'sign-in');
   signedIn = true;
 }
 
 export function attempt({ assessmentId }) {
-  ensureSignedIn();
+  ensureSignedIn(__ENV.LEARNER_EMAIL);
   const started = must(send('POST', `/api/assessments/${assessmentId}/attempts`, {}), 'start attempt');
   const base = `/api/attempts/${started.attempt.id}`;
   const session_token = started.session_token;
@@ -93,9 +94,9 @@ export function attempt({ assessmentId }) {
 }
 
 export function lab() {
-  ensureSignedIn();
+  ensureSignedIn(__ENV.AUTHOR_EMAIL);
   const res = send('POST', `/api/labs/${__ENV.LAB_ID}/sessions`, {}, 'lab');
   if (check(res, { 'lab started': (r) => r.status >= 200 && r.status < 300 })) {
-    send('POST', `/api/labs/sessions/${res.json('data.id')}/end`, {});
+    check(send('POST', `/api/labs/sessions/${must(res, 'start lab').id}/end`, {}), { 'lab ended': (r) => r.status >= 200 && r.status < 300 });
   }
 }

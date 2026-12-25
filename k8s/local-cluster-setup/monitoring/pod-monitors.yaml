@@ -1,0 +1,39 @@
+# What Prometheus scrapes besides the kps defaults. Applied by scripts/setup-monitoring.sh.
+# The backend monitor lives in the app namespace because the bearer token is read from a Secret next to it; a missing
+# METRICS_TOKEN (deploy-k8s.sh generates it) leaves the backend unscraped. Its job label is mindforge/backend.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: backend
+  namespace: mindforge
+  labels:
+    release: kps
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  podMetricsEndpoints:
+    - portNumber: 8080
+      path: /metrics
+      authorization:
+        credentials:
+          name: mindforge-secrets
+          key: METRICS_TOKEN
+---
+# The Traefik that k3s bundles serves its metrics on container port 9100.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  namespaceSelector:
+    matchNames: [kube-system]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  podMetricsEndpoints:
+    - portNumber: 9100
+      path: /metrics

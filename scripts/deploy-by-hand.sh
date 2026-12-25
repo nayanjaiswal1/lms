@@ -22,4 +22,5 @@ bash scripts/ensure-infra-images.sh
 bash scripts/build-k3s-local-images.sh all
 LOCAL_IMAGES=1 PUBLIC_HOST="$HOST" DOMAIN='' GIT_COMMIT="$(git rev-parse HEAD)" bash scripts/deploy-k8s.sh ideapad
 bash scripts/verify-public.sh "$HOST" || { echo "smoke test failed; the new version is live. Roll back: helm rollback mindforge -n mindforge" >&2; exit 1; }
+bash scripts/setup-monitoring.sh || echo "monitoring setup failed; the deploy stands. Run it again: bash scripts/setup-monitoring.sh" >&2
 echo "deployed $IMAGE_TAG to https://$HOST"

@@ -236,4 +236,36 @@ is "content-release: rehearsal, then publish, then drift" "sync:0 publish:1 publ
 is "content-release: already published is a no-op" "" "$(crun v1.0.0 aaa)"
 is "content-release: new content head publishes again" "sync:0 publish:1 publish:0 drift:0 " "$(crun v1.0.0 bbb)"
 
+# ── cpu-per-request.sh: cgroup lookup for both drivers, per-request arithmetic, failed requests ──
+mkdir -p "$tmp/cpubin" "$tmp/cg/kubepods.slice/kubepods-podaa_1.slice" "$tmp/cg/kubepods/podbb-2"
+cat >"$tmp/cpubin/kubectl" <<'SH'
+#!/usr/bin/env bash
+case "$*" in *"get svc"*) echo 10.0.0.1 ;; *"-n mindforge get pods"*) printf 'backend-x aa-1\npostgres-0 bb-2\n' ;; esac
+SH
+cat >"$tmp/cpubin/curl" <<'SH'
+#!/usr/bin/env bash
+for d in kubepods.slice/kubepods-podaa_1.slice:20000 kubepods/podbb-2:5000; do
+  f="$CGROUP_ROOT/${d%:*}/cpu.stat"
+  echo "usage_usec $(($(awk '{print $2}' "$f") + ${d#*:}))" >"$f.new" && mv "$f.new" "$f"
+done
+for _ in $(seq "$REQUESTS"); do echo "$FAKE_CODE"; done
+SH
+cat >"$tmp/cpubin/perf" <<'SH'
+#!/usr/bin/env bash
+while [[ "$1" != -o ]]; do shift; done
+printf '4000000,,instructions,kubepods/podbb-2,1,100.00,,\n2000000,,cycles,kubepods/podbb-2,1,100.00,,\n' >"$2"
+shift 3
+"$@"
+SH
+chmod +x "$tmp/cpubin/"*
+echo "usage_usec 100" >"$tmp/cg/kubepods.slice/kubepods-podaa_1.slice/cpu.stat"
+echo "usage_usec 100" >"$tmp/cg/kubepods/podbb-2/cpu.stat"
+cpurun() { PATH="$tmp/cpubin:$PATH" CGROUP_ROOT="$tmp/cg" NAMESPACES=mindforge REQUESTS=10 PAUSE=0 FAKE_CODE="$1" bash "$scripts/cpu-per-request.sh" 2>&1 && echo "exit 0" || echo "exit 1"; }
+out="$(cpurun 200)"
+expect "cpu-per-request: systemd cgroup, no counters" "| mindforge/backend-x | 2.00 | n/a | n/a | n/a |" "$out"
+expect "cpu-per-request: cgroupfs cgroup with counters" "| mindforge/postgres-0 | 0.50 | 400000 | 200000 | 2.00 |" "$out"
+expect "cpu-per-request: endpoint heading" "## frontend /healthz" "$out"
+expect "cpu-per-request: all requests answered" "exit 0" "$out"
+expect "cpu-per-request: refused requests fail the run" "exit 1" "$(cpurun 429)"
+
 exit "$fail"
