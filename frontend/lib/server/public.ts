@@ -24,6 +24,8 @@ export interface PublicQuestion {
     prompt: string;
     multiple?: boolean;
     options?: { id: string; text: string }[];
+    blank_count?: number;
+    blocks?: { id: string; text: string }[];
   };
 }
 
@@ -40,6 +42,8 @@ export interface PublicSession {
   questions: PublicQuestion[];
   meta: PublicSessionMeta;
 }
+
+export type PublicAnswer = { selected: string[] } | { blanks: string[] } | { order: string[] };
 
 export type PublicSubmitResult = { duration_sec: number | null } & (
   | { show_results: true; score: number; max_score: number; percentage: number; passed: boolean }

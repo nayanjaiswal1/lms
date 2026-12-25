@@ -19,12 +19,14 @@ interface Props {
   usage: QuestionUsage[];
 }
 
-const TYPE_FILTERS = ["all", "mcq", "coding", "subjective"] as const;
+const TYPE_FILTERS = ["all", "mcq", "coding", "subjective", "fill_blank", "code_order"] as const;
 const TYPE_FILTER_LABEL: Record<(typeof TYPE_FILTERS)[number], string> = {
   all:        "All types",
   mcq:        "MCQ",
   coding:     "Coding",
   subjective: "Subjective",
+  fill_blank: "Fill in the blank",
+  code_order: "Code ordering",
 };
 
 export function isQuestionTypeFilter(value: string | undefined): value is Exclude<(typeof TYPE_FILTERS)[number], "all"> {

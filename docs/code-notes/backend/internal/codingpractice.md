@@ -132,3 +132,10 @@ Contests reuse the practice judge (`gradeCode`/executor) but store attempts in `
 - `contest.go` `boardCutoff`: a frozen board is computed with attempts before `ends_at - freeze`, not by hiding rows, so ranks stay consistent.
 - `contest_finalize.go` grants rewards before the results transaction. Badge grants and the XP dedupe key are idempotent, so a retry after a partial failure is safe.
 - `handler.go` `executeWith` takes the error writer, so practice and contest routes share the request decoding, size check and rate limit.
+
+## `help.go` (hints and editorial, #787)
+
+- `revealHint` takes the index the learner asks for and only moves the counter when that index is the next one, so two concurrent "next hint" calls reveal one hint and a repeat of the same index is a no-op.
+- `editorial` is the only place that returns the text. Reading it before an accepted submission stamps `helped_at`, which the list shows as solved with help. Reviewers (`courses.edit`) read it without being stamped.
+- `giveUp` is refused before 3 attempts; the count comes from `coding_problem_submissions`, never from the client.
+- `xpAfterHints` caps the total hint penalty at 50% whatever the authored percentage.

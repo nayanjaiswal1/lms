@@ -570,6 +570,8 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 				it.Explanation = c.Explanation
 				it.Prompt = c.Prompt
 			}
+		default:
+			reviewObjective(&it, content)
 		}
 		out = append(out, it)
 		answerIDs = append(answerIDs, answerID)

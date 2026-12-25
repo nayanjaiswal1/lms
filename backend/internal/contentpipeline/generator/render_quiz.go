@@ -153,6 +153,12 @@ func renderQuestionContent(q canonical.Question) (string, error) {
 			},
 		})
 
+	case "fill_blank":
+		return sqlJSONB(q.FillBlank())
+
+	case "code_order":
+		return sqlJSONB(q.CodeOrder())
+
 	default:
 		return "", fmt.Errorf("unsupported question type %q", q.Type)
 	}

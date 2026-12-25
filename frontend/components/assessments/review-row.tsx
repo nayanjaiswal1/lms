@@ -4,16 +4,14 @@ import { cn } from "@/lib/utils";
 import { InlineText } from "@/components/shared/prompt-renderer";
 import type { ReviewItem } from "@/lib/assessments/types";
 
-function selectedIds(answer: unknown): string[] {
-  if (answer && typeof answer === "object" && "selected" in answer) {
-    const selected = (answer as { selected: unknown }).selected;
-    if (Array.isArray(selected)) return selected.filter((id): id is string => typeof id === "string");
-  }
-  return [];
+function answerList(answer: unknown, key: "selected" | "blanks" | "order"): string[] {
+  if (!answer || typeof answer !== "object") return [];
+  const list = (answer as Record<string, unknown>)[key];
+  return Array.isArray(list) ? list.map((v) => (typeof v === "string" ? v : "")) : [];
 }
 
 function OptionList({ item }: { item: ReviewItem }) {
-  const picked = new Set(selectedIds(item.answer));
+  const picked = new Set(answerList(item.answer, "selected"));
   const correct = new Set(item.correct_answer?.selected ?? []);
   if (!item.options || item.options.length === 0) return null;
   return (
@@ -37,6 +35,44 @@ function OptionList({ item }: { item: ReviewItem }) {
       })}
       {picked.size === 0 && <li className="text-xs text-muted-foreground">You did not answer this question.</li>}
     </ul>
+  );
+}
+
+function BlankList({ item }: { item: ReviewItem }) {
+  const given = answerList(item.answer, "blanks");
+  return (
+    <ol aria-label="Blanks" className="flex flex-col gap-1.5 pl-6 text-sm">
+      {(item.correct_answer?.blanks ?? []).map((accepted, i) => (
+        <li className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-border px-3 py-2" key={i}>
+          <span>Blank {i + 1}: {given[i]?.trim() ? <code>{given[i]}</code> : <em>not answered</em>}</span>
+          <span className="text-muted-foreground">Accepted: <code>{accepted}</code></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function OrderColumn({ label, lines }: { label: string; lines: string[] }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+      <pre className="overflow-x-auto rounded-md border border-border bg-muted p-3 font-mono text-xs">{lines.join("\n")}</pre>
+    </div>
+  );
+}
+
+function OrderReview({ item }: { item: ReviewItem }) {
+  const text = new Map((item.options ?? []).map((o) => [o.id, o.text]));
+  const lines = (ids: string[]) => ids.map((id) => text.get(id) ?? "");
+  const given = answerList(item.answer, "order");
+  return (
+    <div className="flex flex-col gap-3 pl-6 md:flex-row">
+      <OrderColumn
+        label={given.length > 0 ? "Your order" : "Not answered. Lines as shown"}
+        lines={given.length > 0 ? lines(given) : (item.options ?? []).map((o) => o.text)}
+      />
+      <OrderColumn label="Correct order" lines={lines(item.correct_answer?.order ?? [])} />
+    </div>
   );
 }
 
@@ -64,6 +100,8 @@ export function ReviewRow({ item }: { item: ReviewItem }) {
       </div>
 
       {item.type === "mcq" && <OptionList item={item} />}
+      {item.type === "fill_blank" && <BlankList item={item} />}
+      {item.type === "code_order" && <OrderReview item={item} />}
 
       {item.type === "coding" && item.coding_result && (
         <p className="pl-6 text-xs text-muted-foreground">

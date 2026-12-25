@@ -6,11 +6,15 @@ import type { SavedAnswer, StudentQuestion } from "@/lib/assessments/types";
 export type MCQAnswer = { selected: string[] };
 export type CodingAnswer = { language: string; code: string };
 export type TranscriptAnswer = { transcript: string };
-export type AnswerValue = MCQAnswer | CodingAnswer | TranscriptAnswer;
+export type FillBlankAnswer = { blanks: string[] };
+export type CodeOrderAnswer = { order: string[] };
+export type AnswerValue = MCQAnswer | CodingAnswer | TranscriptAnswer | FillBlankAnswer | CodeOrderAnswer;
 
 export function isAnswered(a: AnswerValue | undefined): boolean {
   if (!a) return false;
   if ("selected" in a) return a.selected.length > 0;
+  if ("blanks" in a) return a.blanks.some((b) => b.trim().length > 0);
+  if ("order" in a) return a.order.length > 0;
   if ("transcript" in a) return a.transcript.trim().length > 0;
   return a.code.trim().length > 0;
 }
@@ -27,6 +31,7 @@ type Action =
   | { kind: "setCode"; qid: string; code: string; language: string }
   | { kind: "setLanguage"; qid: string; language: string; starter: string }
   | { kind: "setTranscript"; qid: string; transcript: string }
+  | { kind: "setAnswer"; qid: string; value: FillBlankAnswer | CodeOrderAnswer }
   | { kind: "clearAnswer"; qid: string }
   | { kind: "toggleMark"; qid: string }
   | { kind: "goto"; index: number }
@@ -71,6 +76,8 @@ function reducer(state: AnswersState, action: Action): AnswersState {
         ...state,
         answers: { ...state.answers, [action.qid]: { transcript: action.transcript } },
       };
+    case "setAnswer":
+      return { ...state, answers: { ...state.answers, [action.qid]: action.value } };
     case "clearAnswer": {
       const { [action.qid]: _removed, ...rest } = state.answers;
       return { ...state, answers: rest };
@@ -90,13 +97,17 @@ function reducer(state: AnswersState, action: Action): AnswersState {
   }
 }
 
+function strings(values: unknown[]): string[] {
+  return values.filter((v): v is string => typeof v === "string");
+}
+
 function restoreAnswer(saved: SavedAnswer): AnswerValue | undefined {
   const raw = saved.answer;
   if (raw && typeof raw === "object") {
     const value = raw as Record<string, unknown>;
-    if (Array.isArray(value.selected)) {
-      return { selected: value.selected.filter((id): id is string => typeof id === "string") };
-    }
+    if (Array.isArray(value.selected)) return { selected: strings(value.selected) };
+    if (Array.isArray(value.blanks)) return { blanks: value.blanks.map((b) => (typeof b === "string" ? b : "")) };
+    if (Array.isArray(value.order)) return { order: strings(value.order) };
     if (typeof value.code === "string" && typeof value.language === "string") {
       return { code: value.code, language: value.language };
     }

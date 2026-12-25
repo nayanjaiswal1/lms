@@ -30,6 +30,8 @@ var (
 		"mcq":        true,
 		"coding":     true,
 		"subjective": true,
+		"fill_blank": true,
+		"code_order": true,
 	}
 
 	validLessonModuleTypeOverrides = map[string]bool{
@@ -134,6 +136,13 @@ func (q *Quiz) Validate() error {
 		qt.body("prompt", question.Prompt)
 		qt.body("explanation", question.Explanation)
 		qt.lines("languages", question.Languages)
+		for _, b := range question.Blanks {
+			qt.lines("blank answers", b.Answers)
+		}
+		qt.line("language", question.Language)
+		for _, b := range question.Blocks {
+			qt.body("code block", b)
+		}
 		qt.body("editorial", question.Editorial)
 		for _, h := range question.Hints {
 			qt.body("hint", h)
@@ -191,6 +200,16 @@ func (q *Quiz) Validate() error {
 				errs = append(errs, fmt.Errorf("%s: mcq requires at least one correct option", qctx))
 			} else if !question.Multiple && correctCount != 1 {
 				errs = append(errs, fmt.Errorf("%s: mcq with multiple=false requires exactly one correct option, got %d", qctx, correctCount))
+			}
+
+		case "fill_blank":
+			if err := question.FillBlank().Validate(); err != nil {
+				errs = append(errs, fmt.Errorf("%s: %w", qctx, err))
+			}
+
+		case "code_order":
+			if err := question.CodeOrder().Validate(); err != nil {
+				errs = append(errs, fmt.Errorf("%s: %w", qctx, err))
 			}
 
 		case "coding":

@@ -172,7 +172,7 @@ func TestOrderReviewFollowsAttemptOrderAndOptionShuffle(t *testing.T) {
 		{AssessmentQuestionID: "q2", Position: 1},
 		{AssessmentQuestionID: "q3", Position: 2},
 	}
-	got := orderReview(items, []byte(`{"order":["q3","q1","q2"]}`), "attempt-1")
+	got := orderReview(items, []byte(`{"order":["q3","q1","q2"]}`), "attempt-1", "attempt-1")
 	ids := []string{got[0].AssessmentQuestionID, got[1].AssessmentQuestionID, got[2].AssessmentQuestionID}
 	if !slices.Equal(ids, []string{"q3", "q1", "q2"}) {
 		t.Fatalf("order = %v, want q3 q1 q2", ids)

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { PanelLeftClose, PanelLeftOpen, ListChecks, Code2, PenLine, type LucideIcon } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, ListChecks, Code2, PenLine, TextCursorInput, ListOrdered, type LucideIcon } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ const SECTION_ICONS: Record<StudentQuestion["type"], LucideIcon> = {
   mcq: ListChecks,
   coding: Code2,
   subjective: PenLine,
+  fill_blank: TextCursorInput,
+  code_order: ListOrdered,
 };
 
 interface SectionSidebarProps {

@@ -58,10 +58,14 @@ upstream references), optional `type: system_design`. Zero values may be omitted
 `course_modules.content_body` of a `notes` module. Rules: [references/lessons.md](references/lessons.md).
 
 Quiz (`.quiz.yaml`): common fields as above plus `pass_percentage`, `duration_minutes`, `questions[]` with
-`stable_key, type (mcq|coding|subjective), difficulty, points, prompt`; mcq adds `multiple`,
+`stable_key, type (mcq|coding|subjective|fill_blank|code_order), difficulty, points, prompt`; mcq adds `multiple`,
 `options[{text,correct}]`, `explanation` (>=2 options, exactly one `correct` unless `multiple`); coding adds
 `languages`, `starter_code`, `test_cases[{stdin,expected,hidden,weight}]` (>=1). Question `difficulty` is
 `beginner|intermediate|advanced|expert`, not easy/medium/hard.
+`fill_blank`: write `___` in `prompt` once per blank and list `blanks[{answers,case_sensitive,tolerance}]` in the
+same order (`tolerance` only with numeric answers). `code_order`: `blocks` (2-40 code lines or chunks in the correct
+order), optional `language`. Both take `explanation`. Practice quizzes only, coding questions: `editorial`
+(markdown), `hints` (ordered list), `hint_penalty_pct` (0-50 per hint).
 
 Output questions (`output-questions.yaml`, strict): `questions[]` with `stable_key, topic, language
 (javascript|typescript|python|go|java|sql|bash), difficulty, prompt` (one line), `code`, `output` (exact

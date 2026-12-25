@@ -6,6 +6,8 @@ import (
 	"hash/fnv"
 	"math/rand"
 	"slices"
+
+	"github.com/mindforge/backend/internal/objective"
 )
 
 type StudentQuestion struct {
@@ -32,7 +34,7 @@ func shuffleFor(seed, questionID string) *rand.Rand {
 	return rand.New(rand.NewSource(int64(h.Sum64())))
 }
 
-func orderReview(items []ReviewItem, snapshot []byte, shuffleSeed string) []ReviewItem {
+func orderReview(items []ReviewItem, snapshot []byte, shuffleSeed, attemptID string) []ReviewItem {
 	var snap struct {
 		Order []string `json:"order"`
 	}
@@ -57,6 +59,10 @@ func orderReview(items []ReviewItem, snapshot []byte, shuffleSeed string) []Revi
 	})
 	for i := range out {
 		out[i].Position = i
+		if out[i].Type == QuestionTypeCodeOrder {
+			out[i].Options = shuffleBlocks(attemptID, out[i].AssessmentQuestionID, out[i].Options, func(o ReviewOption) string { return o.Text })
+			continue
+		}
 		if shuffleSeed != "" && len(out[i].Options) > 1 {
 			opts := slices.Clone(out[i].Options)
 			shuffleFor(shuffleSeed, out[i].AssessmentQuestionID).Shuffle(len(opts), func(x, y int) { opts[x], opts[y] = opts[y], opts[x] })
@@ -66,7 +72,7 @@ func orderReview(items []ReviewItem, snapshot []byte, shuffleSeed string) []Revi
 	return out
 }
 
-func toStudentView(aq AssessmentQuestion, shuffleSeed string) (StudentQuestion, error) {
+func toStudentView(aq AssessmentQuestion, shuffleSeed, attemptID string) (StudentQuestion, error) {
 	sq := StudentQuestion{
 		AssessmentQuestionID: aq.ID,
 		QuestionID:           aq.QuestionID,
@@ -123,6 +129,29 @@ func toStudentView(aq AssessmentQuestion, shuffleSeed string) (StudentQuestion, 
 			"prompt": c.Prompt,
 		}
 		raw, err := json.Marshal(safe)
+		if err != nil {
+			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
+		}
+		sq.Content = raw
+
+	case QuestionTypeFillBlank:
+		var c objective.FillBlankContent
+		if err := json.Unmarshal(aq.Content, &c); err != nil {
+			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
+		}
+		raw, err := json.Marshal(map[string]any{"prompt": c.Prompt, "blank_count": len(c.Blanks)})
+		if err != nil {
+			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
+		}
+		sq.Content = raw
+
+	case QuestionTypeCodeOrder:
+		var c objective.CodeOrderContent
+		if err := json.Unmarshal(aq.Content, &c); err != nil {
+			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
+		}
+		blocks := shuffleBlocks(attemptID, aq.ID, c.Blocks, func(b objective.CodeBlock) string { return b.Text })
+		raw, err := json.Marshal(map[string]any{"prompt": c.Prompt, "language": c.Language, "blocks": blocks})
 		if err != nil {
 			return StudentQuestion{}, fmt.Errorf("assessment.toStudentView: %w", err)
 		}

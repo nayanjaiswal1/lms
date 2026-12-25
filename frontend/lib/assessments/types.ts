@@ -72,7 +72,7 @@ export interface AssessmentResult {
 
 export interface Question {
   id: string;
-  type: "mcq" | "coding" | "subjective";
+  type: "mcq" | "coding" | "subjective" | "fill_blank" | "code_order";
   title: string;
   difficulty: string;
   default_points: number;
@@ -173,10 +173,41 @@ interface StudentSubjectiveQuestion {
   content: StudentSubjectiveContent;
 }
 
-export type StudentQuestion = StudentMCQQuestion | StudentCodingQuestion | StudentSubjectiveQuestion;
+interface StudentFillBlankQuestion {
+  assessment_question_id: string;
+  question_id: string;
+  type: "fill_blank";
+  title: string;
+  difficulty: string;
+  position: number;
+  points: number;
+  content: { prompt: string; blank_count: number };
+}
+
+interface StudentCodeOrderQuestion {
+  assessment_question_id: string;
+  question_id: string;
+  type: "code_order";
+  title: string;
+  difficulty: string;
+  position: number;
+  points: number;
+  content: { prompt: string; language: string; blocks: { id: string; text: string }[] };
+}
+
+export type StudentQuestion =
+  | StudentMCQQuestion
+  | StudentCodingQuestion
+  | StudentSubjectiveQuestion
+  | StudentFillBlankQuestion
+  | StudentCodeOrderQuestion;
 
 export function isMCQQuestion(q: StudentQuestion): q is StudentMCQQuestion {
   return q.type === "mcq";
+}
+
+export function isCodingQuestion(q: StudentQuestion): q is StudentCodingQuestion {
+  return q.type === "coding";
 }
 
 export function isSubjectiveQuestion(q: StudentQuestion): q is StudentSubjectiveQuestion {
@@ -187,6 +218,8 @@ export const QUESTION_TYPE_LABELS: Record<StudentQuestion["type"], string> = {
   mcq: "MCQ",
   coding: "Coding",
   subjective: "Subjective",
+  fill_blank: "Fill in the blank",
+  code_order: "Code ordering",
 };
 
 export interface QuestionSection {
@@ -307,13 +340,13 @@ export interface ReviewQueueItem {
 export interface ReviewItem {
   question_id: string;
   title: string;
-  type: "mcq" | "coding";
+  type: Question["type"];
   position: number;
   max_points: number;
   points_awarded: number;
   is_correct: boolean | null;
   answer: unknown;
-  correct_answer?: { selected: string[] };
+  correct_answer?: { selected?: string[]; blanks?: string[]; order?: string[] };
   explanation?: string;
   coding_result?: { status: string; tests_passed: number; tests_total: number };
   options?: { id: string; text: string }[];

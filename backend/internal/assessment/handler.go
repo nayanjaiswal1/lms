@@ -12,6 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/objective"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
@@ -143,9 +144,10 @@ func (req *questionRequest) validate() (json.RawMessage, map[string]string) {
 	if strings.TrimSpace(req.Title) == "" {
 		fields["title"] = "Title is required."
 	}
-	validQTypes := map[string]bool{QuestionTypeMCQ: true, QuestionTypeCoding: true, QuestionTypeSubjective: true}
+	validQTypes := map[string]bool{QuestionTypeMCQ: true, QuestionTypeCoding: true, QuestionTypeSubjective: true,
+		QuestionTypeFillBlank: true, QuestionTypeCodeOrder: true}
 	if !validQTypes[req.Type] {
-		fields["type"] = "Type must be 'mcq', 'coding', or 'subjective'."
+		fields["type"] = "Choose a valid question type."
 	}
 	if req.Difficulty == "" {
 		req.Difficulty = "intermediate"
@@ -235,6 +237,35 @@ func (req *questionRequest) validate() (json.RawMessage, map[string]string) {
 		}
 		if c.Skills == nil {
 			c.Skills = []string{}
+		}
+		raw, _ := json.Marshal(c)
+		return raw, nil
+
+	case QuestionTypeFillBlank:
+		var c objective.FillBlankContent
+		if err := json.Unmarshal(req.Content, &c); err != nil {
+			fields["content"] = "Invalid fill-in-the-blank content."
+			return nil, fields
+		}
+		if err := c.Validate(); err != nil {
+			fields["content"] = "Check the blanks: " + err.Error() + "."
+			return nil, fields
+		}
+		raw, _ := json.Marshal(c)
+		return raw, nil
+
+	case QuestionTypeCodeOrder:
+		var c objective.CodeOrderContent
+		if err := json.Unmarshal(req.Content, &c); err != nil {
+			fields["content"] = "Invalid code ordering content."
+			return nil, fields
+		}
+		for i := range c.Blocks {
+			c.Blocks[i].ID = newID()
+		}
+		if err := c.Validate(); err != nil {
+			fields["content"] = "Check the code blocks: " + err.Error() + "."
+			return nil, fields
 		}
 		raw, _ := json.Marshal(c)
 		return raw, nil

@@ -406,6 +406,7 @@ func recomputeTotals(ctx context.Context, tx pgx.Tx, assessmentID string) error 
 		   total_points = COALESCE((SELECT sum(points) FROM assessment_questions WHERE assessment_id = a.id), 0),
 		   type = COALESCE((
 		     SELECT CASE
+		       WHEN count(*) FILTER (WHERE q.type IN ('fill_blank', 'code_order')) > 0 THEN 'mixed'
 		       WHEN count(*) FILTER (WHERE q.type = 'mcq') > 0
 		        AND count(*) FILTER (WHERE q.type = 'coding') > 0 THEN 'mixed'
 		       WHEN count(*) FILTER (WHERE q.type = 'coding') > 0 THEN 'coding'

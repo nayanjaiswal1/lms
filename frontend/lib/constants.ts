@@ -153,13 +153,17 @@ export const ORG_ROLE_OPTIONS = [
 ] as const;
 
 export const QUESTION_TYPE = {
-  MCQ:    "mcq",
-  CODING: "coding",
+  MCQ:        "mcq",
+  CODING:     "coding",
+  FILL_BLANK: "fill_blank",
+  CODE_ORDER: "code_order",
 } as const;
 
 export const QUESTION_TYPE_OPTIONS = [
   { label: "Multiple Choice", value: QUESTION_TYPE.MCQ },
   { label: "Coding",          value: QUESTION_TYPE.CODING },
+  { label: "Fill in the blank", value: QUESTION_TYPE.FILL_BLANK },
+  { label: "Code ordering",   value: QUESTION_TYPE.CODE_ORDER },
 ] as const;
 
 const ASSESSMENT_DIFFICULTY = {

@@ -1,7 +1,7 @@
 "use server";
 
 import { apiActionPublic, type ActionResult } from "@/lib/server/api";
-import type { PublicSession, PublicSubmitResult } from "@/lib/server/public";
+import type { PublicAnswer, PublicSession, PublicSubmitResult } from "@/lib/server/public";
 
 export async function startPublicAttemptAction(
   code: string,
@@ -13,16 +13,12 @@ export async function startPublicAttemptAction(
 export async function submitPublicAttemptAction(
   code: string,
   token: string,
-  answers: Record<string, string[]>,
+  answers: Record<string, PublicAnswer>,
 ): Promise<ActionResult<PublicSubmitResult>> {
-  const payload: Record<string, { selected: string[] }> = {};
-  for (const [aqId, selected] of Object.entries(answers)) {
-    payload[aqId] = { selected };
-  }
   return apiActionPublic<PublicSubmitResult>(
     "POST",
     `/api/p/${code}/submit`,
-    { answers: payload },
+    { answers },
     { "X-Attempt-Token": token },
   );
 }
