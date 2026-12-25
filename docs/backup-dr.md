@@ -13,7 +13,11 @@ Production today is the k3s box (values `ideapad`, published as sadhaklab.in); i
 
 Both scripts record every run (ok or failed) in `backup_runs` through `scripts/lib-backup-k8s.sh`, so `/platform` shows "Last backup" and "Last restore drill", and the metric and `ops.health` alerts below work unchanged. The timers live in `deploy/host/` and are installed with `sudo bash deploy/host/install.sh`, which also copies the scripts to `/usr/local/lib/mindforge`. Run it again after changing a script. An encrypted dump (`BACKUP_AGE_RECIPIENT` set) needs `BACKUP_AGE_IDENTITY` for the drill.
 
-These dumps stay on the same machine: they undo a bad migration or a reset, not the loss of the box. An off-host copy (rsync the backup directory, or managed Postgres with PITR) is still an owner decision; see "Upgrade path".
+These dumps stay on the same machine: they undo a bad migration or a reset, not the loss of the box.
+
+**Off-site copy.** The ideapad crontab runs `~/db-backup.sh` daily at 04:30 (source: `bin/db-backup.sh` in the private `ideapad-config` repo). It sends encrypted, deduplicated restic snapshots of the `mindforge`, `fms` and `shiplog` databases and of the object storage to the Oracle server over SFTP, and keeps 7 daily, 4 weekly and 6 monthly. Each dump is written to a file and checked for its end marker before it is sent; an interrupted one is retried, never stored. Log: `~/.cache/db-backup.log`, one `done fail=0` line per good run.
+
+The restic password is `~/.config/restic-pass` on the ideapad. **Keep a second copy somewhere else: without it the off-site snapshots cannot be opened.** To restore on another machine: `restic -r sftp:<oracle>:/home/ubuntu/restic-ideapad dump --tag db,mindforge latest mindforge.sql > mindforge.sql`, then load it with `psql` into an empty server.
 
 ## Objectives
 
