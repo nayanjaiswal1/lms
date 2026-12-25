@@ -26,6 +26,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"
+	"github.com/mindforge/backend/internal/meetings"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/messaging"
 	"github.com/mindforge/backend/internal/moderation"
@@ -100,6 +101,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	library.New(pool, coursesRepo, nil, nil, nil).RegisterRoutes(r, perms)
 	gitlab.New(pool, cfg, nil, nil, nil, nil, groupsSvc).RegisterRoutes(r, perms)
 	moderation.New(pool, perms).RegisterRoutes(r)
+	meetings.NewHandler(meetings.NewService(pool, nil, cfg)).RegisterRoutes(r, perms)
 	labs.NewHandler(labs.NewRepo(pool), nil, pool, rdb, "", "", nil).RegisterAdminRoutes(r, perms)
 
 	const missing = "00000000-0000-0000-0000-00000000dead"
