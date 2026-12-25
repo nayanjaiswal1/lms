@@ -64,6 +64,7 @@ interface PathDetailBodyProps {
   header: ReactNode;
   menu: ReactNode;
   notice: ReactNode;
+  placement: ReactNode;
   buddy: ReactNode;
   dailyLog: string;
   mistakes: PathMistake[];
@@ -99,7 +100,7 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
   );
 }
 
-function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog, mistakes }: PathDetailBodyProps) {
+function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, placement, buddy, dailyLog, mistakes }: PathDetailBodyProps) {
   const generated = isGenerated(path);
   const listOn = useIsEntitled(FEATURES.PATH_LIST_VIEW);
   const search = useSearchParams();
@@ -251,7 +252,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
           </div>
         </div>
       </div>
-      {tracked && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
+      {tracked && (path.is_behind || path.is_ahead) && path.status === "active" && <ReplanBanner path={path} />}
+      {placement}
       {!tracked && <GuestNotices />}
       {tracked && planned && <StartDateControl key={path.id} pathId={path.id} startedOn={path.started_on ?? null} remindTime={path.remind_time ?? null} />}
       {tracked && planned && <TodayStrip authoring={editing} currentDay={path.current_day ?? 1} initialLog={dailyLog} items={live} paused={Boolean(path.paused_since)} pathId={path.id} />}

@@ -41,6 +41,7 @@ type Path struct {
 	ExpectedPct    float64 `json:"expected_pct"`
 	ProgressPct    float64 `json:"progress_pct"`
 	IsBehind       bool    `json:"is_behind"`
+	IsAhead        bool    `json:"is_ahead"`
 	WeeksRemaining int     `json:"weeks_remaining"`
 
 	StartedOn *string `json:"started_on,omitempty"`

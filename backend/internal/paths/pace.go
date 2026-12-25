@@ -20,7 +20,7 @@ const (
 )
 
 var (
-	ErrNotBehind = errors.New("paths: path not behind schedule")
+	ErrNotBehind = errors.New("paths: path is on schedule")
 	ErrNotActive = errors.New("paths: path not active")
 
 	ErrNotPaused = errors.New("paths: path is not paused")
@@ -30,6 +30,7 @@ type Pace struct {
 	ExpectedPct    float64
 	ProgressPct    float64
 	IsBehind       bool
+	IsAhead        bool
 	WeeksRemaining int
 }
 
@@ -48,6 +49,7 @@ func ComputePace(total, done, timeframeWeeks int, start, now time.Time) Pace {
 		WeeksRemaining: max(0, int(math.Ceil(float64(timeframeWeeks)-elapsed))),
 	}
 	p.IsBehind = done < total && p.ExpectedPct-p.ProgressPct > BehindThresholdPct
+	p.IsAhead = done > 0 && done < total && p.ProgressPct-p.ExpectedPct > BehindThresholdPct && elapsed >= 1
 	return p
 }
 
@@ -60,7 +62,7 @@ func (s *Path) applyPace(now time.Time) {
 		start = *s.GeneratedAt
 	}
 	p := ComputePace(s.ItemCount, s.SolvedCount, *s.TimeframeWeeks, start, now)
-	s.ExpectedPct, s.ProgressPct, s.IsBehind, s.WeeksRemaining = p.ExpectedPct, p.ProgressPct, p.IsBehind, p.WeeksRemaining
+	s.ExpectedPct, s.ProgressPct, s.IsBehind, s.IsAhead, s.WeeksRemaining = p.ExpectedPct, p.ProgressPct, p.IsBehind, p.IsAhead, p.WeeksRemaining
 }
 
 func ReplanWeeks(elapsed float64, completedMinutes, remainingMinutes int) (total, remaining int) {

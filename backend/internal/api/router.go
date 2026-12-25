@@ -11,6 +11,7 @@ import (
 	kitmetrics "github.com/nayanjaiswal1/kit/metrics"
 
 	"github.com/mindforge/backend/internal/accessrequests"
+	"github.com/mindforge/backend/internal/adaptive"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
@@ -33,9 +34,9 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/discussions"
 	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/embedcache"
-	"github.com/mindforge/backend/internal/discussions"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/features"
@@ -443,6 +444,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 
 		messagingRouter.RegisterRoutes(r)
 		realtime.New(events, pool, limiter).RegisterRoutes(r)
+		adaptive.New(adaptive.NewService(pool, coursesSvc)).RegisterRoutes(r, authzHandler.Service())
 		discussions.New(pool, notificationsRouter.Service, authzHandler.Service(), limiter).RegisterRoutes(r)
 
 		feedbackRouter.RegisterRoutes(r)

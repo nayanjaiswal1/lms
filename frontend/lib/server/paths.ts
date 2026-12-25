@@ -43,6 +43,7 @@ export interface LearningPath {
   expected_pct?: number;
   progress_pct?: number;
   is_behind?: boolean;
+  is_ahead?: boolean;
   weeks_remaining?: number;
   group_meta?: Record<string, GroupMeta>;
   icon?: string | null;

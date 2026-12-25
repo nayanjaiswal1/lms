@@ -37,6 +37,7 @@ interface PathDetailProps {
   stats: PresenceStats | null;
   dismissedNotices: string[];
   origin: string;
+  placement?: React.ReactNode;
   buddies?: PathBuddy[];
   buddyLink?: BuddyLink;
   buddyProgress?: BuddyProgress[];
@@ -44,7 +45,7 @@ interface PathDetailProps {
   mistakes?: PathMistake[];
 }
 
-export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "", mistakes = [] }: PathDetailProps) {
+export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, placement = null, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "", mistakes = [] }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
   const generated = isGenerated(path);
@@ -157,6 +158,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
             mistakes={mistakes}
             medianProgress={stats?.visible ? stats.median_progress : null}
             notice={notice}
+            placement={placement}
             path={path}
             saved={saved}
             tracked={tracked}

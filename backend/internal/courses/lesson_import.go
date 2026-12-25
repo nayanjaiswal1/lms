@@ -127,7 +127,9 @@ func checkLessons(lessons []ImportLesson, firstRow int) []ImportRowError {
 		l := &lessons[i]
 		row := i + firstRow
 		l.Section, l.Title, l.Content = strings.TrimSpace(l.Section), strings.TrimSpace(l.Title), strings.TrimSpace(l.Content)
-		add := func(field, message string) { errs = append(errs, ImportRowError{Row: row, Field: field, Message: message}) }
+		add := func(field, message string) {
+			errs = append(errs, ImportRowError{Row: row, Field: field, Message: message})
+		}
 		if n := utf8.RuneCountInString(l.Section); n < 1 || n > maxImportTitle {
 			add("section", "Use 1 to 200 characters.")
 		}

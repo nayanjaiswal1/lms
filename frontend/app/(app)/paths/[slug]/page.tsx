@@ -8,6 +8,8 @@ import { getPublicPathAnon } from "@/lib/server/paths-public";
 import { getPresenceStats } from "@/lib/server/presence";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import { getBuddyProgress, getDailyLog, getPathBuddies, getPathItems, getPathPreferences, getUserPaths, type PathPreferences } from "@/lib/server/paths";
+import { getPlacement } from "@/lib/adaptive/server";
+import { PlacementPanel } from "@/components/paths/placement-panel";
 import { getPathMistakes } from "@/lib/server/mistakes";
 import { PathDetail } from "@/components/paths/path-detail";
 
@@ -53,15 +55,17 @@ async function MemberPathPage({ slug }: { slug: string }) {
     const stats = await getPresenceStats("path", slug);
     return <PathDetail access="viewer" dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
   }
-  const [dailyLog, buddyData, mistakes] = await Promise.all([
+  const [dailyLog, buddyData, mistakes, placement] = await Promise.all([
     getDailyLog(path.id).catch(() => ""),
     getPathBuddies(path.id).catch(() => NO_BUDDIES),
     getPathMistakes(path.id).catch(() => []),
+    getPlacement(path.id).catch(() => null),
   ]);
   const { buddies, link } = buddyData;
   const buddyProgress = buddies.some((b) => b.status === "accepted") ? await getBuddyProgress(path.id).catch(() => []) : [];
   return (
     <PathDetail
+      placement={placement && <PlacementPanel pathId={path.id} status={placement} />}
       access={mine.role === "owner" ? "owner" : "subscriber"}
       buddies={buddies}
       buddyLink={link}
