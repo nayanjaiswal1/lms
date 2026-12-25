@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ─── Stage 1: Install dependencies ──────────────────────────────────────────
-FROM node:26-alpine AS deps
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 
 # Bun does the installs (much faster than pnpm); Node still runs next build
 # and the runtime. Copy the musl bun binary from the official alpine image.
@@ -22,7 +22,7 @@ RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
 # ─── Stage 2: Build ──────────────────────────────────────────────────────────
-FROM node:26-alpine AS builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
 COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
 
@@ -64,7 +64,7 @@ RUN --mount=type=cache,id=next-cache-v2,target=/app/.next/cache \
     bun run build || { echo "bun run build failed; retrying once (font downloads are network-bound)" >&2; sleep 10; bun run build; }
 
 # ─── Stage 3: Production runtime ─────────────────────────────────────────────
-FROM node:26-alpine AS runner
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 
 WORKDIR /app
 

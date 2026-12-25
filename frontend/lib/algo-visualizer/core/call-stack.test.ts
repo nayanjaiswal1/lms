@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { runTrace } from "../languages/registry";
-import { callTreeAt, isRecursive } from "./call-stack";
+import { callStackAt, callTreeAt, isRecursive } from "./call-stack";
 
 const FIB = `def fib(n):
     if n < 2:
@@ -25,6 +25,25 @@ describe("call tree", () => {
   it("does not flag two separate calls as recursion", () => {
     const plain = runTrace("def f(n):\n    return n + 1\n\n\nprint(f(1))\nprint(f(2))\n", "python");
     expect(isRecursive(plain.steps)).toBe(false);
+  });
+});
+
+describe("call stack", () => {
+  it("lists the running call first and drops calls that returned", () => {
+    const { steps } = runTrace(FIB, "python");
+    const deepest = steps.findIndex((s) => s.depth === 3);
+    expect(callStackAt(steps, deepest).map((f) => f.func)).toEqual(["fib", "fib", "fib", "<module>"]);
+    expect(callStackAt(steps, 0).map((f) => f.func)).toEqual(["<module>"]);
+    const last = steps.length - 1;
+    expect(callStackAt(steps, last)).toHaveLength(steps[last].depth + 1);
+  });
+});
+
+describe("operation counts", () => {
+  it("counts comparisons, item writes and swaps up to each step", () => {
+    const { steps } = runTrace("a = [2, 1]\nif a[0] > a[1]:\n    a[0], a[1] = a[1], a[0]\na[0] = 5\nprint(a)\n", "python");
+    expect(steps[0].ops).toEqual({ compares: 0, writes: 0, swaps: 0 });
+    expect(steps.at(-1)?.ops).toEqual({ compares: 1, writes: 3, swaps: 1 });
   });
 });
 

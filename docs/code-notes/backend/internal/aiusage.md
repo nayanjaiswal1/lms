@@ -82,6 +82,14 @@ monthStart is the first day of the current UTC month.
 CheckBudget returns ai.ErrBudgetExceeded once orgID's spend this month has
 reached its budget. An org without a budget is never limited. Concurrent calls
 that start before the last one is recorded can overshoot by their own cost.
+The platform-wide daily cap is checked first.
+
+### `func (Recorder) checkDailyCap`
+
+The runaway guard over every org together (`LLM_GLOBAL_DAILY_BUDGET_USD`, 0 = off): sums today's (UTC) rollup rows
+and refuses once the cap is reached, with one platform alert a day.
+ponytail: the kit's usage provider calls CheckBudget only when the call carries an org, so calls without one are
+counted but never stopped; covering them needs a kit change.
 
 ### `func (Recorder) Record`
 

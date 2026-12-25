@@ -1,7 +1,7 @@
 import { DIFFICULTY_OPTIONS } from "@/lib/constants";
 import { checkState } from "@/lib/paths/check-state";
 import { noteText } from "@/lib/paths/note-text";
-import { revisionState, toDateInput } from "@/lib/paths/revision";
+import { dayDiff, revisionState, toDateInput } from "@/lib/paths/revision";
 import type { PathItem } from "@/lib/server/paths";
 import { isOpen } from "@/lib/paths/status";
 
@@ -22,8 +22,11 @@ export interface Insights {
   byDifficulty: Tally[];
   byTopic: Tally[];
   activity: Map<string, number>;
-  nextUp: PathItem | null;
+  unsolved: PathItem[];
   toRevise: RevisionDue[];
+  streak: number;
+  schedule: { date: string; count: number }[];
+  week: { solved: number; revised: number; previous: number };
   series: { date: string; total: number }[];
 }
 
@@ -35,6 +38,7 @@ export interface RevisionDue {
 const SERIES_DAYS = 180;
 const TOPIC_LIMIT = 12;
 const DAY_MS = 86_400_000;
+const WEEK_DAYS = 7;
 
 const isSolved = (item: PathItem) => !isOpen(item.status) && Boolean(item.solved_at);
 
@@ -51,6 +55,17 @@ function tally(items: PathItem[], keyOf: (item: PathItem) => string | null, labe
   return [...rows.values()];
 }
 
+function dayKey(now: Date, offset: number): string {
+  return toDateInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+}
+
+function streakOf(activity: Map<string, number>, now: Date): number {
+  let back = activity.has(dayKey(now, 0)) ? 0 : 1;
+  let length = 0;
+  for (; activity.has(dayKey(now, -back)); back++) length += 1;
+  return length;
+}
+
 export function buildInsights(items: PathItem[], intervals: number[], now: Date): Insights {
   const buckets: Record<RevisionBucket, number> = { overdue: 0, due: 0, upcoming: 0, complete: 0, skipped: 0 };
   const activity = new Map<string, number>();
@@ -60,16 +75,26 @@ export function buildInsights(items: PathItem[], intervals: number[], now: Date)
   };
   const solveDays = new Map<string, number>();
   let revisions = 0;
+  const week = { solved: 0, revised: 0, previous: 0 };
+  const countWeek = (iso: string, kind: "solved" | "revised") => {
+    const ago = dayDiff(now, new Date(iso));
+    if (ago >= 0 && ago < WEEK_DAYS) week[kind] += 1;
+    else if (ago >= WEEK_DAYS && ago < 2 * WEEK_DAYS) week.previous += 1;
+  };
+  const schedule = Array.from({ length: WEEK_DAYS }, (_, i) => ({ date: dayKey(now, i + 1), count: 0 }));
 
   for (const item of items) {
     if (!isSolved(item)) continue;
-    const phase = revisionState(item, intervals, now).phase;
+    const { phase, daysUntil } = revisionState(item, intervals, now);
+    if (daysUntil !== null && daysUntil >= 1 && daysUntil <= WEEK_DAYS) schedule[daysUntil - 1].count += 1;
     buckets[phase === "unsolved" ? "upcoming" : phase] += 1;
     bump(item.solved_at as string);
+    countWeek(item.solved_at as string, "solved");
     const day = toDateInput(new Date(item.solved_at as string));
     solveDays.set(day, (solveDays.get(day) ?? 0) + 1);
     for (const review of item.reviews ?? []) {
       bump(review);
+      countWeek(review, "revised");
       revisions += 1;
     }
   }
@@ -99,15 +124,18 @@ export function buildInsights(items: PathItem[], intervals: number[], now: Date)
     }
   }
 
-  const nextUp = items.filter((i) => isOpen(i.status)).sort((a, b) => a.order_index - b.order_index)[0] ?? null;
+  const unsolved = items.filter((i) => isOpen(i.status)).sort((a, b) => a.order_index - b.order_index);
   const toRevise = items
     .filter((i) => checkState(i, intervals, now) === "due")
     .map((item) => ({ item, daysUntil: revisionState(item, intervals, now).daysUntil ?? 0 }))
     .sort((a, b) => a.daysUntil - b.daysUntil);
 
   return {
-    nextUp,
+    unsolved,
     toRevise,
+    streak: streakOf(activity, now),
+    schedule,
+    week,
     total: items.length,
     solved: items.filter(isSolved).length,
     notes: items.filter((i) => noteText(i.notes) !== "").length,

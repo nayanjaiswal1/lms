@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ─── Stage 1: Build ──────────────────────────────────────────────────────────
-FROM golang:1.27.5-alpine AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 RUN apk add --no-cache ca-certificates tzdata git openssh-client
 
@@ -31,7 +31,7 @@ RUN --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /bin/mf ./cmd/mf
 
 # ─── Stage 2: Minimal runtime ────────────────────────────────────────────────
-FROM alpine:3.24
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # Take Alpine's OpenSSL fixes (CVE-2026-124709) the day they ship; the base image tag can lag by days and
 # the image-scan job fails the build on fixable HIGH CVEs.

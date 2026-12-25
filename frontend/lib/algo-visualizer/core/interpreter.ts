@@ -1,6 +1,6 @@
 import type { Expr, Program, Slice, Stmt } from "./ast";
 import { callBuiltin, callListMethod, callStringMethod } from "./builtins";
-import type { ClassInfo, FunctionDefNode, PyInstance, PyValue, Step, TraceResult } from "./types";
+import type { ClassInfo, FunctionDefNode, OpCounts, PyInstance, PyValue, Step, TraceResult } from "./types";
 import {
   RuntimeErrorSignal,
   binOp,
@@ -48,6 +48,7 @@ interface InterpCtx {
   output: string[];
   stepCount: number;
   nextCallId: number;
+  ops: OpCounts;
   floorMod: boolean;
 }
 
@@ -59,7 +60,7 @@ function bumpStep(ctx: InterpCtx): void {
 }
 
 function snapshot(line: number, frame: Frame, ctx: InterpCtx): Step {
-  return { line, func: frame.funcName, depth: frame.depth, callId: frame.id, parentId: frame.parentId, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
+  return { line, func: frame.funcName, depth: frame.depth, callId: frame.id, parentId: frame.parentId, locals: cloneVars(frame.vars), outputLen: ctx.output.length, ops: { ...ctx.ops } };
 }
 
 function toIterable(v: PyValue, line: number): PyValue[] {
@@ -157,6 +158,7 @@ function* assignTo(target: Expr, value: PyValue, frame: Frame, ctx: InterpCtx, l
     const idxVal = yield* evalExpr(target.index, frame, ctx);
     const i = normalizeIndex(obj.length, num(idxVal, line), line);
     obj[i] = value;
+    ctx.ops.writes++;
     return;
   }
   if (target.type === "Attribute") {
@@ -176,6 +178,7 @@ function* assignTo(target: Expr, value: PyValue, frame: Frame, ctx: InterpCtx, l
     for (let i = 0; i < target.elements.length; i++) {
       yield* assignTo(target.elements[i], value[i], frame, ctx, line);
     }
+    if (target.elements.length === 2 && target.elements.every((t) => t.type === "Subscript")) ctx.ops.swaps++;
     return;
   }
   bindTarget(target, value, frame, line);
@@ -340,6 +343,7 @@ function* evalExpr(node: Expr, frame: Frame, ctx: InterpCtx): Generator<Step, Py
       let left = yield* evalExpr(node.left, frame, ctx);
       for (let i = 0; i < node.ops.length; i++) {
         const right = yield* evalExpr(node.comparators[i], frame, ctx);
+        ctx.ops.compares++;
         if (!compareOp(node.ops[i], left, right, node.line)) return false;
         left = right;
       }
@@ -432,7 +436,7 @@ export function runProgram(
   classes: Map<string, ClassInfo>,
   floorMod: boolean,
 ): TraceResult {
-  const ctx: InterpCtx = { functions, classes, output: [], stepCount: 0, nextCallId: 0, floorMod };
+  const ctx: InterpCtx = { functions, classes, output: [], stepCount: 0, nextCallId: 0, ops: { compares: 0, writes: 0, swaps: 0 }, floorMod };
   const steps: Step[] = [];
   let error: string | null = null;
   try {

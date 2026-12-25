@@ -3,7 +3,8 @@
 # Run from the repo root on a host with Docker (the Jenkins check node, or a dev machine); Go is fetched on demand.
 # Writes OUT_DIR/<slug>.json (default bundle-verify/), the attestation `mf publish --verify-result OUT_DIR` reads.
 # Container labs run in network-less sandboxes; recipe and code labs are skipped by the verifier and stay covered by
-# the platform lab stages (Lab artifacts / Check labs). Stops at the first failing course.
+# the platform lab stages (Lab artifacts / Check labs). Every course runs even after one fails;
+# the script then exits 1 naming the failed ones, so one run shows every problem.
 # Lab images: every image a bundle manifest names (`mf images`), plus lab-debug (platform recipes run in it), is
 # resolved by scripts/lib-lab-images.sh (built only when its inputs changed) and the labs run on that image id. Only
 # when EVERY bundle passed are those ids written to
@@ -46,14 +47,23 @@ for name in $(printf '%s\n' $needed mindforge/lab-debug:1 | LC_ALL=C sort -u); d
   echo "bundle verify: image $name is $id ($((SECONDS - started))s)"
 done
 
+failed=()
 for dir in content/bundles/*/; do
   slug="$(basename "$dir")"
   echo "bundle verify: $slug"
   started=$SECONDS
-  "$out/.mf" verify --in "$dir" --out "$out/$slug.json" --image-ids "$ids" \
-    ${BUNDLE_VERIFY_CACHE:+--cache "$BUNDLE_VERIFY_CACHE" --checker-id "$checker"}
+  if ! "$out/.mf" verify --in "$dir" --out "$out/$slug.json" --image-ids "$ids" \
+    ${BUNDLE_VERIFY_CACHE:+--cache "$BUNDLE_VERIFY_CACHE" --checker-id "$checker"}; then
+    failed+=("$slug")
+    echo "bundle verify: $slug FAILED" >&2
+  fi
   echo "bundle verify: $slug done in $((SECONDS - started))s"
 done
+
+if ((${#failed[@]})); then
+  echo "bundle verify: ${#failed[@]} failed: ${failed[*]}" >&2
+  exit 1
+fi
 
 mkdir -p "$(dirname "$record")"
 {

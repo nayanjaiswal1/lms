@@ -1,7 +1,7 @@
 import { Check, TriangleAlert, Undo2 } from "lucide-react";
 import { DatePickButton } from "@/components/paths/date-pick-button";
 import { cn } from "@/lib/utils";
-import { formatRevisionDate, toDateInput, type RevisionState, type RevisionStep } from "@/lib/paths/revision";
+import { cumulativeDays, formatRevisionDate, toDateInput, type RevisionState, type RevisionStep } from "@/lib/paths/revision";
 
 interface RevisionStepListProps {
   state: RevisionState;
@@ -33,13 +33,14 @@ function toneOf(step: RevisionStep, state: RevisionState): Tone {
 function alertFor(state: RevisionState): { text: string; tone: "due" | "overdue" } | null {
   const next = state.steps.find((s) => s.state === "next");
   if (!next) return null;
-  if (state.phase === "overdue") return { text: `Revision ${next.no} is ${plural(-(state.daysUntil ?? 0), "day")} overdue`, tone: "overdue" };
-  if (state.phase === "due") return { text: `Revision ${next.no} is due today`, tone: "due" };
+  if (state.phase === "overdue") return { text: `Step ${next.no} is ${plural(-(state.daysUntil ?? 0), "day")} overdue`, tone: "overdue" };
+  if (state.phase === "due") return { text: `Step ${next.no} is due today`, tone: "due" };
   return null;
 }
 
 export function RevisionStepList({ state, disabled, rangeFor, onMarkDone, onUndo, onPickDate }: RevisionStepListProps) {
   const alert = disabled ? null : alertFor(state);
+  const dayNumbers = cumulativeDays(state.steps.map((s) => s.days));
 
   return (
     <div className="flex flex-col gap-3">
@@ -106,6 +107,9 @@ export function RevisionStepList({ state, disabled, rangeFor, onMarkDone, onUndo
                   {formatRevisionDate(step.date)}
                 </DatePickButton>
               )}
+              <span className="text-xs tabular-nums text-muted-foreground" title={`Planned for day ${dayNumbers[i]} after solving`}>
+                +{step.days}d
+              </span>
             </li>
           );
         })}

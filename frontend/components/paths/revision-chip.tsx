@@ -38,7 +38,7 @@ export function RevisionChip({ item }: { item: PathItem }) {
           {state.label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-112 w-80 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent align="end" className="max-h-112 w-100 max-w-(--radix-popover-content-available-width) overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <RevisionPanel item={item} />
       </PopoverContent>
     </Popover>

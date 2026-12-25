@@ -27,6 +27,11 @@ func TestPublicAttemptLifecycle(t *testing.T) {
 	started, err := repo.CreatePublicAttempt(ctx, assessmentID, "Cand", email, nil, 1)
 	require.NoError(t, err)
 	require.NotEmpty(t, started.SessionToken)
+	var stored string
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT active_session_token FROM assessment_attempts WHERE id = $1`, started.ID).Scan(&stored))
+	require.NotEqual(t, started.SessionToken, stored)
+	_, err = repo.GetPublicAttemptByToken(ctx, stored)
+	require.ErrorIs(t, err, ErrNotFound, "the stored hash is not a credential")
 	_, err = repo.CreatePublicAttempt(ctx, assessmentID, "Cand", email, nil, 1)
 	require.True(t, errors.Is(err, ErrNoAttemptsLeft), "cap: %v", err)
 

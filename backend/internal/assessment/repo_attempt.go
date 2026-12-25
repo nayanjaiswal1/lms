@@ -2,8 +2,6 @@ package assessment
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/codesim"
+	"github.com/nayanjaiswal1/kit/authtoken"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -179,14 +178,10 @@ func (r *Repo) GetAssessmentTitle(ctx context.Context, assessmentID string) (str
 }
 
 func (r *Repo) RotateSessionToken(ctx context.Context, attemptID string) (string, error) {
-	buf := make([]byte, 16)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("assessment: generate session token: %w", err)
-	}
-	token := hex.EncodeToString(buf)
+	token := authtoken.RandomHex(sessionTokenBytes)
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE assessment_attempts SET active_session_token = $2 WHERE id = $1`,
-		attemptID, token)
+		attemptID, authtoken.Hash(token))
 	if err != nil {
 		return "", fmt.Errorf("assessment: rotate session token: %w", err)
 	}

@@ -225,6 +225,7 @@ Spaced repetition (SM-2): pure math — no AI.
 - `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` — dynamic client registration `/oauth/register` (default 10 / 1h)
 - `USER_RATE_LIMIT_MAX` / `USER_RATE_LIMIT_WINDOW` — per-user budget on every authenticated route (default 600 / 1m)
 - `LLM_USER_MAX_PER_HOUR` / `LLM_USER_MAX_PER_DAY` — per-user LLM call caps, enforced by `ai.QuotaProvider` wrapping the provider so every AI feature shares one budget; exceeding it returns `429` (default 60 / 300)
+- `LLM_GLOBAL_DAILY_BUDGET_USD` — estimated AI spend allowed per UTC day across all organisations (default 0 = off). Calls made without an organisation are counted but not stopped
 - `COUPON_RATE_LIMIT_MAX` / `COUPON_RATE_LIMIT_WINDOW` — coupon-code attempts on
   `/coupon/preview` and `/checkout` (default 10 / 1m). Keyed **per user**, not per IP:
   browser-facing calls all arrive from the Next.js server on one address, so an IP-keyed

@@ -129,7 +129,7 @@ func main() {
 	if err != nil {
 		fatal("ai: invalid LLM_PRICES", err)
 	}
-	aiUsage := aiusage.NewRecorder(pool, aiPrices, nil)
+	aiUsage := aiusage.NewRecorder(pool, aiPrices, nil, cfg.LLMGlobalDailyBudgetUSD)
 
 	aiProvider := llm.LLMProvider(llm.NewUsageProvider(llm.NewQuotaProvider(
 		llm.NewProvider(cfg.LLMProvider, cfg.LLMAPIKey, cfg.LLMModel, cfg.LLMBaseURL),
