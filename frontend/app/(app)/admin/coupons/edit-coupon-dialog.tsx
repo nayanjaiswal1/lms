@@ -9,7 +9,8 @@ import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
-import { Form, FormItem, FormLabel } from "@nayanjaiswal1/kit/ui/form";
+import { Form, FormItem } from "@nayanjaiswal1/kit/ui/form";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { MultiSelectDropdown } from "@nayanjaiswal1/kit/ui/multi-select-dropdown";
 import type { ChecklistOption } from "@nayanjaiswal1/kit/ui/checklist-grid";
@@ -138,7 +139,7 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
               type="number"
             />
             <FormItem>
-              <FormLabel>Courses (optional)</FormLabel>
+              <Label>Courses (optional)</Label>
               <MultiSelectDropdown
                 options={courseOptions}
                 placeholder={courseOptions.length ? "Search courses…" : "No paid courses yet"}

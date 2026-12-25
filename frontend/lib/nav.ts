@@ -197,7 +197,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     description:         "Booking policy, credit packs and grants",
     href:               ROUTES.SESSION_BOOKING_SETTINGS,
     icon:               Calendar,
-    feature:            FEATURES.SESSION_BOOKING,
     requiredPermission: PERMISSIONS.MENTORING.MANAGE_SESSION_BOOKING,
   },
   calendar: {

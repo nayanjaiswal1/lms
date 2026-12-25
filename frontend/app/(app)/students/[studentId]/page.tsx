@@ -57,7 +57,6 @@ export default async function StudentPage({ params }: Props) {
           {canHost && user && (
             <BookSessionDialog
               balance={student.credits}
-              defaultDurationMinutes={config.default_duration_minutes}
               mentorId={user.id}
               mentorName={student.name}
               requireCredits={false}

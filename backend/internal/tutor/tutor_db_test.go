@@ -91,9 +91,16 @@ func TestPrivateTeacher(t *testing.T) {
 		t.Fatalf("bob got %s messages, want only the shared link", n)
 	}
 
+	var class1 string
 	for status, ago := range map[string]string{"completed": "3 days", "scheduled": "2 days", "cancelled": "1 day", "no_show": "4 days"} {
-		id(`INSERT INTO mentor_sessions (org_id, mentor_id, student_id, title, starts_at, ends_at, booked_by, status)
+		class1 = id(`INSERT INTO mentor_sessions (org_id, mentor_id, student_id, title, starts_at, ends_at, booked_by, status)
 		    VALUES ($1, $2, $3, 'Class', now() - $4::interval, now() - $4::interval + interval '1 hour', $2, $5) RETURNING id`, org, teacher, amy, ago, status)
+	}
+
+	for _, who := range []string{teacher, amy} {
+		if d, err := sess.GetDetail(ctx, org, class1, who); err != nil || d.Notes != nil {
+			t.Fatalf("a class without notes = %+v, %v", d.Notes, err)
+		}
 	}
 
 	balance, err := sess.RecordPayment(ctx, org, amy, 8, 400000, "UPI", teacher)

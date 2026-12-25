@@ -7,7 +7,7 @@ paths:
 ## Feature Gating
 
 Gated feature uses `<AccessGate>` from day 1. Two server-resolved axes: org toggle and user entitlement, via `<FeatureFlagProvider>`, `useIsEntitled()`, `useIsOrgFeatureEnabled()`, `useLockedInfo()`. Modes: `lock` (org ON, not entitled; default; blur + lock + CTA from `lockedInfo`), `badge` (nav item user lacks), `hide` (must stay unknown; rare). Org OFF renders nothing. CTA text only from `lockedInfo.unlock_via`.
-Also guard `page.tsx` server-side (UI gate is UX, not security): `requireAccess(FEATURES.X)` / `requireOrgFeature()` / `requireEntitlement()`.
+Also guard `page.tsx` server-side (UI gate is UX, not security): `requireAccess(FEATURES.X)` / `requireEntitlement()`.
 Call sites: single-feature component → `withFeature(Base, FEATURES.X)`; nav → `feature`/`mode` on nav-item config; whole page → server guard only; mixed section → inline `<AccessGate>`.
 Banned: `user.plan === 'pro'` in components, hardcoded plan/feature strings (use `PLANS.*`/`FEATURES.*`), client-side CTA text, client-side feature-config fetch (root layout fetches once).
 

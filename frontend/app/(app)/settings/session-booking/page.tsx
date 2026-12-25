@@ -1,6 +1,4 @@
 import { notFound } from "next/navigation";
-import { requireOrgFeature } from "@/lib/server/features";
-import { FEATURES } from "@/lib/features";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { getBookingConfig, listPacks } from "@/lib/server/sessions";
@@ -11,7 +9,6 @@ import { GrantCreditsDialog } from "@/components/sessions/grant-credits-dialog";
 export const metadata = { title: "Session Booking" };
 
 export default async function SessionBookingSettingsPage() {
-  await requireOrgFeature(FEATURES.SESSION_BOOKING);
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.MENTORING.MANAGE_SESSION_BOOKING)) {
     notFound();

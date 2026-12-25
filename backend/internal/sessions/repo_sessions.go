@@ -311,7 +311,7 @@ func (r *Repo) GetNotes(ctx context.Context, sessionID string, includePrivate bo
 	err := r.pool.QueryRow(ctx,
 		`SELECT id, mentor_id, notes, notes_visible_to_student, updated_at
 		   FROM mentor_sessions
-		  WHERE id = $1 AND ($2 OR notes_visible_to_student OR notes IS NULL)`,
+		  WHERE id = $1 AND notes IS NOT NULL AND ($2 OR notes_visible_to_student)`,
 		sessionID, includePrivate,
 	).Scan(&n.SessionID, &n.MentorID, &n.Body, &n.VisibleToStudent, &n.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -208,7 +208,7 @@
   /* State */
   --destructive:           0 72% 42%;
   --destructive-foreground:0 0% 98%;
-  --success:               142 76% 36%;  /* #16A34A */
+  --success:               142 76% 27%;
   --success-foreground:    0 0% 98%;
   --expert:                263 70% 48%;   /* the hardest difficulty level; fixed so no accent can wash it out */
   --warning:               32 95% 29%;

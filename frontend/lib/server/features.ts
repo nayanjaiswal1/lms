@@ -20,11 +20,6 @@ function featureUnavailable(feature: Feature): never {
   redirect(`${ROUTES.UNAVAILABLE}?reason=feature&feature=${feature}`);
 }
 
-export async function requireOrgFeature(feature: Feature): Promise<void> {
-  const { orgFeatures } = await getFeatureConfig();
-  if (!orgFeatures.includes(feature)) featureUnavailable(feature);
-}
-
 export async function requireAccess(feature: Feature): Promise<void> {
   const { orgFeatures, entitlements, lockedInfo } = await getFeatureConfig();
   if (!orgFeatures.includes(feature)) featureUnavailable(feature);

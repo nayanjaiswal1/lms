@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Form, FormItem, FormLabel } from "@nayanjaiswal1/kit/ui/form";
+import { Form, FormItem } from "@nayanjaiswal1/kit/ui/form";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { MultiSelectDropdown } from "@nayanjaiswal1/kit/ui/multi-select-dropdown";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
@@ -82,7 +83,7 @@ export function HomeworkForm({ groupId, homework, students }: HomeworkFormProps)
         </div>
         {students && students.length > 0 && (
           <FormItem>
-            <FormLabel>For which students</FormLabel>
+            <Label>For which students</Label>
             <MultiSelectDropdown
               options={students.map((s) => ({ id: s.id, label: s.name }))}
               placeholder="Everyone"

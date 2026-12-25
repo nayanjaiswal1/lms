@@ -39,7 +39,7 @@ export default async function StudentsPage({ searchParams }: Props) {
   const pageHref = (n: number) => `${ROUTES.STUDENTS}?${new URLSearchParams({ ...(q && { q }), page: String(n) })}`;
   const setup = [
     { done: teachers.length > 0, label: "Set the days and times students can book", href: ROUTES.SESSION_AVAILABILITY },
-    { done: config.enabled, label: "Turn on booking and add your meeting link", href: ROUTES.SESSION_BOOKING_SETTINGS },
+    { done: config.enabled && config.meeting_url !== "", label: "Turn on booking and add your meeting link", href: ROUTES.SESSION_BOOKING_SETTINGS },
     { done: packs.length > 0, label: "Add your class rates and how to pay you", href: ROUTES.SESSION_BOOKING_SETTINGS },
   ].filter((s) => !s.done);
 

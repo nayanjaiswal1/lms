@@ -140,6 +140,7 @@ export default async function SessionDetailPage({ params }: Props) {
                       sessionId={session.id}
                     />
                     <CancelSessionDialog
+                      alwaysRefunds={viewerIsMentor}
                       cancelCutoffHours={config.cancel_cutoff_hours}
                       sessionId={session.id}
                       startsAt={session.starts_at}

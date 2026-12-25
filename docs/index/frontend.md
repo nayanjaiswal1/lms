@@ -2261,7 +2261,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `design.ts`: getModuleDesign
 - `entitlements.ts`: getMyUsage, PlanLimit, getAdminPlanLimits
 - `entries.ts`: DiaryEntryPreview, getDiaryHistory, JournalEntry, CreateJournalEntryResult, MergeJournalEntriesResult, CreateJournalEntryInput, UpdateJournalEntryInput, JournalCategoryNode, StructureJournalEntryResult, getJournalCategories, getJournalEntry
-- `features.ts`: FeatureConfig, getFeatureConfig, requireOrgFeature, requireAccess
+- `features.ts`: FeatureConfig, getFeatureConfig, requireAccess
 - `feedback.ts`: FeedbackSubjectType, FeedbackKind, ExperienceValue, Feedback, getMyFeedback, PublicReview, getPublicFeedback
 - `focus-wall.ts`: NoteColor, FocusNote, FocusCategory, getMyFocusNotes, getMyFocusCategories
 - `gitlab-planning.ts`: AeTone, AeQuadrant, AeChangeLogEntry, AeStep, AeTaskDetail, AeMTone, AeQuadrantKey, AeStatusIcon, AeIssueStep, AeIssue, AeIssuesPage, getPlanningBoard, getPlanningIssues

@@ -40,7 +40,6 @@ export default async function MyClassesPage() {
         {open && !mustPay && (
           <BookSessionDialog
             balance={credits.balance}
-            defaultDurationMinutes={config.default_duration_minutes}
             mentorId={teachers.length === 1 ? teachers[0].id : undefined}
             mentorName={teachers[0].name}
             mentors={teachers.length > 1 ? teachers.map((t) => ({ value: t.id, label: t.name })) : undefined}
@@ -65,7 +64,7 @@ export default async function MyClassesPage() {
         <section className="flex flex-col gap-3">
           <h2 className="section-title">Rates</h2>
           {packs.length > 0 && (
-            <ul className="card-base divide-y divide-border">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {packs.map((p) => (
                 <li className="flex items-center justify-between gap-3 p-4" key={p.id}>
                   <div className="min-w-0">
