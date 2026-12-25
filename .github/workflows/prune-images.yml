@@ -2,15 +2,16 @@ name: prune-images
 
 # Every release build pushes a sha-tagged image per package (deploy.yml, which also adds the vX.Y.Z tag), so GHCR grows
 # without bound. Keep release-version and latest tags plus the 3 newest other versions (a deployed release keeps its
-# vX.Y.Z tag, so the image a pod runs is never pruned). The packages are user-owned and not linked to this repo:
-# GITHUB_TOKEN can't see them. Needs repo secret GHCR_PRUNE_TOKEN (PAT: read:packages + delete:packages).
+# vX.Y.Z tag, so the image a pod runs is never pruned). deploy.yml pushes the packages with GITHUB_TOKEN, so the same
+# token manages them; this repo needs the Admin role in each package's settings.
 
 on:
   schedule:
     - cron: "0 4 * * 0"
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  packages: write
 
 concurrency:
   group: prune-images
@@ -27,6 +28,6 @@ jobs:
         with:
           package-name: ${{ matrix.package }}
           package-type: container
-          token: ${{ secrets.GHCR_PRUNE_TOKEN }}
+          token: ${{ github.token }}
           min-versions-to-keep: 3
           ignore-versions: '^(v?\d+\.\d+\.\d+.*|latest)$'
