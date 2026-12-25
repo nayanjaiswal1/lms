@@ -84,7 +84,11 @@ type Purchase struct {
 	OriginalAmountCents *int    `json:"original_amount_cents"`
 	DiscountType        *string `json:"discount_type"`
 	FailureReason       *string `json:"failure_reason"`
+	ProductType         string  `json:"product_type"`
+	TaxCents            int     `json:"tax_cents"`
 }
+
+const productCourse = "course"
 
 type Report struct {
 	ID             string     `json:"id"`

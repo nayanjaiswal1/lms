@@ -971,6 +971,14 @@ func (r *Repo) CreateEnrollmentTx(ctx context.Context, tx pgx.Tx, e Enrollment) 
 	return e, nil
 }
 
+func (r *Repo) EnrollTx(ctx context.Context, tx pgx.Tx, userID, courseID string) (bool, error) {
+	_, err := r.CreateEnrollmentTx(ctx, tx, Enrollment{UserID: userID, CourseID: courseID, EnrolledBy: &userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 func (r *Repo) RevokeEnrollmentTx(ctx context.Context, tx pgx.Tx, userID, courseID string) error {
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM enrollments WHERE user_id = $1 AND course_id = $2`,

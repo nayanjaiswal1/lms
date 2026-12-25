@@ -108,6 +108,10 @@ const ROUTES = {
   INTERVIEW_EXP_FAQ:   "/interview-exp/faq",
 
   BILLING:             "/billing",
+  INVOICES:            "/invoices",
+  EARNINGS:            "/earnings",
+  REDEEM:              "/redeem",
+  invoice:             (id: string) => `/invoices/${id}`,
 
   HIGHLIGHTS:          "/learning/highlights",
 
@@ -164,6 +168,7 @@ const ROUTES = {
   PLATFORM_ORGS: "/platform/orgs",
   PLATFORM_PAYMENTS: "/platform/payments",
   PLATFORM_PAYMENTS_WEBHOOKS: "/platform/payments/webhooks",
+  PLATFORM_PAYMENTS_TAXES: "/platform/payments/taxes",
   PLATFORM_PAYMENTS_REVENUE: "/platform/payments/revenue",
   PLATFORM_AI_USAGE: "/platform/ai-usage",
   PLATFORM_AI_USAGE_ORGS: "/platform/ai-usage/orgs",
@@ -189,6 +194,7 @@ const ROUTES = {
   ORG_SETTINGS_JOBS:       "/org/settings/jobs",
   ORG_SETTINGS_INVITES:    "/org/settings/invites",
   ORG_SETTINGS_INTEGRATIONS: "/org/settings/integrations",
+  ORG_SETTINGS_REVENUE:    "/org/settings/revenue",
   ORG_SETTINGS_WEBHOOKS:   "/org/settings/webhooks",
   orgSettingsWebhook:      (id: string) => `/org/settings/webhooks/${encodeURIComponent(id)}`,
   ORG_SETTINGS_LABS:       "/org/settings/labs",

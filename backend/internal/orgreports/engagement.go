@@ -141,9 +141,9 @@ func (s *Service) cohorts(ctx context.Context, orgID string, last time.Time) ([]
 func (s *Service) Revenue(ctx context.Context, orgID string, from, to time.Time) ([]CourseRevenue, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.id::text, c.title, COALESCE(u.name, ''), p.currency,
-		       count(*)::int, sum(p.amount_cents)::bigint,
-		       COALESCE(sum(p.amount_cents) FILTER (WHERE p.status = 'refunded'), 0)::bigint,
-		       COALESCE(sum(p.amount_cents) FILTER (WHERE p.status <> 'refunded'), 0)::bigint,
+		       count(*)::int, sum(p.amount_cents - p.tax_cents)::bigint,
+		       COALESCE(sum(p.amount_cents - p.tax_cents) FILTER (WHERE p.status = 'refunded'), 0)::bigint,
+		       COALESCE(sum(p.amount_cents - p.tax_cents) FILTER (WHERE p.status <> 'refunded'), 0)::bigint,
 		       count(*) FILTER (WHERE p.status = 'refunded')::int
 		FROM purchases p JOIN courses c ON c.id = p.course_id LEFT JOIN users u ON u.id = c.creator_id
 		WHERE p.org_id = $1 AND p.status IN ('completed', 'refunding', 'refunded') AND p.provider <> 'stub'

@@ -145,14 +145,10 @@ func parseStripeReversal(event stripe.Event, rawBody []byte) (Event, error) {
 		if err := json.Unmarshal(raw, &ch); err != nil {
 			return Event{}, fmt.Errorf("payments: stripe decode charge: %w", err)
 		}
-		if !ch.Refunded {
-			ev.Status = StatusIgnored
-			return ev, nil
-		}
 		if ch.PaymentIntent != nil {
 			ev.PaymentRef = ch.PaymentIntent.ID
 		}
-		ev.AmountCents = int(ch.AmountRefunded)
+		ev.AmountCents, ev.AmountIsTotal = int(ch.AmountRefunded), true
 		ev.Currency = string(ch.Currency)
 		return ev, nil
 	}

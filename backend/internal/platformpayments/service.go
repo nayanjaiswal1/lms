@@ -327,14 +327,14 @@ func (s *Service) Revenue(ctx context.Context, granularity string, days int) ([]
 	rows, err := s.pool.Query(ctx, `
 		WITH sales AS (
 		  SELECT date_trunc($1, purchased_at AT TIME ZONE 'UTC') AS bucket, currency,
-		         sum(amount_cents)::bigint AS cents, count(*)::int AS n, 0::bigint AS rcents, 0 AS rn
+		         sum(amount_cents - tax_cents)::bigint AS cents, count(*)::int AS n, 0::bigint AS rcents, 0 AS rn
 		    FROM purchases
 		   WHERE status IN ('completed', 'refunding', 'refunded')
 		     AND purchased_at >= date_trunc($1, (now() - make_interval(days => $2)) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
 		   GROUP BY 1, 2
 		), refunds AS (
 		  SELECT date_trunc($1, refunded_at AT TIME ZONE 'UTC') AS bucket, currency,
-		         0::bigint, 0, sum(amount_cents)::bigint, count(*)::int
+		         0::bigint, 0, sum(amount_cents - tax_cents)::bigint, count(*)::int
 		    FROM purchases
 		   WHERE status = 'refunded' AND refunded_at IS NOT NULL
 		     AND refunded_at >= date_trunc($1, (now() - make_interval(days => $2)) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'

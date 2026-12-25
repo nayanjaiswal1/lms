@@ -3,6 +3,7 @@ package courses
 import (
 	"encoding/json"
 	"errors"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/ppp"
 	"net/http"
 	"strconv"
@@ -90,8 +91,9 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Provider   string `json:"provider"`
-		CouponCode string `json:"coupon_code"`
+		Provider   string             `json:"provider"`
+		CouponCode string             `json:"coupon_code"`
+		Gift       *billing.GiftInput `json:"gift"`
 	}
 	if r.ContentLength != 0 && !httputil.DecodeJSON(w, r, &req) {
 		return
@@ -103,7 +105,7 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 
 	session, err := h.purchaser.StartCheckout(r.Context(), CheckoutRequest{
 		OrgID: claims.OrgID, UserID: claims.UserID, CourseID: courseID,
-		Provider: req.Provider, CouponCode: req.CouponCode,
+		Provider: req.Provider, CouponCode: req.CouponCode, Gift: req.Gift,
 	})
 	if err != nil {
 		var ce conflictError
@@ -113,6 +115,16 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, payments.ErrUnknownProvider) {
 			httputil.WriteError(w, http.StatusUnprocessableEntity, "Unknown payment provider.")
+			return
+		}
+
+		if errors.Is(err, billing.ErrAddressNeeded) {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"billing": "Add your billing address first."})
+			return
+		}
+		var invalid billing.FieldError
+		if errors.As(err, &invalid) {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, invalid)
 			return
 		}
 

@@ -88,6 +88,8 @@ export const SETTINGS_NAV: NavGroup[] = [
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },
       { label: "Billing",      href: ROUTES.BILLING,               icon: CreditCard, exact: true, publicReason: "every signed-in user sees their own plan, entitlements and usage" },
+      { label: "Invoices",     href: ROUTES.INVOICES,              icon: FileText, publicReason: "every signed-in user sees only their own invoices, gifts and billing address" },
+      { label: "Earnings",     href: ROUTES.EARNINGS,              icon: TicketPercent, exact: true, publicReason: "every signed-in user sees only their own referral and course earnings" },
     ],
   },
 ];

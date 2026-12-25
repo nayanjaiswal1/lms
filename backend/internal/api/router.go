@@ -26,6 +26,7 @@ import (
 	"github.com/mindforge/backend/internal/assignments"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
@@ -228,6 +229,11 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 
 	mentoringRouter := mentoring.New(pool, ticketsRouter.Repo, paymentProviders, couponsRouter.Service, coursesRepo, sessionsRouter.Service, authzHandler.Service(), cfg)
 	regionalPricing := ppp.NewService(pool)
+	billingSvc := billing.NewService(pool, secretsVault, cfg.PaymentsCurrency, cfg.FrontendURL)
+	mentoringRouter.Service.SetBilling(billingSvc)
+	sessionsRouter.Service.SetBilling(billingSvc)
+	billingHandler := billing.NewHandler(billingSvc, authzHandler.Service(), ratelimit.New(rdb), coursesRepo.EnrollTx)
+	billingHandler.RegisterPublicRoutes(r)
 	mentoringRouter.Service.SetPricing(regionalPricing)
 	coursesSvc.SetPricing(regionalPricing)
 
@@ -448,6 +454,8 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		messagingRouter.RegisterRoutes(r)
 		realtime.New(events, pool, limiter).RegisterRoutes(r)
 		aidraft.New(aidraft.NewService(pool, aiProvider, assessment.NewExecutor(cfg)), authzHandler.Service(), limiter).RegisterRoutes(r)
+		billingHandler.RegisterRoutes(r)
+		billingHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))
 		cohort.New(cohort.NewService(pool, notificationsRouter.Service), groupsSvc).RegisterRoutes(r)
 		adaptive.New(adaptive.NewService(pool, coursesSvc)).RegisterRoutes(r, authzHandler.Service())
 		discussions.New(pool, notificationsRouter.Service, authzHandler.Service(), limiter).RegisterRoutes(r)

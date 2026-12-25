@@ -141,7 +141,7 @@ export function PublicOverview({ course, currency, faqs, guest = false, wishlist
             ) : course.is_free ? (
               <EnrollButton courseId={courseId} title={course.title} />
             ) : (
-              <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.regional_price?.amount_cents ?? course.price_cents} title={course.title} />
+              <PurchaseCourseButton fullPriceCents={course.price_cents} courseId={courseId} courseSlug={course.slug} priceCents={course.regional_price?.amount_cents ?? course.price_cents} title={course.title} />
             )}
 
             <div className="border-t border-border pt-6 empty:hidden">

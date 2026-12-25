@@ -5,6 +5,9 @@ import { CourseAccessRulesForm } from "@/components/courses/course-access-rules-
 import { CourseSEOForm } from "@/components/courses/course-seo-form";
 import { LessonImportForm } from "@/components/courses/lesson-import-form";
 import { CourseWizard } from "@/components/courses/course-wizard";
+import { CourseRevenueSharesForm } from "@/components/courses/course-revenue-shares-form";
+import { getRevenueShares } from "@/lib/billing/server";
+import { getOrgMembersAll } from "@/lib/server/groups";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -40,6 +43,8 @@ export default async function CourseSettingsPage({ params }: Props) {
     getCourseSEO(course.id),
     getCourses(),
   ]);
+  const managesOrg = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG);
+  const [shares, people] = managesOrg ? await Promise.all([getRevenueShares(course.id), getOrgMembersAll(course.org_id)]) : [[], []];
   if (!tree) {
     notFound();
   }
@@ -68,6 +73,7 @@ export default async function CourseSettingsPage({ params }: Props) {
         initial={accessRules}
         sections={tree.sections}
       />
+      {managesOrg && <CourseRevenueSharesForm courseId={course.id} initial={shares} people={people.map((p) => ({ id: p.user_id, name: p.name }))} />}
       <CourseSEOForm courseId={course.id} initial={seo} />
       <CourseGeoRulesForm courseId={course.id} initial={geoRules} />
     </div>

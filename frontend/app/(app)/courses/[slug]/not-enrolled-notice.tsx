@@ -26,6 +26,7 @@ export function NotEnrolledNotice({ course, feature }: NotEnrolledNoticeProps) {
           <PurchaseCourseButton
             courseId={course.id}
             courseSlug={course.slug}
+            fullPriceCents={course.price_cents}
             priceCents={course.regional_price?.amount_cents ?? course.price_cents}
             title={course.title}
           />

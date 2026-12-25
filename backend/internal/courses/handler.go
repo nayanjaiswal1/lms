@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/redis/go-redis/v9"
 
@@ -43,6 +44,7 @@ type CheckoutRequest struct {
 	CourseID   string
 	Provider   string
 	CouponCode string
+	Gift       *billing.GiftInput
 }
 
 type CheckoutSession struct {
@@ -56,6 +58,7 @@ type CheckoutSession struct {
 	Currency      string            `json:"currency"`
 	DiscountType  string            `json:"discount_type,omitempty"`
 	PPPPercent    int               `json:"ppp_percent,omitempty"`
+	TaxCents      int               `json:"tax_cents"`
 }
 
 type PurchaseStatus struct {

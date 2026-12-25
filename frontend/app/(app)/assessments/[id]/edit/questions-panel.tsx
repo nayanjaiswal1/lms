@@ -4,7 +4,7 @@ import * as React from "react";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { toast } from "sonner";
 import {
-  Search, FileQuestion, Loader2, ListChecks, Code2, PenLine, Tag, GripVertical, Plus, Trash2, Settings, type LucideIcon,
+  Search, FileQuestion, Loader2, ListChecks, Code2, PenLine, Tag, GripVertical, ListOrdered, Plus, TextCursorInput, Trash2, Settings, type LucideIcon,
 } from "lucide-react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -39,6 +39,8 @@ const TYPE_ICONS: Record<Question["type"], LucideIcon> = {
   mcq: ListChecks,
   coding: Code2,
   subjective: PenLine,
+  fill_blank: TextCursorInput,
+  code_order: ListOrdered,
 };
 
 const DND_TYPE = "application/x-question-id";

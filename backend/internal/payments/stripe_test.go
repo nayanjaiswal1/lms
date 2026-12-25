@@ -118,7 +118,7 @@ func TestStripeParseWebhook_ChargeRefunded(t *testing.T) {
 		wantStatus EventStatus
 	}{
 		{"full refund", true, StatusRefunded},
-		{"partial refund is ignored", false, StatusIgnored},
+		{"partial refund reports the running total", false, StatusRefunded},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -130,6 +130,9 @@ func TestStripeParseWebhook_ChargeRefunded(t *testing.T) {
 			}
 			if ev.Status != c.wantStatus {
 				t.Fatalf("status = %v, want %v", ev.Status, c.wantStatus)
+			}
+			if !ev.AmountIsTotal {
+				t.Error("the refunded amount is not marked as a running total")
 			}
 			if c.wantStatus == StatusRefunded && (ev.PaymentRef != "pi_123" || ev.AmountCents != 999) {
 				t.Errorf("payment ref/amount = %q/%d, want pi_123/999", ev.PaymentRef, ev.AmountCents)

@@ -6,11 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"github.com/mindforge/backend/internal/coupons"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/billing"
 )
 
 var (
@@ -42,7 +44,8 @@ func uniqueViolation(err error) bool {
 }
 
 type Repo struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	billing *billing.Service
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
@@ -568,6 +571,11 @@ func (r *Repo) CompletePurchase(ctx context.Context, purchaseID, paymentRef stri
 			ReasonPurchase, nil, &p.ID, nil, nil); err != nil {
 			return err
 		}
+		if r.billing != nil {
+			if err := r.billing.CompletedTx(ctx, tx, p.ID); err != nil {
+				return err
+			}
+		}
 		transitioned = true
 		return nil
 	})
@@ -632,6 +640,11 @@ func (r *Repo) ReversePurchase(ctx context.Context, purchaseID string) (ReverseO
 		}
 		if err != nil {
 			return fmt.Errorf("sessions: reverse purchase: %w", err)
+		}
+		if r.billing != nil {
+			if _, err := r.billing.RefundedTx(ctx, tx, purchaseID, func(int) int { return math.MaxInt32 }); err != nil {
+				return err
+			}
 		}
 		if err := r.lockUserCredits(ctx, tx, orgID, userID); err != nil {
 			return err

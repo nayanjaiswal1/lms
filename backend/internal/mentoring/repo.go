@@ -67,13 +67,13 @@ type rowScanner interface {
 
 const purchaseColumns = `id, org_id, user_id, course_id, amount_cents, discount_cents, currency,
 	provider, provider_ref, payment_ref, coupon_id, status, receipt_number, purchased_at, updated_at,
-	country, applied_ppp_percent, original_amount_cents, discount_type, failure_reason`
+	country, applied_ppp_percent, original_amount_cents, discount_type, failure_reason, product_type, tax_cents`
 
 func scanPurchase(row rowScanner) (Purchase, error) {
 	var p Purchase
 	err := row.Scan(&p.ID, &p.OrgID, &p.UserID, &p.CourseID, &p.AmountCents, &p.DiscountCents, &p.Currency,
 		&p.Provider, &p.ProviderRef, &p.PaymentRef, &p.CouponID, &p.Status, &p.ReceiptNumber, &p.PurchasedAt, &p.UpdatedAt,
-		&p.Country, &p.AppliedPPPPercent, &p.OriginalAmountCents, &p.DiscountType, &p.FailureReason)
+		&p.Country, &p.AppliedPPPPercent, &p.OriginalAmountCents, &p.DiscountType, &p.FailureReason, &p.ProductType, &p.TaxCents)
 	return p, err
 }
 
@@ -91,12 +91,15 @@ type dbtx interface {
 
 func createPurchase(ctx context.Context, db dbtx, p Purchase) (Purchase, error) {
 	p.Status = PurchaseStatusPending
+	if p.ProductType == "" {
+		p.ProductType = productCourse
+	}
 	created, err := scanPurchase(db.QueryRow(ctx,
 		`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, discount_cents, currency, provider, provider_ref, coupon_id, status, product_type,
 		                        country, applied_ppp_percent, original_amount_cents, discount_type)
 		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		 RETURNING `+purchaseColumns,
-		p.OrgID, p.UserID, p.CourseID, p.AmountCents, p.DiscountCents, p.Currency, p.Provider, p.ProviderRef, p.CouponID, p.Status, "course",
+		p.OrgID, p.UserID, p.CourseID, p.AmountCents, p.DiscountCents, p.Currency, p.Provider, p.ProviderRef, p.CouponID, p.Status, p.ProductType,
 		p.Country, p.AppliedPPPPercent, p.OriginalAmountCents, p.DiscountType,
 	))
 	if err != nil {
@@ -169,7 +172,7 @@ func (r *Repo) SetProviderRef(ctx context.Context, id, providerRef string) error
 
 func (r *Repo) GetPurchaseByProviderRef(ctx context.Context, provider, providerRef string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
-		`SELECT `+purchaseColumns+` FROM purchases WHERE provider = $1 AND provider_ref = $2 AND product_type = 'course'`,
+		`SELECT `+purchaseColumns+` FROM purchases WHERE provider = $1 AND provider_ref = $2 AND product_type IN ('course', 'gift')`,
 		provider, providerRef,
 	))
 	if err != nil {
@@ -301,7 +304,7 @@ func (r *Repo) RecordPaymentEventFailure(ctx context.Context, eventRowID, msg st
 
 func (r *Repo) GetPurchaseByPaymentRef(ctx context.Context, provider, paymentRef string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
-		`SELECT `+purchaseColumns+` FROM purchases WHERE provider = $1 AND payment_ref = $2 AND product_type = 'course'`,
+		`SELECT `+purchaseColumns+` FROM purchases WHERE provider = $1 AND payment_ref = $2 AND product_type IN ('course', 'gift')`,
 		provider, paymentRef,
 	))
 	if err != nil {
@@ -374,7 +377,7 @@ func (r *Repo) MarkPaymentEventProcessed(ctx context.Context, eventRowID string)
 func (r *Repo) GetLatestPurchase(ctx context.Context, orgID, userID, courseID string) (Purchase, error) {
 	p, err := scanPurchase(r.pool.QueryRow(ctx,
 		`SELECT `+purchaseColumns+` FROM purchases
-		 WHERE org_id = $1 AND user_id = $2 AND course_id = $3
+		 WHERE org_id = $1 AND user_id = $2 AND course_id = $3 AND product_type = 'course'
 		 ORDER BY purchased_at DESC LIMIT 1`,
 		orgID, userID, courseID,
 	))
@@ -420,7 +423,7 @@ func (r *Repo) HasCompletedPurchase(ctx context.Context, userID, courseID string
 	err := r.pool.QueryRow(ctx,
 		`SELECT EXISTS(
 		   SELECT 1 FROM purchases
-		   WHERE user_id = $1 AND course_id = $2 AND status = $3
+		   WHERE user_id = $1 AND course_id = $2 AND status = $3 AND product_type = 'course'
 		 )`, userID, courseID, PurchaseStatusCompleted,
 	).Scan(&exists)
 	if err != nil {
