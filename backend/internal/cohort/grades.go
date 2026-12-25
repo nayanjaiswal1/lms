@@ -302,11 +302,11 @@ func risks(s StudentGrade, g Grading, joined, now time.Time) []string {
 	return out
 }
 
-const pointsSQL = `
+var pointsSQL = `
 	SELECT gm.user_id::text, h.kind, COALESCE(s.score, 0)::float8, h.max_points::float8
 	FROM homework h JOIN group_members gm ON gm.group_id = h.group_id AND gm.role = 'student' AND gm.added_at < h.due_at
 	LEFT JOIN homework_submissions s ON s.homework_id = h.id AND s.user_id = gm.user_id
-	WHERE h.group_id = $1 AND (s.score IS NOT NULL OR (s.id IS NULL AND h.due_at < $2))
+	WHERE h.group_id = $1 AND h.kind <> 'material' AND ` + assignedSQL("gm.user_id") + ` AND (s.score IS NOT NULL OR (s.id IS NULL AND h.due_at < $2))
 	UNION ALL
 	SELECT gm.user_id::text, 'quiz', COALESCE(best.pct, 0)::float8, 100
 	FROM content_assignments ca JOIN assessments a ON a.id = ca.content_id AND a.status <> 'draft' AND a.type NOT IN ('practice', 'knowledge_check')

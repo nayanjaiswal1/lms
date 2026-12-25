@@ -34,11 +34,12 @@ const (
 	OrgTypeUniversity = "university"
 	OrgTypeBootcamp   = "bootcamp"
 	OrgTypeCorporate  = "corporate"
+	OrgTypeTutor      = "tutor"
 )
 
 var validOrgTypes = map[string]struct{}{
 	OrgTypeSchool: {}, OrgTypeCollege: {}, OrgTypeUniversity: {},
-	OrgTypeBootcamp: {}, OrgTypeCorporate: {},
+	OrgTypeBootcamp: {}, OrgTypeCorporate: {}, OrgTypeTutor: {},
 }
 
 func IsValidOrgType(t string) bool {

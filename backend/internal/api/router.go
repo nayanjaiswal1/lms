@@ -14,6 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/adaptive"
 	"github.com/mindforge/backend/internal/aidraft"
 	"github.com/mindforge/backend/internal/cohort"
+	"github.com/mindforge/backend/internal/tutor"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
@@ -270,6 +271,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry, knowledgeSvc)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
 	notificationsRouter := notifications.NewRouter(pool, jobsRegistry, notifications.DeliveryFrom(cfg))
+	sessionsRouter.Service.SetNotifications(notificationsRouter.Service)
 	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc, notificationsRouter.Service)
 
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
@@ -651,6 +653,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		timeline.New(pool, calendarRouter.Service, knowledgeSvc).RegisterRoutes(r)
 
 		sessionsRouter.RegisterRoutes(r, authzHandler.Service())
+		tutor.NewHandler(tutor.NewService(pool, sessionsRouter.Service)).RegisterRoutes(r, authzHandler.Service())
 
 		revisionPlanRouter.RegisterRoutes(r)
 

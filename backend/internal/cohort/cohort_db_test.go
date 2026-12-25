@@ -65,7 +65,7 @@ func TestCohortFlow(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE peer_reviews SET reviewer_id = author_id`); err == nil {
 		t.Fatal("the database allowed a self review")
 	}
-	d, err := svc.Detail(ctx, group, hw, amy)
+	d, err := svc.Detail(ctx, group, hw, amy, false)
 	must(err)
 	if len(d.ToReview) != 1 || d.ToReview[0].Body != "late answer" {
 		t.Fatalf("amy reviews %+v", d.ToReview)

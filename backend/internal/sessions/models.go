@@ -16,6 +16,7 @@ const (
 	ReasonBooking            = "booking"
 	ReasonCancellationRefund = "cancellation_refund"
 	ReasonPurchaseReversal   = "purchase_reversal"
+	ReasonOfflinePayment     = "offline_payment"
 )
 
 const (
@@ -48,6 +49,8 @@ type Config struct {
 	BookingHorizonDays    int       `json:"booking_horizon_days"`
 	MaxUpcomingPerStudent int       `json:"max_upcoming_per_student"`
 	DefaultDuration       int       `json:"default_duration_minutes"`
+	MeetingURL            string    `json:"meeting_url"`
+	PaymentNote           string    `json:"payment_note"`
 	UpdatedAt             time.Time `json:"updated_at"`
 }
 
@@ -166,6 +169,14 @@ type LedgerEntry struct {
 	SessionID *string   `json:"session_id"`
 	Note      *string   `json:"note"`
 	CreatedAt time.Time `json:"created_at"`
+
+	AmountCents *int    `json:"amount_cents"`
+	Currency    *string `json:"currency"`
+}
+
+type Host struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type PackPurchase struct {

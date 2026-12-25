@@ -405,12 +405,35 @@ func (r *Repo) ListGroupMemberIDs(ctx context.Context, orgID, groupID string) ([
 	return out, rows.Err()
 }
 
+const hostSQL = `(om.role = 'mentor' OR (om.role IN ('owner', 'admin', 'instructor') AND o.org_type = 'tutor'))`
+
+func (r *Repo) ListHosts(ctx context.Context, orgID string) ([]Host, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT u.id::text, u.name
+		   FROM org_members om
+		   JOIN organizations o ON o.id = om.org_id
+		   JOIN users u ON u.id = om.user_id
+		  WHERE om.org_id = $1 AND om.status = 'active' AND `+hostSQL+`
+		    AND (EXISTS (SELECT 1 FROM mentor_availability_rules r WHERE r.org_id = om.org_id AND r.mentor_id = om.user_id AND r.active)
+		      OR EXISTS (SELECT 1 FROM mentor_availability_exceptions e
+		                  WHERE e.org_id = om.org_id AND e.mentor_id = om.user_id AND NOT e.is_blocked AND e.on_date >= current_date))
+		  ORDER BY u.name, u.id LIMIT 50`, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("sessions: list hosts: %w", err)
+	}
+	hosts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Host])
+	if err != nil {
+		return nil, fmt.Errorf("sessions: host rows: %w", err)
+	}
+	return append([]Host{}, hosts...), nil
+}
+
 func (r *Repo) IsMentorInOrg(ctx context.Context, orgID, userID string) (bool, error) {
 	var exists bool
 	err := r.pool.QueryRow(ctx,
 		`SELECT EXISTS (
-		   SELECT 1 FROM org_members
-		    WHERE org_id = $1 AND user_id = $2 AND role = 'mentor' AND status = 'active'
+		   SELECT 1 FROM org_members om JOIN organizations o ON o.id = om.org_id
+		    WHERE om.org_id = $1 AND om.user_id = $2 AND om.status = 'active' AND `+hostSQL+`
 		 )`,
 		orgID, userID,
 	).Scan(&exists)

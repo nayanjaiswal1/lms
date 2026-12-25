@@ -6,15 +6,18 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
 const (
 	KindAssignment = "assignment"
 	KindProject    = "project"
+	KindMaterial   = "material"
 
 	listMax      = 200
 	showcasePage = 24
@@ -31,6 +34,7 @@ type HomeworkInput struct {
 	LatePenaltyPercent int       `json:"late_penalty_percent"`
 	PeerReviewRequired bool      `json:"peer_review_required"`
 	MinPeerReviews     int       `json:"min_peer_reviews"`
+	StudentIDs         []string  `json:"student_ids"`
 }
 
 func (in HomeworkInput) validate() error {
@@ -41,8 +45,8 @@ func (in HomeworkInput) validate() error {
 	if len(in.Instructions) > 20000 {
 		f["instructions"] = "Keep it under 20000 characters."
 	}
-	if in.Kind != KindAssignment && in.Kind != KindProject {
-		f["kind"] = "Choose assignment or project."
+	if in.Kind != KindAssignment && in.Kind != KindProject && in.Kind != KindMaterial {
+		f["kind"] = "Choose assignment, project or material."
 	}
 	if in.MaxPoints < 1 || in.MaxPoints > 1000 {
 		f["max_points"] = "Use 1 to 1000."
@@ -55,6 +59,9 @@ func (in HomeworkInput) validate() error {
 	}
 	if in.MinPeerReviews < 1 || in.MinPeerReviews > 5 {
 		f["min_peer_reviews"] = "Use 1 to 5."
+	}
+	if len(in.StudentIDs) > listMax || slices.ContainsFunc(in.StudentIDs, func(id string) bool { return uuid.Validate(id) != nil }) {
+		f["student_ids"] = "Choose students from the list."
 	}
 	if len(f) > 0 {
 		return f
@@ -78,22 +85,34 @@ type Homework struct {
 	Graded             int        `json:"graded" db:"graded"`
 	MySubmittedAt      *time.Time `json:"my_submitted_at" db:"my_submitted_at"`
 	MyScore            *float64   `json:"my_score" db:"my_score"`
+	MyOpenedAt         *time.Time `json:"my_opened_at" db:"my_opened_at"`
+	StudentIDs         []string   `json:"student_ids" db:"student_ids"`
+	Assigned           int        `json:"assigned" db:"assigned"`
+	Opened             int        `json:"opened" db:"opened"`
 }
 
-const homeworkSQL = `SELECT h.id::text, h.title, h.instructions, h.kind, h.max_points, h.due_at, h.allow_late, h.late_penalty_percent,
+func assignedSQL(userExpr string) string {
+	return `(h.for_everyone OR EXISTS (SELECT 1 FROM homework_students t WHERE t.homework_id = h.id AND t.user_id = ` + userExpr + `))`
+}
+
+var homeworkSQL = `SELECT h.id::text, h.title, h.instructions, h.kind, h.max_points, h.due_at, h.allow_late, h.late_penalty_percent,
 	h.peer_review_required, h.min_peer_reviews, h.peer_allocated_at,
 	(SELECT count(*) FROM homework_submissions s WHERE s.homework_id = h.id)::int AS submitted,
 	(SELECT count(*) FROM homework_submissions s WHERE s.homework_id = h.id AND s.graded_at IS NOT NULL)::int AS graded,
-	mine.submitted_at AS my_submitted_at, mine.score::float8 AS my_score
+	mine.submitted_at AS my_submitted_at, mine.score::float8 AS my_score,
+	(SELECT o.opened_at FROM homework_opens o WHERE o.homework_id = h.id AND o.user_id = $2) AS my_opened_at,
+	CASE WHEN $3 THEN ARRAY(SELECT t.user_id::text FROM homework_students t WHERE t.homework_id = h.id) ELSE '{}'::text[] END AS student_ids,
+	(SELECT count(*) FROM group_members gm WHERE gm.group_id = h.group_id AND gm.role = 'student' AND ` + assignedSQL("gm.user_id") + `)::int AS assigned,
+	(SELECT count(*) FROM homework_opens o WHERE o.homework_id = h.id)::int AS opened
 	FROM homework h LEFT JOIN homework_submissions mine ON mine.homework_id = h.id AND mine.user_id = $2
-	WHERE h.group_id = $1`
+	WHERE h.group_id = $1 AND ($3 OR ` + assignedSQL("$2") + `)`
 
-func (s *Service) ListHomework(ctx context.Context, groupID, userID string) ([]Homework, error) {
-	return list[Homework](ctx, s.pool, "homework", homeworkSQL+` ORDER BY h.due_at DESC, h.id DESC LIMIT $3`, groupID, userID, listMax)
+func (s *Service) ListHomework(ctx context.Context, groupID, userID string, staff bool) ([]Homework, error) {
+	return list[Homework](ctx, s.pool, "homework", homeworkSQL+` ORDER BY h.due_at DESC, h.id DESC LIMIT $4`, groupID, userID, staff, listMax)
 }
 
-func (s *Service) homework(ctx context.Context, groupID, id, userID string) (Homework, error) {
-	found, err := list[Homework](ctx, s.pool, "homework item", homeworkSQL+` AND h.id = $3`, groupID, userID, id)
+func (s *Service) homework(ctx context.Context, groupID, id, userID string, staff bool) (Homework, error) {
+	found, err := list[Homework](ctx, s.pool, "homework item", homeworkSQL+` AND h.id = $4`, groupID, userID, staff, id)
 	if err != nil {
 		return Homework{}, err
 	}
@@ -107,32 +126,93 @@ func (s *Service) SaveHomework(ctx context.Context, orgID, groupID, actorID, id 
 	if err := in.validate(); err != nil {
 		return "", err
 	}
-	if id != "" {
-		return one[string](ctx, s.pool, "update homework",
-			`UPDATE homework SET title = $3, instructions = $4, kind = $5, max_points = $6, due_at = $7, allow_late = $8,
-			        late_penalty_percent = $9, peer_review_required = $10, min_peer_reviews = $11, updated_at = now()
-			 WHERE id = $1 AND group_id = $2
-			   AND ($6 >= max_points OR NOT EXISTS (SELECT 1 FROM homework_submissions s WHERE s.homework_id = homework.id AND s.raw_score > $6))
-			 RETURNING id::text`,
-			id, groupID, strings.TrimSpace(in.Title), in.Instructions, in.Kind, in.MaxPoints, in.DueAt, in.AllowLate, in.LatePenaltyPercent, in.PeerReviewRequired, in.MinPeerReviews)
-	}
+	created := id == ""
+	everyone := len(in.StudentIDs) == 0
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		id, err = one[string](ctx, tx, "create homework",
-			`INSERT INTO homework (org_id, group_id, title, instructions, kind, max_points, due_at, allow_late, late_penalty_percent, peer_review_required, min_peer_reviews, created_by)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id::text`,
-			orgID, groupID, strings.TrimSpace(in.Title), in.Instructions, in.Kind, in.MaxPoints, in.DueAt, in.AllowLate, in.LatePenaltyPercent, in.PeerReviewRequired, in.MinPeerReviews, actorID)
+		if created {
+			id, err = one[string](ctx, tx, "create homework",
+				`INSERT INTO homework (org_id, group_id, title, instructions, kind, max_points, due_at, allow_late, late_penalty_percent, peer_review_required, min_peer_reviews, created_by, for_everyone)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id::text`,
+				orgID, groupID, strings.TrimSpace(in.Title), in.Instructions, in.Kind, in.MaxPoints, in.DueAt, in.AllowLate, in.LatePenaltyPercent, in.PeerReviewRequired, in.MinPeerReviews, actorID, everyone)
+		} else {
+			id, err = one[string](ctx, tx, "update homework",
+				`UPDATE homework SET title = $3, instructions = $4, kind = $5, max_points = $6, due_at = $7, allow_late = $8,
+				        late_penalty_percent = $9, peer_review_required = $10, min_peer_reviews = $11, for_everyone = $12, updated_at = now()
+				 WHERE id = $1 AND group_id = $2
+				   AND ($6 >= max_points OR NOT EXISTS (SELECT 1 FROM homework_submissions s WHERE s.homework_id = homework.id AND s.raw_score > $6))
+				 RETURNING id::text`,
+				id, groupID, strings.TrimSpace(in.Title), in.Instructions, in.Kind, in.MaxPoints, in.DueAt, in.AllowLate, in.LatePenaltyPercent, in.PeerReviewRequired, in.MinPeerReviews, everyone)
+		}
 		if err != nil {
 			return err
 		}
-		students, err := studentIDs(ctx, tx, groupID)
+		students, err := assign(ctx, tx, groupID, id, in.StudentIDs)
 		if err != nil {
 			return err
 		}
-		return s.notify(ctx, tx, orgID, "assignment_homework", "New homework: "+strings.TrimSpace(in.Title),
-			"Due "+in.DueAt.UTC().Format("2 January 2006")+".", homeworkLink(groupID, id), "homework:"+id, false, students...)
+		if !created && everyone {
+			return nil
+		}
+		title, due := "New homework: ", "Due "
+		if in.Kind == KindMaterial {
+			title, due = "New material: ", "Read or watch it by "
+		}
+		return s.notify(ctx, tx, orgID, "assignment_homework", title+strings.TrimSpace(in.Title),
+			due+in.DueAt.UTC().Format("2 January 2006")+".", homeworkLink(groupID, id), "homework:"+id, false, students...)
 	})
 	return id, err
+}
+
+func assign(ctx context.Context, tx pgx.Tx, groupID, homeworkID string, chosen []string) ([]string, error) {
+	if _, err := tx.Exec(ctx, `DELETE FROM homework_students WHERE homework_id = $1`, homeworkID); err != nil {
+		return nil, fmt.Errorf("cohort: clear chosen students: %w", err)
+	}
+	if len(chosen) == 0 {
+		return studentIDs(ctx, tx, groupID)
+	}
+	rows, err := tx.Query(ctx,
+		`INSERT INTO homework_students (homework_id, user_id)
+		 SELECT $1, gm.user_id FROM group_members gm WHERE gm.group_id = $2 AND gm.role = 'student' AND gm.user_id = ANY($3::uuid[])
+		 RETURNING user_id::text`, homeworkID, groupID, chosen)
+	if err != nil {
+		return nil, fmt.Errorf("cohort: choose students: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("cohort: chosen student rows: %w", err)
+	}
+	slices.Sort(chosen)
+	if len(ids) != len(slices.Compact(chosen)) {
+		return nil, FieldError{"student_ids": "Choose students from the list."}
+	}
+	return ids, nil
+}
+
+func (s *Service) MarkOpened(ctx context.Context, homeworkID, userID string) error {
+	if _, err := s.pool.Exec(ctx,
+		`INSERT INTO homework_opens (homework_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, homeworkID, userID); err != nil {
+		return fmt.Errorf("cohort: mark homework opened: %w", err)
+	}
+	return nil
+}
+
+type Recipient struct {
+	UserID      string     `json:"user_id" db:"user_id"`
+	Name        string     `json:"name" db:"name"`
+	OpenedAt    *time.Time `json:"opened_at" db:"opened_at"`
+	SubmittedAt *time.Time `json:"submitted_at" db:"submitted_at"`
+	GradedAt    *time.Time `json:"graded_at" db:"graded_at"`
+}
+
+func (s *Service) Recipients(ctx context.Context, groupID, homeworkID string) ([]Recipient, error) {
+	return list[Recipient](ctx, s.pool, "recipients",
+		`SELECT gm.user_id::text, u.name, o.opened_at, s.submitted_at, s.graded_at
+		 FROM homework h JOIN group_members gm ON gm.group_id = h.group_id AND gm.role = 'student' JOIN users u ON u.id = gm.user_id
+		 LEFT JOIN homework_opens o ON o.homework_id = h.id AND o.user_id = gm.user_id
+		 LEFT JOIN homework_submissions s ON s.homework_id = h.id AND s.user_id = gm.user_id
+		 WHERE h.group_id = $1 AND h.id = $2 AND `+assignedSQL("gm.user_id")+`
+		 ORDER BY s.submitted_at IS NOT NULL, o.opened_at IS NOT NULL, u.name, gm.user_id LIMIT $3`, groupID, homeworkID, 1000)
 }
 
 func homeworkLink(groupID, id string) string { return "/groups/" + groupID + "/homework/" + id }
@@ -202,8 +282,8 @@ type Detail struct {
 	Received   []ReceivedReview `json:"received"`
 }
 
-func (s *Service) Detail(ctx context.Context, groupID, homeworkID, userID string) (Detail, error) {
-	hw, err := s.homework(ctx, groupID, homeworkID, userID)
+func (s *Service) Detail(ctx context.Context, groupID, homeworkID, userID string, staff bool) (Detail, error) {
+	hw, err := s.homework(ctx, groupID, homeworkID, userID, staff)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -248,7 +328,7 @@ func (s *Service) Submit(ctx context.Context, groupID, homeworkID, userID, body,
 		err := tx.QueryRow(ctx,
 			`SELECT h.due_at, h.allow_late FROM homework h
 			 JOIN group_members gm ON gm.group_id = h.group_id AND gm.user_id = $3 AND gm.role = 'student'
-			 WHERE h.id = $1 AND h.group_id = $2 FOR SHARE OF h`, homeworkID, groupID, userID).Scan(&due, &allowLate)
+			 WHERE h.id = $1 AND h.group_id = $2 AND h.kind <> 'material' AND `+assignedSQL("$3")+` FOR SHARE OF h`, homeworkID, groupID, userID).Scan(&due, &allowLate)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotStudent
 		}

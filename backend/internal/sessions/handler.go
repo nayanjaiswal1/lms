@@ -2,9 +2,11 @@ package sessions
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/billing"
@@ -461,6 +463,32 @@ func (h *Handler) GrantCredits(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	balance, err := h.service.GrantCredits(r.Context(), claims.OrgID, req.UserID, req.Delta, req.Note, claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"balance": balance})
+}
+
+func (h *Handler) RecordPayment(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		UserID      string `json:"user_id"`
+		Credits     int    `json:"credits"`
+		AmountCents int    `json:"amount_cents"`
+		Note        string `json:"note"`
+	}
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if uuid.Validate(req.UserID) != nil {
+		writeDomainError(w, ErrNotFound)
+		return
+	}
+	balance, err := h.service.RecordPayment(r.Context(), claims.OrgID, req.UserID, req.Credits, req.AmountCents, strings.TrimSpace(req.Note), claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
