@@ -99,6 +99,8 @@ type Attachment struct {
 	SessionID   string     `json:"session_id"`
 	MentorID    string     `json:"mentor_id"`
 	MentorName  string     `json:"mentor_name"`
+	LearnerName string     `json:"learner_name"`
+	LabTitle    string     `json:"lab_title"`
 	Status      string     `json:"status"`
 	CanWrite    bool       `json:"can_write"`
 	RequestedAt time.Time  `json:"requested_at"`
@@ -108,16 +110,18 @@ type Attachment struct {
 	learnerID   string
 }
 
-const attachmentColumns = `a.id::text, a.session_id::text, a.mentor_id::text, u.name, a.status, a.can_write,
+const attachmentColumns = `a.id::text, a.session_id::text, a.mentor_id::text, u.name, lu.name, l.title, a.status, a.can_write,
 	a.requested_at, a.expires_at, a.ended_at, a.org_id::text, s.user_id::text`
 
 const attachmentFrom = ` FROM lab_attachments a
 	JOIN lab_sessions s ON s.id = a.session_id
-	JOIN users u ON u.id = a.mentor_id`
+	JOIN users u ON u.id = a.mentor_id
+	JOIN users lu ON lu.id = s.user_id
+	JOIN lab_definitions l ON l.id = s.lab_id`
 
 func scanAttachment(row pgx.Row) (Attachment, error) {
 	var a Attachment
-	err := row.Scan(&a.ID, &a.SessionID, &a.MentorID, &a.MentorName, &a.Status, &a.CanWrite,
+	err := row.Scan(&a.ID, &a.SessionID, &a.MentorID, &a.MentorName, &a.LearnerName, &a.LabTitle, &a.Status, &a.CanWrite,
 		&a.RequestedAt, &a.ExpiresAt, &a.EndedAt, &a.orgID, &a.learnerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound

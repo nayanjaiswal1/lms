@@ -293,6 +293,11 @@ const ROUTES = {
   labSessionResult:         (sessionId: string)                 => `/labs/sessions/${sessionId}/result`,
 
   AI_DRAFTS:                "/teach/ai-drafts",
+  LAB_RECORDINGS:           "/labs/recordings",
+  labRecording:             (id: string)                        => `/labs/recordings/${id}`,
+  MENTOR_LABS:              "/mentoring/labs",
+  MENTOR_LAB_RECORDINGS:    "/mentoring/labs/recordings",
+  mentorLabWatch:           (attachmentId: string)              => `/mentoring/labs/watch/${attachmentId}`,
   LAB_BUILDER:              "/teach/labs",
   LAB_BUILDER_BLOCKS:       "/teach/labs/blocks",
   labBuilderNew:            (courseId?: string, sectionId?: string) =>

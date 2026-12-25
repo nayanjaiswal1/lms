@@ -23,6 +23,7 @@ const NO_PAGE = [
   "/labs/sessions",
   "/legal",
   "/mentoring/conversations/[^/]+",
+  "/mentoring/labs/watch",
   "/mentoring/mentees",
   "/org/reports/courses",
   "/orgs",

@@ -91,6 +91,9 @@ export const PERMISSIONS = {
   CALENDAR: {
     MANAGE_EVENTS: "calendar.events.manage",
   },
+  LABS: {
+    ATTACH: "labs.attach",
+  },
   LABAUTHOR: {
     COMPOSE:       "labauthor.compose",
     MANAGE_BLOCKS: "labauthor.manage_blocks",

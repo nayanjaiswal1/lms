@@ -56,11 +56,20 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		t.Fatalf("seed audit: %v", err)
 	}
 
+	if _, err := pool.Exec(ctx, `
+		WITH l AS (INSERT INTO lab_definitions (org_id, title, lab_type, environment, created_by, scope)
+		           VALUES ($1, 'Lab', 'terminal', 'img:1', $2, 'standalone') RETURNING id),
+		     v AS (INSERT INTO lab_task_versions (lab_id, version, tasks, published_by) SELECT id, 1, '[]', $2 FROM l RETURNING id, lab_id),
+		     s AS (INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at) SELECT lab_id, id, $2, $1, now() FROM v RETURNING id)
+		INSERT INTO lab_recordings (org_id, session_id, user_id) SELECT $1, id, $2 FROM s`, orgID, userID); err != nil {
+		t.Fatalf("seed recording: %v", err)
+	}
+
 	exported, err := repo.ExportData(ctx, userID)
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	for _, section := range []string{"entries", "captures", "user_concept_state", "concept_attempts"} {
+	for _, section := range []string{"entries", "captures", "user_concept_state", "concept_attempts", "lab_recordings"} {
 		if rows, _ := exported[section].([]map[string]any); len(rows) != 1 {
 			t.Fatalf("export is missing section %q: %v", section, exported[section])
 		}
@@ -87,6 +96,13 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		if n := count(`SELECT count(*) FROM ` + table + ` WHERE user_id = $1`); n != 0 {
 			t.Errorf("%s rows survived erasure: %d", table, n)
 		}
+	}
+	if n := count(`SELECT count(*) FROM lab_recordings WHERE user_id = $1`); n != 0 {
+		t.Errorf("lab recordings survived erasure: %d", n)
+	}
+	var queued int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM lab_recording_tombstones`).Scan(&queued); err != nil || queued != 1 {
+		t.Errorf("stored recording not queued for deletion: %d, %v", queued, err)
 	}
 	if n := count(`SELECT count(*) FROM audit_logs WHERE source = 'mcp' AND actor_user_id = $1`); n != 0 {
 		t.Errorf("mcp action log survived erasure: %d", n)

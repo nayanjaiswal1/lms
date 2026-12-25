@@ -1,5 +1,5 @@
 export interface LiveEvent {
-  kind: "sync" | "notifications" | "messages" | "typing";
+  kind: "sync" | "notifications" | "messages" | "typing" | "lab_share";
   thread?: string;
 }
 

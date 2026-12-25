@@ -41,6 +41,7 @@ import {
   SlidersHorizontal,
   NotebookPen,
   Flame,
+  Eye,
   type LucideIcon,
   Sparkles,
 } from "lucide-react";
@@ -175,6 +176,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.TEACH,
     icon:               Presentation,
     requiredPermission: [...ACCESS.TEACH_HUB],
+  },
+  learner_labs: {
+    label:              "Learner labs",
+    description:        "Watch a learner's lab with their permission, and replay recordings",
+    href:               ROUTES.MENTOR_LABS,
+    icon:               Eye,
+    requiredPermission: PERMISSIONS.LABS.ATTACH,
   },
   mentor_availability: {
     label:              "My availability",
@@ -599,6 +607,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.teach_hub,
       ALL_NAV_ITEMS.groups,
+      ALL_NAV_ITEMS.learner_labs,
       ALL_NAV_ITEMS.mentor_availability,
       ALL_NAV_ITEMS.session_booking_settings,
     ],

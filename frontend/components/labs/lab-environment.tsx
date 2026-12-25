@@ -20,6 +20,7 @@ import {
   isLabAuthError,
 } from "@/components/labs/lab-workspace-content"
 import { endLabSessionAction, resetLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
+import { LabSharingBar } from "@/components/labs/sharing/lab-sharing-bar"
 import { useLabNavigationGuard } from "@/hooks/use-lab-navigation-guard"
 import ROUTES from "@/lib/routes"
 import type { DebugUiMode } from "@/lib/constants"
@@ -146,6 +147,8 @@ export function LabEnvironment({ session, lab, initialCompletions, kindBlock, la
           }
         />
       )}
+
+      {lab.lab_type !== "code" && <LabSharingBar sessionId={session.id} />}
 
       <LabWorkspaceContent
         initialCompletions={initialCompletions}
