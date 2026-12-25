@@ -78,16 +78,9 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 
 func (r *Repo) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx,
-			`INSERT INTO courses (org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, price_cents, is_free, estimated_hours, starts_at, ends_at, disable_code_run, disable_reflection, disable_knowledge_check, enforce_sequential, duration_days, ppp_enabled)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NULLIF($19::int, 0),$20)
-			 RETURNING id, created_at, updated_at, ppp_enabled`,
-			c.OrgID, c.CreatorID, c.Title, c.Slug, c.Description, c.CoverURL, c.Difficulty,
-			c.Tags, c.Status, c.PriceCents, c.IsFree, c.EstimatedHours, c.StartsAt, c.EndsAt,
-			c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential, c.DurationDays, c.PPPEnabled,
-		).Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt, &c.PPPEnabled)
-		if err != nil {
-			return fmt.Errorf("courses: create: %w", err)
+		var err error
+		if c, err = CreateCourseTx(ctx, tx, c); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO course_sections (course_id, title, position) VALUES ($1, 'Introduction', 0)`,
@@ -99,6 +92,21 @@ func (r *Repo) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	})
 	if err != nil {
 		return Course{}, fmt.Errorf("courses.CreateCourse: %w", err)
+	}
+	return c, nil
+}
+
+func CreateCourseTx(ctx context.Context, tx pgx.Tx, c Course) (Course, error) {
+	err := tx.QueryRow(ctx,
+		`INSERT INTO courses (org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, price_cents, is_free, estimated_hours, starts_at, ends_at, disable_code_run, disable_reflection, disable_knowledge_check, enforce_sequential, duration_days, ppp_enabled)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NULLIF($19::int, 0),$20)
+		 RETURNING id, created_at, updated_at, ppp_enabled`,
+		c.OrgID, c.CreatorID, c.Title, c.Slug, c.Description, c.CoverURL, c.Difficulty,
+		c.Tags, c.Status, c.PriceCents, c.IsFree, c.EstimatedHours, c.StartsAt, c.EndsAt,
+		c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential, c.DurationDays, c.PPPEnabled,
+	).Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt, &c.PPPEnabled)
+	if err != nil {
+		return Course{}, fmt.Errorf("courses: create: %w", err)
 	}
 	return c, nil
 }

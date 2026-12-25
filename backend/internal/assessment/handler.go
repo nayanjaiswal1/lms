@@ -139,6 +139,13 @@ type questionRequest struct {
 	Content       json.RawMessage `json:"content"`
 }
 
+func ValidateQuestion(q Question, content json.RawMessage) (Question, json.RawMessage, map[string]string) {
+	req := questionRequest{Type: q.Type, Title: q.Title, Difficulty: q.Difficulty, DefaultPoints: q.DefaultPoints, Content: content}
+	clean, fields := req.validate()
+	q.Difficulty, q.DefaultPoints, q.Tags = req.Difficulty, req.DefaultPoints, normaliseTags(q.Tags)
+	return q, clean, fields
+}
+
 func (req *questionRequest) validate() (json.RawMessage, map[string]string) {
 	fields := map[string]string{}
 	if strings.TrimSpace(req.Title) == "" {

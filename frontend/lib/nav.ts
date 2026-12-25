@@ -42,6 +42,7 @@ import {
   NotebookPen,
   Flame,
   type LucideIcon,
+  Sparkles,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { FEATURES, type Feature } from "@/lib/features";
@@ -424,6 +425,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "badge",
   },
 
+  ai_drafts: {
+    label:               "AI drafts",
+    description:         "First versions of questions, outlines and labs to review",
+    href:                ROUTES.AI_DRAFTS,
+    icon:                Sparkles,
+    requiredPermission:  [...ACCESS.AI_DRAFTS],
+  },
   lab_builder: {
     label:               "Labs",
     description:         "Build, publish and browse labs",
@@ -549,6 +557,7 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.manage_courses,
       ALL_NAV_ITEMS.course_analytics,
       ALL_NAV_ITEMS.lab_builder,
+      ALL_NAV_ITEMS.ai_drafts,
       ALL_NAV_ITEMS.library,
     ],
   },

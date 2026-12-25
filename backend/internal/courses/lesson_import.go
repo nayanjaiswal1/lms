@@ -153,8 +153,18 @@ func checkLessons(lessons []ImportLesson, firstRow int) []ImportRowError {
 }
 
 func (r *Repo) ImportLessons(ctx context.Context, orgID, courseID string, lessons []ImportLesson, save bool) (ImportResult, error) {
-	out := ImportResult{Lessons: len(lessons), NewSections: []string{}, Errors: []ImportRowError{}}
+	var out ImportResult
 	err := r.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		out, err = ImportLessonsTx(ctx, tx, orgID, courseID, lessons, save)
+		return err
+	})
+	return out, err
+}
+
+func ImportLessonsTx(ctx context.Context, tx pgx.Tx, orgID, courseID string, lessons []ImportLesson, save bool) (ImportResult, error) {
+	out := ImportResult{Lessons: len(lessons), NewSections: []string{}, Errors: []ImportRowError{}}
+	err := func() error {
 		var source string
 		err := tx.QueryRow(ctx, `SELECT source FROM courses WHERE id = $1 AND org_id = $2 FOR UPDATE`, courseID, orgID).Scan(&source)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -201,7 +211,7 @@ func (r *Repo) ImportLessons(ctx context.Context, orgID, courseID string, lesson
 		}
 		out.Imported = save
 		return nil
-	})
+	}()
 	return out, err
 }
 

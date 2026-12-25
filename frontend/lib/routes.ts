@@ -209,6 +209,8 @@ const ROUTES = {
   courseSolve:              (slug: string, problem: string)     => `/courses/${slug}/solve/${problem}`,
   courseReceipt:            (slug: string, purchaseId: string)  => `/courses/${slug}/checkout/receipt/${purchaseId}`,
   module:                   (slug: string, moduleId: string)    => `/courses/${slug}/${moduleId}`,
+  aiDraft:                  (id: string)                        => `/teach/ai-drafts/${id}`,
+  aiDraftForLesson:         (id: string, title: string)         => `/teach/ai-drafts?${new URLSearchParams({ lesson: id, title })}`,
   courseEdit:               (slug: string)                      => `/courses/${slug}/edit`,
   courseEditSettings:       (slug: string)                      => `/courses/${slug}/edit/settings`,
   courseEditAnalytics:      (slug: string)                      => `/courses/${slug}/edit/analytics`,
@@ -277,6 +279,7 @@ const ROUTES = {
   labSession:               (sessionId: string)                 => `/labs/sessions/${sessionId}`,
   labSessionResult:         (sessionId: string)                 => `/labs/sessions/${sessionId}/result`,
 
+  AI_DRAFTS:                "/teach/ai-drafts",
   LAB_BUILDER:              "/teach/labs",
   LAB_BUILDER_BLOCKS:       "/teach/labs/blocks",
   labBuilderNew:            (courseId?: string, sectionId?: string) =>

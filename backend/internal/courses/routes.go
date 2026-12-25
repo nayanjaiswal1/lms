@@ -3,7 +3,6 @@ package courses
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/mindforge/backend/internal/authz"
-	"github.com/mindforge/backend/internal/middleware"
 )
 
 func (h *Handler) RegisterRoutes(r chi.Router) {
@@ -43,8 +42,6 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 		r.Post("/api/upload", h.UploadAsset)
 		r.Post("/api/upload/course-asset", h.GetUploadURL)
-
-		r.With(middleware.Idempotency(h.repo.Pool())).Post("/api/course-outlines", h.GenerateOutline)
 
 		r.Post("/api/bundles", h.CreateBundle)
 		r.Patch("/api/bundles/{bundleID}", h.UpdateBundle)

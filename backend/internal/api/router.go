@@ -12,6 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/accessrequests"
 	"github.com/mindforge/backend/internal/adaptive"
+	"github.com/mindforge/backend/internal/aidraft"
 	"github.com/mindforge/backend/internal/cohort"
 	"github.com/nayanjaiswal1/kit/captcha"
 
@@ -446,6 +447,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 
 		messagingRouter.RegisterRoutes(r)
 		realtime.New(events, pool, limiter).RegisterRoutes(r)
+		aidraft.New(aidraft.NewService(pool, aiProvider, assessment.NewExecutor(cfg)), authzHandler.Service(), limiter).RegisterRoutes(r)
 		cohort.New(cohort.NewService(pool, notificationsRouter.Service), groupsSvc).RegisterRoutes(r)
 		adaptive.New(adaptive.NewService(pool, coursesSvc)).RegisterRoutes(r, authzHandler.Service())
 		discussions.New(pool, notificationsRouter.Service, authzHandler.Service(), limiter).RegisterRoutes(r)
