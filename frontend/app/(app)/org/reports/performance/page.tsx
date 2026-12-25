@@ -23,7 +23,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const report = await getPerformance(days);
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <Breadcrumb items={[{ label: "Learner reports", href: ROUTES.ORG_REPORTS }, { label: "Top courses and hardest questions" }]} />
       <PageHeader description={`What learners joined and where they got stuck in the last ${days} days.`} title="Top courses and hardest questions">
         <TrendDaysSwitch days={days} href={ROUTES.ORG_REPORTS_PERFORMANCE} />

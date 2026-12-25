@@ -21,9 +21,7 @@ export default async function CourseEarningsPage({ searchParams }: { searchParam
             <h2 className="section-title">Earnings by course</h2>
             <p className="text-sm text-muted-foreground">Sales you earn from, before tax, in the last {days} days. A refund after a payout shows as a minus and comes off your next one.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <TrendDaysSwitch days={days} href={ROUTES.EARNINGS_COURSES} />
-          </div>
+          <TrendDaysSwitch days={days} href={ROUTES.EARNINGS_COURSES} />
         </header>
         <RevenueTable rows={rows} />
       </div>

@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: FlagPageProps) {
 
 function AnswerPanel({ answer, heading }: { answer: SimilarAnswer; heading: string }) {
   return (
-    <section className="card-base stack-sm min-w-0 p-4">
+    <section className="card-base space-y-3 min-w-0 p-4">
       <h2 className="text-sm font-semibold">{heading}</h2>
       <p className="text-xs text-muted-foreground">{answer.language} · submitted {formatDateTime(answer.submitted_at)}</p>
       <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-xs"><code>{answer.code}</code></pre>
@@ -38,7 +38,7 @@ export default async function SimilarityFlagPage({ params }: FlagPageProps) {
   if (!flag) notFound();
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <Button asChild className="self-start" size="sm" variant="ghost">
         <Link href={ROUTES.codeSimilarity(flag.status)}>
           <ArrowLeft aria-hidden className="size-4" />

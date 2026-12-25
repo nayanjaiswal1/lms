@@ -24,7 +24,7 @@ export default async function ContestsPage({ searchParams }: ContestsPageProps) 
   const tz = user?.timezone ?? null;
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         description="Solve a set of problems against the clock and climb the leaderboard. The winner earns the Contest Winner badge."
         title="Contests"

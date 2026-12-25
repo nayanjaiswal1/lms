@@ -35,7 +35,7 @@ export default async function AssignmentReportPage({
   const [a, page] = await Promise.all([getAssignment(id), getAssignmentRecipients(id, cursor)]);
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         description={`${a.assignee_name} · due ${formatDue(a.due_at).toLowerCase()}`}
         title={a.content_title}

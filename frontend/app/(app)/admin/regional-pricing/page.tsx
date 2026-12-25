@@ -16,7 +16,7 @@ export default async function RegionalPricingPage() {
   const view = await getRegionalPricing();
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         title="Regional pricing"
         description="Lower course prices for learners in countries with lower purchasing power. The billing country is checked at payment."

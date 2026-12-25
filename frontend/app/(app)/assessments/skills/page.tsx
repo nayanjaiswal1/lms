@@ -21,7 +21,7 @@ export default async function MySkillsPage({ searchParams }: { searchParams: Pro
   const page = await getMySkills(filters);
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <Breadcrumb items={[{ label: "Assessments", href: ROUTES.ASSESSMENTS }, { label: "My skill progress" }]} />
       <PageHeader description="How many of your answers were right for each skill, month by month. Months are in UTC." title="My skill progress">
         <SkillMonthsSwitch filters={filters} href={ROUTES.ASSESSMENTS_SKILLS} />

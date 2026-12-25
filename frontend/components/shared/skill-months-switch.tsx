@@ -8,12 +8,16 @@ interface SkillMonthsSwitchProps {
 }
 
 export function SkillMonthsSwitch({ filters, href }: SkillMonthsSwitchProps) {
-  return SKILL_MONTHS.map((m) => {
-    const active = String(m) === filters.months;
-    return (
-      <Button asChild key={m} size="sm" variant={active ? "default" : "outline"}>
-        <Link aria-current={active ? "page" : undefined} href={`${href}${reportQuery({ ...filters, months: String(m), cursor: undefined })}`}>{m} months</Link>
-      </Button>
-    );
-  });
+  return (
+    <div className="flex flex-wrap gap-2">
+      {SKILL_MONTHS.map((m) => {
+        const active = String(m) === filters.months;
+        return (
+          <Button asChild key={m} size="sm" variant={active ? "default" : "outline"}>
+            <Link aria-current={active ? "page" : undefined} href={`${href}${reportQuery({ ...filters, months: String(m), cursor: undefined })}`}>{m} months</Link>
+          </Button>
+        );
+      })}
+    </div>
+  );
 }

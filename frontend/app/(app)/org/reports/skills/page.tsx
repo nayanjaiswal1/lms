@@ -25,7 +25,7 @@ export default async function SkillReportPage({ searchParams }: { searchParams: 
   const title = page.learner ? `Skill progress: ${page.learner}` : "Skill progress";
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <Breadcrumb items={[{ label: "Learner reports", href: ROUTES.ORG_REPORTS }, { label: "Skill progress" }]} />
       <PageHeader description="Share of correct answers for each question tag, by month. Months are in UTC." title={title}>
         <SkillMonthsSwitch filters={filters} href={ROUTES.ORG_REPORTS_SKILLS} />

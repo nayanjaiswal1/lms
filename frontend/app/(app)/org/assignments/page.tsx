@@ -28,7 +28,7 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
   const [options, page] = await Promise.all([getAssignmentOptions(), getAssignments(cursor)]);
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         description="Assign a course or path to groups or people, with an optional due date. They are enrolled straight away, and reminded before it is due."
         title="Assignments"

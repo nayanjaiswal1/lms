@@ -56,7 +56,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
   const months = Math.max(0, ...report.cohorts.map((c) => c.retained.length));
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <Breadcrumb items={[{ label: "Learner reports", href: ROUTES.ORG_REPORTS }, { label: "Activity and revenue" }]} />
       <PageHeader description="Who is learning, who stopped, and what each course earned. Days are in UTC." title="Activity and revenue">
         <TrendDaysSwitch days={days} href={ROUTES.ORG_REPORTS_ENGAGEMENT} />

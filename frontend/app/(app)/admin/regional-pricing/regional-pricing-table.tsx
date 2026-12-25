@@ -10,7 +10,7 @@ export function RegionalPricingTable({ countries, enabled }: RegionalPricingTabl
   const discounted = countries.filter((c) => c.discount_pct > 0).sort((a, b) => b.discount_pct - a.discount_pct);
 
   return (
-    <section className="card-base stack-md p-5">
+    <section className="card-base space-y-4 p-5">
       <div>
         <h2 className="section-title">Discounted countries</h2>
         <p className="text-sm text-muted-foreground">
@@ -23,32 +23,34 @@ export function RegionalPricingTable({ countries, enabled }: RegionalPricingTabl
         <p className="empty-state text-muted-foreground">No country is below the minimum discount.</p>
       ) : (
         <ResponsiveTable>
-          <thead>
-            <tr className="whitespace-nowrap">
-              <th scope="col">Country</th>
-              <th scope="col">Price factor</th>
-              <th scope="col">Discount</th>
-              <th scope="col">Learners pay</th>
-            </tr>
-          </thead>
-          <tbody>
-            {discounted.map((c) => (
-              <tr className="whitespace-nowrap" key={c.code}>
-                <td>{c.code}</td>
-                <td>
-                  {c.factor.toFixed(2)}
-                  {c.factor !== c.default && <span className="ml-2 text-xs text-muted-foreground">override</span>}
-                </td>
-                <td>
-                  {c.discount_pct}% off
-                  {Math.round((1 - c.factor) * 100) > c.discount_pct && (
-                    <span className="ml-2 text-xs text-muted-foreground">capped by maximum</span>
-                  )}
-                </td>
-                <td>{100 - c.discount_pct}% of the price</td>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="whitespace-nowrap">
+                <th scope="col">Country</th>
+                <th scope="col">Price factor</th>
+                <th scope="col">Discount</th>
+                <th scope="col">Learners pay</th>
               </tr>
-            ))}
-          </tbody>
+            </thead>
+            <tbody>
+              {discounted.map((c) => (
+                <tr className="whitespace-nowrap" key={c.code}>
+                  <td>{c.code}</td>
+                  <td>
+                    {c.factor.toFixed(2)}
+                    {c.factor !== c.default && <span className="ml-2 text-xs text-muted-foreground">override</span>}
+                  </td>
+                  <td>
+                    {c.discount_pct}% off
+                    {Math.round((1 - c.factor) * 100) > c.discount_pct && (
+                      <span className="ml-2 text-xs text-muted-foreground">capped by maximum</span>
+                    )}
+                  </td>
+                  <td>{100 - c.discount_pct}% of the price</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </ResponsiveTable>
       )}
     </section>

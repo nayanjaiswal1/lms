@@ -12,7 +12,7 @@ interface PendingApprovalBannerProps {
 export function PendingApprovalBanner({ orgId, requests }: PendingApprovalBannerProps) {
   if (requests.length === 0) return null;
   return (
-    <section aria-label="Awaiting platform approval" className="card-base stack-sm p-4">
+    <section aria-label="Awaiting platform approval" className="card-base space-y-3 p-4">
       <div className="flex items-center gap-2">
         <Hourglass aria-hidden className="size-4 text-muted-foreground" />
         <h2 className="text-sm font-medium text-foreground">Awaiting platform approval</h2>

@@ -10,7 +10,7 @@ export default async function PendingChangeRequestsPage() {
   const requests = await getAdminChangeRequests("pending");
   if (requests.length === 0) return <p className="empty-state">Nothing waiting for review.</p>;
   return (
-    <div className="stack-md">
+    <div className="space-y-4">
       {requests.map((r) => (
         <ChangeRequestRow key={r.id} request={r} />
       ))}

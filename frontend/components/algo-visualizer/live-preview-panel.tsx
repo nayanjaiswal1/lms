@@ -69,10 +69,10 @@ export function LivePreviewPanel({
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
           <BarChart3 aria-hidden className="h-8 w-8" />
           <p className="text-sm font-medium text-foreground">
-            {steps.length > 0 ? "No list or array to draw" : "Nothing to draw yet"}
+            {steps.length > 0 && kinds.size === 0 ? "No list or array to draw" : "Nothing to draw yet"}
           </p>
           <p className="max-w-xs text-xs">
-            {steps.length > 0
+            {steps.length > 0 && kinds.size === 0
               ? "This code makes no list or array, so there is nothing to chart. Its output is in the console."
               : "Lists and arrays appear here as bars, stacks or queues once the code creates one."}
           </p>

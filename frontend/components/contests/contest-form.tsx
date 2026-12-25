@@ -118,7 +118,7 @@ export function ContestForm({ contest }: ContestFormProps) {
           label="Allow late join"
           name="late_join"
         />
-        <fieldset className="stack-sm">
+        <fieldset className="space-y-3">
           <legend className="text-sm font-medium text-foreground">Problems</legend>
           {problems.fields.map((field, i) => (
             <div className="flex items-start gap-2" key={field.id}>

@@ -93,7 +93,7 @@ export function RegionalPricingForm({ settings }: RegionalPricingFormProps) {
             name="max_discount_pct"
           />
         </div>
-        <fieldset className="stack-sm">
+        <fieldset className="space-y-3">
           <legend className="text-sm font-medium text-foreground">Country overrides</legend>
           <p className="text-sm text-muted-foreground">
             Replace the built-in price factor for a country. 1 means full price, 0.4 means 40% of the price.

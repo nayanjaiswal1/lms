@@ -14,7 +14,7 @@ export function FlagStatusSwitch({ status }: FlagStatusSwitchProps) {
     <nav aria-label="Flag status" className="segmented self-start">
       <span aria-hidden className="segmented-pill" style={{ "--i": activeIndex, ...TAB_WIDTH } as React.CSSProperties} />
       {FLAG_STATUSES.map((s) => (
-        <Link aria-pressed={s.value === status} className="segmented-item text-sm" href={ROUTES.codeSimilarity(s.value)} key={s.value} replace style={TAB_WIDTH}>
+        <Link aria-current={s.value === status ? "page" : undefined} className="segmented-item text-sm" href={ROUTES.codeSimilarity(s.value)} key={s.value} replace style={TAB_WIDTH}>
           {s.label}
         </Link>
       ))}

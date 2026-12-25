@@ -42,7 +42,7 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
     : null;
 
   return (
-    <div className="page-container stack-lg">
+    <div className="page-container space-y-6">
       <PageHeader
         description="Progress, scores and activity for every learner in your organization."
         title="Learner reports"
