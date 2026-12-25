@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import { LanguageSelect } from "@/components/preferences/language-select";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { SERVICE_NOTE } from "@/lib/legal-constants";
 import ROUTES from "@/lib/routes";
+import { getI18n } from "@/lib/server/i18n";
 
 interface FooterColumn {
   title: string;
@@ -39,20 +41,21 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
   },
 ];
 
-export function LandingFooter() {
+export async function LandingFooter() {
+  const { t, text } = await getI18n();
   return (
     <footer className="border-t border-border bg-muted/40">
       <div className="page-container py-8">
         <div className="grid gap-8 md:grid-cols-[1.2fr_3fr]">
           <div className="flex flex-col items-start gap-3">
             <BrandMark iconClassName="h-7 w-7" />
-            <p className="max-w-xs text-sm text-muted-foreground">Learn it. Build it. Keep it.</p>
+            <p className="max-w-xs text-sm text-muted-foreground">{t("Learn it. Build it. Keep it.")}</p>
           </div>
 
-          <nav aria-label="Footer" className="grid gap-x-6 gap-y-8 md:grid-cols-3">
+          <nav aria-label={t("Footer")} className="grid gap-x-6 gap-y-8 md:grid-cols-3">
             {FOOTER_COLUMNS.map(({ title, links }) => (
               <div key={title}>
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground">{title}</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground">{text(title)}</h2>
                 <ul className="mt-3 flex flex-col">
                   {links.map(({ label, href }) => (
                     <li key={label}>
@@ -60,7 +63,7 @@ export function LandingFooter() {
                         className="flex min-h-11 items-center text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
                         href={href}
                       >
-                        {label}
+                        {text(label)}
                       </Link>
                     </li>
                   ))}
@@ -71,8 +74,11 @@ export function LandingFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground">
-          <p className="max-w-3xl">{SERVICE_NOTE}</p>
-          <p>© MindForge</p>
+          <p className="max-w-3xl">{text(SERVICE_NOTE)}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>© MindForge</p>
+            <LanguageSelect />
+          </div>
         </div>
       </div>
     </footer>

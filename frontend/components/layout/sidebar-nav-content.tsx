@@ -7,6 +7,7 @@ import { NavLinkHint } from "@/components/layout/nav-link-hint";
 import { LEARN_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 interface Props {
   onNavigate?: () => void;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer = false }: Props) {
+  const { text } = useI18n();
   const groups = useVisibleNavGroups();
   const learnGroups = useVisibleNavGroups(LEARN_HUB_GROUPS);
   const pathname = usePathname();
@@ -28,7 +30,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
         <div className="flex flex-col gap-1" key={group.label ?? `group-${i}`}>
           {group.label && !collapsed && (
             <p className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">
-              {group.label}
+              {text(group.label)}
             </p>
           )}
           {group.items.map((item) => {
@@ -39,7 +41,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
             const link = (
               <HoverPrefetchLink
                 aria-current={isActive ? "page" : undefined}
-                aria-label={collapsed ? item.label : undefined}
+                aria-label={collapsed ? text(item.label) : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                   drawer && "min-h-11",
@@ -51,7 +53,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
                 )}
                 href={item.href}
                 key={item.href}
-                title={collapsed ? item.label : undefined}
+                title={collapsed ? text(item.label) : undefined}
                 onClick={onNavigate}
               >
                 <span className="relative inline-flex shrink-0">
@@ -60,7 +62,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
                 </span>
                 {!collapsed && (
                   <>
-                    {item.label}
+                    {text(item.label)}
                     <NavLinkHint className="ms-auto" />
                   </>
                 )}

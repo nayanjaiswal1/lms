@@ -18,7 +18,9 @@ import {
 import { apiFetch } from "@/lib/client/api";
 import { subscribeLiveEvents } from "@/lib/client/live-events";
 import { cn } from "@/lib/utils";
+import type { I18n } from "@/lib/i18n/translate";
 import type { ListView, Notification, UnreadCountView } from "@/lib/notifications/types";
+import { useI18n } from "@/lib/i18n/context";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -80,16 +82,16 @@ function getUnreadCountSnapshot(): number {
   return sharedUnreadCount;
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, { t, intlLocale }: I18n): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diffMs / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t("just now");
+  if (mins < 60) return t("{count}m ago", { count: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t("{count}h ago", { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return formatDate(iso);
+  if (days < 30) return t("{count}d ago", { count: days });
+  return formatDate(iso, intlLocale);
 }
 
 interface ListState {
@@ -98,6 +100,8 @@ interface ListState {
 }
 
 export function NotificationBell() {
+  const i18n = useI18n();
+  const { t } = i18n;
   const router = useRouter();
   const unreadCount = React.useSyncExternalStore(subscribeUnreadCount, getUnreadCountSnapshot, () => 0);
   const [list, setList] = React.useState<ListState>({ status: "idle", items: [] });
@@ -141,7 +145,7 @@ export function NotificationBell() {
     if (res) return;
     if (wasUnread) setSharedUnreadCount(sharedUnreadCount + 1);
     setList((s) => ({ ...s, items: before }));
-    toast.error("Could not delete the notification.");
+    toast.error(t("Could not delete the notification."));
   }
 
   function handleClearAll() {
@@ -154,7 +158,7 @@ export function NotificationBell() {
     <DropdownMenu onOpenChange={(open) => void handleOpenChange(open)}>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+          aria-label={unreadCount > 0 ? t("Notifications, {count} unread", { count: unreadCount }) : t("Notifications")}
           className="relative touch-target"
           size="icon"
           variant="ghost"
@@ -169,7 +173,7 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80" sideOffset={8}>
         <div className="flex-between px-2 py-1.5">
-          <DropdownMenuLabel className="p-0 text-sm font-normal">Notifications</DropdownMenuLabel>
+          <DropdownMenuLabel className="p-0 text-sm font-normal">{t("Notifications")}</DropdownMenuLabel>
           <div className="flex items-center gap-3">
             {unreadCount > 0 && (
               <Button className="text-xs font-medium text-primary hover:underline"
@@ -177,7 +181,7 @@ export function NotificationBell() {
                 variant="unstyled"
                 onClick={handleMarkAllRead}
               >
-                Mark all read
+                {t("Mark all read")}
               </Button>
             )}
             {list.items.length > 0 && (
@@ -186,7 +190,7 @@ export function NotificationBell() {
                 variant="unstyled"
                 onClick={handleClearAll}
               >
-                Clear all
+                {t("Clear all")}
               </Button>
             )}
           </div>
@@ -194,10 +198,10 @@ export function NotificationBell() {
         <DropdownMenuSeparator />
         <div className="max-h-96 overflow-y-auto">
           {list.status === "loading" && (
-            <p className="px-2 py-6 text-center text-sm text-muted-foreground">Loading…</p>
+            <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("Loading…")}</p>
           )}
           {list.status === "loaded" && list.items.length === 0 && (
-            <p className="px-2 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+            <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("You're all caught up.")}</p>
           )}
           {list.items.map((n) => (
             <div className={cn("flex items-start", !n.read_at && "bg-accent/40")} key={n.id}>
@@ -207,10 +211,10 @@ export function NotificationBell() {
               >
                 <span className="text-sm font-medium text-foreground">{n.title}</span>
                 {n.body && <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>}
-                <span className="text-xs text-muted-foreground">{relativeTime(n.created_at)}</span>
+                <span className="text-xs text-muted-foreground">{relativeTime(n.created_at, i18n)}</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                aria-label={`Delete notification: ${n.title}`}
+                aria-label={t("Delete notification: {title}", { title: n.title })}
                 className="touch-target shrink-0 justify-center text-muted-foreground"
                 onSelect={(e) => {
                   e.preventDefault();

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { useI18n } from "@/lib/i18n/context";
 interface Props {
   user: AuthUser | null;
 }
@@ -44,6 +45,7 @@ function getCollapsedSnapshot(): boolean {
 }
 
 export function Sidebar({ user }: Props) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribeCollapseListeners, getCollapsedSnapshot, () => false);
 
@@ -58,13 +60,13 @@ export function Sidebar({ user }: Props) {
   return (
     <div className="hidden lg:block group relative shrink-0">
       <aside
-        aria-label="Main navigation"
+        aria-label={t("Main navigation")}
         className={cn("app-sidebar transition-[width] duration-normal ease-smooth", collapsed && "w-16")}
       >
         <div className={cn("flex items-center px-5 py-4 border-b border-sidebar-border overflow-hidden", collapsed && "justify-center px-3")}>
           <Link href={ROUTES.DASHBOARD}>
             <BrandMark showName={!collapsed} />
-            <span className="sr-only">Go to dashboard</span>
+            <span className="sr-only">{t("Go to dashboard")}</span>
           </Link>
           {user && !collapsed && (
             <div className="ms-auto flex items-center">
@@ -78,7 +80,7 @@ export function Sidebar({ user }: Props) {
         {user && <SidebarUserMenu collapsed={collapsed} user={user} />}
       </aside>
 
-      <Button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      <Button aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
         className={cn(
           "absolute top-9 -end-3 z-raised flex-center h-6 w-6 rounded-full",
           "border border-border bg-background text-muted-foreground shadow-card",

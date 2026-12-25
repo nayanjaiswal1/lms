@@ -8,6 +8,7 @@ import { ErrorIllustration } from "@nayanjaiswal1/kit/ui/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";
 import { reportClientError } from "@/lib/client/report-error";
 import ROUTES from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ErrorPanelProps {
   error: Error & { digest?: string };
@@ -16,6 +17,7 @@ interface ErrorPanelProps {
 }
 
 export function ErrorPanel({ error, reset, title = "Something went wrong" }: ErrorPanelProps) {
+  const { t, text } = useI18n();
   const router = useRouter();
   useEffect(() => {
     console.error(error);
@@ -34,21 +36,21 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
               })
             }
           >
-            Try again
+            {t("Try again")}
           </Button>
           <Button asChild variant="outline">
-            <Link href={ROUTES.LAST_VISITED_RESET} prefetch={false}>Go home</Link>
+            <Link href={ROUTES.LAST_VISITED_RESET} prefetch={false}>{t("Go home")}</Link>
           </Button>
           {error.digest && (
             <Button asChild variant="ghost">
-              <Link href={ROUTES.supportReport(error.digest)} prefetch={false}>Report this problem</Link>
+              <Link href={ROUTES.supportReport(error.digest)} prefetch={false}>{t("Report this problem")}</Link>
             </Button>
           )}
         </>
       }
-      description={error.digest ? `Error ID: ${error.digest}` : "An unexpected error occurred."}
+      description={error.digest ? t("Error ID: {id}", { id: error.digest }) : t("An unexpected error occurred.")}
       illustration={<ErrorIllustration />}
-      title={title}
+      title={text(title)}
     />
   );
 }

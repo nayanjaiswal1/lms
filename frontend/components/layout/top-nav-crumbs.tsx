@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuTrigger } from "@nayanjaiswal1/kit/ui/dropdow
 import { siblingsOf } from "@/lib/finder/groups";
 import type { FinderGroup } from "@/lib/finder/scope-actions";
 import type { NavGroup } from "@/lib/nav";
+import { useI18n } from "@/lib/i18n/context";
 
 type Item = NavGroup["items"][number];
 
@@ -27,8 +28,9 @@ interface TopNavCrumbsProps {
 }
 
 export function TopNavCrumbs({ crumbs, allItems, scope, onMenuOpen, onSearch }: TopNavCrumbsProps) {
+  const { t, text } = useI18n();
   return (
-    <nav aria-label="Breadcrumb" className="pointer-events-none flex min-w-0 flex-1 items-center">
+    <nav aria-label={t("Breadcrumb")} className="pointer-events-none flex min-w-0 flex-1 items-center">
       <ol className="flex min-w-0 items-center text-base">
         {crumbs.map((c, i) => {
           const siblings = i > 0 ? siblingsOf(crumbs[i - 1].href, allItems, scope) : [];
@@ -40,7 +42,7 @@ export function TopNavCrumbs({ crumbs, allItems, scope, onMenuOpen, onSearch }: 
                   <DropdownMenu onOpenChange={(next) => next && onMenuOpen()}>
                     <DropdownMenuTrigger asChild>
                       <Button
-                        aria-label={`Switch ${crumbs[i - 1].label}`}
+                        aria-label={t("Switch {name}", { name: text(crumbs[i - 1].label) })}
                         className="pointer-events-auto h-8 w-7 px-0 text-muted-foreground"
                         type="button"
                         variant="ghost"
@@ -63,18 +65,18 @@ export function TopNavCrumbs({ crumbs, allItems, scope, onMenuOpen, onSearch }: 
                     aria-keyshortcuts="Control+K"
                     className="pointer-events-auto h-8 max-w-full px-1.5 text-base font-medium text-foreground"
                     onClick={onSearch}
-                    title="Search (Ctrl K)"
+                    title={t("Search (Ctrl K)")}
                     type="button"
                     variant="ghost"
                   >
-                    <span className="truncate">{c.label}</span>
+                    <span className="truncate">{text(c.label)}</span>
                   </Button>
                 ) : (
                   <Link
                     className="pointer-events-auto block truncate rounded-sm px-1.5 py-1 text-muted-foreground hover:text-foreground"
                     href={c.href}
                   >
-                    {c.label}
+                    {text(c.label)}
                   </Link>
                 )}
               </li>

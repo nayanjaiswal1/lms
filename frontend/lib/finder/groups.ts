@@ -9,6 +9,7 @@ type NavItem = NavGroup["items"][number];
 
 export interface Row {
   label: string;
+  alias?: string;
   description?: string;
   href: string;
   icon: LucideIcon;
@@ -57,7 +58,11 @@ const entryRow = (e: FinderEntry): Row => ({
 
 const TITLE_WEIGHT = 2;
 const rowScore = (row: Row, q: string) =>
-  Math.max(fuzzyScore(q, row.label) * TITLE_WEIGHT, row.description ? fuzzyScore(q, row.description) : 0);
+  Math.max(
+    fuzzyScore(q, row.label) * TITLE_WEIGHT,
+    row.alias ? fuzzyScore(q, row.alias) * TITLE_WEIGHT : 0,
+    row.description ? fuzzyScore(q, row.description) : 0,
+  );
 const search = (rows: Row[], q: string) =>
   rows
     .map((row) => ({ row, score: rowScore(row, q) }))
@@ -93,6 +98,7 @@ interface BuildArgs {
   query: string;
   level: number;
   visits?: VisitLists;
+  text?: (english: string) => string;
 }
 
 const RECENT_LABEL = "Recent";
@@ -100,12 +106,13 @@ const FREQUENT_LABEL = "Most visited";
 const VISIT_ROWS = 3;
 const ALL_LEVEL_SCOPE_ROWS = 5;
 
-export function buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits = NO_VISITS }: BuildArgs): RowGroup[] {
+export function buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits = NO_VISITS, text = (english) => english }: BuildArgs): RowGroup[] {
   const q = query.trim();
   const filter = (rows: Row[]) => (q ? search(rows, q) : rows);
   const navRow = (i: NavItem): Row => ({
-    label: i.label,
-    description: i.description,
+    label: text(i.label),
+    alias: i.label,
+    description: i.description && text(i.description),
     href: i.href,
     icon: i.icon,
     current: onPath(i),

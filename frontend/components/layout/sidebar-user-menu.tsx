@@ -19,6 +19,7 @@ import type { AuthUser } from "@/lib/server/auth";
 import ROUTES from "@/lib/routes";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { useI18n } from "@/lib/i18n/context";
 interface Props {
   user: AuthUser;
   onNavigate?: () => void;
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) {
+  const { t } = useI18n();
   const { list, load } = useDeviceAccounts();
   const myRoles = useMyRoles();
 
@@ -42,7 +44,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
             variant="unstyled"
           >
             <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="sm" />
-            <span className="sr-only">User menu</span>
+            <span className="sr-only">{t("User menu")}</span>
             {!collapsed && (
               <>
                 <div className="flex min-w-0 flex-1 flex-col items-start">
@@ -71,13 +73,13 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
           <DropdownMenuItem asChild>
             <Link className="flex items-center gap-2" href={ROUTES.SETTINGS_PROFILE} onClick={onNavigate}>
               <Settings aria-hidden className="h-4 w-4" />
-              Profile settings
+              {t("Profile settings")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link className="flex items-center gap-2" href={ROUTES.SUPPORT} onClick={onNavigate}>
               <LifeBuoy aria-hidden className="h-4 w-4" />
-              Support
+              {t("Support")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />

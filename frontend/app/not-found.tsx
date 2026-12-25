@@ -10,12 +10,15 @@ import { getCurrentOrgBranding } from "@/lib/orgs/server";
 import { getCurrentUser } from "@/lib/server/auth";
 import ROUTES, { homeHref } from "@/lib/routes";
 import { safeNextPath } from "@/lib/utils";
+import { getI18n } from "@/lib/server/i18n";
 
-const TITLE = "Page not found";
-
-export const metadata: Metadata = { title: TITLE };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("Page not found") };
+}
 
 export default async function NotFound() {
+  const { t } = await getI18n();
+  const title = t("Page not found");
   const [user, branding, requested] = await Promise.all([
     getCurrentUser().catch(() => null),
     getCurrentOrgBranding().catch(() => ({ name: null })),
@@ -25,7 +28,7 @@ export default async function NotFound() {
 
   return (
     <>
-      <title>{`${TITLE} | ${branding.name || "MindForge"}`}</title>
+      <title>{`${title} | ${branding.name || "MindForge"}`}</title>
       <StatusPage
         brand
         actions={
@@ -33,22 +36,22 @@ export default async function NotFound() {
             <GoBackButton />
             {!user && (
               <Button asChild variant="outline">
-                <Link href={signIn}>Sign in</Link>
+                <Link href={signIn}>{t("Sign in")}</Link>
               </Button>
             )}
             <Button asChild>
-              <Link href={user ? homeHref(user.default_landing_page) : ROUTES.HOME}>Back to home</Link>
+              <Link href={user ? homeHref(user.default_landing_page) : ROUTES.HOME}>{t("Back to home")}</Link>
             </Button>
           </>
         }
         code="404"
         description={
           user
-            ? "The page you’re looking for doesn’t exist or has moved."
-            : "The page you’re looking for doesn’t exist or has moved. If it’s private, sign in to see it."
+            ? t("The page you’re looking for doesn’t exist or has moved.")
+            : t("The page you’re looking for doesn’t exist or has moved. If it’s private, sign in to see it.")
         }
         illustration={<NotFoundIllustration />}
-        title={TITLE}
+        title={title}
       />
     </>
   );

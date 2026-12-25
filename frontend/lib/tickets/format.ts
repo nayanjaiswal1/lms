@@ -33,8 +33,8 @@ export function truncateId(id: string): string {
   return `${id.slice(0, 8)}…`;
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
+export function formatDate(iso: string, locale?: string): string {
+  return new Date(iso).toLocaleDateString(locale, { dateStyle: "medium" });
 }
 
 export function formatDateTime(iso: string): string {

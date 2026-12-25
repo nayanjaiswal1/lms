@@ -9,11 +9,16 @@ import ROUTES from "@/lib/routes";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getCaptchaSiteKey } from "@/lib/server/captcha";
 import { getSignupMode } from "@/lib/server/signup";
+import { getI18n } from "@/lib/server/i18n";
 
-export const metadata: Metadata = pageMeta("Create an account", "Create your MindForge account and start learning.");
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return pageMeta(t("Create an account"), t("Create your MindForge account and start learning."));
+}
 export const dynamic = "force-dynamic";
 
 export default async function RegisterPage() {
+  const { t } = await getI18n();
   if (await getCurrentUser()) redirect(ROUTES.DASHBOARD);
 
   const [signupMode, captchaSiteKey] = await Promise.all([getSignupMode(), getCaptchaSiteKey()]);
@@ -22,14 +27,14 @@ export default async function RegisterPage() {
     return (
       <AuthPageShell
         alternateHref={ROUTES.LOGIN}
-        alternateLabel="Sign in"
-        alternatePrompt="Already have an account?"
-        description="MindForge is a private learning project. New accounts are by invitation; ask for one below."
-        title="Request access"
+        alternateLabel={t("Sign in")}
+        alternatePrompt={t("Already have an account?")}
+        description={t("MindForge is a private learning project. New accounts are by invitation; ask for one below.")}
+        title={t("Request access")}
       >
         <RequestAccessForm captchaSiteKey={captchaSiteKey} />
         <details className="group">
-          <summary className="divider-label cursor-pointer list-none">Have an invite? Create your account</summary>
+          <summary className="divider-label cursor-pointer list-none">{t("Have an invite? Create your account")}</summary>
           <div className="mt-6">
             <RegisterForm captchaSiteKey={captchaSiteKey} />
           </div>
@@ -41,10 +46,10 @@ export default async function RegisterPage() {
   return (
     <AuthPageShell
       alternateHref={ROUTES.LOGIN}
-      alternateLabel="Sign in"
-      alternatePrompt="Already have an account?"
-      description="Create an account and turn what you learn into lasting skill."
-      title="Start forging your path"
+      alternateLabel={t("Sign in")}
+      alternatePrompt={t("Already have an account?")}
+      description={t("Create an account and turn what you learn into lasting skill.")}
+      title={t("Start forging your path")}
     >
       <RegisterForm captchaSiteKey={captchaSiteKey} />
     </AuthPageShell>

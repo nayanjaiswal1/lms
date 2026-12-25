@@ -15,6 +15,7 @@ import {
 import { apiFetch } from "@/lib/client/api";
 import { WHATS_NEW_ICON_MAP, type WhatsNewEntry } from "@/lib/whats-new";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 const SEEN_KEY = "mf-whats-new-seen";
 
@@ -47,11 +48,12 @@ function getListSnapshot(): ListState {
   return sharedList;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+function formatDate(iso: string, locale: string | undefined): string {
+  return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
 }
 
 export function WhatsNewDialog() {
+  const { t, intlLocale } = useI18n();
   const list = React.useSyncExternalStore(subscribeList, getListSnapshot, () => sharedList);
   const [selectedId, setSelectedId] = React.useState<string>();
   const latestId = list.entries[0]?.id;
@@ -69,20 +71,20 @@ export function WhatsNewDialog() {
   return (
     <Dialog onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button aria-label="What's new" className="relative touch-target" size="icon" variant="ghost">
+        <Button aria-label={t("What's new")} className="relative touch-target" size="icon" variant="ghost">
           <Sparkles aria-hidden className="h-4 w-4" />
           {hasUnseen && <span className="absolute end-1 top-1 z-raised h-2 w-2 rounded-full bg-primary" />}
         </Button>
       </DialogTrigger>
       {selected && (
         <DialogContent className="modal-responsive gap-0 overflow-hidden p-0 sm:max-w-2xl">
-          <DialogTitle className="sr-only">What&apos;s new</DialogTitle>
-          <DialogDescription className="sr-only">Recent MindForge feature releases</DialogDescription>
+          <DialogTitle className="sr-only">{t("What's new")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("Recent MindForge feature releases")}</DialogDescription>
           <div className="flex h-full flex-col sm:max-h-[85dvh] sm:flex-row">
             <div className="shrink-0 border-b border-border sm:w-52 sm:border-b-0 sm:border-e">
               <div className="p-4 pb-3">
-                <p className="text-sm font-semibold text-foreground">What&apos;s new</p>
-                <p className="text-xs text-muted-foreground">You asked. We built it.</p>
+                <p className="text-sm font-semibold text-foreground">{t("What's new")}</p>
+                <p className="text-xs text-muted-foreground">{t("You asked. We built it.")}</p>
               </div>
               <div className="flex gap-1 overflow-x-auto px-2 pb-2 sm:flex-col sm:overflow-y-auto sm:px-2 sm:pb-4">
                 {list.entries.map((entry) => (
@@ -98,7 +100,7 @@ export function WhatsNewDialog() {
                     <span className="block whitespace-nowrap text-sm font-medium sm:whitespace-normal">
                       {entry.title}
                     </span>
-                    <span className="block text-xs text-muted-foreground">{formatDate(entry.published_at)}</span>
+                    <span className="block text-xs text-muted-foreground">{formatDate(entry.published_at, intlLocale)}</span>
                   </Button>
                 ))}
               </div>

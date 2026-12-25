@@ -11,10 +11,9 @@ import {
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import type { NavGroup } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 type Item = NavGroup["items"][number];
-
-const EMPTY_MENU = "Nothing else here";
 
 interface TopNavMenuContentProps {
   label: string;
@@ -23,6 +22,7 @@ interface TopNavMenuContentProps {
 }
 
 export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContentProps) {
+  const { t, text } = useI18n();
   return (
     <DropdownMenuContent
       align="start"
@@ -33,7 +33,7 @@ export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContent
           {i > 0 && <DropdownMenuSeparator />}
           {(sections.length > 1 || section.label) && (
             <DropdownMenuLabel className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {section.label ?? label}
+              {text(section.label ?? label)}
             </DropdownMenuLabel>
           )}
           {section.items.map((item) => (
@@ -45,8 +45,8 @@ export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContent
               <Link aria-current={onPath(item) ? "page" : undefined} href={item.href}>
                 <item.icon aria-hidden className={cn("h-4 w-4 shrink-0", onPath(item) ? "text-foreground" : "text-muted-foreground")} />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-medium">{item.label}</span>
-                  {item.description && <span className="line-clamp-2 text-xs text-muted-foreground">{item.description}</span>}
+                  <span className="truncate text-sm font-medium">{text(item.label)}</span>
+                  {item.description && <span className="line-clamp-2 text-xs text-muted-foreground">{text(item.description)}</span>}
                 </span>
                 {onPath(item) && <Check aria-hidden className="ms-auto h-4 w-4 shrink-0" />}
               </Link>
@@ -54,7 +54,7 @@ export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContent
           ))}
         </Fragment>
       ))}
-      {sections.every((s) => s.items.length === 0) && <DropdownMenuItem disabled>{EMPTY_MENU}</DropdownMenuItem>}
+      {sections.every((s) => s.items.length === 0) && <DropdownMenuItem disabled>{t("Nothing else here")}</DropdownMenuItem>}
     </DropdownMenuContent>
   );
 }

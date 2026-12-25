@@ -8,6 +8,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/context";
 
 type GateMode = "lock" | "badge" | "hide";
 
@@ -56,10 +57,11 @@ interface LockOverlayProps {
 }
 
 function LockOverlay({ feature, lockedInfo }: LockOverlayProps) {
+  const { t, text } = useI18n();
   const meta = FEATURE_META[feature];
 
-  const reason   = lockedInfo?.reason   ?? `${meta.label} is not included in your current plan`;
-  const ctaLabel = lockedInfo?.cta_label ?? "Unlock this feature";
+  const reason   = lockedInfo?.reason ? text(lockedInfo.reason) : t("{name} is not included in your current plan", { name: text(meta.label) });
+  const ctaLabel = text(lockedInfo?.cta_label ?? "Unlock this feature");
 
   return (
     <div className="absolute inset-0 flex-center flex-col gap-3 rounded-lg bg-background/80 backdrop-blur-sm">
@@ -67,7 +69,7 @@ function LockOverlay({ feature, lockedInfo }: LockOverlayProps) {
         <Lock aria-hidden className="h-5 w-5 text-muted-foreground" />
       </div>
       <div className="text-center px-4">
-        <p className="text-sm font-medium">{meta.label}</p>
+        <p className="text-sm font-medium">{text(meta.label)}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{reason}</p>
       </div>
       <Button asChild size="sm">
@@ -78,7 +80,8 @@ function LockOverlay({ feature, lockedInfo }: LockOverlayProps) {
 }
 
 function UnlockBadge({ lockedInfo }: { lockedInfo: ReturnType<typeof useLockedInfo> }) {
-  const label = lockedInfo?.unlock_via === "addon" ? "Add-on" : "Upgrade";
+  const { t } = useI18n();
+  const label = lockedInfo?.unlock_via === "addon" ? t("Add-on") : t("Upgrade");
   return (
     <Badge
       className="shrink-0 badge-info text-xs px-1.5 py-0 h-4 uppercase tracking-wide"

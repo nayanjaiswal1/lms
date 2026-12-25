@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
 import { requestAccessAction } from "@/app/register/request-access-actions";
@@ -16,13 +17,15 @@ import { CAPTCHA_FORM_FIELD } from "@nayanjaiswal1/kit/lib/captcha";
 import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
 import type { ActionResult } from "@/lib/server/api";
 import { AUTH_COPY, requestAccessSchema, type RequestAccessInput } from "@/lib/validation/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 export function RequestAccessForm({ captchaSiteKey }: { captchaSiteKey: string }) {
+  const { t, text } = useI18n();
   const [result, setResult] = useState<ActionResult<{ message: string }> | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<RequestAccessInput>({
-    resolver: zodResolver(requestAccessSchema),
+    resolver: withLocalizedErrors(zodResolver(requestAccessSchema), text),
     defaultValues: { name: "", email: "", reason: "" },
     mode: "onTouched",
   });
@@ -40,7 +43,7 @@ export function RequestAccessForm({ captchaSiteKey }: { captchaSiteKey: string }
     return (
       <output className="flex items-start gap-2 text-sm text-foreground">
         <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-        {AUTH_COPY.accessRequested}
+        {t(AUTH_COPY.accessRequested)}
       </output>
     );
   }
@@ -53,27 +56,27 @@ export function RequestAccessForm({ captchaSiteKey }: { captchaSiteKey: string }
           autoComplete="name"
           control={form.control}
           disabled={isPending}
-          label="Full name"
+          label={t("Full name")}
           name="name"
           placeholder="Alex Morgan"
-          serverError={result?.fieldErrors?.name}
+          serverError={result?.fieldErrors?.name && text(result?.fieldErrors?.name)}
         />
         <FormInputField
           autoComplete="email"
           control={form.control}
           disabled={isPending}
           inputMode="email"
-          label="Email"
+          label={t("Email")}
           name="email"
           placeholder={`you@${PLACEHOLDER_DOMAIN}`}
-          serverError={result?.fieldErrors?.email}
+          serverError={result?.fieldErrors?.email && text(result?.fieldErrors?.email)}
           type="email"
         />
         <FormTextareaField
           control={form.control}
-          description="Optional. What would you like to use MindForge for?"
+          description={t("Optional. What would you like to use MindForge for?")}
           disabled={isPending}
-          label="Why you'd like access"
+          label={t("Why you'd like access")}
           name="reason"
           rows={3}
         />
@@ -82,10 +85,10 @@ export function RequestAccessForm({ captchaSiteKey }: { captchaSiteKey: string }
           {isPending ? (
             <>
               <Loader2 aria-hidden className="animate-spin" />
-              Sending…
+              {t("Sending…")}
             </>
           ) : (
-            "Request access"
+            t("Request access")
           )}
         </Button>
       </form>
