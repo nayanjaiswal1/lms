@@ -145,7 +145,7 @@ jobs:
       - name: Load smoke (k6 thresholds)
         run: |
           docker run --rm --network host -v "$PWD/load:/load:ro" -e API_URL=http://localhost:8080 \
-            -e LEARNER_EMAIL="$E2E_LEARNER_EMAIL" -e AUTHOR_EMAIL=orgadmin@sadhaklab.in \
+            -e LEARNER_EMAIL="$E2E_LEARNER_EMAIL" -e AUTHOR_EMAIL=instructor@sadhaklab.in \
             -e SMOKE_PASSWORD="$E2E_LEARNER_PASSWORD" -e CAPTCHA_BYPASS_SECRET grafana/k6:1.8.3 run --quiet /load/smoke.js
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
