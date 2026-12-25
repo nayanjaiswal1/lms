@@ -356,12 +356,10 @@ export async function deleteAvailabilityExceptionAction(
 
 export async function buyCreditPackAction(
   packId: string,
-  provider: string,
 ): Promise<ActionResult<PackCheckout>> {
   const result = await apiAction<PackCheckout>(
     "POST",
     `/api/session-booking/packs/${packId}/checkout`,
-    { provider },
   );
   if (result.ok) revalidatePath(ROUTES.SESSION_CREDITS);
   return result;

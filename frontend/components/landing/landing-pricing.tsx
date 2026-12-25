@@ -1,12 +1,17 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Check, Circle } from "lucide-react";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Reveal } from "@/components/landing/landing-motion";
 import { cn } from "@/lib/utils";
+import { PlanIntervalToggle } from "@/components/subscriptions/plan-interval-toggle";
+import { PlanLink } from "@/components/subscriptions/plan-link";
+import { PlanPrice } from "@/components/subscriptions/plan-price";
 import type { PricingTier } from "@/lib/server/pricing";
+import { bestYearlySaving, hasBothIntervals, offersOf } from "@/lib/subscriptions/plans";
+import type { PlanOffer } from "@/lib/subscriptions/types";
 
 interface LandingPricingProps {
   title: string;
@@ -14,9 +19,11 @@ interface LandingPricingProps {
   tiers: PricingTier[];
   note?: ReactNode;
   contactHref?: string;
+  offers: PlanOffer[];
+  planHref: string;
 }
 
-export function LandingPricing({ title, subtitle, tiers, note, contactHref }: LandingPricingProps) {
+export function LandingPricing({ title, subtitle, tiers, note, contactHref, offers, planHref }: LandingPricingProps) {
   return (
     <section
       aria-labelledby="pricing-heading"
@@ -33,10 +40,18 @@ export function LandingPricing({ title, subtitle, tiers, note, contactHref }: La
           </p>
         </Reveal>
 
+        {hasBothIntervals(offers) && (
+          <div className="mt-6">
+            <Suspense>
+              <PlanIntervalToggle saving={bestYearlySaving(offers)} />
+            </Suspense>
+          </div>
+        )}
+
         <div className="mt-8 grid-responsive">
           {tiers.map((tier, index) => (
             <Reveal delay={index * 0.08} key={tier.id}>
-              <PricingCard contactHref={contactHref} tier={tier} />
+              <PricingCard contactHref={contactHref} offers={offersOf(offers, tier.id)} planHref={planHref} tier={tier} />
             </Reveal>
           ))}
         </div>
@@ -51,8 +66,16 @@ export function LandingPricing({ title, subtitle, tiers, note, contactHref }: La
   );
 }
 
-function PricingCard({ tier, contactHref }: { tier: PricingTier; contactHref?: string }) {
-  const onSale = !tier.cta_disabled;
+interface PricingCardProps {
+  tier: PricingTier;
+  contactHref?: string;
+  offers: PlanOffer[];
+  planHref: string;
+}
+
+function PricingCard({ tier, contactHref, offers, planHref }: PricingCardProps) {
+  const sold = offers.length > 0;
+  const onSale = sold || !tier.cta_disabled;
   const FeatureIcon = onSale ? Check : Circle;
   return (
     <article className={cn("card-base flex h-full flex-col gap-3 p-5", onSale && "border-primary shadow-raised")}>
@@ -61,10 +84,16 @@ function PricingCard({ tier, contactHref }: { tier: PricingTier; contactHref?: s
         {onSale && tier.highlighted && <Badge>Most popular</Badge>}
         {!onSale && <Badge variant="outline">Not on sale yet</Badge>}
       </div>
-      <div className="flex items-baseline gap-1.5">
-        <span className={cn("text-xl font-semibold", !onSale && "text-muted-foreground")}>{tier.price}</span>
-        <span className="text-sm text-muted-foreground">{tier.billing_note}</span>
-      </div>
+      {sold ? (
+        <Suspense>
+          <PlanPrice offers={offers} />
+        </Suspense>
+      ) : (
+        <div className="flex items-baseline gap-1.5">
+          <span className={cn("text-xl font-semibold", !onSale && "text-muted-foreground")}>{tier.price}</span>
+          <span className="text-sm text-muted-foreground">{tier.billing_note}</span>
+        </div>
+      )}
       <p className="text-sm text-muted-foreground">{tier.tagline}</p>
 
       {!onSale && <p className="-mb-1 text-xs uppercase tracking-widest text-muted-foreground">Planned to include</p>}
@@ -77,7 +106,13 @@ function PricingCard({ tier, contactHref }: { tier: PricingTier; contactHref?: s
         ))}
       </ul>
 
-      <PricingCta contactHref={contactHref} tier={tier} />
+      {sold ? (
+        <Suspense>
+          <PlanLink href={planHref} name={tier.name} />
+        </Suspense>
+      ) : (
+        <PricingCta contactHref={contactHref} tier={tier} />
+      )}
     </article>
   );
 }

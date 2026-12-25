@@ -16,15 +16,16 @@ import { LandingPricing } from "@/components/landing/landing-pricing";
 import { LandingFaq } from "@/components/landing/landing-faq";
 import { LandingCta } from "@/components/landing/landing-cta";
 import {
-  FAQS,
   LOOP_STEPS,
   NOTEBOOK_TILES,
-  PRACTICE_TILES,
   SCENES,
+  faqs,
+  practiceTiles,
   type SceneId,
 } from "@/components/landing/landing-content";
 import type { Course } from "@/lib/server/courses";
 import type { PricingTier } from "@/lib/server/pricing";
+import type { PlanOffer } from "@/lib/subscriptions/types";
 import ROUTES from "@/lib/routes";
 
 const SCENE_VISUALS: Record<SceneId, ReactNode> = {
@@ -41,9 +42,11 @@ interface LandingPageProps {
   currency: string;
   total: number;
   tiers: PricingTier[];
+  offers: PlanOffer[];
 }
 
-export function LandingPage({ courses, currency, total, tiers }: LandingPageProps) {
+export function LandingPage({ courses, currency, total, tiers, offers }: LandingPageProps) {
+  const sold = new Set(offers.map((o) => o.tier_id));
   const stats = [
     { value: total > 0 ? String(total) : "New", unit: "public courses", label: "Open to anyone to browse" },
     { value: "6", unit: "lab types", label: "From terminal to full IDE" },
@@ -80,7 +83,7 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
           ))}
           <LandingFeatures
             id="practice"
-            items={PRACTICE_TILES}
+            items={practiceTiles(sold)}
             subtitle="The tools you would otherwise piece together from five tabs, signed in once."
             title="Practice like the real thing."
           />
@@ -93,11 +96,17 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
           />
           <LandingPricing
             note="Buying a single course? Its price is set by the instructor, shown on the course page, and paid once. Course prices are separate from these plans."
-            subtitle="The Free plan is live and has no time limit. Plus and Pro are not on sale yet, and nothing is charged until they are."
+            offers={offers}
+            planHref={ROUTES.BILLING}
+            subtitle={
+              sold.size > 0
+                ? "The Free plan is live and has no time limit. Paid plans renew until you cancel."
+                : "The Free plan is live and has no time limit. Plus and Pro are not on sale yet, and nothing is charged until they are."
+            }
             tiers={tiers}
-            title="Free today. More later."
+            title={sold.size > 0 ? "Start free. Upgrade when you need more." : "Free today. More later."}
           />
-          <LandingFaq faqs={FAQS} title="Questions, answered." />
+          <LandingFaq faqs={faqs(sold)} title="Questions, answered." />
           <LandingCta
             description="Free plan. No card. No time limit."
             heading="Start with one course."

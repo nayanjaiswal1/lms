@@ -16,6 +16,7 @@ export default function PlatformPaymentsLayout({ children }: { children: React.R
             { label: "Webhooks", href: ROUTES.PLATFORM_PAYMENTS_WEBHOOKS },
             { label: "Taxes", href: ROUTES.PLATFORM_PAYMENTS_TAXES },
             { label: "Revenue", href: ROUTES.PLATFORM_PAYMENTS_REVENUE },
+            { label: "Subscriptions", href: ROUTES.PLATFORM_PAYMENTS_SUBSCRIPTIONS },
           ]}
         />
         {children}
