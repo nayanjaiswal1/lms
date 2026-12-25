@@ -416,7 +416,7 @@ revert both URLs to `localhost` when done.
 
 | Var | Default | Purpose |
 |---|---|---|
-| `METRICS_TOKEN` | – | Bearer token for `/metrics`; endpoint returns 404 in production when unset |
+| `METRICS_TOKEN` | – | Bearer token for `/metrics`; endpoint returns 404 in production when unset. On Kubernetes `scripts/deploy-k8s.sh` generates it and Prometheus reads it from the app Secret |
 | `PUBLIC_RATE_LIMIT_MAX` / `_WINDOW` | 120 / 1m | Per-IP budget on public routes |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` | 10 / 1h | Per-IP budget on `/oauth/register` |
 | `TURNSTILE_SITE_KEY` | – (required outside `ENV=development`) | Public Cloudflare Turnstile widget key. The frontend reads it at request time from `GET /api/public/captcha`, so no rebuild is needed to change it. Chart: `config.TURNSTILE_SITE_KEY` |

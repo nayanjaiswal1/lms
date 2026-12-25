@@ -115,7 +115,11 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 - [ ] Branch protection on `master` (require a PR and the checks `backend`, `frontend`, `deploy-config`, `secrets`, `conventional-title`): GitHub refuses it on a private repo on the free plan (HTTP 403). Needs GitHub Pro or a public repo; until then the discipline is PR-only by habit.
 - [x] Deployed DB is separate from dev: checked 2026-10-29, the live `DATABASE_URL` is the in-cluster `postgres:5432` (a direct connection, so the advisory lock works), while `backend/.env` points at Neon. Re-check if the Jenkins credential `mindforge-secrets-env` is ever changed.
 - [ ] Confirm the Jenkins job checks out `master` (tags are fetched explicitly by the pipeline); it first runs these changes after PR #153 merges.
-- [ ] Optional later: a real staging environment (own namespace/cluster, own database, own domain) that auto-deploys every `master` commit before the release PR is merged; the `values-stage.yaml` file is the starting point.
+- [ ] Optional later: a real staging environment (own namespace/cluster, own database, own domain) that auto-deploys every `master` commit before the release PR is merged; the `values-stage.yaml` file is the starting point. `scripts/deploy-k8s.sh stage` installs into its own namespaces (`mindforge-stage*`), so it can share a cluster with production without touching it. Still to decide and build:
+  - where it runs: beside production on the ideapad (4 cores shared) or on a paid host;
+  - its secrets file, database, DNS name and Turnstile key;
+  - a second frontend image, because the domain is baked in at build time (section 7), so "the same image in both" holds only for the backend and labproxy;
+  - the gate: staging deploy and smoke test before production, and who approves. `scripts/verify-public.sh` and `scripts/backup-db.sh` read the `mindforge` namespace today.
 
 ## 7. Known trade-offs
 

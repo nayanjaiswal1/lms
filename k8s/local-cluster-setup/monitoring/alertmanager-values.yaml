@@ -1,0 +1,10 @@
+# Added on top of the kps release by scripts/setup-monitoring.sh once alert mail is turned on (ALERTMANAGER=1).
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    useExistingSecret: true
+    configSecret: alertmanager-mindforge
+    secrets: [alertmanager-smtp]
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }
