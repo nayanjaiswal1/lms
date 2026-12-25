@@ -56,6 +56,8 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `GIT_COMMIT` |  |  | `backend/cmd/coursegen/blocks_verify.go` |
 | `GOOGLE_CLIENT_ID` |  |  | `backend/internal/config/config.go` |
 | `GOOGLE_CLIENT_SECRET` | yes |  | `backend/internal/config/config.go` |
+| `GOOGLE_MEET_CLIENT_ID` |  |  | `backend/internal/config/config.go` |
+| `GOOGLE_MEET_CLIENT_SECRET` | yes |  | `backend/internal/config/config.go` |
 | `GRIEVANCE_OFFICER_EMAIL` |  |  | `frontend/lib/legal-constants.ts` |
 | `GRIEVANCE_OFFICER_NAME` |  |  | `frontend/lib/legal-constants.ts` |
 | `INSTANCE_ID` |  |  | `backend/cmd/server/main.go` |
@@ -202,3 +204,5 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `WORKSPACE_ROTATE_TOKEN_PER_HOUR` |  | `10` | `backend/internal/config/config.go` |
 | `WORKSPACE_SIMILAR_PER_USER_MINUTE` |  | `30` | `backend/internal/config/config.go` |
 | `WORKSPACE_SUMMARY_REGEN_PER_DAY` |  | `3` | `backend/internal/config/config.go` |
+| `ZOOM_CLIENT_ID` |  |  | `backend/internal/config/config.go` |
+| `ZOOM_CLIENT_SECRET` | yes |  | `backend/internal/config/config.go` |

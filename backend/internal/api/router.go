@@ -65,6 +65,7 @@ import (
 	"github.com/mindforge/backend/internal/legal"
 	"github.com/mindforge/backend/internal/library"
 	"github.com/mindforge/backend/internal/mcpconnect"
+	"github.com/mindforge/backend/internal/meetings"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/messaging"
 	"github.com/mindforge/backend/internal/metrics"
@@ -177,6 +178,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		{Prefix: "/api/profile/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/paths/discover", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/paths/catalog", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: meetings.CallbackPath, Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/gitlab/callback", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/.well-known/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 	}))
@@ -228,6 +230,9 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	calendarRouter := calendar.New(pool, authzHandler.Service(), cfg)
 
 	sessionsRouter := sessions.New(pool, calendarRouter.Service, paymentProviders, cfg, groupsSvc)
+	meetingsSvc := meetings.NewService(pool, secretsVault, cfg)
+	meetingsHandler := meetings.NewHandler(meetingsSvc)
+	sessionsRouter.Service.SetMeetings(meetingsSvc)
 
 	ticketsRouter := tickets.New(pool, authzHandler.Service(), cfg)
 
@@ -393,6 +398,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	mcpconnect.NewPublic(presenceSvc, rdb).RegisterPublicRoutes(r)
 	presence.NewHandler(presenceSvc).RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
+	meetingsHandler.RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 	gitlabRouter.RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
 	certificatesRouter.RegisterPublicRoutes(r)
@@ -501,6 +507,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())
 
 		webhooks.New(pool, secretsVault).RegisterRoutes(r, authzHandler.Service())
+		meetingsHandler.RegisterRoutes(r, authzHandler.Service())
 
 		orgdata.NewHandler(orgdata.NewService(pool, labsPrivateStore, jobsRegistry)).RegisterRoutes(r, authzHandler.Service())
 

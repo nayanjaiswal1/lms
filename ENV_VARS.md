@@ -199,6 +199,20 @@ The LinkedIn button is hidden, not grayed out, while its flag is off. LinkedIn n
 `ANTHROPIC_API_KEY` — server-side only, used for resume parsing (never
 exposed to the browser).
 
+## Meeting links (Google Meet / Zoom)
+
+All four are optional. A provider without both values is not offered in
+Organization settings → Integrations, and mentors add links by hand.
+
+| Variable | Where it comes from |
+|---|---|
+| `GOOGLE_MEET_CLIENT_ID`, `GOOGLE_MEET_CLIENT_SECRET` | Google Cloud OAuth client (type "Web application") with the Google Calendar API enabled. Scope: `https://www.googleapis.com/auth/calendar.events` |
+| `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` | Zoom Marketplace app with user-managed OAuth. Scopes: `meeting:write:meeting`, `meeting:read:meeting`, `meeting:read:list_meetings`, `meeting:update:meeting`, `meeting:delete:meeting` |
+
+The redirect URL is the same for both: `<FRONTEND_URL>/api/meetings/callback`.
+A Google app in "Testing" mode loses its refresh token after 7 days: publish it.
+How it works: [docs/session-booking.md](docs/session-booking.md#meeting-links-google-meet-zoom).
+
 ## Payments (Stripe / Razorpay)
 
 Each gateway is independently optional — `payments.Registry.FromConfig`

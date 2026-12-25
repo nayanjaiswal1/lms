@@ -1056,3 +1056,16 @@ currency the rest of the checkout stack does not use.
 
 Only people who host sessions (`mentoring.view_students`) can set availability. QA #816 found learners
 could open and save /mentoring/availability, which put them in the booking pool.
+
+## meeting links
+
+### `const resyncLink` (repo_sessions.go)
+
+Cancel, reschedule and retry share it: a session with a provider becomes due now
+with fresh attempts. A working link stays `ready` while the remote meeting is
+moved, so the join button does not disappear.
+
+### `func (*Repo) SetCalendarEventIDTx`
+
+The calendar event is created after the booking commits, so the link job can be
+faster. Copying `meeting_url` here covers that order; the job covers the other.

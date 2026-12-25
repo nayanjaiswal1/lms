@@ -10,6 +10,7 @@ import (
 	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/meetings"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/validate"
 )
@@ -26,6 +27,7 @@ type Service struct {
 	providers   *payments.Registry
 	currency    string
 	frontendURL string
+	links       *meetings.Service
 }
 
 func NewService(repo *Repo, cal CalendarProjector, providers *payments.Registry, cfg *config.Config) *Service {
@@ -39,6 +41,8 @@ func NewService(repo *Repo, cal CalendarProjector, providers *payments.Registry,
 }
 
 func (s *Service) Repo() *Repo { return s.repo }
+
+func (s *Service) SetMeetings(m *meetings.Service) { s.links = m }
 
 func (s *Service) SetBilling(b *billing.Service) { s.repo.billing = b }
 
@@ -250,6 +254,16 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		if txErr != nil {
 			return txErr
 		}
+		if req.MeetingURL == "" {
+			provider, txErr := s.links.RequestLinkTx(ctx, tx, req.OrgID, created.ID)
+			if txErr != nil {
+				return txErr
+			}
+			if provider != "" {
+				pending := meetings.LinkPending
+				created.MeetingProvider, created.LinkStatus = &provider, &pending
+			}
+		}
 
 		if req.StudentID != "" && cfg.RequireCredits {
 			if _, txErr := s.repo.insertLedgerTx(ctx, tx, req.OrgID, req.StudentID, -1,
@@ -395,6 +409,17 @@ func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason
 		}
 	}
 	return result, nil
+}
+
+func (s *Service) RetryLink(ctx context.Context, orgID, sessionID, callerID string) error {
+	sess, err := s.repo.GetSession(ctx, orgID, sessionID, callerID)
+	if err != nil {
+		return err
+	}
+	if sess.MentorID != callerID {
+		return ErrForbidden
+	}
+	return s.repo.RetryLink(ctx, orgID, sessionID)
 }
 
 func (s *Service) SetOutcome(ctx context.Context, orgID, sessionID, callerID, status string) (Session, error) {

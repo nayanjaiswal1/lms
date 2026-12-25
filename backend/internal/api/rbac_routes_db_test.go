@@ -120,6 +120,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"org activate: admin.manage_security (owner only)", http.MethodPost, org + "/activate", "", ownerOnly},
 		{"org members: admin.manage_members|admin.view_members", http.MethodGet, org + "/members", "", staff},
 		{"org invites: admin.manage_members", http.MethodGet, org + "/invites", "", ownerAdmin},
+		{"meeting providers: admin.manage_security (owner only)", http.MethodGet, "/api/org/meeting-providers", "", ownerOnly},
 		{"gitlab installations: admin.manage_security (owner only)", http.MethodGet, "/api/gitlab/installations", "", ownerOnly},
 		{"group projects: projects.manage (mentors list their subtree)", http.MethodGet, "/api/group-projects", "", staff},
 		{"gitlab dashboard: projects.manage|mentoring.view_students", http.MethodGet, "/api/group-projects/" + missing + "/dashboard", "", staff},

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Clock, User, Video } from "lucide-react";
+import { MeetingLinkStatus } from "@/components/sessions/meeting-link-status";
 import { SessionStatusBadge } from "@/components/sessions/session-status-badge";
 import type { MentorSession } from "@/lib/server/sessions";
 import { formatSessionDateTile, formatSessionTimeSpan } from "@/lib/sessions/format";
@@ -40,6 +41,7 @@ export function SessionCard({ session, viewerIsMentor }: SessionCardProps) {
           <Clock aria-hidden className="h-4 w-4 shrink-0" />
           <span>{formatSessionTimeSpan(session.starts_at, session.ends_at)}</span>
         </p>
+        <MeetingLinkStatus session={session} />
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-2">

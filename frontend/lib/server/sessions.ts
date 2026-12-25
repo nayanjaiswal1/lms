@@ -70,6 +70,8 @@ export interface MentorSession {
   status: SessionStatus;
   booked_by: string;
   meeting_url: string | null;
+  link_status: "pending" | "ready" | "failed" | null;
+  link_error: string;
   calendar_event_id: string | null;
   cancelled_by: string | null;
   cancelled_at: string | null;
@@ -284,6 +286,12 @@ export async function setSessionOutcomeAction(
     status,
   });
   if (result.ok) revalidatePath(ROUTES.CALENDAR);
+  return result;
+}
+
+export async function retryMeetingLinkAction(id: string): Promise<ActionResult<undefined>> {
+  const result = await apiAction("POST", `/api/mentor-sessions/${id}/meeting-link/retry`);
+  if (result.ok) revalidatePath(ROUTES.session(id));
   return result;
 }
 

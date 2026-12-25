@@ -583,6 +583,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/mentor-sessions/{sessionID}/action-items` → `h.addItem` · `backend/internal/cohort/handler.go`
 - `POST /api/mentor-sessions/{sessionID}/cancel` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/mentor-sessions/{sessionID}/feedback` → `rt.handler` · `backend/internal/sessions/routes.go`
+- `POST /api/mentor-sessions/{sessionID}/meeting-link/retry` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `PUT /api/mentor-sessions/{sessionID}/notes` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/mentor-sessions/{sessionID}/outcome` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/mentor-sessions/{sessionID}/reschedule` → `rt.handler` · `backend/internal/sessions/routes.go`
@@ -669,6 +670,10 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/org/data/exports/{id}/download` → `h.download` · `backend/internal/orgdata/handler.go`
 - `GET /api/org/data/retention` → `h.getRetention` · `backend/internal/orgdata/handler.go`
 - `PUT /api/org/data/retention` → `h.putRetention` · `backend/internal/orgdata/handler.go`
+- `GET /api/org/meeting-providers` → `h.list` · `backend/internal/meetings/handler.go`
+- `PUT /api/org/meeting-providers/default` → `h.setDefault` · `backend/internal/meetings/handler.go`
+- `DELETE /api/org/meeting-providers/{provider}` → `h.disconnect` · `backend/internal/meetings/handler.go`
+- `POST /api/org/meeting-providers/{provider}/connect` → `h.connect` · `backend/internal/meetings/handler.go`
 - `GET /api/org/payouts` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `POST /api/org/payouts/{id}/settle` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/org/placement-settings` → `h.getSettings` · `backend/internal/adaptive/handler.go`
@@ -1983,6 +1988,17 @@ Tables: audit_logs, auth_tokens, concept_sections, content_embeddings, course_mo
 - `tools_wiki.go`
 - `toolset.go`
 
+### meetings
+
+Tables: audit_logs, auth_tokens, calendar_events, group_members, mentor_sessions, org_meeting_connections, users
+
+- `google.go`: Ensure, Remove
+- `handler.go`: Handler, NewHandler, RegisterPublicRoutes, RegisterRoutes
+- `provider.go`: Meeting, Remote, Provider, API, StatusError, Error
+- `service.go`: Service, Connection, NewService, Connections, StartConnect, CompleteConnect, Disconnect, SetDefault, RequestLinkTx
+- `sync.go`: Syncer, NewSyncer, Handle
+- `zoom.go`: Ensure, Remove
+
 ### mentoring
 
 Tables: calendar_event_attendees, calendar_events, change_requests, content_reports, conversations, coupons, feedback, messages, org_members, payment_events, purchases, user_profiles, users
@@ -2372,15 +2388,15 @@ Tables: jti_blocklist, mcp_connections, refresh_tokens, users
 
 ### sessions
 
-Tables: feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions, org_members, org_settings, purchases, session_credit_ledger, session_credit_packs, users
+Tables: calendar_events, feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions, org_members, org_settings, purchases, session_credit_ledger, session_credit_packs, users
 
 - `availability.go`: ExpandSlots
-- `handler.go`: Handler, GetConfig, UpdateConfig, GetMyAvailability, ReplaceMyAvailability, AddException, DeleteException, GetSlots, Book, BookForGroup, ListSessions, GetSession, Cancel, Reschedule, SetOutcome, SubmitFeedback, SaveNotes, GetMenteeProgress, GetCredits, ListPacks, SavePack, BuyPack, GrantCredits, RefundPack
+- `handler.go`: Handler, GetConfig, UpdateConfig, GetMyAvailability, ReplaceMyAvailability, AddException, DeleteException, GetSlots, Book, BookForGroup, ListSessions, GetSession, Cancel, Reschedule, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetMenteeProgress, GetCredits, ListPacks, SavePack, BuyPack, GrantCredits, RefundPack
 - `models.go`: Config, AvailabilityRule, AvailabilityException, Slot, Session, Feedback, Notes, CreditPack, LedgerEntry, PackPurchase, MenteeProgress, DefaultConfig
 - `repo.go`: Repo, ReverseOutcome, NewRepo, GetConfig, UpsertConfig, ListRules, ReplaceRules, ListExceptions, CreateException, DeleteException, BusyRanges, CreditBalance, GrantCredits, ListLedger, ListPacks, GetPack, UpsertPack, CreatePackPurchase, CreateFreePackPurchase, SetPurchaseProviderRef, GetPurchaseByProviderRef, MarkPurchaseFailed, CompletePurchase, GetPurchaseByPaymentRef, GetOrgPurchase, MarkPurchaseRefunding, ReversePurchase
-- `repo_sessions.go`: CreateSessionTx, SetCalendarEventIDTx, GetSession, ListSessions, CountUpcomingForStudent, CancelSessionTx, SetOutcome, Reschedule, UpsertFeedback, ListFeedback, UpsertNotes, GetNotes, MenteeProgress, ListGroupMemberIDs, IsMentorInOrg, HasMentoredStudent, IsOrgMember
+- `repo_sessions.go`: RetryLink, CreateSessionTx, SetCalendarEventIDTx, GetSession, ListSessions, CountUpcomingForStudent, CancelSessionTx, SetOutcome, Reschedule, UpsertFeedback, ListFeedback, UpsertNotes, GetNotes, MenteeProgress, ListGroupMemberIDs, IsMentorInOrg, HasMentoredStudent, IsOrgMember
 - `routes.go`: Router, New, RegisterRoutes
-- `service.go`: CalendarProjector, Service, BookRequest, CancelResult, SessionDetail, CreditSummary, NewService, Repo, SetBilling, GetConfig, UpdateConfig, ListAvailability, ReplaceAvailability, AddException, DeleteException, Slots, Book, Cancel, SetOutcome, SubmitFeedback, SaveNotes, GetDetail, ListSessions, MenteeProgress, Reschedule, Credits, GrantCredits
+- `service.go`: CalendarProjector, Service, BookRequest, CancelResult, SessionDetail, CreditSummary, NewService, Repo, SetMeetings, SetBilling, GetConfig, UpdateConfig, ListAvailability, ReplaceAvailability, AddException, DeleteException, Slots, Book, Cancel, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetDetail, ListSessions, MenteeProgress, Reschedule, Credits, GrantCredits
 - `service_checkout.go`: CheckoutSession, StartPackCheckout, Permanent, ConfirmPackPurchase, ReversePackPurchase, RefundPack, ListPacks, SavePack
 
 ### sitestatus

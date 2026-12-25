@@ -4,6 +4,7 @@ import { Clock, User, Video } from "lucide-react";
 
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { SessionFollowUp } from "@/components/cohort/session-follow-up";
+import { MeetingLinkStatus } from "@/components/sessions/meeting-link-status";
 import { SessionStatusBadge } from "@/components/sessions/session-status-badge";
 import { CancelSessionDialog } from "@/components/sessions/cancel-session-dialog";
 import { RescheduleSessionDialog } from "@/components/sessions/reschedule-session-dialog";
@@ -126,6 +127,7 @@ export default async function SessionDetailPage({ params }: Props) {
                 Join meeting
               </a>
             )}
+            <MeetingLinkStatus canRetry={viewerIsMentor} session={session} />
 
             {(session.status === "scheduled" || viewerIsMentor) && (
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">

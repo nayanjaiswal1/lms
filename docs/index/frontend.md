@@ -350,7 +350,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/org/settings/content-approval/actions.ts`: saveContentApprovalAction, approveReleaseAction, rejectReleaseAction, loadMorePendingAction
 - `frontend/app/(app)/org/settings/data/actions.ts`: requestOrgExportAction, saveRetentionAction
 - `frontend/app/(app)/org/settings/domains/actions.ts`: DomainActionState, addDomainAction, verifyDomainAction, toggleAutoJoinAction, removeDomainAction
-- `frontend/app/(app)/org/settings/integrations/actions.ts`: saveAIConnectorConfigAction
+- `frontend/app/(app)/org/settings/integrations/actions.ts`: saveAIConnectorConfigAction, connectMeetingProviderAction, disconnectMeetingProviderAction, setDefaultMeetingProviderAction
 - `frontend/app/(app)/org/settings/invites/actions.ts`: batchInviteAction, batchRevokeAction, batchResendAction, revokeInviteAction, loadMoreInvitesAction
 - `frontend/app/(app)/org/settings/jobs/[id]/actions.ts`: loadMoreOrgJobsAction, cancelJobAction, retryJobAction, pauseJobAction
 - `frontend/app/(app)/org/settings/labs/actions.ts`: LabSettings, saveLabSettingsAction
@@ -1337,6 +1337,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `credit-pack-card.tsx`: CreditPackCard
 - `credit-pack-manager.tsx`: CreditPackManager
 - `grant-credits-dialog.tsx`: GrantCreditsDialog
+- `meeting-link-status.tsx`: MeetingLinkStatus
 - `mentor-session-notes.tsx`: MentorSessionNotes
 - `reschedule-session-dialog.tsx`: RescheduleSessionDialog
 - `session-card.tsx`: SessionCard
@@ -1366,6 +1367,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `mcp-authorize-consent.tsx`: McpAuthorizeConsent
 - `mcp-connections-manager.tsx`: McpConnection, McpConnectionsManager
 - `mcp-onboard-button.tsx`: McpOnboardButton
+- `meeting-provider-row.tsx`: MeetingProviderRow
+- `meeting-providers-card.tsx`: MeetingProvidersCard
 - `mfa-card.tsx`: MfaStatus, MfaCard
 - `mfa-disable-form.tsx`: MfaDisableForm
 - `mfa-recovery-regenerate.tsx`: MfaRecoveryRegenerate
@@ -2016,6 +2019,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `local-datetime.ts`: toLocalInput
+- `meetings.ts`: MeetingProvider
 
 ### lib/mentoring/
 
@@ -2221,7 +2225,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `revision-content.ts`: getRevisionContent
 - `revision-plan.ts`: RevisionPlan, getRevisionPlan
 - `rewards.ts`: UserLevel, UserAchievement, UserRewardProfile, LeaderboardEntry, MyRankResponse, AwardResult, getMyRewardProfile, getLeaderboard, getMyRank
-- `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, saveCreditPackAction, grantSessionCreditsAction
+- `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, retryMeetingLinkAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, saveCreditPackAction, grantSessionCreditsAction
 - `set-cookie.ts`: forwardSetCookies
 - `signup.ts`: getSignupMode, getPendingAccessRequests, getAccessRequestNotify
 - `similarity-flags.ts`: getSimilarityFlags, getSimilarityFlag
