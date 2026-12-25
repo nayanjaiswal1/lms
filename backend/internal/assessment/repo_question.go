@@ -46,6 +46,18 @@ func (r *Repo) ListCategories(ctx context.Context, orgID string) ([]Category, er
 
 func (r *Repo) CreateQuestion(ctx context.Context, q Question, content json.RawMessage) (Question, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		q, err = CreateQuestionTx(ctx, tx, q, content)
+		return err
+	})
+	if err != nil {
+		return Question{}, fmt.Errorf("assessment.CreateQuestion: %w", err)
+	}
+	return q, nil
+}
+
+func CreateQuestionTx(ctx context.Context, tx pgx.Tx, q Question, content json.RawMessage) (Question, error) {
+	err := func() error {
 		row := tx.QueryRow(ctx,
 			`INSERT INTO questions
 			   (org_id, category_id, type, title, difficulty, default_points, tags, created_by)
@@ -63,9 +75,9 @@ func (r *Repo) CreateQuestion(ctx context.Context, q Question, content json.RawM
 			return fmt.Errorf("assessment: insert question version: %w", err)
 		}
 		return nil
-	})
+	}()
 	if err != nil {
-		return Question{}, fmt.Errorf("assessment.CreateQuestion: %w", err)
+		return Question{}, err
 	}
 	q.Content = content
 	q.Status = StatusActive

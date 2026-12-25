@@ -20,6 +20,10 @@ export async function resolveMessageAction(msgId: string, groupId: string): Prom
   return result;
 }
 
+export async function muteSenderAction(msgId: string, hours: number): Promise<ActionResult> {
+  return apiAction("POST", `/api/messages/${msgId}/mute-sender`, { hours });
+}
+
 export async function promoteFAQAction(
   msgId: string,
   input: { course_id: string; question: string; answer: string },

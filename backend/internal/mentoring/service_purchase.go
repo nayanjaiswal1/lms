@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/payments"
@@ -36,12 +37,18 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		return courses.CheckoutSession{}, courses.ErrNotFound
 	}
 
-	hasCompleted, err := s.repo.HasCompletedPurchase(ctx, req.UserID, req.CourseID)
-	if err != nil {
-		return courses.CheckoutSession{}, fmt.Errorf("mentoring.StartCheckout: %w", err)
-	}
-	if hasCompleted {
-		return courses.CheckoutSession{}, ErrAlreadyPurchased
+	if req.Gift != nil {
+		if err := s.checkGift(&req); err != nil {
+			return courses.CheckoutSession{}, err
+		}
+	} else {
+		hasCompleted, err := s.repo.HasCompletedPurchase(ctx, req.UserID, req.CourseID)
+		if err != nil {
+			return courses.CheckoutSession{}, fmt.Errorf("mentoring.StartCheckout: %w", err)
+		}
+		if hasCompleted {
+			return courses.CheckoutSession{}, ErrAlreadyPurchased
+		}
 	}
 
 	provider, err := s.providers.Get(req.Provider)
@@ -66,7 +73,7 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		}
 	}
 	quote := ppp.Quote{OriginalCents: course.PriceCents, AmountCents: course.PriceCents}
-	if s.pricing != nil {
+	if s.pricing != nil && req.Gift == nil {
 		if quote, err = s.pricing.QuoteCourse(ctx, req.OrgID, req.CourseID, course.PriceCents); err != nil {
 			return courses.CheckoutSession{}, fmt.Errorf("mentoring.StartCheckout: %w", err)
 		}
@@ -75,7 +82,13 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 	if price.DiscountType != ppp.DiscountTypeCoupon {
 		couponID, coupon = nil, nil
 	}
-	finalAmount := price.AmountCents
+	var tax billing.Quote
+	if s.billing != nil {
+		if tax, err = s.billing.CheckoutQuote(ctx, req.UserID, price.AmountCents); err != nil {
+			return courses.CheckoutSession{}, err
+		}
+	}
+	finalAmount := price.AmountCents + tax.TaxCents
 	discountCents = price.DiscountCents
 	var discountType, country *string
 	if price.DiscountType != "" {
@@ -86,7 +99,14 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 	}
 	originalCents := course.PriceCents
 
-	purchase, err := s.repo.GetLivePendingPurchase(ctx, req.UserID, req.CourseID, provider.Name(), couponID, finalAmount)
+	productType := productCourse
+	if req.Gift != nil {
+		productType = billing.ProductGift
+	}
+	purchase, err := Purchase{}, ErrNotFound
+	if req.Gift == nil {
+		purchase, err = s.repo.GetLivePendingPurchase(ctx, req.UserID, req.CourseID, provider.Name(), couponID, finalAmount)
+	}
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {
 			return courses.CheckoutSession{}, err
@@ -110,12 +130,21 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 				OrgID: req.OrgID, UserID: req.UserID, CourseID: req.CourseID,
 				AmountCents: finalAmount, DiscountCents: discountCents, Currency: s.currency,
 				Provider: provider.Name(), ProviderRef: newPendingProviderRef(), CouponID: couponID,
-				Country: country, AppliedPPPPercent: price.PPPPercent, OriginalAmountCents: &originalCents, DiscountType: discountType,
+				Country: country, AppliedPPPPercent: price.PPPPercent, OriginalAmountCents: &originalCents, DiscountType: discountType, ProductType: productType,
 			})
-			return pErr
+			if pErr != nil || req.Gift == nil {
+				return pErr
+			}
+			return s.billing.AddGiftTx(ctx, tx, purchase.ID, req.OrgID, req.CourseID, *req.Gift)
 		})
 		if txErr != nil {
 			return courses.CheckoutSession{}, txErr
+		}
+	}
+
+	if s.billing != nil {
+		if err := s.billing.AttachQuote(ctx, purchase.ID, tax); err != nil {
+			return courses.CheckoutSession{}, err
 		}
 	}
 
@@ -145,8 +174,18 @@ func (s *Service) StartCheckout(ctx context.Context, req courses.CheckoutRequest
 		PurchaseID: purchase.ID, Provider: provider.Name(), Status: PurchaseStatusPending,
 		RedirectURL: checkout.RedirectURL, ClientParams: checkout.ClientParams,
 		AmountCents: finalAmount, DiscountCents: discountCents, Currency: s.currency,
-		DiscountType: price.DiscountType, PPPPercent: price.PPPPercent,
+		DiscountType: price.DiscountType, PPPPercent: price.PPPPercent, TaxCents: tax.TaxCents,
 	}, nil
+}
+
+func (s *Service) checkGift(req *courses.CheckoutRequest) error {
+	if s.billing == nil {
+		return fmt.Errorf("%w: gifts are not available", ErrInvalid)
+	}
+	if req.CouponCode != "" {
+		return billing.FieldError{"coupon_code": "Coupons can't be used on gifts."}
+	}
+	return req.Gift.Validate()
 }
 
 func (s *Service) completeZeroTotalCheckout(ctx context.Context, purchase Purchase, discountCents int) (courses.CheckoutSession, error) {
@@ -212,6 +251,16 @@ func (s *Service) Refund(ctx context.Context, orgID, purchaseID string) error {
 		return &clientErr{msg: "purchase has no payment reference to refund"}
 	}
 
+	if p.ProductType == billing.ProductGift && s.billing != nil {
+		used, err := s.billing.GiftUsed(ctx, p.ID)
+		if err != nil {
+			return err
+		}
+		if used {
+			return &clientErr{msg: "this gift was already used, so it can't be refunded"}
+		}
+	}
+
 	provider, err := s.providers.Get(p.Provider)
 	if err != nil {
 		return fmt.Errorf("mentoring.Refund: %w", err)
@@ -224,7 +273,15 @@ func (s *Service) Refund(ctx context.Context, orgID, purchaseID string) error {
 	if !ok {
 		return &clientErr{msg: "only a completed purchase can be refunded"}
 	}
-	if err := provider.Refund(ctx, *p.PaymentRef, p.AmountCents); err != nil {
+	amount := p.AmountCents
+	if s.billing != nil {
+		credited, err := s.billing.Credited(ctx, p.ID)
+		if err != nil {
+			return err
+		}
+		amount -= credited
+	}
+	if err := provider.Refund(ctx, *p.PaymentRef, amount); err != nil {
 		return fmt.Errorf("mentoring.Refund: %w", err)
 	}
 
@@ -238,8 +295,14 @@ func (s *Service) revokePurchase(ctx context.Context, p Purchase, eventRowID str
 			return err
 		}
 		if transitioned {
-			if err := s.coursesRepo.RevokeEnrollmentTx(ctx, tx, p.UserID, p.CourseID); err != nil {
+			if err := s.revokeAccessTx(ctx, tx, p); err != nil {
 				return err
+			}
+			if s.billing != nil {
+				rest := func(credited int) int { return p.AmountCents - credited }
+				if _, err := s.billing.RefundedTx(ctx, tx, p.ID, rest); err != nil {
+					return err
+				}
 			}
 			if err := coupons.ReleaseTx(ctx, tx, p.ID); err != nil {
 				return err
@@ -251,6 +314,48 @@ func (s *Service) revokePurchase(ctx context.Context, p Purchase, eventRowID str
 		}
 		return nil
 	})
+}
+
+func (s *Service) revokeAccessTx(ctx context.Context, tx pgx.Tx, p Purchase) error {
+	owner := p.UserID
+	if p.ProductType == billing.ProductGift {
+		if s.billing == nil {
+			return nil
+		}
+		redeemedBy, err := s.billing.VoidGiftTx(ctx, tx, p.ID)
+		if err != nil || redeemedBy == nil {
+			return err
+		}
+		owner = *redeemedBy
+	}
+	return s.coursesRepo.RevokeEnrollmentTx(ctx, tx, owner, p.CourseID)
+}
+
+func (s *Service) partialRefund(ctx context.Context, p Purchase, ev payments.Event, eventRowID string) error {
+	if s.billing == nil || (p.Status != PurchaseStatusCompleted && p.Status != PurchaseStatusRefunding) {
+		return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
+	}
+	full := false
+	err := s.repo.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		full, err = s.billing.RefundedTx(ctx, tx, p.ID, func(credited int) int {
+			if ev.AmountIsTotal {
+				return ev.AmountCents - credited
+			}
+			return ev.AmountCents
+		})
+		if err != nil {
+			return err
+		}
+		return s.repo.MarkPaymentEventProcessedTx(ctx, tx, eventRowID, p.ID)
+	})
+	if err != nil {
+		return s.failEvent(ctx, eventRowID, "partial refund: "+err.Error(), err)
+	}
+	if full {
+		return s.revokePurchase(ctx, p, "")
+	}
+	return nil
 }
 
 func (s *Service) handleReversal(ctx context.Context, providerName string, ev payments.Event, eventRowID string) error {
@@ -265,7 +370,7 @@ func (s *Service) handleReversal(ctx context.Context, providerName string, ev pa
 		return s.failEvent(ctx, eventRowID, "lookup purchase for reversal: "+err.Error(), err)
 	}
 	if ev.AmountCents > 0 && ev.AmountCents < p.AmountCents {
-		return s.repo.MarkPaymentEventProcessed(ctx, eventRowID)
+		return s.partialRefund(ctx, p, ev, eventRowID)
 	}
 	if err := s.revokePurchase(ctx, p, eventRowID); err != nil {
 		return s.failEvent(ctx, eventRowID, "revoke purchase: "+err.Error(), err)
@@ -456,6 +561,18 @@ func (s *Service) confirmPurchase(ctx context.Context, p Purchase, paymentRef, e
 					return cErr
 				}
 			}
+		}
+
+		if s.billing != nil {
+			if txErr := s.billing.CompletedTx(ctx, tx, completed.ID); txErr != nil {
+				return txErr
+			}
+		}
+		if completed.ProductType == billing.ProductGift {
+			if eventRowID == "" {
+				return nil
+			}
+			return s.repo.MarkPaymentEventProcessedTx(ctx, tx, eventRowID, completed.ID)
 		}
 
 		enrolledBy := completed.UserID

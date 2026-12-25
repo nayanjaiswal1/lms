@@ -6,6 +6,8 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { Org } from "@/lib/orgs/types";
 import { OrgTypeCard } from "@/app/(app)/org/settings/org-type-card";
+import { getPlacementSettings } from "@/lib/adaptive/server";
+import { PlacementSettingsForm } from "@/app/(app)/org/settings/placement-settings-form";
 import { OrgBrandingCard } from "@/app/(app)/org/settings/org-branding-card";
 import { apiGet } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
@@ -57,7 +59,7 @@ export default async function OrgSettingsPage() {
     notFound();
   }
 
-  const org = await fetchOrg(orgId);
+  const [org, placement] = await Promise.all([fetchOrg(orgId), getPlacementSettings().catch(() => null)]);
   if (!org) notFound();
   const canManageSecurity = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY);
 
@@ -132,6 +134,15 @@ export default async function OrgSettingsPage() {
 
       <OrgBrandingCard logoUrl={org.logo_url} orgId={org.id} orgName={org.name} />
       <OrgTypeCard orgId={org.id} orgType={org.org_type} />
+      {placement && (
+        <div className="card-base flex flex-col gap-4 p-6">
+          <div>
+            <h2 className="font-medium">Placement tests</h2>
+            <p className="text-sm text-muted-foreground">Scores that decide a learner&apos;s level on a path, and how long they wait before a retake.</p>
+          </div>
+          <PlacementSettingsForm initial={placement} />
+        </div>
+      )}
 
       <div className="grid-responsive-2 gap-4">
         <Link

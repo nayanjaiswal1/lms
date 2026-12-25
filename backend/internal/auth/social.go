@@ -15,7 +15,6 @@ import (
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/platformsettings"
-	"github.com/mindforge/backend/internal/session"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
@@ -32,7 +31,16 @@ func oauthStateCookie(provider string) string { return "oauth_state_" + provider
 
 func oauthAgeCookie(provider string) string { return "oauth_age_" + provider }
 
-const oauthNonceCookie = "oauth_nonce"
+const (
+	oauthNonceCookie = "oauth_nonce"
+	exchangeTTL      = 2 * time.Minute
+)
+
+type exchangePayload struct {
+	OnboardingCompleted bool   `json:"onboarding_completed"`
+	NonceHash           string `json:"nonce_hash"`
+	Method              string `json:"method,omitempty"`
+}
 
 var errAgeDeclarationRequired = errors.New("age declaration required")
 
@@ -168,7 +176,17 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			return
 		}
 
-		userID, onboardingCompleted, err := h.findOrCreateSocialUser(r.Context(), provider, pUser, ageDeclared)
+		if required, err := h.ssoRequired(r.Context(), pUser.Email); err != nil || required {
+			if err != nil {
+				slog.Error("auth: oauth callback sso check", "error", err)
+				errRedirect("server_error")
+				return
+			}
+			errRedirect("sso_required")
+			return
+		}
+
+		userID, _, err := h.findOrCreateSocialUser(r.Context(), provider, pUser, ageDeclared)
 		if errors.Is(err, errAgeDeclarationRequired) {
 			errRedirect("age_required")
 			return
@@ -183,24 +201,9 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			return
 		}
 
-		exchangeToken := authtoken.RandomHex(32)
-
-		payload, err := json.Marshal(map[string]any{
-			"onboarding_completed": onboardingCompleted,
-			"nonce_hash":           authtoken.Hash(nonceCookie.Value),
-		})
+		exchangeToken, err := h.newExchangeToken(r.Context(), userID, authtoken.Hash(nonceCookie.Value), "social")
 		if err != nil {
-			slog.Error("auth: oauth callback marshal payload", "error", err)
-			errRedirect("server_error")
-			return
-		}
-		if _, err := h.pool.Exec(r.Context(),
-			`INSERT INTO auth_tokens (purpose, token_hash, user_id, payload, expires_at)
-			 VALUES ('oauth_exchange', $1, $2, $3, $4)`,
-			authtoken.Hash(exchangeToken), userID, payload,
-			time.Now().Add(2*time.Minute),
-		); err != nil {
-			slog.Error("auth: oauth callback insert exchange", "error", err)
+			slog.Error("auth: oauth callback exchange token", "error", err)
 			errRedirect("server_error")
 			return
 		}
@@ -235,10 +238,7 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Exchange failed.")
 		return
 	}
-	var payloadFields struct {
-		OnboardingCompleted bool   `json:"onboarding_completed"`
-		NonceHash           string `json:"nonce_hash"`
-	}
+	var payloadFields exchangePayload
 	if err := json.Unmarshal(payload, &payloadFields); err != nil {
 		slog.Error("auth: social exchange unmarshal payload", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Exchange failed.")
@@ -249,6 +249,10 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	onboardingCompleted := payloadFields.OnboardingCompleted
+	method := payloadFields.Method
+	if method == "" {
+		method = "social"
+	}
 
 	type userRow struct {
 		ID             string
@@ -272,7 +276,7 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.mfaGate(w, r, u.ID, "social", &onboardingCompleted) {
+	if !h.mfaGate(w, r, u.ID, method, &onboardingCompleted) {
 		return
 	}
 
@@ -282,7 +286,7 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		Email:          u.Email,
 		AvatarURL:      u.AvatarURL,
 		SessionVersion: u.SessionVersion,
-	}, "social", "social exchange", "Exchange failed.", &onboardingCompleted)
+	}, method, "social exchange", "Exchange failed.", &onboardingCompleted)
 	if !ok {
 		return
 	}
@@ -448,19 +452,8 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 			defer tx.Rollback(ctx) //nolint:errcheck
 
 			if !localVerified {
-				if _, err = tx.Exec(ctx,
-					`UPDATE users
-					 SET password_hash = NULL,
-					     email_verified = true,
-					     session_version = session_version + 1,
-					     updated_at = now()
-					 WHERE id = $1`,
-					userID,
-				); err != nil {
-					return "", false, fmt.Errorf("reclaim unverified account: %w", err)
-				}
-				if err = session.RevokeAllTokens(ctx, tx, userID); err != nil {
-					return "", false, fmt.Errorf("revoke unverified account sessions: %w", err)
+				if err = reclaimUnverified(ctx, tx, userID); err != nil {
+					return "", false, err
 				}
 			}
 

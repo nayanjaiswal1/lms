@@ -3,7 +3,6 @@ package courses
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/mindforge/backend/internal/authz"
-	"github.com/mindforge/backend/internal/middleware"
 )
 
 func (h *Handler) RegisterRoutes(r chi.Router) {
@@ -35,11 +34,14 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Put("/api/courses/{courseID}/revision-content", h.PutRevisionContent)
 		r.Get("/api/courses/{courseID}/geo-rules", h.GetGeoRules)
 		r.Put("/api/courses/{courseID}/geo-rules", h.PutGeoRules)
+		r.Get("/api/courses/{courseID}/access-rules", h.GetAccessRules)
+		r.Put("/api/courses/{courseID}/access-rules", h.PutAccessRules)
+		r.Get("/api/courses/{courseID}/seo", h.GetSEO)
+		r.Put("/api/courses/{courseID}/seo", h.PutSEO)
+		r.Post("/api/courses/{courseID}/lessons/import", h.ImportLessons)
 
 		r.Post("/api/upload", h.UploadAsset)
 		r.Post("/api/upload/course-asset", h.GetUploadURL)
-
-		r.With(middleware.Idempotency(h.repo.Pool())).Post("/api/course-outlines", h.GenerateOutline)
 
 		r.Post("/api/bundles", h.CreateBundle)
 		r.Patch("/api/bundles/{bundleID}", h.UpdateBundle)
@@ -106,5 +108,6 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 func (h *Handler) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/public/courses", h.ListPublicCourses)
 	r.Get("/api/public/courses/{slug}/tree", h.GetPublicCourseTree)
+	r.Get("/api/public/courses/{slug}/seo", h.GetPublicSEO)
 	r.Get("/api/public/courses/{slug}/modules/{moduleID}/translations", h.ListPublicModuleTranslations)
 }

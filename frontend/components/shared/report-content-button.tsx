@@ -22,6 +22,7 @@ import { FormSelectField } from "@nayanjaiswal1/kit/ui/form-select-field";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { CONTENT_REPORT_REASON_OPTIONS } from "@/lib/constants";
+import type { ReportableContent } from "@/lib/moderation/reportable";
 import { reportContentAction } from "@/app/actions/report-content-action";
 
 const reportSchema = z.object({
@@ -31,7 +32,7 @@ const reportSchema = z.object({
 type ReportInput = z.infer<typeof reportSchema>;
 
 interface ReportContentButtonProps {
-  contentType: "wiki_page" | "course_module";
+  contentType: ReportableContent;
   contentId: string;
   asMenuItem?: boolean;
 }

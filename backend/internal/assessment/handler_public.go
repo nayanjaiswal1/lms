@@ -104,7 +104,7 @@ func (h *Handler) StartPublicAttempt(w http.ResponseWriter, r *http.Request) {
 	}
 	studentQuestions := make([]StudentQuestion, 0, len(questions))
 	for _, q := range questions {
-		sq, err := toStudentView(q, optionSeed(a, att.ID))
+		sq, err := toStudentView(q, optionSeed(a, att.ID), att.ID)
 		if err != nil {
 			continue
 		}

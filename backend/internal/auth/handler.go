@@ -69,6 +69,7 @@ type Handler struct {
 	wa      *webauthn.WebAuthn
 	limiter *ratelimit.Limiter
 	vault   *secrets.Vault
+	ssoHTTP *http.Client
 }
 
 func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, vault *secrets.Vault) *Handler {
@@ -498,6 +499,10 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	if !u.EmailVerified {
 		httputil.WriteError(w, http.StatusForbidden, "Please verify your email before signing in.")
+		return
+	}
+
+	if !h.ssoGate(w, r, u.Email) {
 		return
 	}
 

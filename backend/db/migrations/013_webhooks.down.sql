@@ -1,0 +1,16 @@
+DROP TRIGGER IF EXISTS certificates_webhook ON public.certificates;
+DROP TRIGGER IF EXISTS purchases_webhook ON public.purchases;
+DROP TRIGGER IF EXISTS enrollments_webhook_completed ON public.enrollments;
+DROP TRIGGER IF EXISTS enrollments_webhook_created ON public.enrollments;
+DROP TRIGGER IF EXISTS module_progress_complete_course_update ON public.module_progress;
+DROP TRIGGER IF EXISTS module_progress_complete_course_insert ON public.module_progress;
+DROP FUNCTION IF EXISTS public.module_progress_complete_course();
+DROP FUNCTION IF EXISTS public.enrollment_open_modules(uuid, uuid);
+DROP FUNCTION IF EXISTS public.certificates_webhook();
+DROP FUNCTION IF EXISTS public.purchases_webhook();
+DROP FUNCTION IF EXISTS public.enrollments_webhook();
+DROP FUNCTION IF EXISTS public.webhook_course(uuid);
+DROP FUNCTION IF EXISTS public.webhook_user(uuid);
+DROP FUNCTION IF EXISTS public.emit_webhook_event(uuid, text, jsonb);
+DROP TABLE IF EXISTS public.webhook_deliveries;
+DROP TABLE IF EXISTS public.webhook_endpoints;

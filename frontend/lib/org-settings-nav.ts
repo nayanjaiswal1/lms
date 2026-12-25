@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Globe, Shield, ScrollText, Cpu, GitBranch, FlaskConical, BadgeCheck, Gauge, Database,
+  LayoutDashboard, Globe, Shield, ScrollText, Cpu, GitBranch, FlaskConical, BadgeCheck, Gauge, Database, Webhook, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -22,6 +22,8 @@ const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Domains",        href: ROUTES.ORG_SETTINGS_DOMAINS,      icon: Globe,           requiredPermission: MANAGE_SECURITY },
   { label: "Authentication", href: ROUTES.ORG_SETTINGS_AUTH,         icon: Shield,          requiredPermission: MANAGE_SECURITY },
   { label: "Integrations",   href: ROUTES.ORG_SETTINGS_INTEGRATIONS, icon: GitBranch,       requiredPermission: MANAGE_SECURITY },
+  { label: "Webhooks",       href: ROUTES.ORG_SETTINGS_WEBHOOKS,     icon: Webhook,         requiredPermission: MANAGE_SECURITY },
+  { label: "Revenue",        href: ROUTES.ORG_SETTINGS_REVENUE,      icon: Wallet,          requiredPermission: MANAGE_ORG },
   { label: "Data & retention", href: ROUTES.ORG_SETTINGS_DATA,    icon: Database,        requiredPermission: MANAGE_SECURITY },
   { label: "Labs",           href: ROUTES.ORG_SETTINGS_LABS,         icon: FlaskConical,    requiredPermission: MANAGE_ORG },
   { label: "Usage",          href: ROUTES.ORG_SETTINGS_USAGE,       icon: Gauge,           requiredPermission: MANAGE_ORG },

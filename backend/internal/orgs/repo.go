@@ -22,13 +22,6 @@ func NewRepo(pool *pgxpool.Pool, vault *secrets.Vault) *Repo {
 	return &Repo{pool: pool, vault: vault}
 }
 
-type AuthSettings struct {
-	SSOEnabled      *bool   `json:"sso_enabled,omitempty"`
-	OIDCIssuerURL   *string `json:"oidc_issuer_url,omitempty"`
-	OIDCClientID    *string `json:"oidc_client_id,omitempty"`
-	SAMLMetadataXML *string `json:"saml_metadata_xml,omitempty"`
-}
-
 type AIConnectorSettings struct {
 	Enabled *bool `json:"enabled,omitempty"`
 }
@@ -60,96 +53,6 @@ type SessionBookingSettings struct {
 	FeedbackRequired       *bool `json:"feedback_required,omitempty"`
 	MinSessionDurationMins *int  `json:"min_session_duration_mins,omitempty"`
 	MaxSessionDurationMins *int  `json:"max_session_duration_mins,omitempty"`
-}
-
-func (r *Repo) GetAuthSettings(ctx context.Context, orgID string) (*AuthSettings, error) {
-	var raw []byte
-	err := r.pool.QueryRow(ctx,
-		`SELECT COALESCE(auth, '{}'::jsonb) FROM org_settings WHERE org_id = $1`,
-		orgID,
-	).Scan(&raw)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("orgs: get auth settings: %w", err)
-	}
-
-	var settings AuthSettings
-	if len(raw) > 0 && string(raw) != "{}" {
-		if err := json.Unmarshal(raw, &settings); err != nil {
-			return nil, fmt.Errorf("orgs: unmarshal auth settings: %w", err)
-		}
-	}
-	return &settings, nil
-}
-
-func (r *Repo) UpsertAuthSettings(ctx context.Context, orgID string, settings *AuthSettings) error {
-	raw, err := json.Marshal(settings)
-	if err != nil {
-		return fmt.Errorf("orgs: marshal auth settings: %w", err)
-	}
-
-	_, err = r.pool.Exec(ctx,
-		`INSERT INTO org_settings (org_id, auth, updated_at)
-		 VALUES ($1, $2::jsonb, now())
-		 ON CONFLICT (org_id) DO UPDATE SET auth = EXCLUDED.auth, updated_at = now()`,
-		orgID, raw,
-	)
-	if err != nil {
-		return fmt.Errorf("orgs: upsert auth settings: %w", err)
-	}
-	return nil
-}
-
-func (r *Repo) GetOIDCSecret(ctx context.Context, orgID string) (string, error) {
-	var encryptedSecret []byte
-	var plaintextSecret *string
-
-	err := r.pool.QueryRow(ctx,
-		`SELECT oidc_client_secret_enc, oidc_client_secret
-		 FROM org_auth_config
-		 WHERE org_id = $1`,
-		orgID,
-	).Scan(&encryptedSecret, &plaintextSecret)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", nil
-		}
-		return "", fmt.Errorf("orgs: read oidc secret: %w", err)
-	}
-
-	if len(encryptedSecret) > 0 {
-		decrypted, err := r.vault.Decrypt(encryptedSecret)
-		if err != nil {
-			return "", fmt.Errorf("orgs: decrypt oidc secret: %w", err)
-		}
-		return string(decrypted), nil
-	}
-
-	if plaintextSecret != nil {
-		return *plaintextSecret, nil
-	}
-
-	return "", nil
-}
-
-func (r *Repo) SetOIDCSecret(ctx context.Context, orgID, secret string) error {
-	encrypted, err := r.vault.Encrypt([]byte(secret))
-	if err != nil {
-		return fmt.Errorf("orgs: encrypt oidc secret: %w", err)
-	}
-
-	_, err = r.pool.Exec(ctx,
-		`INSERT INTO org_auth_config (org_id, oidc_client_secret_enc, oidc_client_secret)
-		 VALUES ($1, $2, NULL)
-		 ON CONFLICT (org_id) DO UPDATE SET
-		   oidc_client_secret_enc = EXCLUDED.oidc_client_secret_enc,
-		   oidc_client_secret = NULL,
-		   updated_at = now()`,
-		orgID, encrypted,
-	)
-	if err != nil {
-		return fmt.Errorf("orgs: set oidc secret: %w", err)
-	}
-	return nil
 }
 
 func (r *Repo) BackfillOIDCSecrets(ctx context.Context) (int, error) {

@@ -16,7 +16,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-func (r *Repo) Record(ctx context.Context, userID string, visits []Visit) error {
+func (r *Repo) Record(ctx context.Context, orgID, userID string, visits []Visit) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("pagevisits: begin: %w", err)
@@ -33,6 +33,12 @@ func (r *Repo) Record(ctx context.Context, userID string, visits []Visit) error 
 			       last_visited_at = now()`,
 			userID, v.Path, v.Count)
 	}
+	for _, v := range visits {
+		batch.Queue(`SELECT record_product_event($1, 'page.viewed', $2, $3)`, orgID, v.Path, v.Count)
+	}
+	batch.Queue(
+		`INSERT INTO user_active_days (org_id, user_id, day) VALUES ($1, $2, (now() AT TIME ZONE 'UTC')::date)
+		 ON CONFLICT DO NOTHING`, orgID, userID)
 	batch.Queue(
 		`DELETE FROM user_page_visits
 		  WHERE user_id = $1

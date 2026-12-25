@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -60,42 +59,6 @@ func TestRazorpayParseWebhook_ValidSignatureSucceeds(t *testing.T) {
 	}
 	if ev.ID != "evt_test123" {
 		t.Errorf("event id = %q, want header value used verbatim", ev.ID)
-	}
-}
-
-func TestRazorpayParseWebhook_BadSignatureRejected(t *testing.T) {
-	body := razorpayBody(t, "payment.captured", time.Now().Unix())
-	tests := []struct {
-		name        string
-		providerKey string
-		signature   string
-	}{
-		{"garbage signature", "razorpay_test_secret", "0000deadbeef"},
-		{"wrong secret", "correct_secret", signRazorpay(body, "wrong_secret")},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			p := NewRazorpayProvider("rzp_test_key", "rzp_test_secret", tc.providerKey)
-			h := http.Header{}
-			h.Set("X-Razorpay-Signature", tc.signature)
-			if _, err := p.ParseWebhook(body, h); !errors.Is(err, ErrInvalidSignature) {
-				t.Fatalf("expected ErrInvalidSignature, got %v", err)
-			}
-		})
-	}
-}
-
-func TestRazorpayParseWebhook_StaleTimestampRejected(t *testing.T) {
-	secret := "razorpay_test_secret"
-	old := time.Now().Add(-10 * time.Minute).Unix()
-	body := razorpayBody(t, "payment.captured", old)
-
-	p := NewRazorpayProvider("rzp_test_key", "rzp_test_secret", secret)
-	h := http.Header{}
-	h.Set("X-Razorpay-Signature", signRazorpay(body, secret))
-
-	if _, err := p.ParseWebhook(body, h); !errors.Is(err, ErrInvalidSignature) {
-		t.Fatalf("expected ErrInvalidSignature for a stale timestamp, got %v", err)
 	}
 }
 

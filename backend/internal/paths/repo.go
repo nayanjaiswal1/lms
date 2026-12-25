@@ -72,7 +72,7 @@ var (
 const pathColumnsTpl = `{a}id, {a}name, {a}slug, {a}description, {a}category, {a}is_system, {a}created_by, {a}created_at, {a}updated_at,
 	COALESCE({a}source_path_ids, '{}'), {a}org_id, {a}is_public, {a}mode, {a}status, {a}goal_description,
 	{a}target_role, {a}skill_level, {a}timeframe_weeks, {a}focus_areas, {a}generation_error, {a}generated_at, {a}group_meta, {a}icon,
-	COALESCE({a}duration_days, {a}timeframe_weeks * 7)`
+	COALESCE({a}duration_days, {a}timeframe_weeks * 7), {a}shared_start_on::text`
 
 var (
 	pathColumns  = strings.ReplaceAll(pathColumnsTpl, "{a}", "")
@@ -82,7 +82,7 @@ var (
 func (s *Path) dest() []any {
 	return []any{&s.ID, &s.Name, &s.Slug, &s.Description, &s.Category, &s.IsSystem, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt,
 		&s.SourcePathIDs, &s.OrgID, &s.IsPublic, &s.Mode, &s.Status, &s.GoalDescription,
-		&s.TargetRole, &s.SkillLevel, &s.TimeframeWeeks, &s.FocusAreas, &s.GenerationError, &s.GeneratedAt, &s.GroupMeta, &s.Icon, &s.DurationDays}
+		&s.TargetRole, &s.SkillLevel, &s.TimeframeWeeks, &s.FocusAreas, &s.GenerationError, &s.GeneratedAt, &s.GroupMeta, &s.Icon, &s.DurationDays, &s.SharedStartOn}
 }
 
 func (s *Path) normalize() {
@@ -330,10 +330,11 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		     group_meta  = COALESCE($7, group_meta),
 		     target_role = CASE WHEN $9::text IS NULL THEN target_role ELSE NULLIF($9, '') END,
 		     skill_level = CASE WHEN $10::text IS NULL THEN skill_level ELSE NULLIF($10, '') END,
+		     shared_start_on = CASE WHEN $11::text IS NULL THEN shared_start_on ELSE NULLIF($11, '')::date END,
 		     updated_at  = now()
 		 WHERE id = $1
 		 RETURNING `+pathColumns,
-		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays, req.TargetRole, req.SkillLevel,
+		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays, req.TargetRole, req.SkillLevel, req.SharedStartOn,
 	)
 	s, err := scanPath(row)
 	if err != nil {
@@ -1021,7 +1022,7 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID string) ([]UserPathSumm
 }
 
 var subscribeSQL = `INSERT INTO user_paths (user_id, path_id, role, started_on)
-		 SELECT $1, s.id, 'subscriber', $3::date FROM paths s
+		 SELECT $1, s.id, 'subscriber', COALESCE(s.shared_start_on, $3::date) FROM paths s
 		 WHERE s.id = $2 AND ` + fmt.Sprintf(canViewSQL, 1) + `
 		 ON CONFLICT (user_id, path_id) DO NOTHING`
 

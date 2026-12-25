@@ -1,8 +1,8 @@
-export const SSO_PROVIDERS: { value: string; label: string; available?: false }[] = [
+export const SSO_PROVIDERS: { value: string; label: string }[] = [
   { value: "google",   label: "Google Workspace" },
   { value: "azure_ad", label: "Microsoft Azure AD" },
   { value: "okta",     label: "Okta" },
-  { value: "saml",     label: "SAML 2.0", available: false },
+  { value: "saml",     label: "SAML 2.0" },
   { value: "oidc",     label: "OpenID Connect" },
 ];
 

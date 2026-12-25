@@ -142,6 +142,7 @@ func renderQuestionContent(q canonical.Question) (string, error) {
 			Prompt: q.Prompt, Languages: q.Languages, StarterCode: q.StarterCode,
 			TimeLimitMs: defaultCodingTimeLimitMs, MemoryLimitKB: defaultCodingMemoryLimitKB,
 			TestCases: mapTestCases(q.TestCases),
+			Editorial: q.Editorial, Hints: q.Hints, HintPenaltyPct: q.HintPenaltyPct,
 		})
 
 	case "subjective":
@@ -151,6 +152,12 @@ func renderQuestionContent(q canonical.Question) (string, error) {
 				{Criterion: "Overall correctness", Weight: 1.0, Description: nonEmpty(q.Explanation, "Answer addresses the prompt accurately and completely.")},
 			},
 		})
+
+	case "fill_blank":
+		return sqlJSONB(q.FillBlank())
+
+	case "code_order":
+		return sqlJSONB(q.CodeOrder())
 
 	default:
 		return "", fmt.Errorf("unsupported question type %q", q.Type)

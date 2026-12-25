@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/redis/go-redis/v9"
 
@@ -43,6 +44,7 @@ type CheckoutRequest struct {
 	CourseID   string
 	Provider   string
 	CouponCode string
+	Gift       *billing.GiftInput
 }
 
 type CheckoutSession struct {
@@ -56,6 +58,7 @@ type CheckoutSession struct {
 	Currency      string            `json:"currency"`
 	DiscountType  string            `json:"discount_type,omitempty"`
 	PPPPercent    int               `json:"ppp_percent,omitempty"`
+	TaxCents      int               `json:"tax_cents"`
 }
 
 type PurchaseStatus struct {
@@ -150,8 +153,15 @@ func WriteModuleLocked(w http.ResponseWriter, err error) bool {
 	if !errors.As(err, &locked) {
 		return false
 	}
-	httputil.WriteErrorCodeWithData(w, http.StatusForbidden, "module_locked", "Complete the previous module to unlock this one.",
-		map[string]string{"unlocks_after_module_id": locked.BlockingModuleID})
+	message := locked.Reason
+	if message == "" {
+		message = "Complete the previous module to unlock this one."
+	}
+	data := map[string]string{"unlocks_after_module_id": locked.BlockingModuleID}
+	if locked.UnlocksAt != nil {
+		data["unlocks_at"] = locked.UnlocksAt.UTC().Format(time.RFC3339)
+	}
+	httputil.WriteErrorCodeWithData(w, http.StatusForbidden, "module_locked", message, data)
 	return true
 }
 
@@ -322,6 +332,10 @@ func (h *Handler) ListPublicCourses(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) GetPublicCourseTree(w http.ResponseWriter, r *http.Request) {
 	tree, err := h.repo.GetPublicCourseTreeBySlug(r.Context(), httputil.URLParam(r, "slug"))
 	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	if err := h.service.LockPublicTree(r.Context(), &tree); err != nil {
 		writeDomainError(w, err)
 		return
 	}

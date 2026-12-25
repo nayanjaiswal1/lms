@@ -247,3 +247,9 @@ SetNominee stores userID's nominee; nil clears it.
 
 normalizeNominee trims and validates a nominee payload. A nil or fully
 blank payload means "clear the nominee".
+
+## repo.go
+
+### retained tables
+
+earnings and payouts are financial records and stay after account erasure. session_attendance, homework_submissions and peer_reviews belong to the group's record; the author is anonymised with the user row.

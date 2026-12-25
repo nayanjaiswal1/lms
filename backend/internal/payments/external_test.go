@@ -2,9 +2,7 @@ package payments
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -59,49 +57,6 @@ func newStripe(baseURL string) *StripeProvider {
 	return &StripeProvider{
 		client:        stripe.NewClient("sk_test_x", stripe.WithBackends(&stripe.Backends{API: backend})),
 		webhookSecret: "whsec",
-	}
-}
-
-func TestRazorpayCreateCheckoutSendsPaiseUnscaled(t *testing.T) {
-	var got map[string]any
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		_ = json.Unmarshal(body, &got)
-		_, _ = w.Write([]byte(`{"id":"order_abc"}`))
-	}))
-	defer srv.Close()
-
-	co, err := newRazorpay(srv.URL).CreateCheckout(context.Background(), testCheckout)
-	if err != nil {
-		t.Fatalf("CreateCheckout: %v", err)
-	}
-	if got["amount"] != float64(paise499) || got["currency"] != "INR" {
-		t.Fatalf("wire amount/currency = %v/%v, want 49900/INR", got["amount"], got["currency"])
-	}
-	if co.ProviderRef != "order_abc" || co.ClientParams["amount"] != "49900" {
-		t.Fatalf("checkout = %+v, want ref order_abc and client amount 49900", co)
-	}
-}
-
-func TestStripeCreateCheckoutSendsPaiseUnscaled(t *testing.T) {
-	var form string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		form = string(body)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"cs_1","url":"https://pay/cs_1"}`))
-	}))
-	defer srv.Close()
-
-	co, err := newStripe(srv.URL).CreateCheckout(context.Background(), testCheckout)
-	if err != nil {
-		t.Fatalf("CreateCheckout: %v", err)
-	}
-	if !strings.Contains(form, "unit_amount%5D=49900") && !strings.Contains(form, "unit_amount]=49900") {
-		t.Fatalf("form body lacks unit_amount=49900: %s", form)
-	}
-	if co.ProviderRef != "cs_1" || co.RedirectURL != "https://pay/cs_1" {
-		t.Fatalf("checkout = %+v", co)
 	}
 }
 

@@ -36,8 +36,7 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, orgID string) string {
 	t.Helper()
 	var userID string
 	if err := pool.QueryRow(context.Background(),
-		`INSERT INTO users (email, name) VALUES ($1, 'Group Test User') RETURNING id`,
-		fmt.Sprintf("group-test-%d@"+testdomain.Domain, time.Now().UnixNano()),
+		`INSERT INTO users (email, name) VALUES ('group-test-' || gen_random_uuid() || '@`+testdomain.Domain+`', 'Group Test User') RETURNING id`,
 	).Scan(&userID); err != nil {
 		t.Fatalf("create user: %v", err)
 	}

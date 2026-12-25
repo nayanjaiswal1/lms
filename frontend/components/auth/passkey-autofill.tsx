@@ -46,8 +46,8 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
       router.push(result.redirectTo ?? ROUTES.DASHBOARD);
     })().catch((err: unknown) => {
       if (err instanceof Error && err.name === "AbortError") return;
-      if (err instanceof Error && err.name === "SecurityError") {
-        console.warn("[passkey] autofill unavailable on this address:", err);
+      if (err instanceof Error && (err.name === "SecurityError" || err.name === "NotSupportedError")) {
+        console.warn("[passkey] autofill unavailable here:", err);
         return;
       }
       console.error("[passkey] conditional sign-in failed:", err);

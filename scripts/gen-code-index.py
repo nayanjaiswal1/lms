@@ -30,6 +30,10 @@ TS_EXPORT_RE = re.compile(
     r"^export (?:default )?(?:async )?(?:function\*? |const |let |class |interface |type |enum )([A-Za-z_]\w*)",
     re.MULTILINE,
 )
+GO_ENV_RE = re.compile(r"(?:os\.Getenv|os\.LookupEnv|getEnv\w*)\(\s*\"([A-Z][A-Z0-9_]+)\"(?:\s*,\s*([^\n]*?)\))?")
+TS_ENV_RE = re.compile(r"process\.env\.([A-Z][A-Z0-9_]+)")
+SECRET_RE = re.compile(r"SECRET|PASS(WORD)?$|TOKEN$|API_KEY$|PRIVATE_KEY$|ENCRYPTION_KEY|ACCESS_KEY$|KEY_SECRET$|DATABASE_URL$|DB_URL$|REDIS_URL$|LLM_PROVIDERS")
+NOT_SECRET = {"TURNSTILE_SITE_KEY", "VAPID_PUBLIC_KEY", "STRIPE_PUBLISHABLE_KEY"}
 NOT_HANDLERS = {"http", "chi", "kitmw", "middleware", "apimiddleware", "authz", "captcha", "time", "fmt"}
 
 
@@ -186,6 +190,32 @@ def frontend_index() -> str:
     return "".join(lines), areas, folders
 
 
+def env_index() -> str:
+    found = {}
+    go_files = [f for d in ("internal", "cmd") for f in (BACKEND / d).rglob("*.go") if not f.name.endswith("_test.go")]
+    ts_files = [f for d in ("app", "lib", "components", "hooks") for f in (FRONTEND / d).rglob("*.ts*")
+                if not re.search(r"\.(test|spec)\.tsx?$", f.name)]
+    ts_files += sorted(FRONTEND.glob("*.ts"))
+    for f in sorted(go_files + ts_files):
+        text = f.read_text(encoding="utf-8")
+        hits = GO_ENV_RE.findall(text) if f.suffix == ".go" else [(n, "") for n in TS_ENV_RE.findall(text)]
+        for name, default in hits:
+            row = found.setdefault(name, {"default": "", "files": []})
+            row["default"] = row["default"] or default.strip()
+            if rel(f) not in row["files"]:
+                row["files"].append(rel(f))
+    lines = [HEADER, "# Environment variables\n\n",
+             "Every variable the backend and frontend read, taken from the code. Secret means it goes in the "
+             "Kubernetes Secret or a git-ignored `.env`, never in the repo. Why each one exists: "
+             "[ENV_VARS.md](../../ENV_VARS.md).\n\n| Variable | Secret | Default in code | Read in |\n|---|---|---|---|\n"]
+    for name, row in sorted(found.items()):
+        secret = "yes" if SECRET_RE.search(name) and name not in NOT_SECRET else ""
+        default = f"`{row['default']}`".replace("|", "\\|") if row["default"] else ""
+        more = f" +{len(row['files']) - 1}" if len(row["files"]) > 1 else ""
+        lines.append(f"| `{name}` | {secret} | {default} | `{row['files'][0]}`{more} |\n")
+    return "".join(lines)
+
+
 def overview(packages, areas, folders) -> str:
     lines = [HEADER, "# Code index\n\n",
              "Start here instead of crawling the tree. This page is small enough to read whole; the two detail files "
@@ -194,6 +224,7 @@ def overview(packages, areas, folders) -> str:
              "file with its exported types and funcs, and the tables each package queries.\n",
              "- [frontend.md](frontend.md): every page (`URL` · file), route handler and server action, then every "
              "component, lib module and hook with its exports.\n",
+             "- [env.md](env.md): every environment variable the code reads, with secrets marked.\n",
              "- Why code is the way it is: `docs/code-notes/`. Feature flows end to end: `docs/flow-map.md`.\n\n",
              "Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### knowledge' -A20 "
              "docs/index/backend.md`, `grep -n '/settings/privacy' docs/index/frontend.md`.\n\n",
@@ -212,7 +243,7 @@ def main() -> int:
     backend, packages = backend_index()
     frontend, areas, folders = frontend_index()
     outputs = {OUT / "README.md": overview(packages, areas, folders), OUT / "backend.md": backend,
-               OUT / "frontend.md": frontend}
+               OUT / "frontend.md": frontend, OUT / "env.md": env_index()}
     if "--check" in sys.argv:
         stale = [rel(p) for p, body in outputs.items() if not p.exists() or p.read_text(encoding="utf-8") != body]
         if stale:

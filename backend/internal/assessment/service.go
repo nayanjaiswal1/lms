@@ -170,7 +170,7 @@ func (s *Service) StartAttempt(ctx context.Context, orgID, userID, assessmentID 
 	}
 	att.ActiveSessionToken = &token
 
-	views, err := buildStudentViews(questions, order, optionSeed(a, att.ID))
+	views, err := buildStudentViews(questions, order, optionSeed(a, att.ID), att.ID)
 	if err != nil {
 		return AttemptView{}, fmt.Errorf("assessment.StartAttempt: %w", err)
 	}
@@ -234,7 +234,7 @@ func (s *Service) attemptState(ctx context.Context, att Attempt, a Assessment) (
 		}
 	}
 
-	return buildStudentViews(questions, order, optionSeed(a, att.ID))
+	return buildStudentViews(questions, order, optionSeed(a, att.ID), att.ID)
 }
 
 func (s *Service) SaveAnswer(ctx context.Context, userID, attemptID, sessionToken, assessmentQuestionID string, answer json.RawMessage, transcript *string, timeSpent int) error {
@@ -357,8 +357,8 @@ func (s *Service) SubmitPublicAttempt(ctx context.Context, token string, answers
 	for i, q := range questions {
 		maxScore += q.Points
 		switch q.Type {
-		case QuestionTypeMCQ:
-			_, pts, gradeErr := gradeMCQ(q.Content, raw[q.ID], q.Points)
+		case QuestionTypeMCQ, QuestionTypeFillBlank, QuestionTypeCodeOrder:
+			_, pts, gradeErr := gradeObjective(q.Type, q.Content, raw[q.ID], q.Points)
 			if gradeErr == nil {
 				totalScore += pts
 			}
@@ -421,8 +421,8 @@ func (s *Service) finalizeSubmit(ctx context.Context, orgID, userID, attemptID s
 	for _, ans := range answers {
 		maxScore += ans.MaxPoints
 		switch ans.Type {
-		case QuestionTypeMCQ:
-			correct, pts, gErr := gradeMCQ(ans.Content, ans.Answer, ans.MaxPoints)
+		case QuestionTypeMCQ, QuestionTypeFillBlank, QuestionTypeCodeOrder:
+			correct, pts, gErr := gradeObjective(ans.Type, ans.Content, ans.Answer, ans.MaxPoints)
 			if gErr != nil {
 				return Attempt{}, false, gErr
 			}
@@ -519,7 +519,7 @@ func (s *Service) maybeCreateSRSCards(ctx context.Context, userID string, answer
 			continue
 		}
 
-		if ans.Type != QuestionTypeMCQ && ans.Type != QuestionTypeCoding {
+		if !isObjective(ans.Type) && ans.Type != QuestionTypeCoding {
 			continue
 		}
 
@@ -569,6 +569,8 @@ func srsBack(ans AnswerRow) string {
 			return c.Prompt
 		}
 		return "Review the problem statement and solution."
+	case QuestionTypeFillBlank, QuestionTypeCodeOrder:
+		return objectiveSRSBack(ans)
 	default:
 		return "Review this question."
 	}
@@ -643,7 +645,7 @@ func breachedHardCap(p ProctoringConfig, tally EventTally) bool {
 	return false
 }
 
-func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleSeed string) ([]StudentQuestion, error) {
+func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleSeed, attemptID string) ([]StudentQuestion, error) {
 	byID := make(map[string]AssessmentQuestion, len(questions))
 	for _, q := range questions {
 		byID[q.ID] = q
@@ -655,7 +657,7 @@ func buildStudentViews(questions []AssessmentQuestion, order []string, shuffleSe
 		if !ok {
 			continue
 		}
-		view, err := toStudentView(q, shuffleSeed)
+		view, err := toStudentView(q, shuffleSeed, attemptID)
 		if err != nil {
 			return nil, fmt.Errorf("assessment.buildStudentViews: %w", err)
 		}

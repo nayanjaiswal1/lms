@@ -29,6 +29,7 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(perms, PermModerate))
 		r.Post("/api/messages/{msgID}/resolve", rt.handler.ResolveMessage)
+		r.Post("/api/messages/{msgID}/mute-sender", rt.handler.MuteSender)
 		r.Post("/api/messages/{msgID}/pin", rt.handler.PinMessage)
 		r.Post("/api/messages/{msgID}/promote-faq", rt.handler.PromoteToFAQ)
 		r.Put("/api/courses/{courseID}/faqs/order", rt.handler.ReorderFAQs)

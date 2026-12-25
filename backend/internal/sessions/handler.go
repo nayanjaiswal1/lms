@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -15,14 +16,15 @@ type Handler struct {
 }
 
 var domainErrors = map[error]httputil.ErrSpec{
-	ErrNotFound:            {Status: http.StatusNotFound, Message: "Not found."},
-	ErrForbidden:           {Status: http.StatusForbidden, Message: "You do not have permission to do that."},
-	ErrBookingDisabled:     {Status: http.StatusForbidden, Message: "Session booking is turned off for your organization."},
-	ErrSlotTaken:           {Status: http.StatusConflict, Message: "That slot was just booked by someone else. Pick another time."},
-	ErrInsufficientCredits: {Status: http.StatusPaymentRequired, Message: "You have no session credits left. Buy a pack to book another session."},
-	ErrTooManyUpcoming:     {Status: http.StatusConflict, Message: "You have reached the limit of upcoming sessions. Complete or cancel one first."},
-	ErrFreePackClaimed:     {Status: http.StatusConflict, Message: "You have already claimed this free pack."},
-	ErrInvalid:             {Status: http.StatusUnprocessableEntity},
+	ErrNotFound:              {Status: http.StatusNotFound, Message: "Not found."},
+	ErrForbidden:             {Status: http.StatusForbidden, Message: "You do not have permission to do that."},
+	ErrBookingDisabled:       {Status: http.StatusForbidden, Message: "Session booking is turned off for your organization."},
+	ErrSlotTaken:             {Status: http.StatusConflict, Message: "That slot was just booked by someone else. Pick another time."},
+	ErrInsufficientCredits:   {Status: http.StatusPaymentRequired, Message: "You have no session credits left. Buy a pack to book another session."},
+	ErrTooManyUpcoming:       {Status: http.StatusConflict, Message: "You have reached the limit of upcoming sessions. Complete or cancel one first."},
+	ErrFreePackClaimed:       {Status: http.StatusConflict, Message: "You have already claimed this free pack."},
+	billing.ErrAddressNeeded: {Status: http.StatusUnprocessableEntity, Message: "Add your billing address on the Invoices page in settings first."},
+	ErrInvalid:               {Status: http.StatusUnprocessableEntity},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")

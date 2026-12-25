@@ -360,3 +360,9 @@ the enrolled course page is the paths list over a course's sections (components/
 account-actions: the switch response sets session cookies and its body feeds resolveLoginDestination, so the raw Response is needed.
 org-reports/export, org-assignments/export: the response is a streamed text/csv download, not a JSON envelope.
 org-data: the response is a streamed application/zip download, not a JSON envelope.
+
+## next.config.ts
+
+### `turbopack.resolveAlias["monaco-vim"]`
+
+The package's main file loads Monaco through an AMD-only path that fails the production build. The UMD file is the same code already bundled.

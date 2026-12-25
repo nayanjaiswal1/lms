@@ -11,7 +11,10 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { startPublicAttemptAction, submitPublicAttemptAction } from "@/lib/public/actions";
-import type { PublicTestInfo, PublicQuestion, PublicSubmitResult } from "@/lib/server/public";
+import type { PublicAnswer, PublicTestInfo, PublicQuestion, PublicSubmitResult } from "@/lib/server/public";
+import { CodeOrderQuestion } from "@/components/shared/code-order-question";
+import { FillBlankQuestion } from "@/components/shared/fill-blank-question";
+import { isAnswered } from "@/lib/assessments/use-answers";
 import { InlineText } from "@/components/shared/prompt-renderer";
 
 interface Props {
@@ -96,21 +99,18 @@ function TestRunner({
   meta: SessionMeta;
   onDone: (result: PublicSubmitResult) => void;
 }) {
-  const [answers, setAnswers] = React.useState<Record<string, string[]>>({});
+  const [answers, setAnswers] = React.useState<Record<string, PublicAnswer>>({});
   const [submitting, setSubmitting] = React.useState(false);
   const [index, setIndex] = React.useState(0);
   const q = questions[index];
 
   const toggle = (aqId: string, optionId: string, multiple: boolean) => {
     setAnswers((prev) => {
-      const current = prev[aqId] ?? [];
-      if (multiple) {
-        return {
-          ...prev,
-          [aqId]: current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId],
-        };
-      }
-      return { ...prev, [aqId]: [optionId] };
+      const saved = prev[aqId];
+      const current = saved && "selected" in saved ? saved.selected : [];
+      if (!multiple) return { ...prev, [aqId]: { selected: [optionId] } };
+      const selected = current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId];
+      return { ...prev, [aqId]: { selected } };
     });
   };
 
@@ -128,8 +128,9 @@ function TestRunner({
   if (!q) return null;
 
   const isMultiple = q.content.multiple ?? false;
-  const selected = answers[q.assessment_question_id] ?? [];
-  const answeredCount = Object.values(answers).filter((a) => a.length > 0).length;
+  const answer = answers[q.assessment_question_id];
+  const selected = answer && "selected" in answer ? answer.selected : [];
+  const answeredCount = Object.values(answers).filter(isAnswered).length;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -152,12 +153,12 @@ function TestRunner({
       <main className="page-container flex flex-1 flex-col gap-6 py-8">
         <div className="flex flex-wrap gap-2">
           {questions.map((question, i) => {
-            const isAnswered = (answers[question.assessment_question_id]?.length ?? 0) > 0;
+            const done = isAnswered(answers[question.assessment_question_id]);
             return (
               <Button className={`flex h-8 w-8 items-center justify-center rounded-md border text-sm font-medium transition-colors duration-fast ease-smooth ${
                   i === index
                     ? "border-primary bg-primary text-primary-foreground"
-                    : isAnswered
+                    : done
                       ? "border-primary/30 bg-primary/10 text-primary"
                       : "border-border bg-muted text-muted-foreground hover:border-primary/50"
                 }`}
@@ -179,7 +180,25 @@ function TestRunner({
             </span>
             <span className="text-xs text-muted-foreground">{q.points} pt{q.points !== 1 ? "s" : ""}</span>
           </div>
-          <p className="mt-3 text-base font-medium leading-relaxed"><InlineText text={q.content.prompt} /></p>
+          {q.type === "fill_blank" ? (
+            <FillBlankQuestion
+              blankCount={q.content.blank_count ?? 0}
+              id={q.assessment_question_id}
+              prompt={q.content.prompt}
+              values={answer && "blanks" in answer ? answer.blanks : []}
+              onChange={(blanks) => setAnswers((prev) => ({ ...prev, [q.assessment_question_id]: { blanks } }))}
+            />
+          ) : q.type === "code_order" ? (
+            <CodeOrderQuestion
+              blocks={q.content.blocks ?? []}
+              key={q.assessment_question_id}
+              order={answer && "order" in answer ? answer.order : []}
+              prompt={q.content.prompt}
+              onChange={(order) => setAnswers((prev) => ({ ...prev, [q.assessment_question_id]: { order } }))}
+            />
+          ) : (
+            <p className="mt-3 text-base font-medium leading-relaxed"><InlineText text={q.content.prompt} /></p>
+          )}
           {isMultiple && (
             <p className="mt-1 text-xs text-muted-foreground">Select all that apply.</p>
           )}

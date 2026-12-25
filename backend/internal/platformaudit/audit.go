@@ -32,6 +32,7 @@ const (
 	TargetEmailLog         = "email_log"
 	TargetEmailSuppression = "email_suppression"
 	TargetAIBudget         = "ai_budget"
+	TargetExperiment       = "experiment"
 )
 
 type Entry struct {

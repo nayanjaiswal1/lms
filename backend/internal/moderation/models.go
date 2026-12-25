@@ -5,11 +5,17 @@ import "time"
 const (
 	ContentWikiPage     = "wiki_page"
 	ContentCourseModule = "course_module"
+	ContentGroupMessage = "group_message"
+	ContentThread       = "discussion_thread"
+	ContentReply        = "discussion_reply"
 )
 
 var validContentTypes = map[string]struct{}{
 	ContentWikiPage:     {},
 	ContentCourseModule: {},
+	ContentGroupMessage: {},
+	ContentThread:       {},
+	ContentReply:        {},
 }
 
 func IsValidContentType(contentType string) bool {

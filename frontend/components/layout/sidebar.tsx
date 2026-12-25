@@ -62,8 +62,9 @@ export function Sidebar({ user }: Props) {
         className={cn("app-sidebar transition-[width] duration-normal ease-smooth", collapsed && "w-16")}
       >
         <div className={cn("flex items-center px-5 py-4 border-b border-sidebar-border overflow-hidden", collapsed && "justify-center px-3")}>
-          <Link aria-label="Go to dashboard" href={ROUTES.DASHBOARD}>
+          <Link href={ROUTES.DASHBOARD}>
             <BrandMark showName={!collapsed} />
+            <span className="sr-only">Go to dashboard</span>
           </Link>
           {user && !collapsed && (
             <div className="ml-auto flex items-center">

@@ -710,16 +710,7 @@ LabsSettings represents org_settings.labs namespace.
 
 SessionBookingSettings represents org_settings.session_booking namespace.
 
-### `func (Repo) GetAuthSettings`
 
-─── AuthSettings accessors ───────────────────────────────────────────────
-
-GetAuthSettings reads the auth namespace from org_settings, returning
-zero-value AuthSettings when the row or column is empty.
-
-### `func (Repo) UpsertAuthSettings`
-
-UpsertAuthSettings writes the auth namespace, creating org_settings row if needed.
 
 ### `func (Repo) GetOIDCSecret`
 
@@ -732,11 +723,6 @@ no secret is configured.
 
 Prefer encrypted, fallback to plaintext.
 
-### `func (Repo) SetOIDCSecret`
-
-SetOIDCSecret encrypts and writes the OIDC client secret to oidc_client_secret_enc.
-Creates org_auth_config row if needed. Clears the plaintext column to encourage
-backfill (though backfill is async).
 
 ### `func (Repo) BackfillOIDCSecrets`
 
@@ -878,17 +864,7 @@ ssoProviderUnavailable lists providers the DB constraint allows but that no
 login flow implements yet. SAML: org_auth_config.saml_metadata_xml is kept
 for the future SP flow, but nothing reads it, so it cannot be selected.
 
-### `func validateSSOProvider`
 
-validateSSOProvider rejects a provider that has no working login flow.
-nil (leave unchanged) and unknown values pass: the DB check constraint owns
-the allowed set.
-
-## sso_provider_test.go
-
-### `func TestUpdateAuthConfig_RejectsSAML`
-
-SAML must be refused before the change gate, so nothing is stored or queued.
 
 ## types.go
 

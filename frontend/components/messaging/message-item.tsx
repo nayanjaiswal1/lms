@@ -5,9 +5,13 @@ import { useState } from "react";
 import { Pin, CheckCircle2, ThumbsUp, Star } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
-import { resolveMessageAction, promoteFAQAction } from "@/lib/messaging/actions";
+import { toast } from "sonner";
+import { ReportContentButton } from "@/components/shared/report-content-button";
+import { muteSenderAction, resolveMessageAction, promoteFAQAction } from "@/lib/messaging/actions";
 import { MessageCompose } from "@/components/messaging/message-compose";
 import type { GroupMessage } from "@/lib/server/messaging";
+
+const MUTE_HOURS = 24;
 
 interface MessageItemProps {
   message: GroupMessage;
@@ -24,6 +28,21 @@ export function MessageItem({ message, groupId, isStaff, courseId }: MessageItem
 
   async function handleResolve() {
     await resolveMessageAction(message.id, groupId);
+  }
+
+  async function handleMute(hours: number) {
+    const result = await muteSenderAction(message.id, hours);
+    if (result.error) {
+      toast.error(result.error);
+      return;
+    }
+    if (hours === 0) {
+      toast.success(`${message.sender_name} can post again.`);
+      return;
+    }
+    toast.success(`${message.sender_name} can't post here for ${MUTE_HOURS} hours.`, {
+      action: { label: "Undo", onClick: () => void handleMute(0) },
+    });
   }
 
   async function handlePromoteFAQ() {
@@ -96,6 +115,12 @@ export function MessageItem({ message, groupId, isStaff, courseId }: MessageItem
               Resolve
             </Button>
           )}
+          {isStaff && (
+            <Button className="touch-target text-sm" size="sm" variant="ghost" onClick={() => void handleMute(MUTE_HOURS)}>
+              Mute sender
+            </Button>
+          )}
+          <ReportContentButton contentId={message.id} contentType="group_message" />
           {isStaff && courseId && (
             <Button className="touch-target text-sm" size="sm" variant="ghost" onClick={handlePromoteFAQ}>
               → FAQ

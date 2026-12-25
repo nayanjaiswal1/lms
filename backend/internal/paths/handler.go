@@ -264,6 +264,14 @@ func (h *Handler) UpdatePath(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	if req.SharedStartOn != nil && *req.SharedStartOn != "" {
+		if _, err := time.Parse(time.DateOnly, *req.SharedStartOn); err != nil {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+				"shared_start_on": "shared_start_on must be a date as YYYY-MM-DD.",
+			})
+			return
+		}
+	}
 	if fields := validateIcons(req.Icon, req.GroupIcons); len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return

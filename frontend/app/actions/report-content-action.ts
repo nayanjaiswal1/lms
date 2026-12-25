@@ -1,9 +1,10 @@
 "use server";
 
+import type { ReportableContent } from "@/lib/moderation/reportable";
 import { apiAction, type ActionResult } from "@/lib/server/api";
 
 export async function reportContentAction(
-  contentType: "wiki_page" | "course_module",
+  contentType: ReportableContent,
   contentId: string,
   reason: string,
   description: string,

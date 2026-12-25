@@ -3,7 +3,7 @@ import { Lock } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
-import { EnrollButton } from "./enroll-button";
+import { EnrollCta } from "./enroll-cta";
 import { PurchaseCourseButton } from "./purchase-course-button";
 
 interface NotEnrolledNoticeProps {
@@ -21,11 +21,12 @@ export function NotEnrolledNotice({ course, feature }: NotEnrolledNoticeProps) {
       </p>
       <div className="w-full max-w-xs">
         {course.is_free ? (
-          <EnrollButton courseId={course.id} title={course.title} />
+          <EnrollCta courseId={course.id} title={course.title} />
         ) : (
           <PurchaseCourseButton
             courseId={course.id}
             courseSlug={course.slug}
+            fullPriceCents={course.price_cents}
             priceCents={course.regional_price?.amount_cents ?? course.price_cents}
             title={course.title}
           />

@@ -3,12 +3,13 @@ import { getCourseFAQs } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-export type CourseTab = "content" | "revision" | "faq" | "reviews";
+export type CourseTab = "content" | "revision" | "faq" | "discussions" | "reviews";
 
 const TABS: { value: CourseTab; label: string; href: (slug: string) => string }[] = [
   { value: "content", label: "Content", href: ROUTES.course },
   { value: "revision", label: "Revision", href: ROUTES.courseRevision },
   { value: "faq", label: "FAQ", href: ROUTES.courseFaq },
+  { value: "discussions", label: "Discussions", href: ROUTES.courseDiscussions },
   { value: "reviews", label: "Reviews", href: ROUTES.courseReviews },
 ];
 

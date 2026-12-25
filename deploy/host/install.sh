@@ -11,6 +11,10 @@ RANCHER=/etc/rancher/k3s
 restart_k3s=false
 
 install -m 0755 "$SRC/mindforge-docker-prune.sh" "$SRC/mindforge-sync-registry.sh" /usr/local/sbin/
+# The backup and drill run from an installed copy, so moving or cleaning a checkout cannot stop them.
+install -d /usr/local/lib/mindforge
+install -m 0755 "$SRC/../../scripts/backup-db.sh" "$SRC/../../scripts/restore-drill-k8s.sh" "$SRC/../../scripts/lib-backup-k8s.sh" /usr/local/lib/mindforge/
+rm -f /usr/local/sbin/mindforge-backup-db.sh
 install -m 0644 "$SRC"/mindforge-*.service "$SRC"/mindforge-*.timer /etc/systemd/system/
 
 install -d "$RANCHER/config.yaml.d"

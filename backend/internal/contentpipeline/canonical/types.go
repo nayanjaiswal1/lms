@@ -41,6 +41,12 @@ type QuizTestCase struct {
 	Weight   float64 `yaml:"weight"`
 }
 
+type QuizBlank struct {
+	Answers       []string `yaml:"answers"`
+	CaseSensitive bool     `yaml:"case_sensitive"`
+	Tolerance     *float64 `yaml:"tolerance"`
+}
+
 type Question struct {
 	IDKey       string            `yaml:"id_key"`
 	Type        string            `yaml:"type"`
@@ -53,6 +59,14 @@ type Question struct {
 	Languages   []string          `yaml:"languages"`
 	StarterCode map[string]string `yaml:"starter_code"`
 	TestCases   []QuizTestCase    `yaml:"test_cases"`
+
+	Blanks   []QuizBlank `yaml:"blanks,omitempty"`
+	Language string      `yaml:"language,omitempty"`
+	Blocks   []string    `yaml:"blocks,omitempty"`
+
+	Editorial      string   `yaml:"editorial,omitempty"`
+	Hints          []string `yaml:"hints,omitempty"`
+	HintPenaltyPct int      `yaml:"hint_penalty_pct,omitempty"`
 }
 
 type Quiz struct {

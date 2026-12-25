@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Plus, Users, Wrench } from "lucide-react";
+import { Plus, Sparkles, Users, Wrench } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getCourseDetailBySlug, type StudentProgressRow } from "@/lib/server/courses";
@@ -15,6 +15,7 @@ import { CourseDocsToggle } from "@/components/courses/course-docs-toggle";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { isAIDraftingAvailable } from "@/lib/ai-drafts/server";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
@@ -48,6 +49,7 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
   ]);
   if (!tree) notFound();
   const docsSpace = wikiSpaces.find((s) => s.course_id === id) ?? null;
+  const canDraftQuestions = myPerms.includes(PERMISSIONS.ASSESSMENTS.MANAGE_QUESTIONS) && (await isAIDraftingAvailable().catch(() => false));
   const canComposeLabs = myPerms.includes(PERMISSIONS.LABAUTHOR.COMPOSE);
 
   const totalStudents = progress.length;
@@ -123,6 +125,16 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
                           )}
                           {mod.type === "notes" && mod.copied_from_module_id && (
                             <Badge className="shrink-0" variant="secondary">Copied from library</Badge>
+                          )}
+                          {mod.type === "notes" && canDraftQuestions && (
+                            <Link
+                              aria-label={`Draft questions from ${mod.title} with AI`}
+                              className="flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                              href={ROUTES.aiDraftForLesson(mod.id, mod.title)}
+                            >
+                              <Sparkles aria-hidden className="h-3.5 w-3.5" />
+                              Draft questions
+                            </Link>
                           )}
                           {mod.type === "notes" && (
                             <ModuleLabAttach currentLabId={mod.lab_id ?? null} moduleId={mod.id} options={labOptions} />

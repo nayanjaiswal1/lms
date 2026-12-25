@@ -37,6 +37,10 @@ const (
 	AccountLinked          = "account_linked"
 	AccountSwitched        = "account_switched"
 	AccountUnlinked        = "account_unlinked"
+	SSOLogin               = "sso_login"
+	SSOCreated             = "sso_jit_create"
+	SSOLinked              = "sso_link"
+	SSORejected            = "sso_reject"
 	emitWriteTimeout       = 5 * time.Second
 )
 

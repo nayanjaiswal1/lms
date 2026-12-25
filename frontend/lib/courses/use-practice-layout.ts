@@ -6,7 +6,7 @@ import type { PracticeSettings } from "@/lib/courses/practice-settings";
 
 export type PracticeArrangement = PracticeSettings["practice_layout"];
 
-export type PracticeSideTab = "description" | "submissions";
+export type PracticeSideTab = "description" | "editorial" | "submissions";
 
 export interface PracticeLayout {
   sideTab: PracticeSideTab;

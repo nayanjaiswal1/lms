@@ -38,7 +38,7 @@ export default async function MentorConversationChatPage({ params }: Props) {
 
       <MessageThread conversationId={conversationId} currentUserId={currentUser?.id} page={page} />
 
-      <TicketComposer action={sendConversationMessageAction} placeholder="Write a message…" ticketId={conversationId} />
+      <TicketComposer action={sendConversationMessageAction} placeholder="Write a message…" sendsTyping ticketId={conversationId} />
     </div>
   );
 }

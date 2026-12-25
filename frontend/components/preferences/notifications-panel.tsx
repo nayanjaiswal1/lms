@@ -9,6 +9,8 @@ import { NotificationChannelMatrix } from "@/components/preferences/notification
 import { PrefRow } from "@/components/preferences/pref-row"
 import { QuietHoursRow } from "@/components/preferences/quiet-hours-row"
 import { useHideKnowledgeChecks, useSetHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings"
+import { usePermissions } from "@/lib/auth/permissions"
+import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { FEATURES } from "@/lib/features"
 import { NOTIFICATION_LABELS } from "@/lib/constants"
 import type { PreferenceValues } from "@/lib/preferences/types"
@@ -42,6 +44,7 @@ function Toggle({ id, label, description, checked, onCheckedChange }: ToggleProp
 
 export function NotificationsPanel({ notifications, pushPublicKey, onChange }: NotificationsPanelProps) {
   const set = (key: string) => (value: boolean) => onChange({ notifications: { ...notifications, [key]: value } })
+  const canViewReports = usePermissions().has(PERMISSIONS.ADMIN.VIEW_REPORTS)
   const hideChecks = useHideKnowledgeChecks()
   const setHideKnowledgeChecks = useSetHideKnowledgeChecks()
 
@@ -75,6 +78,15 @@ export function NotificationsPanel({ notifications, pushPublicKey, onChange }: N
             label={NOTIFICATION_LABELS.weeklyRecap}
             onCheckedChange={set("weekly_recap")}
           />
+          {canViewReports && (
+            <Toggle
+              checked={notifications.monthly_report !== false}
+              description="Active learners, completions and revenue for your organization, on the 1st."
+              id="pref-monthly-report"
+              label="Monthly organization report"
+              onCheckedChange={set("monthly_report")}
+            />
+          )}
           <AccessGate feature={FEATURES.REVISION_DIGEST} mode="hide">
             <Toggle
               checked={notifications.revision_digest !== false}

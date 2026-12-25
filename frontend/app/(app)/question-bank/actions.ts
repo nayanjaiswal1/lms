@@ -20,7 +20,7 @@ interface MCQOptionInput {
 }
 
 interface CreateQuestionInput {
-  type: "mcq" | "coding";
+  type: "mcq" | "coding" | "fill_blank" | "code_order";
   title: string;
   difficulty: string;
   default_points: number;
@@ -34,21 +34,34 @@ interface CreateQuestionInput {
   starter_code?: Record<string, string>;
   time_limit_ms?: number;
   memory_limit_kb?: number;
+  blanks?: { answers: string[]; case_sensitive: boolean; tolerance?: number }[];
+  language?: string;
+  blocks?: { text: string }[];
   test_cases?: { stdin: string; expected: string; hidden: boolean; weight: number }[];
 }
 
+function questionContent(input: CreateQuestionInput) {
+  const explanation = input.explanation ?? "";
+  switch (input.type) {
+    case "mcq":
+      return { prompt: input.prompt, multiple: input.multiple ?? false, options: input.options ?? [], explanation };
+    case "fill_blank":
+      return { prompt: input.prompt, blanks: input.blanks ?? [], explanation };
+    case "code_order":
+      return { prompt: input.prompt, language: input.language ?? "", blocks: input.blocks ?? [], explanation };
+    case "coding":
+      return {
+        prompt: input.prompt,
+        languages: input.languages ?? [],
+        starter_code: input.starter_code ?? {},
+        time_limit_ms: input.time_limit_ms ?? 2000,
+        memory_limit_kb: input.memory_limit_kb ?? 262144,
+        test_cases: input.test_cases ?? [],
+      };
+  }
+}
+
 export async function createQuestionAction(input: CreateQuestionInput): Promise<FormState> {
-  const content =
-    input.type === "mcq"
-      ? { prompt: input.prompt, multiple: input.multiple ?? false, options: input.options ?? [], explanation: input.explanation ?? "" }
-      : {
-          prompt: input.prompt,
-          languages: input.languages ?? [],
-          starter_code: input.starter_code ?? {},
-          time_limit_ms: input.time_limit_ms ?? 2000,
-          memory_limit_kb: input.memory_limit_kb ?? 262144,
-          test_cases: input.test_cases ?? [],
-        };
 
   const result = await apiAction("POST", "/api/questions", {
     type: input.type,
@@ -57,7 +70,7 @@ export async function createQuestionAction(input: CreateQuestionInput): Promise<
     default_points: input.default_points,
     tags: input.tags,
     category_id: input.category_id ?? null,
-    content,
+    content: questionContent(input),
   });
   if (!result.ok) {
     return { error: result.error ?? "Could not create the question.", fieldErrors: result.fieldErrors };

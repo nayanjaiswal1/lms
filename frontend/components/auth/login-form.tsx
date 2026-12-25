@@ -42,6 +42,10 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   age_required: "No MindForge account is linked to that login yet. Confirm you are 18 or older above to create one, or use \"Create an account\" below.",
   mfa_expired: "Your sign-in expired. Please sign in again.",
   signup_closed: AUTH_COPY.signupClosed,
+  sso_required: "Your organization signs in with single sign-on. Use \"Sign in with SSO\" below.",
+  sso_unavailable: "Single sign-on is not set up for that email or organization.",
+  sso_rejected: "Your organization's sign-in was not accepted. Ask your administrator to check your account.",
+  sso_seats: "Your organization has no free seats. Ask your administrator to add one.",
   config: "Authentication is not configured. Contact support.",
 };
 
@@ -103,6 +107,10 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
         disabled={locked}
         onProviderSelect={() => setSocialPending(true)}
       />
+
+      <Button asChild variant="outline">
+        <Link href={ROUTES.LOGIN_SSO}>Sign in with SSO</Link>
+      </Button>
 
       <div className="divider-label">or continue with email</div>
 

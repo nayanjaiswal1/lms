@@ -23,6 +23,7 @@ export interface TrackerModule {
   problemCount: number;
   tickable: boolean;
   reason: string | null;
+  lockReason?: string;
 }
 
 const INLINE_CHECK = "```knowledge-check";
@@ -39,10 +40,9 @@ export function notTickableReason(m: CourseModule, checksOn = true): string | nu
 
 export function lockedIds(sections: CourseSection[], doneIds: ReadonlySet<string>, enforceSequential: boolean): Set<string> {
   const locked = new Set<string>();
-  if (!enforceSequential) return locked;
   let closed = false;
   for (const m of sections.flatMap((s) => s.modules)) {
-    if (closed) locked.add(m.id);
+    if (m.lock_reason || (closed && enforceSequential)) locked.add(m.id);
     if (!doneIds.has(m.id) && (m.type !== "lab" || m.lab_is_required)) closed = true;
   }
   return locked;
@@ -90,7 +90,7 @@ export function trackerModules(sections: CourseSection[], checksOn = true): Map<
   const out = new Map<string, TrackerModule>();
   for (const m of sections.flatMap((s) => s.modules)) {
     const reason = notTickableReason(m, checksOn);
-    out.set(m.id, { id: m.id, type: m.type, hasLab: Boolean(m.lab_id), problemCount: m.problems?.length ?? 0, tickable: reason === null, reason });
+    out.set(m.id, { id: m.id, type: m.type, hasLab: Boolean(m.lab_id), problemCount: m.problems?.length ?? 0, tickable: reason === null, reason, lockReason: m.lock_reason });
   }
   return out;
 }

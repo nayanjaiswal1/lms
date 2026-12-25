@@ -14,6 +14,7 @@ import (
 var (
 	ErrNotFound         = errors.New("messaging: not found")
 	ErrForbidden        = errors.New("messaging: forbidden")
+	ErrMuted            = errors.New("messaging: sender is muted")
 	ErrEditWindowClosed = errors.New("messaging: edit window closed (15 minutes)")
 )
 
@@ -177,11 +178,20 @@ func (r *Repo) CreateMessage(ctx context.Context, orgID, groupID, senderID strin
 		`INSERT INTO group_messages (group_id, sender_id, parent_id, body, type)
 		 SELECT $1, $2, $3, $4, $5
 		 WHERE EXISTS (SELECT 1 FROM groups g WHERE g.id = $1 AND g.org_id = $6)
+		   AND NOT EXISTS (SELECT 1 FROM group_mutes gm WHERE gm.group_id = $1 AND gm.user_id = $2 AND gm.muted_until > now())
 		 RETURNING id, created_at`,
 		groupID, senderID, parentID, body, msgType, orgID,
 	).Scan(&m.ID, &m.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			var muted bool
+			if err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM group_mutes WHERE group_id = $1 AND user_id = $2 AND muted_until > now())`,
+				groupID, senderID).Scan(&muted); err != nil {
+				return GroupMessage{}, fmt.Errorf("messaging: check mute: %w", err)
+			}
+			if muted {
+				return GroupMessage{}, ErrMuted
+			}
 			return GroupMessage{}, ErrNotFound
 		}
 		return GroupMessage{}, fmt.Errorf("messaging: create message: %w", err)
@@ -201,6 +211,7 @@ func (r *Repo) UpdateMessage(ctx context.Context, orgID, msgID, senderID, body s
 		   AND m.sender_id = u.id
 		   AND m.deleted_at IS NULL
 		   AND now() - m.created_at <= interval '15 minutes'
+		   AND NOT EXISTS (SELECT 1 FROM group_mutes gm WHERE gm.group_id = m.group_id AND gm.user_id = $3 AND gm.muted_until > now())
 		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = m.group_id AND g.org_id = $4)
 		 RETURNING m.id, m.group_id, m.sender_id, u.name, m.parent_id,
 		           m.body, m.type, m.is_pinned, m.is_resolved, m.edited_at, m.created_at`,
@@ -446,4 +457,42 @@ func (r *Repo) SimilarFAQs(ctx context.Context, orgID, courseID, question string
 		return nil, fmt.Errorf("messaging: similar faqs: %w", rows.Err())
 	}
 	return out, nil
+}
+
+func (r *Repo) MuteSender(ctx context.Context, orgID, actorID, msgID string, hours int) error {
+	return r.tx(ctx, func(tx pgx.Tx) error {
+		var groupID, senderID string
+		err := tx.QueryRow(ctx,
+			`SELECT m.group_id::text, m.sender_id::text FROM group_messages m JOIN groups g ON g.id = m.group_id AND g.org_id = $2
+			 WHERE m.id = $1`, msgID, orgID).Scan(&groupID, &senderID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("messaging: mute lookup: %w", err)
+		}
+		if senderID == actorID {
+			return ErrForbidden
+		}
+		action := "group_member.muted"
+		if hours == 0 {
+			action = "group_member.unmuted"
+			_, err = tx.Exec(ctx, `DELETE FROM group_mutes WHERE group_id = $1 AND user_id = $2`, groupID, senderID)
+		} else {
+			_, err = tx.Exec(ctx,
+				`INSERT INTO group_mutes (group_id, user_id, muted_until, muted_by) VALUES ($1, $2, now() + make_interval(hours => $3), $4)
+				 ON CONFLICT (group_id, user_id) DO UPDATE SET muted_until = EXCLUDED.muted_until, muted_by = EXCLUDED.muted_by`,
+				groupID, senderID, hours, actorID)
+		}
+		if err != nil {
+			return fmt.Errorf("messaging: save mute: %w", err)
+		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO audit_logs (org_id, actor_user_id, action, target_type, target_id, after_state)
+			 VALUES ($1, $2, $3, 'user', $4, jsonb_build_object('group_id', $5::text, 'hours', $6::int))`,
+			orgID, actorID, action, senderID, groupID, hours); err != nil {
+			return fmt.Errorf("messaging: audit mute: %w", err)
+		}
+		return nil
+	})
 }

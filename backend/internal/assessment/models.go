@@ -37,8 +37,8 @@ const (
 	AttemptEvalFailed = "eval_failed"
 	AttemptExpired    = "expired"
 
-	AssigneeStudent = "student"
-	AssigneeGroup   = groups.AssigneeGroup
+	AssigneeUser  = "user"
+	AssigneeGroup = groups.AssigneeGroup
 
 	ParentStandalone = "standalone"
 	ParentHiring     = "hiring"
@@ -151,6 +151,10 @@ type CodingContent struct {
 	VerifyFiles  map[string]string `json:"verify_files,omitempty"`
 
 	VerifyCommand string `json:"verify_command,omitempty"`
+
+	Editorial      string   `json:"editorial,omitempty"`
+	Hints          []string `json:"hints,omitempty"`
+	HintPenaltyPct int      `json:"hint_penalty_pct,omitempty"`
 }
 
 const RuntimeSandbox = "sandbox"

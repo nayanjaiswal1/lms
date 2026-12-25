@@ -7,6 +7,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 
+import { toLocalInput } from "@/lib/local-datetime";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
@@ -42,12 +43,6 @@ const Schema = z
   );
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
-
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 interface ContestFormProps {
   contest: Contest | null;

@@ -27,3 +27,7 @@ export function formatSessionTimeSpan(startsAt: string, endsAt: string): string 
   const minutes = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
   return `${time.format(start)} – ${time.format(end)} · ${minutes} min`;
 }
+
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(iso));
+}

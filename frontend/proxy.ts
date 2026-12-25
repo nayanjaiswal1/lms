@@ -16,6 +16,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/org",
   "/login",
   "/login/mfa",
+  "/login/sso",
   "/register",
   "/forgot-password",
   ROUTES.RESET_PASSWORD,
@@ -42,6 +43,8 @@ const PUBLIC_PREFIXES = [
   "/certificates/",
   "/hire/",
   "/join/",
+  "/showcase/",
+  "/r/",
   "/api/",
 ]
 

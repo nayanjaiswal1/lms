@@ -51,3 +51,7 @@ stuckResolvedRatio reads the ratio from the knowledge cache, at most once a
 minute; a scrape never fails on it, it keeps the last value.
 ponytail: whole-table count per minute; keep a counter pair if the table outgrows that.
 
+## `backend/internal/metrics/jobqueue.go`
+
+Counts run at scrape time and only for `one_time` rows: cron rows sit in `queued` between runs and would look
+like a permanent backlog. A failed query drops the sample instead of failing the whole scrape.

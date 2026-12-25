@@ -3,28 +3,6 @@
 Design notes moved out of code comments. Keyed by file and declaration.
 Update the entry when you change the code it describes.
 
-## outline.go
-
-### `type OutlineParams`
-
-OutlineParams are the model-facing inputs to outline generation.
-
-### `type CourseOutline`
-
-CourseOutline is the structure CourseOutlineSystemPrompt is instructed to
-emit. It doubles as the preview endpoint's response body, so field tags
-double as the public JSON contract.
-
-### `func OutlineUserPrompt`
-
-OutlineUserPrompt renders the user prompt for a normalised parameter set.
-
-### `func GenerateOutline`
-
-GenerateOutline normalizes p, calls the provider once and parses the reply.
-It performs no persistence — callers decide what to do with the result.
-The returned string is the model that produced the outline.
-
 ## prompts.go
 
 ### `const CourseOutlineSystemPrompt`

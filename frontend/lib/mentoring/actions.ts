@@ -6,15 +6,18 @@ import type { MentorReportReason } from "@/lib/constants";
 import type { CheckoutSession, PurchaseStatusResult, CouponPreview, MentorConversation, DirectMessage } from "@/lib/server/mentoring";
 import type { Ticket } from "@/lib/server/tickets";
 import type { Certificate } from "@/lib/server/courses";
+import { claimReferralAction } from "@/lib/billing/actions";
 import ROUTES from "@/lib/routes";
 
 export async function startCheckoutAction(
   courseId: string,
-  opts?: { provider?: string; couponCode?: string },
+  opts?: { provider?: string; couponCode?: string; gift?: { recipient_email: string; message: string } },
 ): Promise<ActionResult<CheckoutSession>> {
+  await claimReferralAction();
   return apiAction<CheckoutSession>("POST", `/api/courses/${courseId}/checkout`, {
     provider: opts?.provider,
     coupon_code: opts?.couponCode,
+    gift: opts?.gift,
   });
 }
 

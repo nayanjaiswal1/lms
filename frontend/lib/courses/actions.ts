@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import type { AwardResult } from "@/lib/server/rewards";
-import type { CertificateRule, CourseGeoRules, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
+import type { LessonImportResult } from "@/lib/courses/lesson-import";
+import type { CertificateRule, CourseAccessRules, CourseGeoRules, CourseSEO, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
 interface ProgressResult {
@@ -287,6 +288,24 @@ export async function upsertCertificateRuleAction(
   );
   if (result.ok) revalidatePath("/courses/[slug]/edit", "page");
   return result;
+}
+
+export async function saveAccessRulesAction(
+  courseID: string,
+  rules: { prerequisites: string[]; modules: CourseAccessRules["modules"] },
+): Promise<ActionResult<CourseAccessRules>> {
+  return apiAction<CourseAccessRules>("PUT", `/api/courses/${courseID}/access-rules`, rules);
+}
+
+export async function saveCourseSEOAction(courseID: string, seo: CourseSEO): Promise<ActionResult<CourseSEO>> {
+  return apiAction<CourseSEO>("PUT", `/api/courses/${courseID}/seo`, seo);
+}
+
+export async function importLessonsAction(
+  courseID: string,
+  input: { format: "csv" | "json"; content: string; dry_run: boolean },
+): Promise<ActionResult<LessonImportResult>> {
+  return apiAction<LessonImportResult>("POST", `/api/courses/${courseID}/lessons/import`, input);
 }
 
 export async function saveCourseGeoRulesAction(

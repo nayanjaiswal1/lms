@@ -47,6 +47,9 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
         description="Progress, scores and activity for every learner in your organization."
         title="Learner reports"
       >
+        <Button asChild variant="outline">
+          <Link href={ROUTES.ORG_REPORTS_ENGAGEMENT}>Activity and revenue</Link>
+        </Button>
         {filters.course_id && (
           <Button asChild variant="outline">
             <Link href={ROUTES.orgReportsCourse(filters.course_id)}>Course funnel</Link>

@@ -354,6 +354,11 @@ func (s *Service) pinStart(ctx context.Context, tx pgx.Tx, lab *LabDefinition) (
 }
 
 func (s *Service) provisionContainer(ctx context.Context, session *LabSession, lab *LabDefinition) {
+	release, held := s.holdProvision(ctx, session.ID)
+	if !held {
+		return
+	}
+	defer release()
 	provisionCtx, cancel := context.WithTimeout(ctx, ProvisionTimeoutSeconds*time.Second)
 	defer cancel()
 

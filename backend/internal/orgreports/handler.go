@@ -38,6 +38,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/learners", h.learners)
 		r.Get("/learners/export.csv", h.exportCSV)
 		r.Get("/courses/{courseID}/funnel", h.funnel)
+		r.Get("/engagement", h.engagement)
+		r.Get("/revenue/export.csv", h.exportRevenue)
 	})
 }
 
@@ -131,9 +133,7 @@ func (h *Handler) exportCSV(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if allowed, retry := h.limiter.Allow(r.Context(), "rl:orgreports:export:"+claims.UserID, exportsPerHour, time.Hour); !allowed {
-		w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(retry)))
-		httputil.WriteError(w, http.StatusTooManyRequests, "Too many exports. Please try again later.")
+	if !h.allowExport(w, r, claims.UserID) {
 		return
 	}
 	if err := h.svc.validate(r.Context(), claims.OrgID, f); err != nil {
@@ -163,4 +163,48 @@ func (h *Handler) funnel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, f)
+}
+
+func (h *Handler) allowExport(w http.ResponseWriter, r *http.Request, userID string) bool {
+	allowed, retry := h.limiter.Allow(r.Context(), "rl:orgreports:export:"+userID, exportsPerHour, time.Hour)
+	if !allowed {
+		w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(retry)))
+		httputil.WriteError(w, http.StatusTooManyRequests, "Too many exports. Please try again later.")
+	}
+	return allowed
+}
+
+func trendDays(r *http.Request) int {
+	return min(max(httputil.QueryInt(r, "days", DefaultTrendDays), MinTrendDays), MaxTrendDays)
+}
+
+func (h *Handler) engagement(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	e, err := h.svc.Engagement(r.Context(), claims.OrgID, time.Now(), trendDays(r))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, e)
+}
+
+func (h *Handler) exportRevenue(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok || !h.allowExport(w, r, claims.UserID) {
+		return
+	}
+	now := time.Now().UTC()
+	rows, err := h.svc.Revenue(r.Context(), claims.OrgID, now.AddDate(0, 0, 1-trendDays(r)), now)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="revenue-%s.csv"`, now.Format(time.DateOnly)))
+	if err := WriteRevenueCSV(w, rows); err != nil {
+		slog.ErrorContext(r.Context(), "orgreports: revenue csv", "org_id", claims.OrgID, "error", err)
+	}
 }

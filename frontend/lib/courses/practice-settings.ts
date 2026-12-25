@@ -12,6 +12,7 @@ export interface PracticeSettings {
   practice_word_wrap: OnOff;
   practice_minimap: OnOff;
   practice_shortcuts: OnOff;
+  practice_vim: OnOff;
   practice_timer: "stopwatch" | "countdown";
   practice_timer_minutes: number;
 }
@@ -24,6 +25,7 @@ export const PRACTICE_SETTINGS_DEFAULTS: PracticeSettings = {
   practice_word_wrap: "on",
   practice_minimap: "off",
   practice_shortcuts: "on",
+  practice_vim: "off",
   practice_timer: "stopwatch",
   practice_timer_minutes: 30,
 };
@@ -36,6 +38,7 @@ const ALLOWED: { [K in keyof PracticeSettings]: readonly PracticeSettings[K][] }
   practice_word_wrap: ["on", "off"],
   practice_minimap: ["on", "off"],
   practice_shortcuts: ["on", "off"],
+  practice_vim: ["on", "off"],
   practice_timer: ["stopwatch", "countdown"],
   practice_timer_minutes: PRACTICE_TIMER_MINUTES,
 };

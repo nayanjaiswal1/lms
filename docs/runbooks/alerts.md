@@ -12,8 +12,7 @@ Routing: group by `alertname,namespace`; critical repeats hourly, others every 4
 the same way). Inhibition: critical mutes the same warning, `BackendDown` mutes its symptoms, `NodeDiskPressure`
 mutes disk and backend alerts, so one outage sends one mail.
 
-Not covered: job queue age (the in-app `ops.health` cron raises it, see [ops-alerts.md](../ops-alerts.md)); no queue
-age metric is exported. The pool alert uses 20 connections (80% of the default `pool_max_conns` 25); change it with
+The pool alert uses 20 connections (80% of the default `pool_max_conns` 25); change it with
 the pool size ([database-scaling.md](../database-scaling.md)). Certificate alerts need cert-manager metrics scraped.
 
 ## BackendDown
@@ -33,6 +32,9 @@ Requests wait for a connection. Look for a leaked or long query (`pg_stat_activi
 
 ## JobsFailing
 Open `/platform/jobs`, filter by the handler in the alert, read the error of the latest dead run. Retry after fixing the cause ([ops-alerts.md](../ops-alerts.md)).
+
+## JobQueueStalled
+A due job has waited over 15 min. Check the worker logs (`kubectl -n mindforge logs deploy/backend | grep jobs`) and `/platform/jobs?status=running` for runs that never end, then Postgres locks. Restarting the backend requeues jobs held by a dead worker.
 
 ## CertificateExpiringSoon
 `kubectl get certificate -A`, `kubectl describe certificate <name>`; check the ClusterIssuer and DNS-01 or the Cloudflare tunnel path. Renewal normally starts 30 days out; under 14 days means it is failing.

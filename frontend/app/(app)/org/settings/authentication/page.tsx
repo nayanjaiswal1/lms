@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
-import { Shield, ShieldCheck, Users } from "lucide-react";
-import { getOrgAuthConfig, getOrgSecurityPolicy, getScimConfig } from "@/lib/orgs/server";
+import { KeyRound, Shield, ShieldCheck, Users } from "lucide-react";
+import { getOrgAuthConfig, getOrgSecurityPolicy, getOrgSSO, getScimConfig } from "@/lib/orgs/server";
 import { SecurityPolicyForm } from "@/app/(app)/org/settings/authentication/security-policy-form";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { ScimCard } from "@/app/(app)/org/settings/authentication/scim-card";
 import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
+import { SSOForm } from "./sso-form";
 import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -26,10 +27,11 @@ export default async function AuthenticationPage() {
   const orgId = await getCurrentOrgId();
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const [config, policy, scim] = await Promise.all([
+  const [config, policy, scim, sso] = await Promise.all([
     getOrgAuthConfig(orgId),
     getOrgSecurityPolicy(orgId),
     getScimConfig(),
+    getOrgSSO(orgId),
   ]);
 
   return (
@@ -43,6 +45,15 @@ export default async function AuthenticationPage() {
         />
 
         <AuthConfigForm config={config} orgId={orgId} />
+      </div>
+
+      <div className="card-base p-6">
+        <SectionHeader
+          description="Connect Okta, Microsoft Entra ID, Google Workspace or any other OpenID Connect or SAML 2.0 provider."
+          icon={KeyRound}
+          title="Identity provider"
+        />
+        <SSOForm initial={sso} orgId={orgId} saml={config.sso_provider === "saml"} />
       </div>
 
       <div className="card-base p-6">
@@ -63,13 +74,6 @@ export default async function AuthenticationPage() {
         <ScimCard config={scim} />
       </div>
 
-      <div className="rounded-lg border border-border bg-muted p-4">
-        <p className="text-sm font-medium text-foreground mb-1">About SSO setup</p>
-        <p className="text-sm text-muted-foreground">
-          After enabling SSO, contact support to complete the identity provider configuration.
-          Members will be prompted to sign in through your chosen provider on their next login.
-        </p>
-      </div>
     </div>
   );
 }

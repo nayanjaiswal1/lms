@@ -380,8 +380,8 @@ CROSS JOIN LATERAL (
 	) p ON p.user_id = e.user_id
 ) s
 CROSS JOIN LATERAL (
-	SELECT COALESCE(sum(pu.amount_cents), 0)::bigint AS gross,
-	       COALESCE(sum(pu.amount_cents) FILTER (WHERE pu.status = 'refunded'), 0)::bigint AS refunded,
+	SELECT COALESCE(sum(pu.amount_cents - pu.tax_cents), 0)::bigint AS gross,
+	       COALESCE(sum(pu.amount_cents - pu.tax_cents) FILTER (WHERE pu.status = 'refunded'), 0)::bigint AS refunded,
 	       COALESCE(max(pu.currency), '') AS currency
 	FROM purchases pu
 	WHERE pu.course_id = page.id AND pu.org_id = $1 AND pu.product_type = 'course'

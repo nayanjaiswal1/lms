@@ -65,11 +65,9 @@ export function XPProgressBar({ totalXP, level, className, compact = false }: XP
       <div className="flex flex-col gap-1">
         <div className="progress-track h-2">
           { }
-          <div
-            aria-label={`${Math.round(pct)}% progress to next level`}
-            className="progress-fill h-full transition-all duration-slow ease-smooth"
-            style={{ '--progress': `${pct}%` } as React.CSSProperties}
-          />
+          <div className="progress-fill h-full transition-all duration-slow ease-smooth" style={{ '--progress': `${pct}%` } as React.CSSProperties}>
+              <span className="sr-only">{`${Math.round(pct)}% progress to next level`}</span>
+            </div>
         </div>
         <div className="flex-between">
           <span className="text-xs text-muted-foreground tabular-nums">{xpLabel}</span>

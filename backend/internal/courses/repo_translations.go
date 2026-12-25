@@ -52,6 +52,13 @@ func (r *Repo) ListPublicModuleTranslations(ctx context.Context, slug, moduleID 
 	if err != nil {
 		return nil, fmt.Errorf("courses.ListPublicModuleTranslations: %w", err)
 	}
+	locks, err := r.moduleLocks(ctx, guestUserID, c.ID)
+	if err != nil {
+		return nil, err
+	}
+	if _, gated := locks[moduleID]; gated {
+		return []ModuleTranslation{}, nil
+	}
 	var exists bool
 	if err := r.pool.QueryRow(ctx,
 		`SELECT EXISTS (SELECT 1 FROM course_modules WHERE id = $1 AND course_id = $2 AND deleted_at IS NULL)`,

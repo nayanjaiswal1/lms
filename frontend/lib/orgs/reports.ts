@@ -25,6 +25,40 @@ export interface CourseFunnel {
   modules: FunnelModule[];
 }
 
+export interface DayStat {
+  day: string;
+  active_learners: number;
+  lessons_completed: number;
+  quizzes_submitted: number;
+}
+
+interface CourseRevenue {
+  course_id: string;
+  course: string;
+  instructor: string;
+  currency: string;
+  sales: number;
+  gross_cents: number;
+  refund_cents: number;
+  net_cents: number;
+  refunds: number;
+}
+
+export interface Engagement {
+  days: DayStat[];
+  monthly_active: number;
+  previous_active: number;
+  churned: number;
+  cohorts: { month: string; learners: number; retained: number[] }[];
+  revenue: CourseRevenue[];
+}
+
+export const TREND_DAYS = [30, 90, 365] as const;
+
+export function trendDays(raw: string | undefined): number {
+  return TREND_DAYS.find((d) => String(d) === raw) ?? TREND_DAYS[0];
+}
+
 interface ReportOption {
   id: string;
   label: string;

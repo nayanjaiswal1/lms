@@ -137,9 +137,6 @@ func (s *OrgOnboardingService) saveStep1(ctx context.Context, orgID string, req 
 }
 
 func (s *OrgOnboardingService) saveStep2(ctx context.Context, orgID string, req SaveOnboardingRequest) error {
-	if err := validateSSOProvider(req.SSOProvider); err != nil {
-		return err
-	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("orgs: onboarding step2: begin tx: %w", err)

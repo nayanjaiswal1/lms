@@ -87,7 +87,7 @@ func (r *Repo) Replan(ctx context.Context, id, userID string, now time.Time) (Pa
 	if timeframe != nil {
 		tf = *timeframe
 	}
-	if !ComputePace(total, completed, tf, start, now).IsBehind {
+	if pace := ComputePace(total, completed, tf, start, now); !pace.IsBehind && !pace.IsAhead {
 		return Path{}, ErrNotBehind
 	}
 

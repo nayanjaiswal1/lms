@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Code2 } from "lucide-react";
 import { CodeEditor, type CodeEditorInstance } from "@nayanjaiswal1/kit/ui/code-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { PracticePanel } from "@/components/courses/practice-panel";
 import { PRACTICE_LANGUAGE_LABEL } from "@/lib/courses/practice-types";
+import { attachVim } from "@/lib/courses/vim-mode";
 import type { PracticeSettings } from "@/lib/courses/practice-settings";
 
 interface PracticeEditorProps {
@@ -19,6 +21,7 @@ interface PracticeEditorProps {
 }
 
 export function PracticeEditor({ language, languages, code, settings, footer, tools, windowControls, onReady, onCode, onLanguage }: PracticeEditorProps) {
+  const [instance, setInstance] = useState<CodeEditorInstance | null>(null);
   return (
     <PracticePanel
       header={
@@ -53,9 +56,19 @@ export function PracticeEditor({ language, languages, code, settings, footer, to
           value={code}
           wordWrap={settings.practice_word_wrap === "on"}
           onChange={(next) => onCode(next ?? "")}
-          onReady={onReady}
+          onReady={(editor) => {
+            setInstance(editor);
+            onReady(editor);
+          }}
         />
       </div>
+      {settings.practice_vim === "on" && instance && (
+        <div
+          aria-label="Vim status"
+          className="flex shrink-0 gap-2 border-t border-border px-2 py-1 font-mono text-xs"
+          ref={(node) => (node ? attachVim(instance, node) : undefined)}
+        />
+      )}
       {footer && <div className="flex shrink-0 justify-end border-t border-border px-2 py-1.5">{footer}</div>}
     </PracticePanel>
   );

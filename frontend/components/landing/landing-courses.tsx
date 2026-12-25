@@ -46,8 +46,8 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
 
         <ul className="mt-8 grid gap-4 md:grid-cols-3">
           {courses.map((course, index) => (
-            <Reveal delay={(index % 3) * 0.08} key={course.id}>
-              <li className="h-full">
+            <li className="h-full" key={course.id}>
+              <Reveal className="h-full" delay={(index % 3) * 0.08}>
                 <Link
                   className="group flex h-full min-h-48 flex-col rounded-xl border border-border bg-card p-5 transition-colors duration-normal ease-smooth hover:bg-accent"
                   href={ROUTES.course(course.slug)}
@@ -79,8 +79,8 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                     </span>
                   </div>
                 </Link>
-              </li>
-            </Reveal>
+              </Reveal>
+            </li>
           ))}
         </ul>
 

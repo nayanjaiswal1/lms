@@ -4,6 +4,8 @@ Full rationale for every variable across the project's `.env*` files. The files
 themselves only carry the variable, a Required/Optional tag, and its default —
 the "why" lives here so the `.env*` files stay short and scannable.
 
+The complete list, generated from the code with secrets marked, is [docs/index/env.md](docs/index/env.md).
+
 ## Files
 
 | File | Read by | Committed? |
@@ -129,6 +131,12 @@ add the header `Authorization: Bearer <secret>` and subscribe to delivered,
 hard/soft bounce, blocked, invalid and spam events. Unset, the endpoint answers
 503 and the log stays at "sent" (bounces are then not detected). SMTP sends have
 no provider webhooks, so those rows never advance past "sent".
+
+Analytics (backend, optional): with `POSTHOG_API_KEY` set, the first time a
+person sees an experiment is also sent to PostHog at `POSTHOG_HOST` (default
+`https://eu.i.posthog.com`). The event holds a keyed hash instead of the user id
+and no name or email. Unset, nothing is sent; results on /platform/experiments
+work either way.
 
 Resilience knobs (backend): `EMAIL_BREAKER_THRESHOLD` (5) / `EMAIL_BREAKER_COOLDOWN` (2m)
 pause all sends after that many consecutive transient/throttle failures (state in Redis,

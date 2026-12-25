@@ -38,8 +38,6 @@ var (
 	ErrOnboardingIncomplete = errors.New("onboarding_incomplete")
 	ErrInvalidStatus        = errors.New("invalid_status")
 	ErrInvalidTitle         = errors.New("invalid_title")
-
-	ErrSSOProviderUnavailable = errors.New("sso_provider_unavailable")
 )
 
 func (s *OrgService) Create(ctx context.Context, actorUserID string, req CreateOrgRequest) (*Org, error) {
@@ -367,14 +365,3 @@ func (s *OrgService) SaveActiveOrg(ctx context.Context, userID, orgID string) er
 	}
 	return nil
 }
-
-var ssoProviderUnavailable = map[string]bool{"saml": true}
-
-func validateSSOProvider(p *string) error {
-	if p != nil && ssoProviderUnavailable[*p] {
-		return ErrSSOProviderUnavailable
-	}
-	return nil
-}
-
-const ssoUnavailableMsg = "This SSO provider is not available yet."

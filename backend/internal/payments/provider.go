@@ -47,6 +47,8 @@ type Event struct {
 	AmountCents int
 	Raw         []byte
 
+	AmountIsTotal bool
+
 	PayerCountry string
 }
 

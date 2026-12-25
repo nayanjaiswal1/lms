@@ -43,10 +43,12 @@ export interface LearningPath {
   expected_pct?: number;
   progress_pct?: number;
   is_behind?: boolean;
+  is_ahead?: boolean;
   weeks_remaining?: number;
   group_meta?: Record<string, GroupMeta>;
   icon?: string | null;
   duration_days?: number | null;
+  shared_start_on?: string | null;
   started_on?: string | null;
   remind_time?: string | null;
   current_day?: number;
@@ -65,6 +67,7 @@ interface PathPreview extends LearningPath {
 }
 
 export interface UpdatePathInput {
+  shared_start_on?: string;
   name?: string;
   description?: string;
   status?: "active" | "archived";
@@ -307,6 +310,15 @@ export async function getBuddyProgress(pathId: string): Promise<BuddyProgress[]>
 }
 
 export type BuddyAction = "accept" | "decline" | "cancel" | "revoke";
+
+export interface PathCohort {
+  people: number;
+  days: { day: number; finished_pct: number }[];
+}
+
+export async function getPathCohort(pathId: string): Promise<PathCohort> {
+  return apiGet<PathCohort>(`/api/paths/${pathId}/cohort`);
+}
 
 export async function getDailyLog(pathId: string): Promise<string> {
   return (await apiGet<{ text: string }>(`/api/paths/${pathId}/daily-log`)).text;

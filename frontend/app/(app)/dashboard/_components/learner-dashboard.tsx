@@ -7,6 +7,9 @@ import { DashboardHero } from "./dashboard-hero";
 import { LearnerAssignments } from "./learner/learner-assignments";
 import { LearnerContinue } from "./learner/learner-continue";
 import { LearnerReviews } from "./learner/learner-reviews";
+import { LearnerAdmissions } from "./learner/learner-admissions";
+import { LearnerActionItems } from "./learner/learner-action-items";
+import { LearnerToday } from "./learner/learner-today";
 import { LearnerUpNext, LearnerUpNextSkeleton } from "./learner/learner-up-next";
 import { DashboardSectionHeader } from "./section-header";
 import { ListSkeleton } from "./stat-tiles";
@@ -52,6 +55,15 @@ export function LearnerSections({ userId, scope, scopeId, coursesOnly = false }:
                 </Suspense>
               </section>
             )}
+            <Suspense fallback={null}>
+              <LearnerToday />
+            </Suspense>
+            <Suspense fallback={null}>
+              <LearnerActionItems />
+            </Suspense>
+            <Suspense fallback={null}>
+              <LearnerAdmissions />
+            </Suspense>
             <Suspense fallback={null}>
               <LearnerAssignments />
             </Suspense>

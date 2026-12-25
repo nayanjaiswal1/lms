@@ -5,7 +5,8 @@ import { FileQuestion } from "lucide-react";
 
 import { getCategories, getQuestions, getQuestionUsage } from "@/lib/assessments/server";
 import { QuestionBankPanel } from "@/app/(app)/question-bank/question-bank-panel";
-import { QuestionList, isQuestionTypeFilter } from "@/app/(app)/question-bank/question-list";
+import { QuestionList } from "@/app/(app)/question-bank/question-list";
+import { isQuestionTypeFilter } from "@/lib/assessments/question-type-filter";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {

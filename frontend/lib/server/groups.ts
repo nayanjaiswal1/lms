@@ -6,6 +6,10 @@ import { type Page } from "@nayanjaiswal1/kit/lib/pagination";
 
 export type GroupAccess = "manager" | "head" | "mentor" | "member" | "none";
 
+export function isGroupStaff(access: GroupAccess): boolean {
+  return access === "manager" || access === "head" || access === "mentor";
+}
+
 export interface AddMembersResult {
   added: string[];
   waitlisted: string[];

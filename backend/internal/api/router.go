@@ -11,6 +11,9 @@ import (
 	kitmetrics "github.com/nayanjaiswal1/kit/metrics"
 
 	"github.com/mindforge/backend/internal/accessrequests"
+	"github.com/mindforge/backend/internal/adaptive"
+	"github.com/mindforge/backend/internal/aidraft"
+	"github.com/mindforge/backend/internal/cohort"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
@@ -23,6 +26,7 @@ import (
 	"github.com/mindforge/backend/internal/assignments"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
@@ -33,10 +37,12 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/discussions"
 	"github.com/mindforge/backend/internal/emaillog"
 	"github.com/mindforge/backend/internal/embedcache"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/entries"
+	"github.com/mindforge/backend/internal/experiments"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/feedback"
 	"github.com/mindforge/backend/internal/focuswall"
@@ -90,6 +96,7 @@ import (
 	"github.com/mindforge/backend/internal/profile"
 	"github.com/mindforge/backend/internal/project"
 	"github.com/mindforge/backend/internal/qbank"
+	"github.com/mindforge/backend/internal/realtime"
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/scim"
@@ -104,6 +111,7 @@ import (
 	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/tutormemory"
 	"github.com/mindforge/backend/internal/useroverview"
+	"github.com/mindforge/backend/internal/webhooks"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 	"github.com/mindforge/backend/internal/whatsnew"
 	"github.com/mindforge/backend/internal/wiki"
@@ -117,7 +125,9 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
+const samlMaxBodyBytes = 512 << 10
+
+func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
 	r.NotFound(httputil.NotFound)
 	r.MethodNotAllowed(httputil.MethodNotAllowed)
@@ -185,6 +195,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild, "built_at": cfg.AppBuiltAt})
 	})
 
+	cohort.New(cohort.NewService(pool, nil), nil).RegisterPublicRoutes(r)
 	r.Get("/api/public/captcha", captcha.SiteKeyHandler(cfg.TurnstileSiteKey))
 
 	r.Handle("/metrics", kitmw.RequireBearer(cfg.MetricsToken, cfg.IsLocalDev(), kitmetrics.Handler()))
@@ -221,6 +232,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	mentoringRouter := mentoring.New(pool, ticketsRouter.Repo, paymentProviders, couponsRouter.Service, coursesRepo, sessionsRouter.Service, authzHandler.Service(), cfg)
 	regionalPricing := ppp.NewService(pool)
+	billingSvc := billing.NewService(pool, secretsVault, cfg.PaymentsCurrency, cfg.FrontendURL)
+	mentoringRouter.Service.SetBilling(billingSvc)
+	sessionsRouter.Service.SetBilling(billingSvc)
+	billingHandler := billing.NewHandler(billingSvc, authzHandler.Service(), ratelimit.New(rdb), coursesRepo.EnrollTx)
+	billingHandler.RegisterPublicRoutes(r)
 	mentoringRouter.Service.SetPricing(regionalPricing)
 	coursesSvc.SetPricing(regionalPricing)
 
@@ -229,6 +245,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	groupsHandler := groups.NewHandler(groupsSvc, store)
 	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, groupsSvc, labsRuntime)
 	rewardsHandler := rewards.New(pool, rdb)
+	limiter := ratelimit.New(rdb)
 	messagingRouter := messaging.New(pool, authzHandler.Service(), groupsSvc)
 	feedbackRouter := feedback.New(pool, mentoringRouter.Service)
 	knowledgeSvc := knowledge.NewService(pool)
@@ -315,37 +332,45 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
-		r.Use(kitmw.RequireJSON, kitmw.MaxBody(cfg.AuthMaxBodyBytes))
+		r.With(kitmw.MaxBody(samlMaxBodyBytes)).Post("/sso/{slug}/acs", authHandler.HandleSAMLACS)
 
-		captchaGate := captcha.Require(cfg.Captcha())
-		r.With(captchaGate).Post("/register", authHandler.HandleRegister)
-		r.With(captchaGate).Post("/login", authHandler.HandleLogin)
-		r.Post("/mfa/verify", authHandler.HandleMFAVerify)
-		r.Post("/mfa/enroll/begin", authHandler.HandleMFAEnrollBegin)
-		r.Post("/mfa/enroll/finish", authHandler.HandleMFAEnrollFinish)
+		r.Group(func(r chi.Router) {
+			r.Use(kitmw.RequireJSON, kitmw.MaxBody(cfg.AuthMaxBodyBytes))
 
-		csrf := kitmw.RequireCSRF(cfg.CookieSecret)
-		r.With(csrf).Post("/refresh", authHandler.HandleRefresh)
-		r.With(csrf).Post("/logout", authHandler.HandleLogout)
+			captchaGate := captcha.Require(cfg.Captcha())
+			r.With(captchaGate).Post("/register", authHandler.HandleRegister)
+			r.With(captchaGate).Post("/login", authHandler.HandleLogin)
+			r.Post("/mfa/verify", authHandler.HandleMFAVerify)
+			r.Post("/mfa/enroll/begin", authHandler.HandleMFAEnrollBegin)
+			r.Post("/mfa/enroll/finish", authHandler.HandleMFAEnrollFinish)
 
-		r.Post("/verify-email", authHandler.HandleVerifyEmail)
-		r.Post("/resend-verification", authHandler.HandleResendVerification)
-		r.With(captchaGate).Post("/forgot-password", authHandler.HandleForgotPassword)
-		r.Post("/reset-password", authHandler.HandleResetPassword)
+			csrf := kitmw.RequireCSRF(cfg.CookieSecret)
+			r.With(csrf).Post("/refresh", authHandler.HandleRefresh)
+			r.With(csrf).Post("/logout", authHandler.HandleLogout)
 
-		r.Get("/csrf-token", authHandler.HandleCSRFToken)
+			r.Post("/verify-email", authHandler.HandleVerifyEmail)
+			r.Post("/resend-verification", authHandler.HandleResendVerification)
+			r.With(captchaGate).Post("/forgot-password", authHandler.HandleForgotPassword)
+			r.Post("/reset-password", authHandler.HandleResetPassword)
 
-		r.With(apimiddleware.OptionalAuth(cfg, cache)).Get("/accounts/device", authHandler.HandleDeviceAccounts)
-		r.Get("/google", authHandler.HandleOAuthRedirect("google"))
-		r.Get("/google/callback", authHandler.HandleOAuthCallback("google"))
-		r.Get("/github", authHandler.HandleOAuthRedirect("github"))
-		r.Get("/github/callback", authHandler.HandleOAuthCallback("github"))
-		r.Get("/linkedin", authHandler.HandleOAuthRedirect("linkedin"))
-		r.Get("/linkedin/callback", authHandler.HandleOAuthCallback("linkedin"))
-		r.Post("/social/exchange", authHandler.HandleSocialExchange)
+			r.Get("/csrf-token", authHandler.HandleCSRFToken)
 
-		r.Post("/webauthn/login/begin", authHandler.HandleWebAuthnLoginBegin)
-		r.Post("/webauthn/login/finish", authHandler.HandleWebAuthnLoginFinish)
+			r.With(apimiddleware.OptionalAuth(cfg, cache)).Get("/accounts/device", authHandler.HandleDeviceAccounts)
+			r.Get("/google", authHandler.HandleOAuthRedirect("google"))
+			r.Get("/google/callback", authHandler.HandleOAuthCallback("google"))
+			r.Get("/github", authHandler.HandleOAuthRedirect("github"))
+			r.Get("/github/callback", authHandler.HandleOAuthCallback("github"))
+			r.Get("/linkedin", authHandler.HandleOAuthRedirect("linkedin"))
+			r.Get("/linkedin/callback", authHandler.HandleOAuthCallback("linkedin"))
+			r.Post("/social/exchange", authHandler.HandleSocialExchange)
+			r.Get("/sso/start", authHandler.HandleSSOStart)
+			r.Get("/sso/{slug}/login", authHandler.HandleSSOLogin)
+			r.Get("/sso/{slug}/callback", authHandler.HandleSSOCallback)
+			r.Get("/sso/{slug}/metadata", authHandler.HandleSAMLMetadata)
+
+			r.Post("/webauthn/login/begin", authHandler.HandleWebAuthnLoginBegin)
+			r.Post("/webauthn/login/finish", authHandler.HandleWebAuthnLoginFinish)
+		})
 	})
 
 	assessmentHandler.RegisterPublicRoutes(r)
@@ -438,6 +463,16 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		coursesRouter.RegisterRoutes(r)
 
 		messagingRouter.RegisterRoutes(r)
+		realtime.New(events, pool, limiter).RegisterRoutes(r)
+		aidraft.New(aidraft.NewService(pool, aiProvider, assessment.NewExecutor(cfg)), authzHandler.Service(), limiter).RegisterRoutes(r)
+		billingHandler.RegisterRoutes(r)
+		experimentsHandler := experiments.NewHandler(experiments.New(pool, experiments.NewSink(cfg.PostHogAPIKey, cfg.CookieSecret)))
+		experimentsHandler.RegisterRoutes(r)
+		experimentsHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))
+		billingHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))
+		cohort.New(cohort.NewService(pool, notificationsRouter.Service), groupsSvc).RegisterRoutes(r)
+		adaptive.New(adaptive.NewService(pool, coursesSvc)).RegisterRoutes(r, authzHandler.Service())
+		discussions.New(pool, notificationsRouter.Service, authzHandler.Service(), limiter).RegisterRoutes(r)
 
 		feedbackRouter.RegisterRoutes(r)
 
@@ -463,6 +498,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		orgsHandler.RegisterRoutes(r, authzHandler.Service())
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())
+
+		webhooks.New(pool, secretsVault).RegisterRoutes(r, authzHandler.Service())
 
 		orgdata.NewHandler(orgdata.NewService(pool, labsPrivateStore, jobsRegistry)).RegisterRoutes(r, authzHandler.Service())
 

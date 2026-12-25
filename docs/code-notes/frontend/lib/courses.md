@@ -660,3 +660,9 @@ Starts (opening the timer if needed) or pauses.
 ### `const toggleOpen = () => (clock.open ? setClock(CLOSED) : toggle());`
 
 Showing the timer starts it; hiding it clears it.
+
+## `frontend/lib/courses/vim-mode.ts` and `monaco-global.js`
+
+`monaco-vim` imports `monaco-editor/esm/...`, which would bundle a second Monaco beside the self-hosted AMD one.
+`next.config.ts` aliases that import to `monaco-global.js`, which re-exports the `window.monaco` already loaded by the
+editor. It is imported lazily, so learners who leave vim off never download it.

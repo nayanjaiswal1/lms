@@ -17,6 +17,11 @@ describe("lockedIds", () => {
     expect([...lockedIds(sections, new Set(["a1", "a3"]), true)]).toEqual([]);
   });
 
+  it("locks a lesson with its own rule even when order is not enforced", () => {
+    const own = [section("A", [mod("a1"), mod("a2", { locked: true, lock_reason: "Opens later" }), mod("a3")])];
+    expect([...lockedIds(own, new Set(), false)]).toEqual(["a2"]);
+  });
+
   it("locks nothing on a course that does not enforce order", () => {
     expect(lockedIds(sections, new Set(), false).size).toBe(0);
   });

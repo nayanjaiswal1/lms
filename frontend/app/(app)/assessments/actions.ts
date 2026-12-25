@@ -72,7 +72,7 @@ export async function setAssessmentStatusAction(assessmentId: string, status: st
 
 export async function assignAssessmentAction(
   assessmentId: string,
-  assigneeType: "student" | "group",
+  assigneeType: "user" | "group",
   assigneeIds: string[],
 ): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/assessments/${assessmentId}/assignments`, {

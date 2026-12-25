@@ -3,7 +3,7 @@
 import { apiAction, type ActionResult } from "@/lib/server/api";
 import type { RunResult } from "@/lib/assessments/types";
 import type { PracticeSettings } from "@/lib/courses/practice-settings";
-import type { PracticeSubmission, PracticeSubmitResult } from "@/lib/courses/practice-types";
+import type { PracticeEditorialState, PracticeHints, PracticeSubmission, PracticeSubmitResult } from "@/lib/courses/practice-types";
 
 const problemPath = (problemId: string, leaf: string, contestId?: string) =>
   contestId
@@ -20,6 +20,18 @@ export async function submitPracticeAction(problemId: string, language: string, 
 
 export async function listPracticeSubmissionsAction(problemId: string, contestId?: string): Promise<ActionResult<PracticeSubmission[]>> {
   return apiAction<PracticeSubmission[]>("GET", problemPath(problemId, "submissions", contestId));
+}
+
+export async function revealPracticeHintAction(problemId: string, index: number): Promise<ActionResult<PracticeHints>> {
+  return apiAction<PracticeHints>("POST", problemPath(problemId, "hints"), { index });
+}
+
+export async function giveUpPracticeAction(problemId: string): Promise<ActionResult<PracticeEditorialState>> {
+  return apiAction<PracticeEditorialState>("POST", problemPath(problemId, "give-up"), {});
+}
+
+export async function getPracticeEditorialAction(problemId: string): Promise<ActionResult<{ markdown: string }>> {
+  return apiAction<{ markdown: string }>("GET", problemPath(problemId, "editorial"));
 }
 
 export async function savePracticeSettingsAction(changes: Partial<PracticeSettings>): Promise<{ ok: boolean; error?: string }> {

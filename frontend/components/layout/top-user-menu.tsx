@@ -28,11 +28,11 @@ export function TopUserMenu({ user, dock = false }: { user: AuthUser; dock?: boo
     <DropdownMenu onOpenChange={(open) => open && load()}>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label="User menu"
           className="relative flex size-8 shrink-0 items-center justify-center rounded-full p-0 transition-opacity duration-fast before:absolute before:-inset-1.5 before:content-[''] hover:opacity-80"
           variant="unstyled"
         >
           <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="xs" />
+          <span className="sr-only">User menu</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72" side={dock ? "right" : "bottom"} sideOffset={8}>

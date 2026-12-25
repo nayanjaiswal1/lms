@@ -42,6 +42,7 @@ import {
   NotebookPen,
   Flame,
   type LucideIcon,
+  Sparkles,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { FEATURES, type Feature } from "@/lib/features";
@@ -87,6 +88,8 @@ export const SETTINGS_NAV: NavGroup[] = [
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },
       { label: "Billing",      href: ROUTES.BILLING,               icon: CreditCard, exact: true, publicReason: "every signed-in user sees their own plan, entitlements and usage" },
+      { label: "Invoices",     href: ROUTES.INVOICES,              icon: FileText, publicReason: "every signed-in user sees only their own invoices, gifts and billing address" },
+      { label: "Earnings",     href: ROUTES.EARNINGS,              icon: TicketPercent, exact: true, publicReason: "every signed-in user sees only their own referral and course earnings" },
     ],
   },
 ];
@@ -424,6 +427,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "badge",
   },
 
+  ai_drafts: {
+    label:               "AI drafts",
+    description:         "First versions of questions, outlines and labs to review",
+    href:                ROUTES.AI_DRAFTS,
+    icon:                Sparkles,
+    requiredPermission:  [...ACCESS.AI_DRAFTS],
+  },
   lab_builder: {
     label:               "Labs",
     description:         "Build, publish and browse labs",
@@ -549,6 +559,7 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.manage_courses,
       ALL_NAV_ITEMS.course_analytics,
       ALL_NAV_ITEMS.lab_builder,
+      ALL_NAV_ITEMS.ai_drafts,
       ALL_NAV_ITEMS.library,
     ],
   },

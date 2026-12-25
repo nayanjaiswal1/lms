@@ -201,12 +201,6 @@ returns { url, storage_key }. Used by the course-creation wizard for direct uplo
 
 ## handler_ai.go
 
-### `func (Handler) GenerateOutline`
-
-GenerateOutline calls the AI provider to produce a course outline JSON.
-Returns the outline to the instructor for review; no DB rows are created.
-The async job that persists the same outline (jobs/handlers) shares
-ai.GenerateOutline, so the preview and the job cannot drift.
 
 ### `func writeOutlineError`
 

@@ -407,7 +407,7 @@ func (h *Handler) GetAttemptResult(w http.ResponseWriter, r *http.Request) {
 			writeDomainError(w, err)
 			return
 		}
-		resp["review"] = orderReview(review, att.Snapshot, optionSeed(a, att.ID))
+		resp["review"] = orderReview(review, att.Snapshot, optionSeed(a, att.ID), att.ID)
 	}
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }

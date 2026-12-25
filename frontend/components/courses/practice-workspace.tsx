@@ -90,6 +90,7 @@ export function PracticeWorkspace({ lesson, contestId, problems, userId, savedSe
   const inToolbar = settings.practice_buttons === "toolbar";
   const side = (
     <PracticeSidePanel
+      attempts={practice.submitted.get(problem.id) ?? 0}
       history={history}
       number={index + 1}
       problem={problem}

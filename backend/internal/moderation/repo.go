@@ -45,6 +45,12 @@ var contentOrgQueries = map[string]string{
 	                        JOIN courses c ON c.id = cm.course_id
 	                       WHERE cm.id = $1 AND cm.deleted_at IS NULL`,
 
+	ContentGroupMessage: `SELECT g.org_id FROM group_messages m JOIN groups g ON g.id = m.group_id
+	                       WHERE m.id = $1 AND m.deleted_at IS NULL`,
+	ContentThread: `SELECT org_id FROM discussion_threads WHERE id = $1 AND deleted_at IS NULL`,
+	ContentReply: `SELECT t.org_id FROM discussion_replies r JOIN discussion_threads t ON t.id = r.thread_id
+	                WHERE r.id = $1 AND r.deleted_at IS NULL`,
+
 	"mentor": `SELECT DISTINCT c.org_id FROM conversations c
 	           WHERE c.assigned_to = $1 AND c.kind IN ('mentorship','direct')
 	           LIMIT 1`,
@@ -71,6 +77,9 @@ func (r *Repo) ContentOrgID(ctx context.Context, contentType, contentID string) 
 var softDeleteQueries = map[string]string{
 	ContentWikiPage:     `UPDATE wiki_pages SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`,
 	ContentCourseModule: `UPDATE course_modules SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`,
+	ContentGroupMessage: `UPDATE group_messages SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`,
+	ContentThread:       `UPDATE discussion_threads SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`,
+	ContentReply:        `UPDATE discussion_replies SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`,
 }
 
 func (r *Repo) TakeDownContent(ctx context.Context, contentType, contentID string) error {

@@ -68,6 +68,7 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
     label: "Features",
     items: [
       { label: "Features",       href: ROUTES.PLATFORM_FEATURES,       icon: ToggleLeft },
+      { label: "Experiments", href: ROUTES.PLATFORM_EXPERIMENTS, icon: FlaskConical, ownerOnly: true },
       { label: "Feature groups", href: ROUTES.PLATFORM_FEATURE_GROUPS, icon: FlaskRound },
     ],
   },

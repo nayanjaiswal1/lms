@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/ppp"
 
 	"github.com/jackc/pgx/v5"
@@ -27,7 +28,10 @@ type Service struct {
 	frontendURL string
 	currency    string
 	pricing     *ppp.Service
+	billing     *billing.Service
 }
+
+func (s *Service) SetBilling(b *billing.Service) { s.billing = b }
 
 func (s *Service) SetPricing(p *ppp.Service) { s.pricing = p }
 

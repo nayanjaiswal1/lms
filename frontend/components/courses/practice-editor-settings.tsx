@@ -23,6 +23,10 @@ export function PracticeEditorSettings({ settings, onChange }: PracticeSettingsS
         <Switch aria-label="Minimap" checked={settings.practice_minimap === "on"}
           onCheckedChange={(on) => onChange({ practice_minimap: on ? "on" : "off" })} />
       </PracticeSettingRow>
+      <PracticeSettingRow label="Vim keys">
+        <Switch aria-label="Vim keys" checked={settings.practice_vim === "on"}
+          onCheckedChange={(on) => onChange({ practice_vim: on ? "on" : "off" })} />
+      </PracticeSettingRow>
     </>
   );
 }

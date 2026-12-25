@@ -34,7 +34,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
       {!collapsed && <ActingAsChip state={myRoles} />}
       <DropdownMenu onOpenChange={(open) => open && load()}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="User menu"
+          <Button
             className={cn(
               "flex w-full items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-accent/60 transition-colors duration-fast touch-target",
               collapsed && "justify-center px-0",
@@ -42,6 +42,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
             variant="unstyled"
           >
             <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="sm" />
+            <span className="sr-only">User menu</span>
             {!collapsed && (
               <>
                 <div className="flex min-w-0 flex-1 flex-col items-start">

@@ -406,6 +406,7 @@ func recomputeTotals(ctx context.Context, tx pgx.Tx, assessmentID string) error 
 		   total_points = COALESCE((SELECT sum(points) FROM assessment_questions WHERE assessment_id = a.id), 0),
 		   type = COALESCE((
 		     SELECT CASE
+		       WHEN count(*) FILTER (WHERE q.type IN ('fill_blank', 'code_order')) > 0 THEN 'mixed'
 		       WHEN count(*) FILTER (WHERE q.type = 'mcq') > 0
 		        AND count(*) FILTER (WHERE q.type = 'coding') > 0 THEN 'mixed'
 		       WHEN count(*) FILTER (WHERE q.type = 'coding') > 0 THEN 'coding'
@@ -449,11 +450,15 @@ func (r *Repo) CreateAssignments(ctx context.Context, orgID, assessmentID, assig
 			if err := tx.QueryRow(ctx,
 				`INSERT INTO content_assignments
 				   (content_type, content_id, assignee_type, assignee_id, due_at, assigned_by)
-				 VALUES ('assessment', $1, $2, $3, $4, $5)
+				 SELECT 'assessment', $1::uuid, $2::text, $3::uuid, $4::timestamptz, $5::uuid
+				 WHERE ($2 = 'user' AND EXISTS (SELECT 1 FROM org_members WHERE org_id = $6 AND user_id = $3::uuid))
+				    OR ($2 = 'group' AND EXISTS (SELECT 1 FROM groups WHERE org_id = $6 AND id = $3::uuid))
 				 ON CONFLICT (content_type, content_id, assignee_type, assignee_id)
 				 DO UPDATE SET due_at = EXCLUDED.due_at
 				 RETURNING id`,
-				assessmentID, assigneeType, assigneeID, dueAt, assignedBy).Scan(&id); err != nil {
+				assessmentID, assigneeType, assigneeID, dueAt, assignedBy, orgID).Scan(&id); errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			} else if err != nil {
 				return fmt.Errorf("assessment: create assignment: %w", err)
 			}
 			ids = append(ids, id)

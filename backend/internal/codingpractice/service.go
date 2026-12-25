@@ -15,6 +15,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/codesim"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
@@ -57,6 +58,8 @@ type Problem struct {
 	Bookmarked     bool             `json:"bookmarked"`
 	LastSubmission *LastSubmission  `json:"last_submission"`
 	Success        *SuccessEstimate `json:"success_estimate,omitempty"`
+	Hints          *HintView        `json:"hints,omitempty"`
+	Editorial      *EditorialView   `json:"editorial,omitempty"`
 }
 
 type SuccessEstimate struct {
@@ -101,6 +104,7 @@ type problemRow struct {
 type service struct {
 	pool    *pgxpool.Pool
 	courses *courses.Service
+	authz   *authz.Service
 	rewards *rewards.Service
 	exec    assessment.CodeExecutor
 	timeout time.Duration
@@ -120,6 +124,10 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 	if _, err := s.courses.CheckModuleAccess(ctx, l.orgID, l.userID, moduleID); err != nil {
 		return nil, fmt.Errorf("codingpractice.list: %w", err)
 	}
+	reviewer, err := s.isReviewer(ctx, l)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx,
 		`SELECT p.id, p.title, p.difficulty, p.content,
 		        EXISTS (SELECT 1 FROM coding_problem_submissions a
@@ -127,8 +135,12 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		        last.language, last.source_code,
 		        EXISTS (SELECT 1 FROM coding_problem_bookmarks b
 		                WHERE b.problem_id = p.id AND b.user_id = $2 AND b.org_id = $3),
-		        topic.accepted, topic.attempts
+		        topic.accepted, topic.attempts,
+		        COALESCE(help.hints_revealed, 0), help.gave_up_at IS NOT NULL, help.helped_at IS NOT NULL,
+		        (SELECT COUNT(*) FROM coding_problem_submissions m
+		          WHERE m.problem_id = p.id AND m.user_id = $2 AND m.org_id = $3)
 		 FROM coding_problems p
+		 LEFT JOIN coding_problem_help help ON help.problem_id = p.id AND help.user_id = $2 AND help.org_id = $3
 		 LEFT JOIN LATERAL (SELECT COUNT(*) FILTER (WHERE s.status = $4) AS accepted, COUNT(*) AS attempts
 		                      FROM coding_problem_submissions s
 		                      JOIN coding_problems q ON q.id = s.problem_id
@@ -150,7 +162,9 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 		var raw []byte
 		var language, code *string
 		var accepted, attempts int
-		if err := rows.Scan(&p.ID, &p.Title, &p.Difficulty, &raw, &p.Solved, &language, &code, &p.Bookmarked, &accepted, &attempts); err != nil {
+		help := helpState{reviewer: reviewer}
+		if err := rows.Scan(&p.ID, &p.Title, &p.Difficulty, &raw, &p.Solved, &language, &code, &p.Bookmarked, &accepted, &attempts,
+			&help.hintsRevealed, &help.gaveUp, &help.helped, &help.attempts); err != nil {
 			return nil, fmt.Errorf("codingpractice.list: scan: %w", err)
 		}
 		var content assessment.CodingContent
@@ -162,6 +176,9 @@ func (s *service) list(ctx context.Context, l learner, moduleID string) ([]Probl
 			p.LastSubmission = &LastSubmission{Language: *language, Code: *code}
 		}
 		p.Success = estimateSuccess(accepted, attempts)
+		help.solved = p.Solved
+		p.Hints = hintView(content, help.hintsRevealed)
+		p.Editorial = editorialView(content, help)
 		out = append(out, p)
 	}
 	if err := rows.Err(); err != nil {
@@ -299,6 +316,10 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 	}
 	if verdict == statusAccepted && s.rewards != nil {
 		refType := "coding_problem"
+		hints, err := s.hintsRevealed(ctx, l, p.id)
+		if err != nil {
+			return SubmitResult{}, err
+		}
 		out.PointsEarned = s.rewards.AwardXP(ctx, rewards.AwardXPRequest{
 			UserID:    l.userID,
 			OrgID:     l.orgID,
@@ -306,7 +327,7 @@ func (s *service) submit(ctx context.Context, l learner, problemID, language, co
 			Reason:    "problem_solved",
 			RefID:     &p.id,
 			RefType:   &refType,
-			XP:        rewards.XPProblemSolved,
+			XP:        xpAfterHints(rewards.XPProblemSolved, hints, p.content.HintPenaltyPct),
 			DedupeKey: "cp:" + p.id,
 		}).XPGained
 	}

@@ -9,6 +9,7 @@ import { GeneratingNotice } from "@/components/paths/generating-notice";
 import { BuddyMarksProvider } from "@/components/paths/buddy-marks-context";
 import { BuddyPanel } from "@/components/paths/buddy-panel";
 import { PathDetailBody } from "@/components/paths/path-detail-body";
+import { CohortStrip } from "@/components/paths/cohort-strip";
 import { OnlineNow } from "@/components/paths/online-now";
 import { PresenceStrip } from "@/components/paths/presence-strip";
 import { PathActionsMenu } from "@/components/paths/path-actions-menu";
@@ -21,7 +22,7 @@ import { MetaChip } from "@nayanjaiswal1/kit/ui/meta-chip";
 import { formatDuration } from "@/lib/paths/duration";
 import { isGenerated } from "@/lib/paths/generated";
 import ROUTES from "@/lib/routes";
-import type { BuddyLink, BuddyProgress, LearningPath, PathBuddy, PathItem, PathPreferences } from "@/lib/server/paths";
+import type { BuddyLink, BuddyProgress, LearningPath, PathBuddy, PathCohort, PathItem, PathPreferences } from "@/lib/server/paths";
 import type { PathMistake } from "@/lib/server/mistakes";
 import type { PresenceStats } from "@/lib/server/presence";
 
@@ -37,14 +38,16 @@ interface PathDetailProps {
   stats: PresenceStats | null;
   dismissedNotices: string[];
   origin: string;
+  placement?: React.ReactNode;
   buddies?: PathBuddy[];
   buddyLink?: BuddyLink;
   buddyProgress?: BuddyProgress[];
   dailyLog?: string;
   mistakes?: PathMistake[];
+  cohort?: PathCohort | null;
 }
 
-export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "", mistakes = [] }: PathDetailProps) {
+export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, placement = null, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "", mistakes = [], cohort = null }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
   const generated = isGenerated(path);
@@ -75,6 +78,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
         )}
       </div>
       {description && <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={description} />}
+      {cohort && <CohortStrip cohort={cohort} />}
       {path.is_public && <OnlineNow showCount={access !== "guest"} slug={path.slug} />}
     </div>
   );
@@ -157,6 +161,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
             mistakes={mistakes}
             medianProgress={stats?.visible ? stats.median_progress : null}
             notice={notice}
+            placement={placement}
             path={path}
             saved={saved}
             tracked={tracked}

@@ -60,6 +60,7 @@ func (h *Handler) canModerate(w http.ResponseWriter, r *http.Request, claims *au
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:         {Status: http.StatusNotFound, Message: "Not found."},
 	ErrForbidden:        {Status: http.StatusForbidden, Message: "Forbidden."},
+	ErrMuted:            {Status: http.StatusForbidden, Message: "A moderator has muted you in this group for now."},
 	ErrEditWindowClosed: {Status: http.StatusConflict, Message: "Messages can only be edited within 15 minutes of posting."},
 }
 
@@ -183,6 +184,30 @@ func (h *Handler) ResolveMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+const maxMuteHours = 24 * 30
+
+func (h *Handler) MuteSender(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Hours int `json:"hours"`
+	}
+	if !httputil.DecodeJSON(w, r, &body) {
+		return
+	}
+	if body.Hours < 0 || body.Hours > maxMuteHours {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"hours": "Use 0 to 720 hours."})
+		return
+	}
+	if err := h.repo.MuteSender(r.Context(), claims.OrgID, claims.UserID, chi.URLParam(r, "msgID"), body.Hours); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) PinMessage(w http.ResponseWriter, r *http.Request) {

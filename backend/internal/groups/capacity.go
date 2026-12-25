@@ -82,6 +82,19 @@ func (s *Service) AddStudents(ctx context.Context, orgID, groupID, addedBy strin
 		return res, nil
 	}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		res, err = AddStudentsTx(ctx, tx, orgID, groupID, addedBy, userIDs)
+		return err
+	})
+	if err != nil {
+		return AddResult{}, err
+	}
+	return res, nil
+}
+
+func AddStudentsTx(ctx context.Context, tx pgx.Tx, orgID, groupID, addedBy string, userIDs []string) (AddResult, error) {
+	res := AddResult{Added: []string{}, Waitlisted: []string{}, Skipped: []string{}}
+	err := func() error {
 		maxMembers, err := lockCapacity(ctx, tx, orgID, groupID)
 		if err != nil {
 			return err
@@ -136,7 +149,7 @@ func (s *Service) AddStudents(ctx context.Context, orgID, groupID, addedBy strin
 			return fmt.Errorf("groups: add students: waitlist: %w", err)
 		}
 		return EnrollInGroupCourses(ctx, tx, groupID, seated)
-	})
+	}()
 	if err != nil {
 		return AddResult{}, err
 	}

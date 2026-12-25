@@ -23,6 +23,8 @@ import { ProctorBanner } from "@/components/assessments/proctor-banner";
 import { formatCountdown } from "@/components/assessments/format-countdown";
 import { ProctorPreflight } from "@/components/assessments/proctor-preflight";
 import { MCQQuestion } from "@/components/shared/mcq-question";
+import { FillBlankQuestion } from "@/components/shared/fill-blank-question";
+import { CodeOrderQuestion } from "@/components/shared/code-order-question";
 import { CodingQuestion } from "@/components/assessments/coding-question";
 import { TranscriptInput } from "@/components/assessments/transcript-input";
 import { SectionSidebar } from "@/components/assessments/section-sidebar";
@@ -37,6 +39,8 @@ import {
   type MCQAnswer,
   type CodingAnswer,
   type TranscriptAnswer,
+  type FillBlankAnswer,
+  type CodeOrderAnswer,
 } from "@/lib/assessments/use-answers";
 import { DebouncedSaver } from "@nayanjaiswal1/kit/lib/debounced-saver";
 import {
@@ -48,6 +52,7 @@ import {
 import ROUTES from "@/lib/routes";
 import { AnswerSync } from "@/lib/assessments/answer-sync";
 import {
+  isCodingQuestion,
   isMCQQuestion,
   isSubjectiveQuestion,
   SESSION_SUPERSEDED_MESSAGE,
@@ -223,6 +228,8 @@ export function TestRunner({ payload }: TestRunnerProps) {
     dispatch({ kind: "clearAnswer", qid });
     if (isMCQQuestion(current)) void flush(qid, { selected: [] });
     else if (isSubjectiveQuestion(current)) void flush(qid, { transcript: "" });
+    else if (current.type === "fill_blank") void flush(qid, { blanks: [] });
+    else if (current.type === "code_order") void flush(qid, { order: [] });
   }, [current, dispatch, flush]);
 
   const goto = (index: number) => {
@@ -239,7 +246,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
     );
   }
 
-  const isCoding = !isMCQQuestion(current) && !isSubjectiveQuestion(current);
+  const isCoding = isCodingQuestion(current);
 
   const progressPct = orderedQuestions.length > 0 ? (answeredCount / orderedQuestions.length) * 100 : 0;
   const sectionsWithProgress: QuestionSection[] = sections.map((s) => ({
@@ -495,7 +502,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                   )}
                 </div>
 
-                {isMCQQuestion(current) || isSubjectiveQuestion(current) ? (
+                {!isCodingQuestion(current) ? (
                   <div className="card-base select-none p-6">
                     {isMCQQuestion(current) ? (
                       <MCQQuestion
@@ -508,6 +515,26 @@ export function TestRunner({ payload }: TestRunnerProps) {
                             optionId,
                             multiple,
                           })
+                        }
+                      />
+                    ) : current.type === "fill_blank" ? (
+                      <FillBlankQuestion
+                        blankCount={current.content.blank_count}
+                        id={current.assessment_question_id}
+                        prompt={current.content.prompt}
+                        values={(currentAnswer as FillBlankAnswer | undefined)?.blanks ?? []}
+                        onChange={(blanks) =>
+                          dispatch({ kind: "setAnswer", qid: current.assessment_question_id, value: { blanks } })
+                        }
+                      />
+                    ) : current.type === "code_order" ? (
+                      <CodeOrderQuestion
+                        blocks={current.content.blocks}
+                        key={current.assessment_question_id}
+                        order={(currentAnswer as CodeOrderAnswer | undefined)?.order ?? []}
+                        prompt={current.content.prompt}
+                        onChange={(order) =>
+                          dispatch({ kind: "setAnswer", qid: current.assessment_question_id, value: { order } })
                         }
                       />
                     ) : (

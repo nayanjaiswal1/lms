@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/payments"
@@ -38,6 +39,8 @@ func NewService(repo *Repo, cal CalendarProjector, providers *payments.Registry,
 }
 
 func (s *Service) Repo() *Repo { return s.repo }
+
+func (s *Service) SetBilling(b *billing.Service) { s.repo.billing = b }
 
 func (s *Service) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	return s.repo.GetConfig(ctx, orgID)

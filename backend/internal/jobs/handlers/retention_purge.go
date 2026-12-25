@@ -32,6 +32,8 @@ const idempotencyKeyRetentionDays = 2
 const (
 	finishedJobRetentionDays = 30
 	deadJobRetentionDays     = 90
+
+	productEventRetentionDays = 730
 )
 
 func retentionSteps(cfg *config.Config) []retentionStep {
@@ -63,6 +65,12 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 		{name: "idempotency_keys", days: idempotencyKeyRetentionDays, needsWindow: true,
 			query: `DELETE FROM idempotency_keys WHERE created_at` + olderThan},
 
+		{name: "webhook_deliveries", days: finishedJobRetentionDays, needsWindow: true,
+			query: `DELETE FROM webhook_deliveries WHERE status <> 'pending' AND created_at` + olderThan},
+		{name: "product_events_daily", days: productEventRetentionDays, needsWindow: true,
+			query: `DELETE FROM product_events_daily WHERE day < (now() AT TIME ZONE 'UTC')::date - $1::int`},
+		{name: "user_active_days", days: productEventRetentionDays, needsWindow: true,
+			query: `DELETE FROM user_active_days WHERE day < (now() AT TIME ZONE 'UTC')::date - $1::int`},
 		{name: "finished_jobs", days: finishedJobRetentionDays, needsWindow: true,
 			query: `DELETE FROM jobs WHERE status IN ('success', 'cancelled') AND job_type <> 'cron'
 			        AND (idempotency_key IS NULL OR idempotency_key LIKE 'cron:%')

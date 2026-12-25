@@ -190,17 +190,6 @@ func requireVerifiedDomain(ctx context.Context, db queryer, orgID, email string)
 	return nil
 }
 
-func seatAvailable(ctx context.Context, tx pgx.Tx, orgID string) (bool, error) {
-	var limit *int
-	var active int
-	if err := tx.QueryRow(ctx,
-		`SELECT o.seat_limit, (SELECT count(*) FROM org_members WHERE org_id = o.id AND status = 'active')
-		 FROM organizations o WHERE o.id = $1 FOR UPDATE`, orgID).Scan(&limit, &active); err != nil {
-		return false, fmt.Errorf("scim: seat check: %w", err)
-	}
-	return limit == nil || active < *limit, nil
-}
-
 var errSeats = &Error{Status: 403, Detail: "The organisation has no free seats."}
 
 func uniqueViolation(err error) (constraint string, ok bool) {
@@ -219,7 +208,7 @@ func (s *Service) CreateUser(ctx context.Context, orgID string, in NewUser) (Use
 	active := in.Active == nil || *in.Active
 	var memberID string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		seat, err := seatAvailable(ctx, tx, orgID)
+		seat, err := sysrole.SeatAvailable(ctx, tx, orgID)
 		if err != nil {
 			return err
 		}
@@ -361,7 +350,7 @@ func (s *Service) UpdateUser(ctx context.Context, orgID, id string, c UserChange
 		if c.Active != nil && *c.Active != (cur.status == memberActive) {
 			next := memberSuspended
 			if *c.Active {
-				if seat, err := seatAvailable(ctx, tx, orgID); err != nil {
+				if seat, err := sysrole.SeatAvailable(ctx, tx, orgID); err != nil {
 					return err
 				} else if !seat {
 					return errSeats

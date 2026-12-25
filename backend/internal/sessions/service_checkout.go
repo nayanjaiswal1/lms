@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/payments"
 )
 
@@ -43,9 +44,17 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		return CheckoutSession{}, err
 	}
 
+	var tax billing.Quote
+	if s.repo.billing != nil {
+		if tax, err = s.repo.billing.CheckoutQuote(ctx, userID, pack.PriceCents); err != nil {
+			return CheckoutSession{}, err
+		}
+	}
+	total := pack.PriceCents + tax.TaxCents
+
 	pp := PackPurchase{
 		OrgID: orgID, UserID: userID, PackID: pack.ID, Sessions: pack.Sessions,
-		AmountCents: pack.PriceCents, Currency: pack.Currency,
+		AmountCents: total, Currency: pack.Currency,
 		Provider: provider.Name(), ProviderRef: "packcheckout_" + uuid.NewString(),
 	}
 	create := s.repo.CreatePackPurchase
@@ -67,6 +76,12 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		}, nil
 	}
 
+	if s.repo.billing != nil {
+		if err := s.repo.billing.AttachQuote(ctx, purchase.ID, tax); err != nil {
+			return CheckoutSession{}, err
+		}
+	}
+
 	checkout, err := provider.CreateCheckout(ctx, payments.CheckoutParams{
 		PurchaseID: purchase.ID,
 		OrgID:      orgID,
@@ -74,7 +89,7 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 
 		CourseID:    pack.ID,
 		CourseTitle: pack.Name,
-		AmountCents: pack.PriceCents,
+		AmountCents: total,
 		Currency:    pack.Currency,
 		SuccessURL:  s.frontendURL + "/sessions/credits?purchase_id=" + purchase.ID,
 		CancelURL:   s.frontendURL + "/sessions/credits?checkout=cancelled",
@@ -93,7 +108,7 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 	return CheckoutSession{
 		PurchaseID: purchase.ID, Provider: provider.Name(), Status: PurchaseStatusPending,
 		RedirectURL: checkout.RedirectURL, ClientParams: checkout.ClientParams,
-		AmountCents: pack.PriceCents, Currency: pack.Currency,
+		AmountCents: total, Currency: pack.Currency,
 	}, nil
 }
 
