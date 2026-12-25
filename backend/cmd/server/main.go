@@ -19,6 +19,7 @@ import (
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/codingpractice"
+	"github.com/mindforge/backend/internal/cohort"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -289,6 +290,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerWeeklyRecap, handlers.NewWeeklyRecapHandler(pool))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecapUser, handlers.NewWeeklyRecapUserHandler(pool, cfg, jobsRegistry))
 
+	jobsRegistry.Register(cohort.HandlerMaintenance, cohort.NewMaintenanceHandler(cohort.NewService(pool, notificationsSvcForJobs)))
 	jobsRegistry.Register(adaptive.HandlerRefresh, adaptive.NewRefreshHandler(adaptive.NewService(pool, coursesSvcForJobs)))
 	jobsRegistry.Register(handlers.HandlerMonthlyReport, handlers.NewMonthlyReportHandler(pool, cfg, jobsRegistry))
 	jobsRegistry.Register(handlers.HandlerCapturesProcess, handlers.NewCapturesProcessHandler(captures.NewProcessor(pool, storageClient, aiProvider, cfg)))
@@ -436,6 +438,7 @@ func cronJobs() []jobs.CronJobDef {
 
 		{Handler: handlers.HandlerWeeklyRecap, Schedule: "0 9 * * 0", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 
+		{Handler: cohort.HandlerMaintenance, Schedule: "20 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		{Handler: adaptive.HandlerRefresh, Schedule: "10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerMonthlyReport, Schedule: "0 7 1 * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 

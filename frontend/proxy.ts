@@ -42,6 +42,7 @@ const PUBLIC_PREFIXES = [
   "/certificates/",
   "/hire/",
   "/join/",
+  "/showcase/",
   "/api/",
 ]
 

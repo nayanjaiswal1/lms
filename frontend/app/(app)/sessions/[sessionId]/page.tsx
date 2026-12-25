@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Clock, User, Video } from "lucide-react";
 
 import { Breadcrumb } from "@/components/shared/breadcrumb";
+import { SessionFollowUp } from "@/components/cohort/session-follow-up";
 import { SessionStatusBadge } from "@/components/sessions/session-status-badge";
 import { CancelSessionDialog } from "@/components/sessions/cancel-session-dialog";
 import { RescheduleSessionDialog } from "@/components/sessions/reschedule-session-dialog";
@@ -78,6 +79,8 @@ export default async function SessionDetailPage({ params }: Props) {
               <p className="mt-2 text-sm text-muted-foreground">{session.cancel_reason}</p>
             </section>
           )}
+
+          <SessionFollowUp session={session} viewerId={currentUser?.id} />
 
           <div className="card-raised">
             <SessionFeedbackForm

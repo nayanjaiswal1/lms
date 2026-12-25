@@ -12,6 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/accessrequests"
 	"github.com/mindforge/backend/internal/adaptive"
+	"github.com/mindforge/backend/internal/cohort"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
@@ -189,6 +190,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild, "built_at": cfg.AppBuiltAt})
 	})
 
+	cohort.New(cohort.NewService(pool, nil), nil).RegisterPublicRoutes(r)
 	r.Get("/api/public/captcha", captcha.SiteKeyHandler(cfg.TurnstileSiteKey))
 
 	r.Handle("/metrics", kitmw.RequireBearer(cfg.MetricsToken, cfg.IsLocalDev(), kitmetrics.Handler()))
@@ -444,6 +446,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 
 		messagingRouter.RegisterRoutes(r)
 		realtime.New(events, pool, limiter).RegisterRoutes(r)
+		cohort.New(cohort.NewService(pool, notificationsRouter.Service), groupsSvc).RegisterRoutes(r)
 		adaptive.New(adaptive.NewService(pool, coursesSvc)).RegisterRoutes(r, authzHandler.Service())
 		discussions.New(pool, notificationsRouter.Service, authzHandler.Service(), limiter).RegisterRoutes(r)
 
