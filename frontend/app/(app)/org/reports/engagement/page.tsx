@@ -123,7 +123,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-muted-foreground">
-                  {["Course", "Instructor", "Sales", "Gross", "Refunds", "Net"].map((h) => (
+                  {["Course", "Instructor", "Sales", "Gross", "Refunds", "Net", "Instructor share", "Paid out", "In progress", "Not paid yet"].map((h) => (
                     <th className="py-2 pr-4 font-medium" key={h}>{h}</th>
                   ))}
                 </tr>
@@ -137,6 +137,10 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
                     <td className="py-2 pr-4">{formatMoney(r.gross_cents, r.currency)}</td>
                     <td className="py-2 pr-4">{formatMoney(r.refund_cents, r.currency)} ({r.refunds})</td>
                     <td className="py-2 pr-4 font-medium">{formatMoney(r.net_cents, r.currency)}</td>
+                    <td className="py-2 pr-4">{formatMoney(r.share_cents, r.currency)}</td>
+                    <td className="py-2 pr-4">{formatMoney(r.paid_cents, r.currency)}</td>
+                    <td className="py-2 pr-4">{formatMoney(r.paying_cents, r.currency)}</td>
+                    <td className="py-2 pr-4">{formatMoney(r.unpaid_cents, r.currency)}</td>
                   </tr>
                 ))}
               </tbody>

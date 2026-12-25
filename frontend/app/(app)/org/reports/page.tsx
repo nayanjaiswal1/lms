@@ -50,6 +50,9 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
         <Button asChild variant="outline">
           <Link href={ROUTES.ORG_REPORTS_ENGAGEMENT}>Activity and revenue</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href={`${ROUTES.ORG_REPORTS_SKILLS}${reportQuery({ group_id: filters.group_id })}`}>Skill progress</Link>
+        </Button>
         {filters.course_id && (
           <Button asChild variant="outline">
             <Link href={ROUTES.orgReportsCourse(filters.course_id)}>Course funnel</Link>
@@ -81,7 +84,9 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
               {page.items.map((r) => (
                 <tr className="border-t border-border" key={r.user_id}>
                   <td className="py-2 pr-4">
-                    <div className="font-medium text-foreground">{r.name}</div>
+                    <Link className="font-medium text-foreground hover:underline" href={`${ROUTES.ORG_REPORTS_SKILLS}${reportQuery({ user_id: r.user_id })}`}>
+                      {r.name}
+                    </Link>
                     <div className="text-xs text-muted-foreground">{r.email}</div>
                   </td>
                   <td className="py-2 pr-4">{r.groups.length ? r.groups.join(", ") : "—"}</td>

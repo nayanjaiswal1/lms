@@ -13,6 +13,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/practice"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/nayanjaiswal1/kit/ratelimit"
@@ -40,7 +41,10 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/courses/{courseID}/funnel", h.funnel)
 		r.Get("/engagement", h.engagement)
 		r.Get("/revenue/export.csv", h.exportRevenue)
+		r.Get("/skills", h.skills)
+		r.Get("/skills/export.csv", h.exportSkills)
 	})
+	r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Get("/api/me/skill-progress", h.mySkills)
 }
 
 func parseFilter(w http.ResponseWriter, r *http.Request) (Filter, bool) {
@@ -206,5 +210,81 @@ func (h *Handler) exportRevenue(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="revenue-%s.csv"`, now.Format(time.DateOnly)))
 	if err := WriteRevenueCSV(w, rows); err != nil {
 		slog.ErrorContext(r.Context(), "orgreports: revenue csv", "org_id", claims.OrgID, "error", err)
+	}
+}
+
+func skillMonths(r *http.Request) int {
+	return min(max(httputil.QueryInt(r, "months", DefaultSkillMonths), MinSkillMonths), MaxSkillMonths)
+}
+
+func parseSkillFilter(w http.ResponseWriter, r *http.Request) (SkillFilter, bool) {
+	q := r.URL.Query()
+	f := SkillFilter{GroupID: q.Get("group_id"), UserID: q.Get("user_id"), Months: skillMonths(r)}
+	for name, id := range map[string]string{"group_id": f.GroupID, "user_id": f.UserID} {
+		if id != "" && uuid.Validate(id) != nil {
+			httputil.WriteError(w, http.StatusBadRequest, "Invalid "+name+".")
+			return SkillFilter{}, false
+		}
+	}
+	return f, true
+}
+
+func (h *Handler) skills(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	f, ok := parseSkillFilter(w, r)
+	if !ok {
+		return
+	}
+	limit := httputil.QueryLimit(r, pagination.DefaultLimit, pagination.MaxLimit)
+	page, err := h.svc.OrgSkills(r.Context(), claims.OrgID, f, r.URL.Query().Get("cursor"), limit, time.Now())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, page)
+}
+
+func (h *Handler) mySkills(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	limit := httputil.QueryLimit(r, pagination.DefaultLimit, pagination.MaxLimit)
+	page, err := h.svc.MySkills(r.Context(), claims.OrgID, claims.UserID, skillMonths(r), r.URL.Query().Get("cursor"), limit, time.Now())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, page)
+}
+
+func (h *Handler) exportSkills(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	f, ok := parseSkillFilter(w, r)
+	if !ok || !h.allowExport(w, r, claims.UserID) {
+		return
+	}
+	now := time.Now().UTC()
+	started := false
+	err := WriteSkillsCSV(w, func(cursor string) (SkillPage, error) {
+		page, err := h.svc.OrgSkills(r.Context(), claims.OrgID, f, cursor, pagination.MaxLimit, now)
+		if err == nil && !started {
+			started = true
+			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+			w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="skill-progress-%s.csv"`, now.Format(time.DateOnly)))
+		}
+		return page, err
+	})
+	switch {
+	case err != nil && !started:
+		writeErr(w, err)
+	case err != nil:
+		slog.ErrorContext(r.Context(), "orgreports: skills csv export failed mid-stream", "org_id", claims.OrgID, "error", err)
 	}
 }

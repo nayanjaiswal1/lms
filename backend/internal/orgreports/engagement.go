@@ -45,6 +45,10 @@ type CourseRevenue struct {
 	RefundCents  int64  `json:"refund_cents"`
 	NetCents     int64  `json:"net_cents"`
 	RefundsCount int    `json:"refunds"`
+	ShareCents   int64  `json:"share_cents"`
+	PaidCents    int64  `json:"paid_cents"`
+	PayingCents  int64  `json:"paying_cents"`
+	UnpaidCents  int64  `json:"unpaid_cents"`
 }
 
 type Engagement struct {
@@ -142,10 +146,20 @@ func (s *Service) Revenue(ctx context.Context, orgID string, from, to time.Time)
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.id::text, c.title, COALESCE(u.name, ''), p.currency,
 		       count(*)::int, sum(p.amount_cents - p.tax_cents)::bigint,
-		       COALESCE(sum(p.amount_cents - p.tax_cents) FILTER (WHERE p.status = 'refunded'), 0)::bigint,
-		       COALESCE(sum(p.amount_cents - p.tax_cents) FILTER (WHERE p.status <> 'refunded'), 0)::bigint,
-		       count(*) FILTER (WHERE p.status = 'refunded')::int
+		       sum(r.cents)::bigint, sum(p.amount_cents - p.tax_cents - r.cents)::bigint,
+		       count(*) FILTER (WHERE r.cents > 0)::int,
+		       sum(e.share)::bigint, sum(e.paid)::bigint, sum(e.paying)::bigint, sum(e.share - e.paid - e.paying)::bigint
 		FROM purchases p JOIN courses c ON c.id = p.course_id LEFT JOIN users u ON u.id = c.creator_id
+		CROSS JOIN LATERAL (
+			SELECT CASE WHEN p.status = 'refunded' THEN p.amount_cents - p.tax_cents
+			            ELSE COALESCE(sum(i.total_cents - i.tax_cents), 0) END AS cents
+			FROM invoices i WHERE i.purchase_id = p.id AND i.kind = 'credit_note') r
+		CROSS JOIN LATERAL (
+			SELECT COALESCE(sum(e.amount_cents), 0) AS share,
+			       COALESCE(sum(e.amount_cents) FILTER (WHERE po.status = 'paid'), 0) AS paid,
+			       COALESCE(sum(e.amount_cents) FILTER (WHERE po.status = 'processing'), 0) AS paying
+			FROM earnings e LEFT JOIN payouts po ON po.id = e.payout_id
+			WHERE e.purchase_id = p.id AND e.source = 'instructor') e
 		WHERE p.org_id = $1 AND p.status IN ('completed', 'refunding', 'refunded') AND p.provider <> 'stub'
 		  AND p.purchased_at >= $2::date AND p.purchased_at < $3::date + 1
 		GROUP BY c.id, u.name, p.currency
@@ -166,13 +180,14 @@ func cents(v int64) string {
 
 func WriteRevenueCSV(w io.Writer, rows []CourseRevenue) error {
 	cw := csv.NewWriter(w)
-	if err := cw.Write([]string{"Course", "Instructor", "Currency", "Sales", "Gross", "Refunds", "Refunded amount", "Net"}); err != nil {
+	if err := cw.Write([]string{"Course", "Instructor", "Currency", "Sales", "Gross", "Refunds", "Refunded amount", "Net", "Instructor share", "Paid out", "Payout in progress", "Not paid yet"}); err != nil {
 		return fmt.Errorf("orgreports: revenue csv: %w", err)
 	}
 	for _, r := range rows {
 		if err := cw.Write([]string{
 			httputil.CSVCell(r.Course), httputil.CSVCell(r.Instructor), r.Currency, strconv.Itoa(r.Sales),
 			cents(r.GrossCents), strconv.Itoa(r.RefundsCount), cents(r.RefundCents), cents(r.NetCents),
+			cents(r.ShareCents), cents(r.PaidCents), cents(r.PayingCents), cents(r.UnpaidCents),
 		}); err != nil {
 			return fmt.Errorf("orgreports: revenue csv: %w", err)
 		}

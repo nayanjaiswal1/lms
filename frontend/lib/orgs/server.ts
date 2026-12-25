@@ -17,6 +17,8 @@ import {
   type LearnerRow,
   type ReportFilters,
   type ReportOptions,
+  type SkillFilters,
+  type SkillPage,
 } from "@/lib/orgs/reports";
 import { apiGet, apiGetPage } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
@@ -118,6 +120,14 @@ export async function getLearnerReport(filters: ReportFilters): Promise<Page<Lea
 
 export async function getEngagement(days: number): Promise<Engagement> {
   return apiGet<Engagement>(`/api/org/reports/engagement?days=${days}`);
+}
+
+export async function getOrgSkills(filters: SkillFilters): Promise<SkillPage> {
+  return apiGet<SkillPage>(`/api/org/reports/skills${reportQuery(filters)}`);
+}
+
+export async function getMySkills(filters: SkillFilters): Promise<SkillPage> {
+  return apiGet<SkillPage>(`/api/me/skill-progress${reportQuery(filters)}`);
 }
 
 export async function getReportOptions(): Promise<ReportOptions> {

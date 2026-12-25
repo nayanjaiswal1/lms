@@ -29,6 +29,39 @@ RegisterRoutes mounts the org report routes under /api/org/reports.
 
 Checked before any byte is written: a streamed 200 cannot be un-sent.
 
+## engagement.go
+
+### `func (Service) Revenue`
+
+Refunds come from credit notes, so a partial refund lowers net while the purchase stays completed. A purchase marked
+refunded without a credit note (sold before invoices existed) counts as fully refunded.
+The instructor share sums every instructor on the course and leaves out affiliate commission. A failed payout releases
+its earnings (`billing.SettlePayout`), so that money shows as not paid yet. Not paid yet goes negative when a sale is
+refunded after its payout: the instructor owes it back from later sales.
+
+## skills.go
+
+### `package`
+
+A skill is a question tag, as in `skillgap`, so both features read the same evidence. Progress is read from marked
+answers by the month they were submitted; no history table is needed because answers are never overwritten by later
+attempts. Only evaluated attempts count, so half-marked ones do not move the figures.
+ponytail: aggregates the org's answers for up to 12 months on every page; move to a monthly rollup when an org's page
+gets slow.
+
+### `func skillChange`
+
+Compares the first and last month with at least `skillgap.MinEvidence` answers. Fewer answers swing the percentage too
+much to call it progress, so the change is null.
+
+### `func (Service) MySkills`
+
+Leaves out assessments with `show_results` off: a percentage would give away marks the teacher has hidden.
+
+### `func WriteSkillsCSV`
+
+Reads the first page before writing anything, so a bad filter still returns a proper error status.
+
 ## report.go
 
 ### `package`

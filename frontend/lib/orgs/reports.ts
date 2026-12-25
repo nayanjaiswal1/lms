@@ -42,6 +42,10 @@ interface CourseRevenue {
   refund_cents: number;
   net_cents: number;
   refunds: number;
+  share_cents: number;
+  paid_cents: number;
+  paying_cents: number;
+  unpaid_cents: number;
 }
 
 export interface Engagement {
@@ -57,6 +61,40 @@ export const TREND_DAYS = [30, 90, 365] as const;
 
 export function trendDays(raw: string | undefined): number {
   return TREND_DAYS.find((d) => String(d) === raw) ?? TREND_DAYS[0];
+}
+
+interface SkillPoint {
+  month: string;
+  answers: number;
+  correct: number;
+}
+
+interface SkillProgress {
+  skill: string;
+  learners: number;
+  answers: number;
+  correct: number;
+  change_points: number | null;
+  points: SkillPoint[];
+}
+
+export interface SkillPage {
+  learner?: string;
+  items: SkillProgress[];
+  next_cursor?: string;
+}
+
+export const SKILL_MONTHS = [3, 6, 12] as const;
+
+export function skillMonths(raw: string | null | undefined): number {
+  return SKILL_MONTHS.find((m) => String(m) === raw) ?? 6;
+}
+
+export interface SkillFilters {
+  months?: string;
+  group_id?: string;
+  user_id?: string;
+  cursor?: string;
 }
 
 interface ReportOption {
@@ -77,7 +115,7 @@ export interface ReportFilters {
   cursor?: string;
 }
 
-export function reportQuery(filters: ReportFilters): string {
+export function reportQuery(filters: ReportFilters | SkillFilters): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(filters)) if (v) q.set(k, v);
   const s = q.toString();

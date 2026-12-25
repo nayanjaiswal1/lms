@@ -32,6 +32,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/assessments/mine` · `frontend/app/(app)/assessments/mine/page.tsx`
 - `/assessments/new` · `frontend/app/(app)/assessments/new/page.tsx`
 - `/assessments/result/[attemptId]` · `frontend/app/(app)/assessments/result/[attemptId]/page.tsx`
+- `/assessments/skills` · `frontend/app/(app)/assessments/skills/page.tsx`
 - `/billing` · `frontend/app/(app)/billing/page.tsx`
 - `/board` · `frontend/app/(standalone)/board/page.tsx`
 - `/bundles/[slug]` · `frontend/app/(app)/bundles/[slug]/page.tsx`
@@ -173,6 +174,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/org/reports` · `frontend/app/(app)/org/reports/page.tsx`
 - `/org/reports/courses/[courseId]` · `frontend/app/(app)/org/reports/courses/[courseId]/page.tsx`
 - `/org/reports/engagement` · `frontend/app/(app)/org/reports/engagement/page.tsx`
+- `/org/reports/skills` · `frontend/app/(app)/org/reports/skills/page.tsx`
 - `/org/settings` · `frontend/app/(app)/org/settings/page.tsx`
 - `/org/settings/audit-log` · `frontend/app/(app)/org/settings/audit-log/page.tsx`
 - `/org/settings/authentication` · `frontend/app/(app)/org/settings/authentication/page.tsx`
@@ -1399,6 +1401,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `razorpay-checkout.tsx`: RazorpayScript, openRazorpayCheckout
 - `report-content-button.tsx`: ReportContentButton
 - `reward-toast.tsx`: showRewardToasts
+- `skill-months-switch.tsx`: SkillMonthsSwitch
+- `skill-progress-report.tsx`: SkillProgressReport
 - `status-page.tsx`: StatusPage
 - `tier-selector.tsx`: TierSelector
 - `tiptap-extensions.ts`: buildDocumentExtensions
@@ -2028,9 +2032,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `assignments.ts`: AssignmentState, Assignment, AssignmentRecipient, AssignmentOption, AssignmentOptions, MyAssignment, STATE_LABEL, formatDue, dueFromDateInput, dateInputFromDue
 - `pending-invites.ts`: countPendingInvites
-- `reports.ts`: LearnerRow, CourseFunnel, DayStat, Engagement, TREND_DAYS, trendDays, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
+- `reports.ts`: LearnerRow, CourseFunnel, DayStat, Engagement, TREND_DAYS, trendDays, SkillPage, SKILL_MONTHS, skillMonths, SkillFilters, ReportOptions, ReportFilters, reportQuery, formatMinutes, funnelPercent
 - `retention.ts`: retentionValue, retentionOptions, retentionDays
-- `server.ts`: getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, AuditLogFilters, getAuditLogs, getAuditLogActions, getOrgDomains, getOrgAuthConfig, getOrgSSO, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getEngagement, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getWebhooks, getWebhookDeliveries, getOrgRetention
+- `server.ts`: getCurrentOrgType, getCurrentOrgBranding, getOnboardingState, getAllOrgMembers, getOrgInvites, AuditLogFilters, getAuditLogs, getAuditLogActions, getOrgDomains, getOrgAuthConfig, getOrgSSO, getOrgSecurityPolicy, getScimConfig, getOrgAIConnectorConfig, getOrgUsage, getLearnerReport, getEngagement, getOrgSkills, getMySkills, getReportOptions, getCourseFunnel, getAssignments, getAssignment, getAssignmentRecipients, getAssignmentOptions, getMyAssignments, getOrgDataExports, getWebhooks, getWebhookDeliveries, getOrgRetention
 - `sso-providers.ts`: SSO_PROVIDERS, ssoProviderLabel
 - `types.ts`: OrgRole, Org, AdminOrgSummary, Member, MemberPage, Invite, InvitePage, BatchInviteResult, Domain, AuditLogPage, OrgAuthConfig, OrgSSO, OrgSecurityPolicy, ScimConfig, OrgAIConnectorConfig, OnboardingState, OrgDataExport, OrgRetention
 - `usage.ts`: OrgUsage, USAGE_LABELS, usagePercent, nearLimit

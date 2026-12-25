@@ -236,3 +236,51 @@ func TestEngagement_ActivityCohortsAndNetRevenue(t *testing.T) {
 		t.Fatalf("another org sees %+v, %v", other, err)
 	}
 }
+
+func TestRevenue_PartialRefundsAndPayoutStatus(t *testing.T) {
+	f, ctx := seed(t)
+	id := func(q string, args ...any) (out string) {
+		t.Helper()
+		if err := f.svc.pool.QueryRow(ctx, q+" RETURNING id::text", args...).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	payout := func(status string) string {
+		return id(`INSERT INTO payouts (org_id, user_id, source, amount_cents, currency, period_start, period_end, status)
+			VALUES ($1, $2, 'instructor', 500, 'INR', now(), now(), $3)`, f.org, f.l2, status)
+	}
+	paid, processing := payout("paid"), payout("processing")
+	purchase := func(ref string, payoutID any) string {
+		buyer := id(`INSERT INTO users (email, name) VALUES ($1 || '@' || $2, $1)`, ref, testdomain.Domain)
+		p := id(`INSERT INTO purchases (org_id, user_id, course_id, amount_cents, currency, provider, provider_ref, status, purchased_at)
+			VALUES ($1, $2, $3, 1000, 'INR', 'razorpay', $4, 'completed', '2026-03-20T10:00:00Z')`, f.org, buyer, f.course, ref)
+		for source, cents := range map[string]int{"instructor": 500, "affiliate": 100} {
+			id(`INSERT INTO earnings (org_id, user_id, source, kind, purchase_id, course_id, base_cents, share_bp, amount_cents, currency, available_at, payout_id)
+				VALUES ($1, $2, $3, 'sale', $4, $5, 1000, 5000, $6, 'INR', now(), $7)`, f.org, f.l2, source, p, f.course, cents, payoutID)
+		}
+		return p
+	}
+	refunded := purchase("s1", paid)
+	purchase("s2", processing)
+	purchase("s3", nil)
+	invoice := id(`INSERT INTO invoices (org_id, purchase_id, kind, number, total_cents, tax_cents, currency, details)
+		VALUES ($1, $2, 'invoice', 'I-1', 1000, 0, 'INR', '{}')`, f.org, refunded)
+	note := id(`INSERT INTO invoices (org_id, purchase_id, invoice_id, kind, number, total_cents, tax_cents, currency, details)
+		VALUES ($1, $2, $3, 'credit_note', 'C-1', 400, 0, 'INR', '{}')`, f.org, refunded, invoice)
+	id(`INSERT INTO earnings (org_id, user_id, source, kind, purchase_id, credit_note_id, course_id, base_cents, share_bp, amount_cents, currency, available_at)
+		VALUES ($1, $2, 'instructor', 'refund', $3, $4, $5, -400, 5000, -200, 'INR', now())`, f.org, f.l2, refunded, note, f.course)
+
+	day := time.Date(2026, 3, 20, 0, 0, 0, 0, time.UTC)
+	rows, err := f.svc.Revenue(ctx, f.org, day, day)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("rows %+v, %v", rows, err)
+	}
+	r := rows[0]
+	if r.Sales != 3 || r.GrossCents != 3000 || r.RefundCents != 400 || r.NetCents != 2600 || r.RefundsCount != 1 {
+		t.Fatalf("a partial refund must reduce net: %+v", r)
+	}
+	if r.ShareCents != 1300 || r.PaidCents != 500 || r.PayingCents != 500 || r.UnpaidCents != 300 {
+		t.Fatalf("payout split wrong: %+v", r)
+	}
+}

@@ -94,6 +94,7 @@ const ROUTES = {
 
   ASSESSMENTS:         "/assessments",
   ASSESSMENTS_MINE:    "/assessments/mine",
+  ASSESSMENTS_SKILLS:  "/assessments/skills",
 
   INTERVIEW_PREP:      "/interview-prep",
 
@@ -205,6 +206,7 @@ const ROUTES = {
   ORG_SETTINGS_DATA:       "/org/settings/data",
   ORG_REPORTS:             "/org/reports",
   ORG_REPORTS_ENGAGEMENT:  "/org/reports/engagement",
+  ORG_REPORTS_SKILLS:      "/org/reports/skills",
   ORG_ASSIGNMENTS:         "/org/assignments",
   orgAssignment:        (id: string) => `/org/assignments/${id}`,
   orgReportsCourse:     (courseId: string) => `/org/reports/courses/${courseId}`,

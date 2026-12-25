@@ -555,6 +555,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/me/referral/claim` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/me/roles` → `authzHandler.HandleGetMyRoles` · `backend/internal/api/router.go`
 - `GET /api/me/skill-gap` → `h.Get` · `backend/internal/skillgap/handler.go`
+- `GET /api/me/skill-progress` → `h.mySkills` · `backend/internal/orgreports/handler.go`
 - `GET /api/me/tax-quote` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/me/threads/unread` → `rt.unread` · `backend/internal/realtime/handler.go`
 - `POST /api/me/threads/{id}/read` → `rt.markRead` · `backend/internal/realtime/handler.go`
@@ -667,6 +668,8 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/org/reports/learners/export.csv` → `h.exportCSV` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/options` → `h.options` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/reports/revenue/export.csv` → `h.exportRevenue` · `backend/internal/orgreports/handler.go`
+- `GET /api/org/reports/skills` → `h.skills` · `backend/internal/orgreports/handler.go`
+- `GET /api/org/reports/skills/export.csv` → `h.exportSkills` · `backend/internal/orgreports/handler.go`
 - `GET /api/org/revenue-settings` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `PUT /api/org/revenue-settings` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/org/scim` → `h.get` · `backend/internal/scim/admin.go`
@@ -2082,11 +2085,12 @@ Tables: org_auth_config, refresh_tokens, user_mfa
 
 ### orgreports
 
-Tables: assessment_attempts, course_modules, course_sections, courses, enrollments, group_members, groups, module_progress, org_members, product_events_daily, purchases, user_active_days, users
+Tables: assessment_attempts, assessments, attempt_answers, course_modules, course_sections, courses, earnings, enrollments, group_members, groups, invoices, module_progress, org_members, payouts, product_events_daily, purchases, questions, user_active_days, users
 
 - `engagement.go`: DayStat, Cohort, CourseRevenue, Engagement, DailyAverage, Revenue, WriteRevenueCSV, RenderMonthly
 - `handler.go`: Handler, NewHandler, RegisterRoutes
 - `report.go`: Filter, Row, FunnelModule, Funnel, Option, Options, Service, Page, NewService, Learners, ExportCSV
+- `skills.go`: SkillPoint, SkillProgress, SkillPage, SkillFilter, OrgSkills, MySkills, WriteSkillsCSV
 
 ### orgs
 
