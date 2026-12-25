@@ -12,11 +12,12 @@ import (
 
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/subscriptions/ending"
 )
 
 const (
 	HandlerSweep  = "subscriptions.sweep"
-	HandlerCancel = "subscriptions.cancel"
+	HandlerCancel = ending.HandlerCancel
 
 	renewalSlack     = 24 * time.Hour
 	linkRetryWindow  = time.Hour
@@ -69,7 +70,7 @@ func (s *Service) applyEventTx(ctx context.Context, tx pgx.Tx, provider string, 
 			after = before
 			after.ProviderRef = &ev.Ref
 			after.setStatus(payments.SubCanceled, ev.At)
-			if err := queueGatewayCancel(ctx, tx, provider, ev.Ref); err != nil {
+			if err := ending.QueueCancelTx(ctx, tx, provider, ev.Ref); err != nil {
 				return "", err
 			}
 			problem = "the account already has a subscription or used its trial, cancelled at the gateway: check for a payment to refund"
@@ -81,6 +82,14 @@ func (s *Service) applyEventTx(ctx context.Context, tx pgx.Tx, provider string, 
 		}
 		if isEnded(after.Status) && problem == "" && after.EndedAt != nil && ev.At.After(*after.EndedAt) {
 			problem = "payment for a subscription that has ended: refund required"
+		}
+	}
+	if isEnded(before.Status) && isLive(ev.Status) && (before.ProviderRef == nil || ev.At.After(*before.EndedAt)) {
+		if problem == "" {
+			problem = "the subscription had already ended here, cancelled at the gateway: check for a payment to refund"
+		}
+		if err := ending.QueueCancelTx(ctx, tx, provider, ev.Ref); err != nil {
+			return "", err
 		}
 	}
 	return problem, s.save(ctx, tx, before, &after)
@@ -194,7 +203,7 @@ func (s *Service) settle(ctx context.Context, sub subscription, now time.Time, g
 		if !cur.applyDeadlines(now, grace) || cur.ProviderRef == nil {
 			return nil
 		}
-		return queueGatewayCancel(ctx, tx, cur.Provider, *cur.ProviderRef)
+		return ending.QueueCancelTx(ctx, tx, cur.Provider, *cur.ProviderRef)
 	})
 }
 

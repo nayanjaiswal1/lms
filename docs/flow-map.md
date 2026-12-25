@@ -261,7 +261,7 @@ The real calendar feature — distinct from Google Sync below, which is a separa
 **Handlers:** `backend/internal/subscriptions/handler.go`
 **Service:** `backend/internal/subscriptions/{service,events,admin}.go`, `backend/internal/payments/{subscription,routing}.go`
 **DB:** `subscriptions`, `subscription_prices`, `subscription_payments`, `pricing_tiers.trial_days`, `payment_events`, `platform_settings`
-**Notable hops:** Webhook → `subscriptions.ApplyEvent` → `entitlements.ReplaceTierTx` in one transaction; hourly job `subscriptions.sweep` ends unpaid ones after the grace period. Off until configured, see [billing.md](billing.md#subscriptions)
+**Notable hops:** Webhook → `subscriptions.ApplyEvent` → `accounttier.ReplaceTx` in one transaction; hourly job `subscriptions.sweep` ends unpaid ones after the grace period. Off until configured, see [billing.md](billing.md#subscriptions)
 
 ---
 

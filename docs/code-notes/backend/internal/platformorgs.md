@@ -117,6 +117,14 @@ ScheduleDeletion soft-deletes the org: it is archived (blocked, data kept)
 and stays restorable until the returned time. Re-deleting is a no-op that
 keeps the original deadline.
 
+Its subscription ends in the same transaction (`ending.AccountTx`), because a
+blocked organization has nobody who could cancel it. Suspend leaves billing
+alone, since it is temporary.
+
+This locks the org row, then the subscription; a webhook locks them the other
+way round. If both run at once Postgres rolls one back: the gateway resends the
+webhook, and deleting again is safe.
+
 ponytail: nothing purges the rows when the grace ends; the org stays
 archived and restorable. Ceiling: add a sweep over idx_organizations_delete_after
 once a data-erasure policy for tenant content exists.

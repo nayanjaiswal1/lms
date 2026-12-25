@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/platformaudit"
 	"github.com/mindforge/backend/internal/platformsettings"
 )
@@ -54,10 +55,8 @@ func (r *Repo) TierAudience(ctx context.Context, tierID string) (string, error) 
 	return audience, nil
 }
 
-var tierTables = map[string]string{accountKindUser: "users", accountKindOrg: "organizations"}
-
 func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, tierID, reason, changedBy string) (int, error) {
-	table, ok := tierTables[kind]
+	table, ok := accounttier.Tables[kind]
 	if !ok {
 		return 0, fmt.Errorf("entitlements: unknown account kind %q", kind)
 	}
@@ -121,29 +120,6 @@ func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, 
 		return 0, fmt.Errorf("entitlements: commit tier change: %w", err)
 	}
 	return len(changedIDs), nil
-}
-
-func ReplaceTierTx(ctx context.Context, tx pgx.Tx, kind, accountID, from, to, reason string) (bool, error) {
-	table, ok := tierTables[kind]
-	if !ok {
-		return false, fmt.Errorf("entitlements: unknown account kind %q", kind)
-	}
-	if from == to {
-		return false, nil
-	}
-	tag, err := tx.Exec(ctx, `UPDATE `+table+` SET tier_id = $3, updated_at = now() WHERE id = $1 AND tier_id = $2`, accountID, from, to)
-	if err != nil {
-		return false, fmt.Errorf("entitlements: replace %s tier: %w", kind, err)
-	}
-	if tag.RowsAffected() == 0 {
-		return false, nil
-	}
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO account_tier_changes (account_kind, account_id, old_tier_id, new_tier_id, reason) VALUES ($1, $2, $3, $4, $5)`,
-		kind, accountID, from, to, reason); err != nil {
-		return false, fmt.Errorf("entitlements: audit tier change: %w", err)
-	}
-	return true, nil
 }
 
 func (r *Repo) TierHistory(ctx context.Context, kind, accountID string) ([]TierChange, error) {

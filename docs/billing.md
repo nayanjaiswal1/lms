@@ -34,12 +34,15 @@ Code: `backend/internal/subscriptions`, `backend/internal/payments/{subscription
 `incomplete` → `trialing` → `active` ⇄ `past_due` → `canceled` or `expired`. The last two are final.
 
 - Gateway events are the source of the state. They are deduplicated in `payment_events`; an older event never replaces a newer state.
-- Access is the account's `tier_id`, changed only through `entitlements.ReplaceTierTx`, in the same transaction as the state. The plan before the subscription is remembered and restored at the end, unless an admin changed the plan in between.
+- Access is the account's `tier_id`, changed only through `accounttier.ReplaceTx`, in the same transaction as the state. The plan before the subscription is remembered and restored at the end, unless an admin changed the plan in between.
 - A failed payment keeps access for `grace_days` (default 7). Then job `subscriptions.sweep` (hourly) asks the gateway for the real state, and ends the subscription if it is still unpaid. If the gateway cannot be reached, access stays and the sweep tries again.
 - One live subscription per user or organization (partial unique indexes). A second one is cancelled at the gateway and its event is flagged on the Webhooks tab, because its payment may need a refund. Refunds stay manual.
 - One trial per user or organization, ever.
 - Upgrades (higher plan, or monthly to yearly) apply now and charge the difference. Downgrades apply at renewal and can be undone. Yearly to monthly is not offered: cancel, then subscribe again.
 - Erasing an account cancels its subscription at the gateway and keeps the financial rows.
+- Deleting (archiving) an organization ends its subscription in the same transaction: job `subscriptions.cancel` stops it at the gateway, and the earlier plan comes back. No refund is made and no "plan ended" email is sent. Restoring the organization does not bring the subscription back; it must subscribe again, without a second trial.
+- **Suspending an organization does not touch billing.** It is temporary, so the subscription keeps renewing and is still charged while members are blocked. For a long suspension, cancel or pause it in the gateway.
+- A payment that arrives after the subscription ended here (for example a checkout page left open) gives no access. The gateway subscription is cancelled and the event is flagged for a refund.
 
 ### Gateway rules
 

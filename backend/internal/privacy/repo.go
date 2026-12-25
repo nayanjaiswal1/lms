@@ -9,7 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/subscriptions/ending"
 	"github.com/nayanjaiswal1/kit/storage"
 )
 
@@ -164,23 +166,6 @@ func userCascadeTables(ctx context.Context, q querier) ([]userFKTable, error) {
 	})
 }
 
-func endSubscriptions(ctx context.Context, tx pgx.Tx, userID string) error {
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key, max_retries)
-		 SELECT 'subscriptions.cancel', 'queued', 2, jsonb_build_object('provider', provider, 'ref', provider_ref),
-		        'subscription-cancel:' || provider || ':' || provider_ref, 10
-		   FROM subscriptions WHERE user_id = $1 AND ended_at IS NULL AND provider_ref IS NOT NULL
-		 ON CONFLICT (idempotency_key) DO NOTHING`, userID); err != nil {
-		return fmt.Errorf("queue subscription cancel: %w", err)
-	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE subscriptions SET status = 'canceled', ended_at = now(), past_due_since = NULL, pending_price_id = NULL, updated_at = now()
-		  WHERE user_id = $1 AND ended_at IS NULL`, userID); err != nil {
-		return fmt.Errorf("end subscriptions: %w", err)
-	}
-	return nil
-}
-
 func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -212,7 +197,7 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		blobKeys = append(blobKeys, key)
 	}
 
-	if err := endSubscriptions(ctx, tx, userID); err != nil {
+	if err := ending.AccountTx(ctx, tx, accounttier.KindUser, userID); err != nil {
 		return fmt.Errorf("privacy: %w", err)
 	}
 

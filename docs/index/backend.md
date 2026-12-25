@@ -1512,9 +1512,10 @@ Tables: content_embeddings
 
 Tables: account_tier_changes, organizations, plan_limits, platform_settings, pricing_tiers, subscription_prices, usage_counters, users
 
+- `accounttier/accounttier.go`: ReplaceTx
 - `handler.go`: Handler, GetMyUsage, AdminListPlanLimits, AdminSetPlanLimit, AdminSearchUsers, AdminBulkSetUsersTier, AdminUserTierHistory, AdminSetUserSessionLimit, AdminSetUserTier, AdminSetOrgTier
 - `models.go`: Kind, TierChange, AccountUser, PlanLimit, UnlockInfo, UnlockingTier, UsageStatus
-- `repo.go`: Repo, NewRepo, UserTier, OrgTier, TierName, TierAudience, ApplyTierChanges, ReplaceTierTx, TierHistory, SearchUsers, SetSessionLimitOverride, GateMap, QuotaLimit, FirstUnlockingTiers, ListPlanLimits, UpsertPlanLimit, GetMonthlySecondsUsed, AddMonthlySeconds
+- `repo.go`: Repo, NewRepo, UserTier, OrgTier, TierName, TierAudience, ApplyTierChanges, TierHistory, SearchUsers, SetSessionLimitOverride, GateMap, QuotaLimit, FirstUnlockingTiers, ListPlanLimits, UpsertPlanLimit, GetMonthlySecondsUsed, AddMonthlySeconds
 - `routes.go`: Router, New, RegisterRoutes, RegisterPlatformRoutes
 - `service.go`: Service, GateMap, UnlockInfos, NewService, ResolveAccount, OrgGateMap, Enabled, For, TierName, QuotaLimit, OrgQuotaLimit, OrgTierInfo, MonthlySecondsUsed, AddMonthlySeconds, ListPlanLimits, UpsertPlanLimit, SetSessionLimitOverride, SearchUsers, SetAccountTier, SetUsersTier, TierHistory
 
@@ -2286,7 +2287,7 @@ Tables: pricing_tiers
 
 ### privacy
 
-Tables: assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations, jobs, legal_acceptances, org_members, project_interests, project_members, purchases, subscriptions, tutor_memory, user_privacy_settings, users
+Tables: assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations, legal_acceptances, org_members, project_interests, project_members, purchases, tutor_memory, user_privacy_settings, users
 
 - `consent_http.go`: EnforceAIConsent
 - `handler.go`: Handler, HandleExport, HandleDeleteAccount, HandleGetSettings, HandleSetAIConsent, HandleSetNominee
@@ -2420,6 +2421,7 @@ Tables: completions, srs_items
 Tables: audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments, subscription_prices, subscriptions, users
 
 - `admin.go`: FieldError, Settings, AdminPrice, Plan, AdminOverview, PriceInput, Metrics, PlanRevenue, Report, Error, SaveSettings, AddPrice, RemovePrice, SetTrialDays
+- `ending/ending.go`: AccountTx, RestoreTierTx, QueueCancelTx
 - `events.go`: SweepHandler, CancelHandler, ApplyEvent, RecordRefund, Sweep, NewSweepHandler, Handle, NewCancelHandler
 - `handler.go`: Actor, Handler, NewHandler, RegisterPublicRoutes, RegisterRoutes, RegisterPlatformRoutes
 - `service.go`: Account, Service, Offer, ChangeOption, View, Overview, Choice, CheckoutResult, NewService, Offers, Checkout, Change, UndoChange, Cancel, Resume, Portal

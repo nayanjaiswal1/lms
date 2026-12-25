@@ -3,14 +3,15 @@ package subscriptions
 import (
 	"time"
 
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/payments"
 )
 
 const (
 	statusExpired = "expired"
 
-	accountUser = "user"
-	accountOrg  = "org"
+	accountUser = accounttier.KindUser
+	accountOrg  = accounttier.KindOrg
 )
 
 type price struct {

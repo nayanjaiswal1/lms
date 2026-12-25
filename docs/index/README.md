@@ -47,7 +47,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | discussions | 2 | 11 | audit_logs, course_modules, courses, discussion_replies, discussion_subscriptions, discussion_threads +4 |
 | emaillog | 4 | 6 | email_events, email_log, email_suppressions, organizations |
 | embedcache | 1 | 0 | content_embeddings |
-| entitlements | 5 | 9 | account_tier_changes, organizations, plan_limits, platform_settings, pricing_tiers, subscription_prices +2 |
+| entitlements | 6 | 9 | account_tier_changes, organizations, plan_limits, platform_settings, pricing_tiers, subscription_prices +2 |
 | entries | 8 | 14 | concept_sections, entries, user_paths |
 | experiments | 3 | 3 | enrollments, experiment_exposures, experiments, jobs |
 | features | 9 | 17 | enrollments, feature_config_versions, feature_group_features, feature_group_members, feature_groups, org_feature_flags +9 |
@@ -107,7 +107,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | practice | 5 | 4 | assessment_attempts, assessment_questions, assessments, attempt_answers, question_versions, questions |
 | presence | 5 | 3 | presence_learners, presence_stats, presence_visitor_history |
 | pricing | 5 | 3 | pricing_tiers |
-| privacy | 6 | 5 | assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations +10 |
+| privacy | 6 | 5 | assessment_attempts, audit_logs, auth_events, captures, contest_submissions, conversations +8 |
 | profile | 7 | 11 | assessment_attempts, assessments, attempt_answers, certificates, coding_submissions, group_member_details +8 |
 | project | 5 | 2 | projects |
 | qbank | 5 | 14 | concept_attempts, concept_sections, learning_jd_analyses, learning_jd_questions, learning_question_attempts, learning_questions +2 |
@@ -120,7 +120,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | sitestatus | 1 | 5 |  |
 | skillgap | 3 | 1 | assessment_attempts, assessment_questions, assessments, attempt_answers, courses, enrollments +2 |
 | srs | 7 | 3 | completions, srs_items |
-| subscriptions | 6 | 15 | audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments +3 |
+| subscriptions | 7 | 15 | audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments +3 |
 | systemdesign | 5 | 7 | system_design_attempts, system_design_chat_messages |
 | tasks | 5 | 21 | task_links, task_templates, tasks, user_profiles |
 | testdb | 1 | 0 |  |

@@ -13,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/platformorgs"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
@@ -317,6 +318,43 @@ func TestDowngradeWaitsForRenewalAndKeepsAnAdminPlan(t *testing.T) {
 	w.str(`UPDATE users SET tier_id = 'individual_pro' WHERE id = $1 RETURNING id::text`, w.user)
 	w.must(w.svc.Cancel(ctx, a, actor, true))
 	w.expect(ref, "canceled", pro)
+}
+
+func TestArchivingAnOrganizationStopsItsBilling(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	orgs := platformorgs.New(w.pool, nil, nil)
+	checkout := func(org string) string {
+		_, err := w.svc.Checkout(ctx, Account{Kind: accountOrg, ID: org}, Actor{UserID: w.user, OrgID: org}, Choice{TierID: "org_growth", Interval: "month", Currency: "INR"})
+		w.must(err)
+		return w.str(`SELECT provider_ref FROM subscriptions WHERE org_id = $1`, org)
+	}
+	cancels := `SELECT count(*) FROM jobs WHERE handler = 'subscriptions.cancel' AND payload ->> 'ref' = $1`
+	before := w.str(`SELECT tier_id FROM organizations WHERE id = $1`, w.org)
+	personal, ref := w.checkout(w.user, pro), checkout(w.org)
+	w.event(w.paid(personal, "in_user", w.now, w.now))
+	w.event(w.paid(ref, "in_org", w.now, w.now))
+
+	w.must(orgs.Suspend(ctx, w.user, w.org, ""))
+	w.expect(ref, "active", "org_growth")
+	w.count(0, cancels, ref)
+
+	_, err := orgs.ScheduleDeletion(ctx, w.user, w.org, "")
+	w.must(err)
+	w.expect(ref, "canceled", before)
+	w.count(1, cancels, ref)
+	w.expect(personal, "active", pro)
+	w.count(0, cancels, personal)
+
+	unpaid := w.str(`INSERT INTO organizations (slug, name) VALUES ('sub-unpaid', 'Unpaid') RETURNING id::text`)
+	late := w.paid(checkout(unpaid), "in_late", time.Now().Add(time.Minute), w.now)
+	late.LocalID = w.str(`UPDATE subscriptions SET provider_ref = NULL WHERE org_id = $1 RETURNING id::text`, unpaid)
+	_, err = orgs.ScheduleDeletion(ctx, w.user, unpaid, "")
+	w.must(err)
+	w.event(late)
+	w.expect(late.Ref, "canceled", before)
+	w.count(1, cancels, late.Ref)
+	w.count(1, `SELECT count(*) FROM payment_events WHERE error LIKE '%refund%'`)
 }
 
 func TestNothingIsOnSaleUntilEnabled(t *testing.T) {

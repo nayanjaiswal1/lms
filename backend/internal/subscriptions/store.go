@@ -8,9 +8,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mindforge/backend/internal/entitlements"
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/subscriptions/ending"
 )
 
 const (
@@ -97,10 +98,7 @@ func (s *Service) save(ctx context.Context, tx pgx.Tx, before subscription, afte
 func (s *Service) syncTier(ctx context.Context, tx pgx.Tx, sub *subscription) error {
 	a := sub.account()
 	if isEnded(sub.Status) {
-		if sub.GrantedTierID == nil || sub.PreviousTierID == nil {
-			return nil
-		}
-		if _, err := entitlements.ReplaceTierTx(ctx, tx, a.Kind, a.ID, *sub.GrantedTierID, *sub.PreviousTierID, "subscription ended"); err != nil {
+		if err := ending.RestoreTierTx(ctx, tx, a.Kind, a.ID, sub.GrantedTierID, sub.PreviousTierID); err != nil {
 			return err
 		}
 		sub.GrantedTierID = nil
@@ -122,7 +120,7 @@ func (s *Service) syncTier(ctx context.Context, tx pgx.Tx, sub *subscription) er
 		}
 		from, sub.PreviousTierID = &current, &current
 	}
-	if _, err := entitlements.ReplaceTierTx(ctx, tx, a.Kind, a.ID, *from, p.TierID, "subscription"); err != nil {
+	if _, err := accounttier.ReplaceTx(ctx, tx, a.Kind, a.ID, *from, p.TierID, "subscription"); err != nil {
 		return err
 	}
 	sub.GrantedTierID = &p.TierID
@@ -164,19 +162,6 @@ func (s *Service) email(ctx context.Context, tx pgx.Tx, sub subscription, key, s
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
 		a.ID, a.Kind, jobs.PriorityHigh, subject, text+" "+s.pageURL(a, ""), sub.ID+":"+key); err != nil {
 		return fmt.Errorf("subscriptions: queue email: %w", err)
-	}
-	return nil
-}
-
-func queueGatewayCancel(ctx context.Context, tx pgx.Tx, provider, ref string) error {
-	if ref == "" {
-		return nil
-	}
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key, max_retries)
-		 VALUES ($1, 'queued', $2, jsonb_build_object('provider', $3::text, 'ref', $4::text), 'subscription-cancel:' || $3::text || ':' || $4::text, 10)
-		 ON CONFLICT (idempotency_key) DO NOTHING`, HandlerCancel, jobs.PriorityHigh, provider, ref); err != nil {
-		return fmt.Errorf("subscriptions: queue gateway cancel: %w", err)
 	}
 	return nil
 }

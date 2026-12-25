@@ -153,7 +153,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
             <ReasonActionButton
               action={suspendOrgAction.bind(null, org.id)}
               askReason
-              description={`Members of ${org.name} cannot use it until it is restored. Nothing is deleted.`}
+              description={`Members of ${org.name} cannot use it until it is restored. Nothing is deleted, and any paid subscription keeps renewing.`}
               destructive
               label="Suspend organization"
               successMessage="Organization suspended."
@@ -164,7 +164,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
             <ReasonActionButton
               action={deleteOrgAction.bind(null, org.id)}
               askReason
-              description={`${org.name} is blocked now and can be restored for ${ORG_DELETION_GRACE_DAYS} days. Nothing is erased in that time.`}
+              description={`${org.name} is blocked now and can be restored for ${ORG_DELETION_GRACE_DAYS} days. Nothing is erased in that time. Any paid subscription is cancelled now, and restoring does not bring it back.`}
               destructive
               label="Delete organization"
               successMessage="Organization scheduled for deletion."
