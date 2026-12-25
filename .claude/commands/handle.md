@@ -23,10 +23,11 @@ Goal: the change is merged to `master` and the merge commit is live on https://s
 ## 3. Merge
 Only when every check is green and the PR is mergeable: `gh pr merge <n> --squash --delete-branch`. Never merge on red or pending. Record the merge commit sha (`gh pr view <n> --json mergeCommit`).
 
-## 4. Confirm the deploy (every master merge deploys via Jenkins, see docs/release.md)
-- Docs-only/.github/.claude changes deploy nothing by design: say so and finish.
-- Otherwise poll `curl -s https://sadhaklab.in/api/version`; deployed when `commit` starts with the merge sha's first 8 chars (or a later master commit that contains it: `git merge-base --is-ancestor`). Allow for ~2 min polling plus build time. Use a Monitor/until-loop, not repeated sleeps.
-- Check Jenkins status/logs via the ideapad (`ssh`, see docs/dev-box-runbook and `scripts/deploy-k8s.sh`) when it is slow.
+## 4. Deploy (a merge deploys nothing; see docs/release.md)
+- Docs-only/.github/.claude changes need no deploy: say so and finish.
+- Otherwise deploy the merge commit by hand on the ideapad: `bash scripts/deploy-by-hand.sh` from a clean checkout. It backs up the database first and takes about 15 minutes; run it detached under `flock ~/mindforge-deploy.lock` with a log file.
+- Then check `curl -s https://sadhaklab.in/api/version`: `commit` must start with the merge sha's first 8 chars.
+- When it is slow or fails, read that log on the ideapad (`ssh`, see docs/dev-box-runbook).
 
 ## 5. If the deploy did not happen or failed (loop)
 - Find the failing stage (tests, lab verify, migration, helm rollout, smoke). Read logs, do not guess.

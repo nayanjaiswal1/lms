@@ -47,7 +47,7 @@ Search for an existing helper first · delete what you replace · paginate lists
 
 ## Homelab context (SadhakLab)
 - Check first: `git status`, `gh run list -L 3` (CI runs on the Oracle self-hosted runner via repo variable `CI_RUNS_ON`).
-- Run/test: `make dev-k3s`; `make test-backend`; `cd frontend && bun x vitest run`. Deploy: Jenkins job (see `Jenkinsfile`) on the ideapad, never by hand.
+- Run/test: `make dev-k3s`; `make test-backend`; `cd frontend && bun x vitest run`. Deploy: by hand on the ideapad with `bash scripts/deploy-by-hand.sh` from a clean checkout of the merged commit ([docs/release.md](docs/release.md)). There is no Jenkins.
 - Object storage is RustFS (`rustfs/rustfs`), not MinIO: never use, pull or research MinIO images/binaries. The backend still talks S3 through the `MINIO_*` env vars; point them at RustFS.
 - Gotchas: SadhakLab already has diary (FixEnglish), mistakes, SRS review cards, path `revision_intervals`; extend those before adding a new feature.
 - Homelab apps: SadhakLab (learning), Vitta (finance), Smriti (notes/second brain, vault repo `ai-memory`), Setu (clipboard sync, repo `clipsync`), Karya (to-dos, a checklist in the Smriti vault). Each MCP connector holds only its own data; never mix them.
