@@ -1,5 +1,6 @@
 "use client";
 
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -34,8 +35,8 @@ export function WebhookForm({ endpoint, events }: WebhookFormProps) {
   const [state, save, pending] = useActionState(
     async (_: ActionResult<WebhookEndpoint> | null, form: FormData) => {
       const res = await saveWebhookAction(endpoint?.id ?? null, {
-        url: String(form.get("url") ?? ""),
-        description: String(form.get("description") ?? ""),
+        url: formString(form, "url"),
+        description: formString(form, "description"),
         events: form.getAll("events").map(String),
         active: endpoint ? form.get("active") === "on" : true,
       });

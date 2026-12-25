@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -19,8 +20,9 @@ interface SubmissionPanelProps {
 }
 
 export function SubmissionPanel({ groupId, homework, submission }: SubmissionPanelProps) {
+  const [openedAt] = useState(() => Date.now());
   const form = useForm({ defaultValues: { body: submission?.body ?? "", link_url: submission?.link_url ?? "" } });
-  const overdue = new Date(homework.due_at) < new Date();
+  const overdue = Date.parse(homework.due_at) < openedAt;
   const closed = Boolean(submission?.graded_at) || (overdue && !homework.allow_late);
 
   const onSubmit = form.handleSubmit(async (v) => {

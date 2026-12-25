@@ -83,9 +83,9 @@ export function CourseAccessRulesForm({ courseId, initial, sections, courses }: 
                   <span className="font-medium">{l.title}</span>
                   <span className="block text-xs text-muted-foreground">{l.section}</span>
                 </p>
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground" htmlFor={`access-days-${l.id}`}>
                   Days after joining
-                  <Input inputMode="numeric" max={1095} min={1} type="number" {...register(`modules.${i}.days`)} />
+                  <Input id={`access-days-${l.id}`} inputMode="numeric" max={1095} min={1} type="number" {...register(`modules.${i}.days`)} />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
                   After lesson

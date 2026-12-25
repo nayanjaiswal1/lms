@@ -1,5 +1,6 @@
 "use client";
 
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -45,7 +46,7 @@ export function DraftActions({ draft }: { draft: AIDraft }) {
     });
 
   const submit = (data: FormData) => {
-    const text = String(data.get("text") ?? "");
+    const text = formString(data, "text");
     if (panel === "refine") {
       run(() => refineDraftAction(draft.id, text), "Draft updated");
       return;

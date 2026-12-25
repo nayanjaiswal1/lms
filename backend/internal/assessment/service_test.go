@@ -70,7 +70,7 @@ func TestToStudentView_StripsAnswers(t *testing.T) {
 			Explanation: "secret reasoning",
 		}),
 	}
-	sq, err := toStudentView(aq, "")
+	sq, err := toStudentView(aq, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestToStudentView_HidesHiddenTestCases(t *testing.T) {
 			},
 		}),
 	}
-	sq, err := toStudentView(aq, "")
+	sq, err := toStudentView(aq, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestOrderReviewFollowsAttemptOrderAndOptionShuffle(t *testing.T) {
 		t.Fatalf("order = %v, want q3 q1 q2", ids)
 	}
 
-	view, err := toStudentView(AssessmentQuestion{ID: "q1", Type: QuestionTypeMCQ, Content: []byte(`{"options":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]}`)}, "attempt-1")
+	view, err := toStudentView(AssessmentQuestion{ID: "q1", Type: QuestionTypeMCQ, Content: []byte(`{"options":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]}`)}, "attempt-1", "attempt-1")
 	if err != nil {
 		t.Fatal(err)
 	}

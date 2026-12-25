@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -62,8 +62,8 @@ export function RevenueSettingsForm({ initial: s, currency }: RevenueSettingsFor
       referral_hold_days: s.referral_hold_days,
     },
   });
-  const share = form.watch("share_enabled");
-  const referrals = form.watch("referrals_enabled");
+  const share = useWatch({ control: form.control, name: "share_enabled" });
+  const referrals = useWatch({ control: form.control, name: "referrals_enabled" });
   const busy = form.formState.isSubmitting;
 
   const onSubmit = form.handleSubmit(async (v) => {

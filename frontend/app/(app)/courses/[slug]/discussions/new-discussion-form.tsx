@@ -62,7 +62,7 @@ export function NewDiscussionForm({ slug, courseId, lessonId, lessons }: NewDisc
         <FormField control={form.control} name="title" render={({ field }) => (
           <FormItem>
             <FormLabel>Title</FormLabel>
-            <FormControl><Input autoFocus {...field} /></FormControl>
+            <FormControl><Input {...field} /></FormControl>
             <FormMessage />
           </FormItem>
         )} />

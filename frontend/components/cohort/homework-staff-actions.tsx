@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ActionButton } from "@/components/cohort/action-button";
@@ -13,6 +14,7 @@ interface HomeworkStaffActionsProps {
 }
 
 export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActionsProps) {
+  const [openedAt] = useState(() => Date.now());
   const router = useRouter();
 
   async function allocate() {
@@ -34,7 +36,7 @@ export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActions
   return (
     <>
       {homework.peer_review_required && (
-        <ActionButton disabled={new Date(homework.due_at) > new Date()} run={allocate} variant="outline">
+        <ActionButton disabled={Date.parse(homework.due_at) > openedAt} run={allocate} variant="outline">
           {homework.peer_allocated_at ? "Assign missing reviewers" : "Assign reviewers now"}
         </ActionButton>
       )}

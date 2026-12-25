@@ -133,7 +133,7 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `NEXT_PUBLIC_LAB_PROXY_URL` |  |  | `frontend/lib/csp.ts` +1 |
 | `NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED` |  |  | `frontend/components/auth/social-login-buttons.tsx` |
 | `NEXT_PUBLIC_MEDIA_URL` |  |  | `frontend/lib/csp.ts` +1 |
-| `NODE_ENV` |  |  | `frontend/app/actions/site-banner-action.ts` +4 |
+| `NODE_ENV` |  |  | `frontend/app/actions/site-banner-action.ts` +5 |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` |  | `10` | `backend/internal/config/config.go` |
 | `OPS_BACKUP_STALE_HOURS` |  | `0` | `backend/internal/config/config.go` |
 | `OPS_EMAIL_DEAD_MIN_SAMPLE` |  | `5` | `backend/internal/config/config.go` |
@@ -146,6 +146,8 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `PAYMENT_RECONCILE_STALE_MINUTES` |  | `30` | `backend/internal/config/config.go` |
 | `PISTON_URL` |  |  | `backend/internal/config/config.go` |
 | `PORT` |  | `"8080"` | `backend/internal/config/config.go` |
+| `POSTHOG_API_KEY` | yes |  | `backend/internal/config/config.go` |
+| `POSTHOG_HOST` |  | `"https://eu.i.posthog.com"` | `backend/internal/config/config.go` |
 | `PRESENCE_ID_SECRET` | yes |  | `backend/internal/config/config.go` |
 | `PUBLIC_MCP_RATE_LIMIT_MAX` |  | `600` | `backend/internal/config/config.go` |
 | `PUBLIC_RATE_LIMIT_MAX` |  | `120` | `backend/internal/config/config.go` |

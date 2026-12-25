@@ -24,7 +24,8 @@ export default async function GroupAdmissionsPage({ params, searchParams }: Prop
   return (
     <section className="flex flex-col gap-6">
       <AdmissionFormEditor form={form} groupId={groupId} />
-      <form className="flex flex-wrap items-end gap-3" role="search">
+      <search>
+      <form className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           Status
           <select className="h-9 rounded-md border border-input bg-background px-3" defaultValue={filter.status ?? ""} name="status">
@@ -32,12 +33,13 @@ export default async function GroupAdmissionsPage({ params, searchParams }: Prop
             {Object.entries(APPLICATION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 text-sm" htmlFor="application-search">
           Name or email
-          <Input defaultValue={filter.q ?? ""} name="q" />
+          <Input id="application-search" defaultValue={filter.q ?? ""} name="q" />
         </label>
         <Button type="submit" variant="outline">Search</Button>
       </form>
+      </search>
       <h2 className="subsection-title">Applications ({applications.total})</h2>
       {applications.items.length === 0 && <p className="text-sm text-muted-foreground">No applications here. The best scores come first, then the earliest.</p>}
       {applications.items.map((a) => <ApplicationCard application={a} groupId={groupId} key={a.id} />)}

@@ -1,3 +1,3 @@
-const { KeyCode, Position, Range, Selection, SelectionDirection, editor } = window.monaco;
+const { KeyCode, Position, Range, Selection, SelectionDirection, editor } = globalThis.monaco;
 
 export { KeyCode, Position, Range, Selection, SelectionDirection, editor };

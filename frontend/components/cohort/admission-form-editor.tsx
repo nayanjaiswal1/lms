@@ -1,6 +1,6 @@
 "use client";
 
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -59,7 +59,7 @@ export function AdmissionFormEditor({ groupId, form: saved }: AdmissionFormEdito
     },
   });
   const questions = useFieldArray({ control: form.control, name: "questions", keyName: "key" });
-  const watched = form.watch("questions");
+  const watched = useWatch({ control: form.control, name: "questions" });
 
   const onSubmit = form.handleSubmit(async (v) => {
     const result = await saveAdmissionFormAction(groupId, {

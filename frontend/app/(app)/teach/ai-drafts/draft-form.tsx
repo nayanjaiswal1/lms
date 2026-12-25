@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -55,7 +55,7 @@ export function DraftForm({ kinds, lesson }: DraftFormProps) {
     resolver: zodResolver(schema),
     defaultValues: { kind: kinds[0], topic: lesson ? `Key ideas of "${lesson.title}"` : "", difficulty: "intermediate", language: "python", count: 5 },
   });
-  const kind = form.watch("kind");
+  const kind = useWatch({ control: form.control, name: "kind" });
   const busy = form.formState.isSubmitting;
 
   const onSubmit = form.handleSubmit(async (v) => {

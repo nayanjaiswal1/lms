@@ -73,9 +73,9 @@ export function ApplicationCard({ groupId, application: a }: ApplicationCardProp
         {textQuestions.length > 0 && <Button className="w-fit" disabled={busy} size="sm" type="button" variant="outline" onClick={saveScore}>Save points</Button>}
         {canDecide && (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1" htmlFor={`application-note-${a.id}`}>
               Note to the applicant (required to reject)
-              <Textarea rows={2} {...register("note")} />
+              <Textarea id={`application-note-${a.id}`} rows={2} {...register("note")} />
             </label>
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy} size="sm" type="button" onClick={decide("accepted")}>Accept</Button>

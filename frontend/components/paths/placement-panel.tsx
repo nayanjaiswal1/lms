@@ -15,6 +15,7 @@ interface PlacementPanelProps {
 }
 
 export function PlacementPanel({ pathId, status }: PlacementPanelProps) {
+  const [openedAt] = useState(() => Date.now());
   const [questions, setQuestions] = useState<PlacementQuestion[] | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -47,7 +48,7 @@ export function PlacementPanel({ pathId, status }: PlacementPanelProps) {
     });
   }
 
-  const canRetake = status.available && (!status.retake_at || new Date(status.retake_at) <= new Date());
+  const canRetake = status.available && (!status.retake_at || Date.parse(status.retake_at) <= openedAt);
 
   return (
     <section aria-labelledby="placement-heading" className="card-base flex flex-col gap-3 p-4">

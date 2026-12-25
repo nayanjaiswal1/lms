@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { moveBlock, orderedBlocks } from "@/lib/assessments/code-order";
 
 const blocks = [{ id: "a", text: "1" }, { id: "b", text: "2" }, { id: "c", text: "3" }];

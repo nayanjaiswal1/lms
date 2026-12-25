@@ -57,7 +57,7 @@ export function createThreadStore(threadId: string, refresh: () => void) {
 
   return {
     getTyping: () => typing,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       function setTyping(next: boolean) {
         clearTimeout(typingTimer);
         if (next) typingTimer = setTimeout(() => setTyping(false), TYPING_VISIBLE_MS);

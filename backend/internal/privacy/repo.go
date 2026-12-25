@@ -99,6 +99,8 @@ var retainedUserTables = map[string]string{
 	"purchases":             "financial record",
 	"session_credit_ledger": "financial record",
 	"coupon_redemptions":    "financial record",
+	"earnings":              "financial record",
+	"payouts":               "financial record",
 
 	"legal_acceptances": "proof of consent",
 
@@ -110,6 +112,9 @@ var retainedUserTables = map[string]string{
 	"group_members":            "org group roster",
 	"org_members":              "org membership roster",
 	"meeting_attendance":       "org attendance record",
+	"session_attendance":       "org attendance record",
+	"homework_submissions":     "org assessment record",
+	"peer_reviews":             "org assessment record",
 	"mentor_sessions":          "counterparty's session record",
 	"messages":                 "other participants' conversation history",
 	"conversations":            "support ticket history",

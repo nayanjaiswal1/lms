@@ -14,12 +14,14 @@ export function DiscussionSearch({ slug, filter, lessonTitle }: DiscussionSearch
   const active = [lessonTitle && `Lesson: ${lessonTitle}`, filter.tag && `Tag: ${filter.tag}`, filter.q && `Search: ${filter.q}`].filter(Boolean);
   return (
     <div className="flex flex-col gap-2">
-      <form action={ROUTES.courseDiscussions(slug)} className="flex gap-2" role="search">
+      <search>
+      <form action={ROUTES.courseDiscussions(slug)} className="flex gap-2">
         {filter.module_id && <input name="module_id" type="hidden" value={filter.module_id} />}
         {filter.tag && <input name="tag" type="hidden" value={filter.tag} />}
         <Input aria-label="Search discussions" defaultValue={filter.q} maxLength={100} name="q" placeholder="Search discussions" type="search" />
         <Button type="submit" variant="outline">Search</Button>
       </form>
+      </search>
       {active.length > 0 && (
         <p className="text-sm text-muted-foreground">
           {active.join(" · ")}{" "}

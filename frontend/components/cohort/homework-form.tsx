@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -50,8 +50,8 @@ export function HomeworkForm({ groupId, homework }: HomeworkFormProps) {
       ? { ...homework, due_at: toLocalInput(homework.due_at) }
       : { title: "", instructions: "", kind: "assignment", max_points: 100, due_at: "", allow_late: false, late_penalty_percent: 20, peer_review_required: false, min_peer_reviews: 2 },
   });
-  const allowLate = form.watch("allow_late");
-  const peerReview = form.watch("peer_review_required");
+  const allowLate = useWatch({ control: form.control, name: "allow_late" });
+  const peerReview = useWatch({ control: form.control, name: "peer_review_required" });
 
   const onSubmit = form.handleSubmit(async (v) => {
     const result = await saveHomeworkAction(groupId, homework?.id ?? null, { ...v, due_at: new Date(v.due_at).toISOString() });

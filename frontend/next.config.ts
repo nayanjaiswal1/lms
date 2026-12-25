@@ -37,7 +37,10 @@ const nextConfig: NextConfig = {
 
   turbopack: {
     root: projectRoot,
-    resolveAlias: { "monaco-editor/esm/vs/editor/editor.api": "./lib/courses/monaco-global.js" },
+    resolveAlias: {
+      "monaco-editor/esm/vs/editor/editor.api": "./lib/courses/monaco-global.js",
+      "monaco-vim": "./node_modules/monaco-vim/dist/monaco-vim.umd.js",
+    },
   },
 
   transpilePackages: ["postcss", "@nayanjaiswal1/kit"],

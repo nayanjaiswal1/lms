@@ -1,5 +1,6 @@
 "use client";
 
+import { formString } from "@nayanjaiswal1/kit/lib/form-data";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -30,7 +31,7 @@ export function PayoutMethodForm({ saved }: { saved: boolean }) {
   const [pending, start] = useTransition();
   const submit = (data: FormData) =>
     start(async () => {
-      const { error } = await savePayoutMethodAction(String(data.get("details") ?? ""));
+      const { error } = await savePayoutMethodAction(formString(data, "details"));
       if (error) toast.error(error);
       else toast.success("Saved");
     });
