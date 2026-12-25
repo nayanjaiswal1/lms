@@ -5202,3 +5202,31 @@ entire provisioning budget drained, turning a 5s failure into a 3m one.
 ### `func (Service) ResumeProvisioning`
 
 A server that dies during setup leaves a session in provisioning. The setup holds a 30 second Redis lease, so a missing lease means nobody is working on it. A second key counts tries; after two the session fails, so a broken image cannot loop.
+
+## share.go
+
+### `const watchableBy`
+
+The one definition of "may ask to watch this learner", used by the list, the request, the token, the replay and the sweep. $1 is the org, $2 the mentor, alias `s` the session. `groups.manage` is deliberately not a bypass.
+
+### `func (ShareService) MintToken`
+
+Permission and relationship are checked again here, not only when the request was made, so a mentor removed from a group cannot reconnect. The audit row is written before the token exists: an attach that is not audited cannot happen.
+
+### `func (ShareService) Decide`
+
+Scoped by the learner's id only, not by org, so a learner who switched org can still end a session that is being watched.
+
+## recording.go
+
+### `func (ShareService) SetRecording`
+
+The Redis marker is set after the row commits. If Redis fails, the row exists with nothing recorded and the learner sees the error.
+
+ponytail: the buffer stays in Redis until the session ends, up to 5 MB for each opted-in session, and Redis runs with `noeviction`. That is fine at the default limit of concurrent sessions; write parts to object storage during the session if that limit grows a lot.
+
+## share_sweep.go
+
+### `func (ShareService) Sweep`
+
+A recording is stored a few seconds after its session ended, so the proxy's last buffered output is in it. Deletion is always "delete the row"; the trigger queues the object. Tombstones are dropped only after the object and the Redis keys are gone.

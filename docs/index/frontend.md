@@ -121,6 +121,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/journal/new` · `frontend/app/(app)/journal/new/page.tsx`
 - `/labs/[labId]` · `frontend/app/(app)/labs/[labId]/page.tsx`
 - `/labs/catalog` · `frontend/app/(app)/labs/catalog/page.tsx`
+- `/labs/recordings` · `frontend/app/(app)/labs/recordings/page.tsx`
+- `/labs/recordings/[recordingId]` · `frontend/app/(app)/labs/recordings/[recordingId]/page.tsx`
 - `/labs/sessions/[sessionId]` · `frontend/app/(app)/labs/sessions/[sessionId]/page.tsx`
 - `/labs/sessions/[sessionId]/result` · `frontend/app/(app)/labs/sessions/[sessionId]/result/page.tsx`
 - `/leaderboard` · `frontend/app/(app)/leaderboard/page.tsx`
@@ -159,6 +161,9 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/mentoring/availability` · `frontend/app/(app)/mentoring/availability/page.tsx`
 - `/mentoring/conversations` · `frontend/app/(app)/mentoring/conversations/page.tsx`
 - `/mentoring/conversations/[conversationId]/chat` · `frontend/app/(app)/mentoring/conversations/[conversationId]/chat/page.tsx`
+- `/mentoring/labs` · `frontend/app/(app)/mentoring/labs/page.tsx`
+- `/mentoring/labs/recordings` · `frontend/app/(app)/mentoring/labs/recordings/page.tsx`
+- `/mentoring/labs/watch/[attachmentId]` · `frontend/app/(app)/mentoring/labs/watch/[attachmentId]/page.tsx`
 - `/mentoring/mentees/[studentId]` · `frontend/app/(app)/mentoring/mentees/[studentId]/page.tsx`
 - `/mentoring/tickets` · `frontend/app/(app)/mentoring/tickets/page.tsx`
 - `/mentoring/tickets/[ticketId]` · `frontend/app/(app)/mentoring/tickets/[ticketId]/page.tsx`
@@ -964,6 +969,24 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `sandbox-tests-panel.tsx`: SandboxTestsPanel
 - `sandbox-workspace.tsx`: SandboxWorkspace
 - `session-expired-overlay.tsx`: SessionExpiredOverlay
+
+### components/labs/sharing/
+
+- `attachment-row.tsx`: AttachmentRow
+- `delete-recording-button.tsx`: DeleteRecordingButton
+- `lab-sharing-bar.tsx`: LabSharingBar
+- `lab-watch.tsx`: LabWatch
+- `learner-labs-header.tsx`: LearnerLabsHeader
+- `recording-controls.tsx`: RecordingControls
+- `recordings-table.tsx`: RecordingsTable
+- `replay-player.tsx`: ReplayPlayer
+- `terminal-picker.tsx`: TerminalPicker
+- `terminal-screen.tsx`: TerminalScreen
+- `watch-terminal.tsx`: WatchTerminal
+- `watchable-sessions.tsx`: WatchableSessions
+
+### components/labs/
+
 - `standard-lab-desktop-layout.tsx`: StandardLabDesktopLayout
 - `standard-lab-workspace-types.ts`: LabVerifyBridge, LabWorkspaceContentProps
 - `standard-lab-workspace.tsx`: StandardLabWorkspace
@@ -1969,15 +1992,21 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `lab-failed-toast.ts`: LAB_FAILED_MESSAGE, showLabFailedToast
 - `lab-type-ui.ts`: LAB_TYPE_ICONS, LAB_TYPE_LABELS
+- `live-resource.ts`: LiveResource, createLiveResource
 - `preview-url.ts`: LAB_PROXY_WS_URL, buildLabPreviewUrl, LAB_IDE_PATH_MODE, buildLabIdeUrl
 - `provisioning-context.tsx`: LabProvisioningProvider, useLabProvisioning
+- `replay.ts`: Replay, createReplay, formatClock
 - `result-origin.ts`: ResultOrigin, getResultOrigin
+- `sharing-actions.ts`: requestAttachmentAction, decideAttachmentAction, leaveAttachmentAction, mintAttachTokenAction, setRecordingAction, deleteRecordingAction, loadWatchableSessionsAction, loadMyRecordingsAction, loadLearnerRecordingsAction
+- `sharing.ts`: LabAttachment, RecordingControl, LabSharing, SharingDecision, WatchableSession, LabRecording, RecordingEvent, RecordingReplay, TerminalScreen, TerminalSource
 - `stack-images.ts`: stackImage
 - `start-with-queue.ts`: startLabSessionQueued
+- `terminal-options.ts`: terminalOptions
 - `terminal-retry.ts`: finalCloseMessage, isFinalMintStatus
 - `usage-format.ts`: containerHours, minutesMatchingTotal
 - `use-lab-readiness.ts`: useLabReadiness
 - `use-start-lab.ts`: StartableLab, useStartLab
+- `watch-connection.ts`: WatchState, WatchConnection, createWatchConnection
 
 ### lib/
 
@@ -2335,8 +2364,10 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `use-lab-run-submit.ts`: useLabRunSubmit
 - `use-lab-terminal.ts`: useLabTerminal
 - `use-lab-verify.ts`: LabRunResult, useLabVerify
+- `use-live-resource.ts`: useLiveResource
 - `use-mission-activity.ts`: useMissionActivity
 - `use-mission-clock.ts`: MISSION_CLOCK_UNKNOWN, MissionPhase, useMissionClock
 - `use-page-visit-tracker.ts`: usePageVisitTracker
 - `use-reveal-row.ts`: useRevealRow
+- `use-terminal-source.ts`: useTerminalSource
 - `use-writeup-review.ts`: useWriteupReview

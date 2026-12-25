@@ -1687,3 +1687,15 @@ their admin. Permission misses send role managers (admin.manage_roles) to Roles.
 The one place that turns a stored key into a label for people: role names (org_owner → "Org owner"), audit actions
 (course.enrolled → "Course enrolled"), OAuth scopes (courses:read → "Courses read"), ticket, attempt and plan statuses, permission actions, MCP tool names, path metadata keys and URL segments for breadcrumbs.
 Splits on - _ . : and keeps known acronyms (WORD_LABELS) in capitals.
+
+## labs/watch-connection.ts
+
+### `function createWatchConnection`
+
+Keeps the last 256 KB of each terminal so switching shows it again. Terminals are forgotten on reconnect because the proxy sends new snapshots. `run` stops a second socket when React unsubscribes and subscribes again while a token is on its way.
+
+## labs/live-resource.ts
+
+### `function createLiveResource`
+
+Refetches on `lab_share` events and every 15 seconds. The poll matters: the learner must see who is watching even if the event stream is down.

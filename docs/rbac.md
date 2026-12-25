@@ -240,6 +240,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | contests | `contests.manage` | Manage Contests: create, edit, publish and delete coding contests ([contests.md](contests.md); tenant_admin, instructor, migration 100) |
 | payments | `payments.manage_regional_pricing` | Manage Regional Pricing: per-country discount settings ([regional-pricing.md](regional-pricing.md); tenant_admin, migration 099) |
 | calendar | `calendar.events.manage` | Manage Calendar Events |
+| labs | `labs.attach` | Watch Learner Labs: ask to watch the running lab terminal of a learner one already mentors or teaches, and replay their recordings. Each session needs the learner's consent, and the relationship is checked as well as the code ([labs.md](labs.md) "Mentor attach and recording"; mentor, instructor, tenant_admin; migration 027) |
 | labs | `labauthor.compose` | Compose Lab Recipes (block library, recipes, validation, AI ticket drafts; instructor + tenant_admin, migration 047) |
 | labs | `labauthor.manage_blocks` | Manage Lab Text Blocks (org-owned ticket/hints/rubric/preset blocks; instructor + tenant_admin, migration 047) |
 | projects | `projects.view` | View Projects |
@@ -276,9 +277,9 @@ Learner codes = `practice.use`, `content.srs`, `content.paths`, `content.entries
 
 **member (16):** `courses.view`, `courses.enroll`, `assessments.take`, `assessments.view_assigned`, `mentoring.chat`, `content.wiki`, `content.system_design`, `projects.view`, plus all learner codes.
 
-**instructor:** all member codes, plus `courses.create/edit/publish/delete/view_analytics`, `assessments.create/edit/publish/delete/view_results/manage_questions/manage_batches`, `groups.manage`, `admin.view_members`, `mentoring.assign_tickets`, `mentoring.verify_mentors`, `mentoring.manage_session_booking`, `mentoring.view_tickets`, `labauthor.compose`, `labauthor.manage_blocks`, `projects.create`, `projects.manage`, `messaging.moderate`, `wiki.manage_spaces`, `wiki.create_spaces`.
+**instructor:** all member codes, plus `courses.create/edit/publish/delete/view_analytics`, `assessments.create/edit/publish/delete/view_results/manage_questions/manage_batches`, `groups.manage`, `admin.view_members`, `mentoring.assign_tickets`, `mentoring.verify_mentors`, `mentoring.manage_session_booking`, `mentoring.view_tickets`, `labs.attach`, `labauthor.compose`, `labauthor.manage_blocks`, `projects.create`, `projects.manage`, `messaging.moderate`, `wiki.manage_spaces`, `wiki.create_spaces`.
 
-**mentor:** all member codes, plus `assessments.view_results`, `mentoring.manage_batches`, `mentoring.view_students`, `mentoring.view_tickets`, `mentoring.claim_tickets`, `messaging.moderate`, `wiki.manage_spaces`, `admin.view_members`, `projects.create`. Does **not** include `support.manage` — see `docs/support-ticket-rbac-decision.md` (support ticket access moved to the dedicated `support_agent` role). Holds none of the assessment/group authoring codes, so assessment results routes scope a mentor to the groups they mentor (scoping is lifted only by `groups.manage`).
+**mentor:** all member codes, plus `assessments.view_results`, `mentoring.manage_batches`, `mentoring.view_students`, `mentoring.view_tickets`, `mentoring.claim_tickets`, `labs.attach`, `messaging.moderate`, `wiki.manage_spaces`, `admin.view_members`, `projects.create`. Does **not** include `support.manage` — see `docs/support-ticket-rbac-decision.md` (support ticket access moved to the dedicated `support_agent` role). Holds none of the assessment/group authoring codes, so assessment results routes scope a mentor to the groups they mentor (scoping is lifted only by `groups.manage`).
 
 **support_agent (1):** `support.manage` only — view the support ticket queue, reply, triage (category/priority/status), and receive ticket email notifications.
 

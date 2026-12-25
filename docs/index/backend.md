@@ -470,12 +470,22 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/knowledge/learner` → `s.handleLearner` · `backend/internal/knowledge/routes.go`
 - `GET /api/knowledge/patterns` → `s.handlePatterns` · `backend/internal/knowledge/routes.go`
 - `PATCH /api/knowledge/points` → `s.handleEdit` · `backend/internal/knowledge/routes.go`
+- `GET /api/labs/attach/recordings` → `pagination.Page` · `backend/internal/labs/handler_share.go`
+- `GET /api/labs/attach/sessions` → `pagination.Page` · `backend/internal/labs/handler_share.go`
+- `GET /api/labs/attachments/{attachmentID}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `POST /api/labs/attachments/{attachmentID}/decisions/{action}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `POST /api/labs/attachments/{attachmentID}/leave` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `POST /api/labs/attachments/{attachmentID}/ws-token` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `GET /api/labs/catalog` → `h.HandleCatalog` · `backend/internal/labs/routes.go`
+- `GET /api/labs/recordings` → `pagination.Page` · `backend/internal/labs/handler_share.go`
+- `DELETE /api/labs/recordings/{recordingID}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `GET /api/labs/recordings/{recordingID}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `POST /api/labs/run` → `h.HandleRunSnippet` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/active` → `h.HandleListActiveSessions` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}` → `h.HandleGetSession` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/activity` → `h.HandleGetActivity` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/activity` → `h.HandleRecordActivity` · `backend/internal/labs/routes.go`
+- `POST /api/labs/sessions/{sessionID}/attachments` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `GET /api/labs/sessions/{sessionID}/debrief` → `h.HandleDebrief` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/end` → `h.HandleEndSession` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/events` → `h.HandleSessionEvents` · `backend/internal/labs/routes.go`
@@ -488,9 +498,11 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/labs/sessions/{sessionID}/files/validate` → `h.HandleValidateFile` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/mission/start` → `h.HandleStartMission` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/ports` → `h.HandleListPorts` · `backend/internal/labs/routes.go`
+- `PUT /api/labs/sessions/{sessionID}/recording` → `h.setRecording` · `backend/internal/labs/handler_share.go`
 - `POST /api/labs/sessions/{sessionID}/reset` → `h.HandleResetSession` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/resources` → `h.HandleGetResources` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/run` → `h.HandleRunScript` · `backend/internal/labs/routes.go`
+- `GET /api/labs/sessions/{sessionID}/sharing` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `POST /api/labs/sessions/{sessionID}/submit` → `h.HandleSubmitAll` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/tasks/{taskID}/hint` → `h.HandleHint` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/tasks/{taskID}/verify` → `h.HandleVerifyTask` · `backend/internal/labs/routes.go`
@@ -1710,6 +1722,7 @@ Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questio
 - `handlers/knowledge_patterns.go`: KnowledgePatternsHandler, NewKnowledgePatternsHandler, Handle
 - `handlers/lab_bundle_gc.go`: LabBundleGCHandler, NewLabBundleGCHandler, Handle
 - `handlers/lab_monitor.go`: LabMonitorHandler, NewLabMonitorHandler, Handle
+- `handlers/lab_share.go`: LabShareSweepHandler, NewLabShareSweepHandler, Handle
 - `handlers/labauthor.go`
 - `handlers/labs.go`: LabExpireHandler, LabCleanupHandler, LabResumeHandler, LabWarmPoolHandler, NewLabExpireHandler, Handle, NewLabCleanupHandler, NewLabResumeHandler, NewLabWarmPoolHandler
 - `handlers/leetcode_sync.go`: LeetcodeSyncHandler, LeetcodeSyncUserPayload, LeetcodeSyncUserHandler, NewLeetcodeSyncHandler, Handle, RegisterLeetcodeSync
@@ -1846,7 +1859,7 @@ Tables: lab_sessions
 
 ### labs
 
-Tables: content_assignments, course_modules, course_sections, courses, enrollments, group_members, groups, lab_abuse_flags, lab_activity_events, lab_ai_interactions, lab_build_variants, lab_capacity_rejections, lab_catalog_meta, lab_definitions, lab_image_warmup_stats, lab_sessions, lab_task_completions, lab_task_version_items, lab_task_versions, lab_usage_events, lab_warm_containers, lab_warm_pool_decisions, org_settings, path_items, project_assignments, project_team_members, refresh_tokens, usage_counters, user_paths, users
+Tables: audit_logs, content_assignments, conversations, course_modules, course_sections, courses, enrollments, group_members, groups, lab_abuse_flags, lab_activity_events, lab_ai_interactions, lab_attachments, lab_build_variants, lab_capacity_rejections, lab_catalog_meta, lab_definitions, lab_image_warmup_stats, lab_recording_tombstones, lab_recordings, lab_sessions, lab_task_completions, lab_task_version_items, lab_task_versions, lab_usage_events, lab_warm_containers, lab_warm_pool_decisions, org_members, org_settings, path_items, project_assignments, project_team_members, refresh_tokens, usage_counters, user_paths, users
 
 - `activity_capture.go`
 - `agent_client.go`: AgentClient, AgentClientConfig, NewAgentClient, Start, StartWarm, StartValidation, Kill, Exec, ExecStdin, ExecSetup, ExecCapture, IsRunning, Pause, Unpause, CPUPercent, List, Classify
@@ -1865,6 +1878,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `handler_platform_economics.go`: LabEconomics, PlatformEconomics, RegisterPlatformRoutes
 - `handler_sandbox.go`: HandleListPorts, HandleRunScript, HandleSubmitAll
 - `handler_session.go`: BuildStudentPreview, HandleGetLab, HandleGetLabByModule, HandleStartSession, HandleListActiveSessions, HandleGetSession, HandleSessionEvents, HandleMintWSToken, HandleVerifyTask, HandleHint, HandleResetSession, HandleEndSession
+- `handler_share.go`
 - `hint.go`: HintResult, RequestHint
 - `hint_context.go`
 - `mission.go`: ActivityEventInput, ActivityEvent, ActivityFile, ActivitySummary, DebugUIFor, StartMission, RecordActivity, GetActivity, GetOrgActivity, SetDebugUI
@@ -1874,6 +1888,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `profile.go`: ImageProfile, DebugIDEProfile, AbuseCPUPercent
 - `profile_catalog.go`: ResolveImageProfiles
 - `provision_resume.go`: ResumeProvisioning
+- `recording.go`: RecordingControl, RecordingItem, RecordingReplay, RecordingObjectKey, SetRecording, MyRecordings, LearnerRecordings, Replay, DeleteRecording
 - `repo.go`: Repo, CreateSessionParams, VariantRecord, NewRepo, GetLab, GetLabForPlacement, GetLabForPlacementTx, GetLabByModuleID, WithVersionConfig, GetLabForSession, TaskVersionBelongsToLab, GetPublishedVersion, GetOrgConfig, CreateSession, GetSession, GetSessionByID, ListActiveSessions, GetActiveSessionForLab, UpdateSessionRunning, SwapSessionContainer, UpdateSessionRepoClone, UpdateSessionStatus, PauseSession, ResumeFromPause, UpdateSessionCompleted, CloseSessionAtDeadline, MarkRequiredPassed, SetWriteupReview, SetStudentDiff, GetSessionDebriefExtras, UpdateSessionFailed, EndSessionEarly, LockSessionStatus, OrgOwnersAndAdmins, CountRecentProvisionFailures, ResetTaskCompletions, ZeroSessionScore, GetTaskCompletions, EnsureTaskCompletion, IncrementTaskAttempts, MarkTaskPassed, MarkTaskSkipped, IncrementHintsUsed, GetAIInteractionByCacheKey, InsertAIInteraction, CountPassedNonOptionalTasks, ListVariantKeys, GetVariantRecord, TaskVersionBuildID, UpdateSessionVariantKey, ListCatalog, CountWriteupReviews, GetModuleCourseID, CanAccessLab, PlacementModuleID
 - `repo_mission.go`: StartMission, InsertActivity, ActivitySummary, SetDebugUI
 - `repo_usage.go`: OrgLabUsage, LabUsageRow, CourseLabUsageRow, StudentLabUsageRow, RecordSessionContainerUsage, RecordSessionContainerUsageBatch, GetOrgLabUsage, GetCourseLabUsage, GetStudentLabUsage, RecordValidationUsage
@@ -1890,8 +1905,14 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `service_kind_api.go`: WriteupReviewResult, SessionKindPayload, GetDebrief, ReviewWriteup
 - `service_ports.go`: LabPort, LabPortsData, ListPorts
 - `service_sandbox.go`: RunScriptResult, SubmitTaskResult, SubmitResult, RunScript, SubmitAll
+- `share.go`: ShareService, Attachment, WatchableSession, SessionSharing, NewShareService, Request, Decide, Leave, MentorAttachment, MintToken, WatchableSessions, Sharing
+- `share_sweep.go`: Sweep
 - `warmpool.go`: WarmPoolOverride, WarmPoolPlanner, NewWarmPoolPlanner, Tick, Len, Less, Swap, Push, Pop
 - `warmpool_overrides.go`: ParseWarmPoolOverrides
+
+### labshare
+
+- `labshare.go`: Message, Recording, ViewerChannel, TerminalChannel, PresenceKey, Publish, StartRecording, StopRecording, LiveRecording, Append, RecordingFull, Buffered, DropBuffer, Forget
 
 ### learnhub
 

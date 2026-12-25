@@ -426,6 +426,37 @@ CREATE UNIQUE INDEX ON lab_ai_interactions (cache_key) WHERE cache_key IS NOT NU
 | `POST` | `/api/labs/sessions/:sessionId/reset` | Reset container (staged: new container healthy before old is killed; costs 1 reset_count) |
 | `POST` | `/api/labs/sessions/:sessionId/end` | End session early. Kills the container AND sets a terminal status in one transaction: `completed` if all non-optional tasks passed, else `expired` (partial score kept). Never leaves the session `running` — otherwise the one-active index and expiry job would leak it. |
 
+#### Mentor attach and recording (issue #301)
+
+A mentor or instructor can watch a learner's running lab terminal, with the learner's consent each time. A learner can also record a session and replay it.
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| `GET` | `/api/labs/sessions/:sessionId/sharing` | learner | Pending requests, people attached now, recording state |
+| `POST` | `/api/labs/attachments/:id/decisions/:action` | learner | `accept`, `decline`, `grant` (typing), `revoke`, `end` |
+| `PUT` | `/api/labs/sessions/:sessionId/recording` | learner | `{on}`. Off until the learner turns it on |
+| `GET` | `/api/labs/recordings` | learner | Own recordings, paginated |
+| `GET` | `/api/labs/recordings/:id` | learner, or whoever may attach | Replay events. Refused in a view-as session |
+| `DELETE` | `/api/labs/recordings/:id` | learner | Delete the recording |
+| `GET` | `/api/labs/attach/sessions` | `labs.attach` | Running labs the caller may ask to watch, paginated |
+| `GET` | `/api/labs/attach/recordings` | `labs.attach` | Recordings the caller may replay, paginated |
+| `POST` | `/api/labs/sessions/:sessionId/attachments` | `labs.attach` | Ask to watch. Asking twice returns the same open request |
+| `GET` | `/api/labs/attachments/:id` | `labs.attach` | The caller's own request |
+| `POST` | `/api/labs/attachments/:id/ws-token` | `labs.attach` | Single-use, 1-minute token for `wss://<labproxy>/attach` |
+| `POST` | `/api/labs/attachments/:id/leave` | `labs.attach` | Stop watching, or withdraw the request |
+
+**Who may ask.** The code `labs.attach` alone is not enough. The caller and the learner must both be active members of the session's org, and one of these must hold (`watchableBy` in `labs/share.go`): an open mentorship conversation assigned to the caller; the learner is a student in a group the caller mentors, or in a group below it; or the lab is in a course the caller created and the learner is enrolled in. `groups.manage` does not lift this, so an admin cannot watch a learner they do not teach.
+
+**Consent.** A request runs out after 5 minutes. After a decline the same person must wait 5 minutes to ask again. Accepting only allows watching; typing is a second, separate grant. The lab shows everyone attached, with "Stop typing" and "Stop watching", until they are gone. If the lab cannot load that list it says so.
+
+**Enforcement.** `labproxy` reads the attachment row for every input frame and drops the frame unless the row is active with `can_write`; a failed read drops it too. A decision nudges open viewers through Redis, and each viewer also re-reads its row every 2 seconds, so ending a session closes the socket even if the nudge is lost. The sweep job ends attachments whose session ended, whose mentor lost the permission or relationship, or who closed the page.
+
+**Audit.** `audit_logs` gets a row (target `lab_session`) for each request, decline, expiry, accept, connect, typing grant, typing revoke and end, for recording on and off, for a deletion, and for each replay by someone other than the learner. Terminal content is never written to the audit log.
+
+**What a recording holds.** Terminal output and size changes with their times. Key presses are never stored: a password typed at a prompt that does not echo is not in the recording. Whatever the terminal prints is, so an echoed secret can be. Common secret shapes are masked on a best-effort basis, the same way as terminal history. The live view is not masked: a mentor who is allowed to watch sees the terminal as it is.
+
+**Storage.** While the lab runs, events are buffered in Redis (cap 5 MB for a session; recording stops there and the replay says so). When the session ends or expires, the sweep writes one object, `lab-recordings/<id>.jsonl`, to the private bucket and marks the `lab_recordings` row `ready`. Recordings are deleted 30 days after they were started.
+
 #### File management (implemented)
 
 All operate on a fixed workdir (`/home/labuser/work`) inside the session's container via
@@ -618,6 +649,7 @@ Terminal uses `xterm.js` + `@xterm/addon-fit` + `@xterm/addon-web-links`. Loaded
 | `monitor_container_resources` | Every 60s | Over all non-terminal sessions **with `container_id IS NOT NULL`** (incl. playground; excludes container-less `code` labs): `docker stats` for CPU, `docker exec df` for disk. >90% CPU for >5 min with no WS activity → kill + `terminated_abuse`. Disk ≥95% → flag session, surface "disk full" on next interaction. Covers labs that never call verify. |
 | `lab_analytics_rollup` | Daily 02:00 | Aggregate pass rates, avg time, hint usage per lab into `lab_analytics` table (UPSERT on `(lab_id, day)`) |
 | `meter_usage` | On session/validation teardown + every 60s for live sessions | Append `container_seconds` (and `validation_seconds`) to `lab_usage_events`; AI token events are written inline when each AI call returns. Drives cost dashboards + over-budget alerts. |
+| `lab.share_sweep` | Every 60s | Expire unanswered attach requests, end attachments that lost their session, access or viewer, store recordings of ended sessions, delete recordings older than 30 days, and remove the objects of deleted recordings |
 | `purge_ai_interactions` | Daily 04:00 | Redact `prompt`/`response` on `lab_ai_interactions` older than 90 days (terminal history is PII); keep tokens/cache_key/timestamps for analytics. |
 
 ---
@@ -1653,6 +1685,10 @@ security-sensitive — their change history must be reconstructable.
 
 ### Data Retention & Privacy
 
+- Lab recordings are opt-in per session, kept 30 days, and never contain key presses. Every way a recording goes (the
+  learner deletes it, 30 days pass, the lab session is deleted, the account is erased) deletes its `lab_recordings` row;
+  a trigger queues the stored object in `lab_recording_tombstones` and `lab.share_sweep` removes it within about a minute,
+  retrying until object storage accepts. See "Mentor attach and recording".
 - `lab_ai_interactions.prompt`/`response` contain terminal history, which can include
   user-typed secrets — treat as PII. Retain for 90 days, then a `purge_ai_interactions` job
   redacts `prompt`/`response` (keeps `tokens_used`, `cache_key`, timestamps for analytics).

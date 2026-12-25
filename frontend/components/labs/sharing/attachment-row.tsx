@@ -42,8 +42,10 @@ export function AttachmentRow({ attachment, pending, run }: AttachmentRowProps) 
   const Icon = attachment.can_write ? Keyboard : Eye
   return (
     <li className="flex flex-wrap items-center gap-2">
-      <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-      <span className="min-w-0 break-words font-medium">{text}</span>
+      <span className="flex min-w-0 items-center gap-2 font-medium">
+        <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+        <span className="min-w-0 break-words">{text}</span>
+      </span>
       <span className="flex gap-2">
         {choices.map(({ decision, label, variant }) => (
           <Button
