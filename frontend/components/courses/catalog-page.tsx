@@ -26,21 +26,23 @@ import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { COURSE_ENROLLMENT_COPY } from "@/lib/constants";
+import type { Translate } from "@/lib/i18n/translate";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
+import { getI18n } from "@/lib/server/i18n";
 
 const CONTINUE_LIMIT = 3;
 
-function catalogSplit(courses: Course[]): string[] {
+function catalogSplit(courses: Course[], t: Translate["t"]): string[] {
   const published = courses.filter((c) => c.status === "published");
   const open = published.filter((c) => c.is_public).length;
   const membersOnly = published.length - open;
   const drafts = courses.length - published.length;
   if (membersOnly === 0 && drafts === 0) return [];
   return [
-    `${open} public`,
-    membersOnly > 0 ? `${membersOnly} members only` : "",
-    drafts > 0 ? `${drafts} not published` : "",
+    t("{count} public", { count: open }),
+    membersOnly > 0 ? t("{count} members only", { count: membersOnly }) : "",
+    drafts > 0 ? t("{count} not published", { count: drafts }) : "",
   ].filter(Boolean);
 }
 
@@ -49,6 +51,7 @@ async function ContinueLearning({
 }: {
   enrollments: Promise<Enrollment[]>;
 }) {
+  const { t } = await getI18n();
   const active = (await enrollments)
     .filter((e) => !e.completed_at && e.progress.pct < 100)
     .sort((a, b) =>
@@ -62,7 +65,7 @@ async function ContinueLearning({
   return (
     <section aria-labelledby="continue-heading" className="mb-8">
       <h2 className="section-title mb-4" id="continue-heading">
-        Continue learning
+        {t("Continue learning")}
       </h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {active.map((e) => (
@@ -111,6 +114,7 @@ async function CourseGrid({
   canEdit,
   canViewAnalytics,
 }: CourseGridProps) {
+  const { t, plural } = await getI18n();
   const [courses, enrolled, ownCourses, currency, wishlistIds] = await Promise.all([
     catalog,
     enrollments,
@@ -140,17 +144,17 @@ async function CourseGrid({
         <BookOpen aria-hidden className="h-12 w-12 text-muted-foreground" />
         <p className="text-sm text-muted-foreground">
           {filtered
-            ? "No courses match these filters."
-            : "No courses are available yet."}
+            ? t("No courses match these filters.")
+            : t("No courses are available yet.")}
         </p>
         {filtered ? (
           <Button asChild variant="outline">
-            <Link href={basePath}>Clear filters</Link>
+            <Link href={basePath}>{t("Clear filters")}</Link>
           </Button>
         ) : (
           canManage && (
             <Button asChild>
-              <Link href={ROUTES.COURSE_NEW}>Create your first course</Link>
+              <Link href={ROUTES.COURSE_NEW}>{t("Create your first course")}</Link>
             </Button>
           )
         )}
@@ -165,15 +169,15 @@ async function CourseGrid({
         className="mb-4 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground"
       >
         <span>
-          {merged.length} course{merged.length === 1 ? "" : "s"}
-          {filters.q && <> for “{filters.q}”</>}
+          {plural({ one: "{count} course", other: "{count} courses" }, merged.length)}
+          {filters.q && ` ${t("for “{query}”", { query: filters.q })}`}
         </span>
-        {catalogSplit(merged).map((part) => (
+        {catalogSplit(merged, t).map((part) => (
           <span key={part}>{part}</span>
         ))}
         {filtered && (
           <Link className="text-primary hover:underline" href={basePath}>
-            Clear filters
+            {t("Clear filters")}
           </Link>
         )}
       </p>
@@ -216,6 +220,7 @@ export async function CatalogPage({
   searchParams: Promise<Record<string, string | undefined>>;
   basePath: string;
 }) {
+  const { t } = await getI18n();
   const filters = parseCourseFilters(await searchParams);
   const permissions = await getMyPermissions();
   const canManage = permissions.includes(PERMISSIONS.COURSES.CREATE);
@@ -230,26 +235,26 @@ export async function CatalogPage({
   return (
     <div className="page-container">
       <PageHeader
-        description="Browse the catalog and pick up where you left off."
-        title="Courses"
+        description={t("Browse the catalog and pick up where you left off.")}
+        title={t("Courses")}
       >
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <Link href={`${ROUTES.COURSES}?status=enrolled`}>
               <BookOpen aria-hidden className="me-2 h-4 w-4" />
-              My courses
+              {t("My courses")}
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link href={ROUTES.COURSES_WISHLIST}>
               <Heart aria-hidden className="me-2 h-4 w-4" />
-              Wishlist
+              {t("Wishlist")}
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link href={ROUTES.COURSES_ARCHIVED}>
               <Archive aria-hidden className="me-2 h-4 w-4" />
-              {COURSE_ENROLLMENT_COPY.ARCHIVED_LINK}
+              {t(COURSE_ENROLLMENT_COPY.ARCHIVED_LINK)}
             </Link>
           </Button>
           {canManage && (
@@ -257,13 +262,13 @@ export async function CatalogPage({
               <Button asChild variant="outline">
                 <Link href={ROUTES.BUNDLE_NEW}>
                   <Library aria-hidden className="me-2 h-4 w-4" />
-                  New bundle
+                  {t("New bundle")}
                 </Link>
               </Button>
               <Button asChild>
                 <Link href={ROUTES.COURSE_NEW}>
                   <Plus aria-hidden className="me-2 h-4 w-4" />
-                  New course
+                  {t("New course")}
                 </Link>
               </Button>
             </>
@@ -276,7 +281,7 @@ export async function CatalogPage({
       <Suspense fallback={<BundleGridSkeleton />}>
         <BundleGrid canManage={canManage} />
       </Suspense>
-      <h2 className="section-title mb-4">All courses</h2>
+      <h2 className="section-title mb-4">{t("All courses")}</h2>
       <Suspense fallback={<CourseFilters basePath={basePath} filters={filters} />}>
         <CatalogFilters basePath={basePath} catalog={catalog} filters={filters} />
       </Suspense>

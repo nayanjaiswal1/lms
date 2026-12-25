@@ -19,6 +19,7 @@ import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
 import { formatHours } from "@/lib/courses/tracker";
+import { getI18n } from "@/lib/server/i18n";
 
 interface CourseCardProps {
   course: Course;
@@ -43,6 +44,7 @@ export async function CourseCard({
   href,
   wishlisted,
 }: CourseCardProps) {
+  const { t, text, plural, intlLocale } = await getI18n();
   const currency = await getPaymentsCurrency();
   const showProgress = enrolled && progressPct !== undefined;
   const showPrice = !owned && !enrolled;
@@ -76,11 +78,11 @@ export async function CourseCard({
         <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
           {owned && course.status !== "published" && (
             <Badge className="capitalize" variant="outline">
-              {course.status}
+              {text(course.status)}
             </Badge>
           )}
           {course.status === "published" && !course.is_public && (
-            <Badge variant="outline">Members only</Badge>
+            <Badge variant="outline">{t("Members only")}</Badge>
           )}
         </div>
         <Link
@@ -113,15 +115,15 @@ export async function CourseCard({
             {course.estimated_hours && (
               <span className="flex shrink-0 items-center gap-1">
                 <Clock aria-hidden className="h-3.5 w-3.5" />
-                {formatHours(course.estimated_hours)}
+                {formatHours(course.estimated_hours, t)}
               </span>
             )}
             <DurationChip days={course.duration_days} />
             {showPrice && (
               <span className="ms-auto shrink-0 text-sm font-bold text-foreground">
                 {course.is_free
-                  ? "Free"
-                  : formatMoney(course.price_cents, currency)}
+                  ? t("Free")
+                  : formatMoney(course.price_cents, currency, intlLocale)}
               </span>
             )}
             {showProgress && (
@@ -147,7 +149,7 @@ export async function CourseCard({
               <span className="font-semibold text-foreground">
                 {course.avg_rating.toFixed(1)}
               </span>
-              <span aria-label={pluralize(course.review_count, "review")}>
+              <span aria-label={plural({ one: "{count} review", other: "{count} reviews" }, course.review_count)}>
                 ({course.review_count})
               </span>
             </span>
@@ -158,7 +160,7 @@ export async function CourseCard({
       {showProgress && progressPct > 0 && (
         // eslint-disable jsx-a11y/prefer-tag-over-role -- custom track+fill progress visuals require ARIA progressbar; native <progress> is visually incompatible
         <div
-          aria-label={`${progressPct}% complete`}
+          aria-label={t("{pct}% complete", { pct: progressPct })}
           aria-valuemax={100}
           aria-valuemin={0}
           aria-valuenow={progressPct}

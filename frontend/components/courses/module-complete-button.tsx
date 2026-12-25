@@ -9,8 +9,10 @@ import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress
 import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
 import { answeredItem } from "@/lib/courses/tracker";
+import type { Translate } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 import { isDone } from "@/lib/paths/status";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ModuleCompleteButtonProps {
   courseId: string;
@@ -21,6 +23,7 @@ interface ModuleCompleteButtonProps {
 }
 
 export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, minReadSeconds = 0, className }: ModuleCompleteButtonProps) {
+  const { t, plural } = useI18n();
   const queue = useProgressQueue();
   const served = useMemo(() => answeredItem(courseId, moduleId, initialCompleted), [courseId, moduleId, initialCompleted]);
   const completed = isDone(useOptimisticItem(served).status);
@@ -35,11 +38,11 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
   const readPending = readSecondsLeft > 0 && (hideChecks || requiredIds.length === 0);
   const locked = !completed && (checkPending || labPending || readPending);
   const missing = [
-    checkPending && "answer the knowledge check",
-    labPending && "complete the attached lab",
-    readPending && `read for ${formatWait(readSecondsLeft)} more`,
+    checkPending && t("answer the knowledge check"),
+    labPending && t("complete the attached lab"),
+    readPending && t("read for {time} more", { time: formatWait(readSecondsLeft, plural) }),
   ].filter((x): x is string => Boolean(x));
-  const lockedReason = missing.length > 0 ? `To finish this lesson, ${missing.join(" and ")}.` : undefined;
+  const lockedReason = missing.length > 0 ? t("To finish this lesson, {steps}.", { steps: missing.join(` ${t("and")} `) }) : undefined;
 
   const reasonId = `complete-reason-${moduleId}`;
   const button = (
@@ -57,12 +60,12 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, min
       {completed ? (
         <>
           <CheckCircle2 aria-hidden className="me-2 h-4 w-4" />
-          Completed
+          {t("Completed")}
         </>
       ) : (
         <>
           {locked ? <Lock aria-hidden className="me-2 h-4 w-4" /> : <Check aria-hidden className="me-2 h-4 w-4" />}
-          Mark as complete
+          {t("Mark as complete")}
         </>
       )}
     </Button>
@@ -87,7 +90,7 @@ function subscribeNever(): () => void {
   return () => {};
 }
 
-function formatWait(seconds: number): string {
+function formatWait(seconds: number, plural: Translate["plural"]): string {
   if (seconds >= 60) return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+  return plural({ one: "{count} second", other: "{count} seconds" }, seconds);
 }

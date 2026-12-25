@@ -18,6 +18,7 @@ import { formatMinutes } from "@/lib/courses/tracker";
 import ROUTES from "@/lib/routes";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
+import { useI18n } from "@/lib/i18n/context";
 interface CourseSidebarProps {
   course: CourseTree;
   currentModuleId?: string;
@@ -29,6 +30,7 @@ interface CourseSidebarProps {
 }
 
 export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, onNavigate, progressClassName = "xl:hidden", anonymous = false }: CourseSidebarProps) {
+  const { t, text, plural } = useI18n();
   const [query, setQuery] = useState("");
   const revealCurrent = useCallback((list: HTMLDivElement | null) => {
     const row = currentModuleId ? list?.querySelector('[aria-current="page"]') : null;
@@ -58,9 +60,9 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
     const row = (
       <>
         {status === "completed" ? (
-          <CheckCircle2 aria-label="Completed" className={cn("h-4 w-4 shrink-0 text-success", iconOffset)} />
+          <CheckCircle2 aria-label={t("Completed")} className={cn("h-4 w-4 shrink-0 text-success", iconOffset)} />
         ) : status === "in_progress" ? (
-          <Circle aria-label="In progress" className={cn("h-4 w-4 shrink-0 text-primary", iconOffset)} />
+          <Circle aria-label={t("In progress")} className={cn("h-4 w-4 shrink-0 text-primary", iconOffset)} />
         ) : (
           <ModuleTypeIcon className={cn("h-4 w-4 shrink-0 text-muted-foreground", iconOffset)} hasLab={Boolean(mod.lab_id)} type={mod.type} />
         )}
@@ -69,10 +71,10 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           {mod.title}
         </span>
         {isLocked ? (
-          <Lock aria-label={mod.locked ? (mod.lock_reason ?? "Complete the previous lesson to unlock") : "Requires enrollment"} className="ms-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
+          <Lock aria-label={mod.locked ? (text(mod.lock_reason ?? "Complete the previous lesson to unlock")) : t("Requires enrollment")} className="ms-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground" />
         ) : (
           mod.estimated_minutes && (
-            <span className="ms-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes)}</span>
+            <span className="ms-auto mt-0.5 shrink-0 text-xs text-muted-foreground">{formatMinutes(mod.estimated_minutes, t)}</span>
           )
         )}
       </>
@@ -91,7 +93,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
               {row}
             </button>
           </TooltipTrigger>
-          <TooltipContent side="right">{LOCKED_MODULE_HINT}</TooltipContent>
+          <TooltipContent side="right">{t(LOCKED_MODULE_HINT)}</TooltipContent>
         </Tooltip>
         {mod.problems && <ModuleProblemLinks href={null} isCurrentLesson={false} problems={mod.problems} />}
         </>
@@ -120,7 +122,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   };
 
   return (
-    <nav aria-label="Course lessons" className="flex h-full flex-col">
+    <nav aria-label={t("Course lessons")} className="flex h-full flex-col">
       <div className="flex flex-col gap-3 px-4 pt-4">
         <div className={cn("border-b border-sidebar-border pb-4", progressClassName)}>
           <CourseProgressBar completed={completedCount} total={totalCount} />
@@ -129,15 +131,15 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Search lessons"
+            aria-label={t("Search lessons")}
             className="ps-9 pe-9 focus-visible:ring-offset-0"
-            placeholder="Search lessons…"
+            placeholder={t("Search lessons…")}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           {isSearching && (
-            <Button aria-label="Clear search"
+            <Button aria-label={t("Clear search")}
               className="absolute end-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors duration-fast hover:text-foreground"
               type="button"
               variant="unstyled"
@@ -188,13 +190,13 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                   {chapterLocked && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Lock aria-label={LOCKED_MODULE_HINT} className="h-3 w-3 shrink-0 text-muted-foreground" />
+                        <Lock aria-label={t(LOCKED_MODULE_HINT)} className="h-3 w-3 shrink-0 text-muted-foreground" />
                       </TooltipTrigger>
-                      <TooltipContent side="right">{LOCKED_MODULE_HINT}</TooltipContent>
+                      <TooltipContent side="right">{t(LOCKED_MODULE_HINT)}</TooltipContent>
                     </Tooltip>
                   )}
                   <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                    {onlyLesson?.problems ? pluralize(onlyLesson.problems.length, "problem") : `${sectionCompleted}/${section.modules.length}`}
+                    {onlyLesson?.problems ? plural({ one: "{count} problem", other: "{count} problems" }, onlyLesson.problems.length) : `${sectionCompleted}/${section.modules.length}`}
                   </span>
                 </summary>
 
@@ -220,7 +222,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         })}
 
         {!hasMatches && (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">No lessons match &ldquo;{query}&rdquo;.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("No lessons match “{query}”.", { query })}</p>
         )}
       </div>
     </nav>

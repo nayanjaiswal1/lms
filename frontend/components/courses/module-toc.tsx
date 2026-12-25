@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useActiveAnchor } from "@nayanjaiswal1/kit/hooks/use-active-anchor";
 import type { TocEntry } from "@/lib/courses/markdown";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ModuleTocProps {
   entries: TocEntry[];
@@ -20,14 +21,15 @@ function revealInList(li: HTMLElement | null) {
   }
 }
 
-export function ModuleToc({ entries, title = "On this page", renderTrailing, className }: ModuleTocProps) {
+export function ModuleToc({ entries, title, renderTrailing, className }: ModuleTocProps) {
+  const { t } = useI18n();
   const activeId = useActiveAnchor(entries.map((entry) => entry.id));
 
   if (entries.length === 0) return null;
 
   return (
-    <nav aria-label={title} className={cn("flex flex-col gap-2", className)}>
-      <p className="section-label border-b border-border pb-2">{title}</p>
+    <nav aria-label={title ?? t("On this page")} className={cn("flex flex-col gap-2", className)}>
+      <p className="section-label border-b border-border pb-2">{title ?? t("On this page")}</p>
       <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto pe-2">
         {entries.map((entry) => (
           <li key={entry.id} ref={entry.id === activeId ? revealInList : undefined}>

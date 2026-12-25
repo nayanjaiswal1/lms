@@ -7,6 +7,7 @@ import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { submitReviewAction } from "@/lib/courses/actions";
 import type { ActionResult } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ReviewFormProps {
   courseId: string;
@@ -17,6 +18,7 @@ interface ReviewFormProps {
 }
 
 export function ReviewForm({ courseId, initialRating, initialComment = "", onSubmitted, className }: ReviewFormProps) {
+  const { t, text, plural } = useI18n();
   const [rating, setRating] = useState(initialRating ?? 0);
   const [comment, setComment] = useState(initialComment);
 
@@ -36,11 +38,11 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", onSub
       <input name="course_id" type="hidden" value={courseId} />
       <input name="rating" type="hidden" value={rating} />
 
-      <p className="text-sm font-medium">{initialRating ? "Your review" : "Review this course"}</p>
+      <p className="text-sm font-medium">{initialRating ? t("Your review") : t("Review this course")}</p>
 
-      <div aria-label="Star rating" className="flex items-center gap-1" role="radiogroup">
+      <div aria-label={t("Star rating")} className="flex items-center gap-1" role="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
-          <Button aria-label={`${n} star${n === 1 ? "" : "s"}`}
+          <Button aria-label={plural({ one: "{count} star", other: "{count} stars" }, n)}
             aria-pressed={rating >= n}
             className="touch-target text-primary"
             key={n}
@@ -56,10 +58,10 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", onSub
       {rating > 0 && (
         <div className="flex flex-col gap-1.5">
           <Textarea
-            aria-label="Write a review (optional)"
+            aria-label={t("Write a review (optional)")}
             maxLength={2000}
             name="comment"
-            placeholder="Share what worked or what didn't (optional)…"
+            placeholder={t("Share what worked or what didn't (optional)…")}
             rows={3}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
@@ -68,11 +70,11 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", onSub
       )}
 
       {state.error && (
-        <p className="text-sm text-destructive" role="alert">{state.error}</p>
+        <p className="text-sm text-destructive" role="alert">{text(state.error)}</p>
       )}
 
       <Button className="w-fit self-end" disabled={isPending || rating === 0} size="sm" type="submit">
-        {isPending ? "Saving…" : initialRating ? "Update review" : "Submit review"}
+        {isPending ? t("Saving…") : initialRating ? t("Update review") : t("Submit review")}
       </Button>
     </form>
   );

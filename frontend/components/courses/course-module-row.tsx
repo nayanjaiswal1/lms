@@ -13,6 +13,7 @@ import { pathRowId } from "@/lib/paths/row-id";
 import type { PathItem } from "@/lib/server/paths";
 import { cn } from "@/lib/utils";
 import { isDone } from "@/lib/paths/status";
+import { useI18n } from "@/lib/i18n/context";
 
 const TICK = "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border";
 
@@ -25,13 +26,15 @@ interface CourseModuleRowProps {
 }
 
 export function CourseModuleRow({ item: serverItem, module, href, locked, cta }: CourseModuleRowProps) {
+  const { t, text, plural } = useI18n();
   const queue = useProgressQueue();
   const item = useOptimisticItem(serverItem);
   const done = isDone(item.status);
   const isLastOpened = useLastOpenedId(serverItem.path_id) === serverItem.id;
   const remember = () => setLastOpened(serverItem.path_id, serverItem.id);
   const canTick = module.tickable && !locked;
-  const why = locked ? (module.lockReason ?? NOT_TICKABLE_REASON.locked) : module.reason;
+  const reason = locked ? (module.lockReason ?? NOT_TICKABLE_REASON.locked) : module.reason;
+  const why = reason && text(reason);
 
   return (
     <li
@@ -42,7 +45,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
     >
       {canTick ? (
         <Button
-          aria-label={done ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`}
+          aria-label={done ? t("Mark {title} as not done", { title: item.title }) : t("Mark {title} as done", { title: item.title })}
           aria-pressed={done}
           className={cn(TICK, "relative after:absolute after:-inset-2.5", STATUS_CLASS[done ? "done" : "todo"])}
           type="button"
@@ -54,7 +57,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
       ) : (
         <span className={cn(TICK, STATUS_CLASS[done ? "done" : "todo"])}>
           {locked ? <Lock aria-hidden className="h-3 w-3" /> : <Check aria-hidden className={cn("h-3 w-3", !done && "opacity-0")} />}
-          <span className="sr-only">{done ? "Completed" : (why ?? "Not completed")}</span>
+          <span className="sr-only">{done ? t("Completed") : (why ?? t("Not completed"))}</span>
         </span>
       )}
 
@@ -69,9 +72,9 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
         )}
         {!canTick && !done && why && <p className="truncate text-xs text-muted-foreground">{why}</p>}
       </div>
-      {module.problemCount > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{module.problemCount} {module.problemCount === 1 ? "problem" : "problems"}</span>}
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{moduleKindLabel(module.type, module.hasLab)}</span>
-      {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatMinutes(item.estimated_minutes)}</span> : null}
+      {module.problemCount > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{plural({ one: "{count} problem", other: "{count} problems" }, module.problemCount)}</span>}
+      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{text(moduleKindLabel(module.type, module.hasLab))}</span>
+      {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatMinutes(item.estimated_minutes, t)}</span> : null}
       {cta && (
         <Button asChild className="shrink-0" size="sm">
           <Link href={href} prefetch={false} onClick={remember}>

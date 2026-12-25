@@ -5,6 +5,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@nayanjaiswal1/ki
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import ROUTES from "@/lib/routes";
 import type { InstructorPreview } from "@/lib/server/courses";
+import { useI18n } from "@/lib/i18n/context";
 
 interface InstructorHoverProps {
   name: string;
@@ -12,14 +13,15 @@ interface InstructorHoverProps {
 }
 
 export function InstructorHover({ name, instructor }: InstructorHoverProps) {
-  const label = <span className="truncate">By {name}</span>;
+  const { t, plural } = useI18n();
+  const label = <span className="truncate">{t("By {name}", { name })}</span>;
   if (!instructor) return label;
 
   return (
     <HoverCard closeDelay={100} openDelay={250}>
       <HoverCardTrigger asChild>
         <button className="relative z-raised min-w-0 cursor-default truncate text-start hover:text-foreground hover:underline focus-visible:text-foreground" type="button">
-          By {name}
+          {t("By {name}", { name })}
         </button>
       </HoverCardTrigger>
       <HoverCardContent>
@@ -36,11 +38,11 @@ export function InstructorHover({ name, instructor }: InstructorHoverProps) {
           {instructor.bio && <p className="line-clamp-3 text-sm text-muted-foreground">{instructor.bio}</p>}
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              {instructor.course_count} published course{instructor.course_count === 1 ? "" : "s"}
+              {plural({ one: "{count} published course", other: "{count} published courses" }, instructor.course_count)}
             </span>
             {instructor.profile_slug && (
               <Link className="font-medium text-primary hover:underline" href={ROUTES.publicProfile(instructor.profile_slug)}>
-                View profile
+                {t("View profile")}
               </Link>
             )}
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nayanjaiswal1/kit/ui/tooltip";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ProgressRingProps {
   pct: number;
@@ -9,13 +10,14 @@ interface ProgressRingProps {
 }
 
 export function ProgressRing({ pct, completed, total }: ProgressRingProps) {
+  const { t, plural } = useI18n();
   const value = Math.min(Math.max(Math.round(pct), 0), 100);
   const r = 15;
   const c = 2 * Math.PI * r;
   const detail =
     completed !== undefined && total !== undefined
-      ? `${completed} of ${total} lesson${total === 1 ? "" : "s"} completed`
-      : `${value}% complete`;
+      ? plural({ one: "{done} of {count} lesson completed", other: "{done} of {count} lessons completed" }, total, { done: completed })
+      : t("{pct}% complete", { pct: value });
 
   return (
     <Tooltip>

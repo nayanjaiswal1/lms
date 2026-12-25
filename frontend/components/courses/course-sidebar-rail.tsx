@@ -8,6 +8,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseSidebar } from "@/components/courses/course-sidebar";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/context";
 
 interface Props {
   course: CourseTree;
@@ -33,6 +34,7 @@ export function CourseSidebarRail({
   back = { href: ROUTES.DASHBOARD, label: "Back to dashboard" },
   anonymous = false,
 }: Props) {
+  const { t, text } = useI18n();
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const dragStart = useRef<{ x: number; width: number } | null>(null);
@@ -61,7 +63,7 @@ export function CourseSidebarRail({
     >
       {collapsed ? (
         <Button
-          aria-label="Expand course sidebar"
+          aria-label={t("Expand course sidebar")}
           className="m-1 touch-target"
           size="icon"
           variant="ghost"
@@ -73,7 +75,7 @@ export function CourseSidebarRail({
         <>
           <div className="flex shrink-0 items-center border-b border-sidebar-border">
             <Link
-              aria-label={back.label}
+              aria-label={text(back.label)}
               className="flex min-w-0 flex-1 items-center gap-2 px-5 py-5 transition-colors duration-fast hover:bg-muted"
               href={back.href}
             >
@@ -84,7 +86,7 @@ export function CourseSidebarRail({
               <BrandMark />
             </Link>
             <Button
-              aria-label="Collapse course sidebar"
+              aria-label={t("Collapse course sidebar")}
               className="mx-1 touch-target"
               size="icon"
               variant="ghost"
@@ -106,7 +108,7 @@ export function CourseSidebarRail({
 
           {/* eslint-disable jsx-a11y/prefer-tag-over-role -- drag-to-resize handle needs pointer capture and aria-orientation; native <hr> is a non-interactive separator */}
           <div
-            aria-label="Resize course sidebar"
+            aria-label={t("Resize course sidebar")}
             aria-orientation="vertical"
             className="absolute inset-y-0 right-0 z-raised w-1.5 cursor-col-resize touch-none hover:bg-primary/40"
             role="separator"

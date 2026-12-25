@@ -51,6 +51,7 @@ import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";
 import { plainSummary } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 import { formatMinutes } from "@/lib/courses/tracker";
+import { getI18n } from "@/lib/server/i18n";
 
 interface Props {
   params: Promise<{ slug: string; moduleId: string }>;
@@ -89,6 +90,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ModuleLearnPage({ params, searchParams }: Props) {
+  const { t, text, rich } = await getI18n();
   const { slug, moduleId } = await params;
   const { lang } = await searchParams;
 
@@ -102,10 +104,10 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
       return (
         <div className="empty-state flex-col gap-2 py-24">
           <Lock aria-hidden className="h-10 w-10 text-muted-foreground" />
-          <h1 className="text-lg font-semibold">This lesson is for signed-in learners</h1>
-          <p className="text-sm text-muted-foreground">You need to sign in to open this page.</p>
+          <h1 className="text-lg font-semibold">{t("This lesson is for signed-in learners")}</h1>
+          <p className="text-sm text-muted-foreground">{t("You need to sign in to open this page.")}</p>
           <Link className="text-sm font-medium text-primary underline underline-offset-2" href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`}>
-            Sign in to continue
+            {t("Sign in to continue")}
           </Link>
         </div>
       );
@@ -205,16 +207,16 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const moduleMeta = (
     <>
       <Badge className="gap-1.5 rounded-full border-border bg-transparent px-2.5 py-1 font-mono text-sm capitalize text-muted-foreground" variant="outline">
-        {moduleKindLabel(currentModule.type, Boolean(currentModule.lab_id))}
+        {text(moduleKindLabel(currentModule.type, Boolean(currentModule.lab_id)))}
       </Badge>
       {currentModule.estimated_minutes && (
         <Badge className="gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="secondary">
-          <Clock aria-hidden className="h-3.5 w-3.5" />{formatMinutes(currentModule.estimated_minutes)}
+          <Clock aria-hidden className="h-3.5 w-3.5" />{formatMinutes(currentModule.estimated_minutes, t)}
         </Badge>
       )}
       {moduleProgress?.status === "completed" && (
         <Badge className="badge-success gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
-          <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Completed
+          <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{t("Completed")}
         </Badge>
       )}
       {hasUnstartedLab && moduleLab?.lab && (
@@ -331,16 +333,16 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 <Lock aria-hidden className="h-6 w-6 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
                   {currentModule.lock_reason
-                    ? currentModule.lock_reason
+                    ? text(currentModule.lock_reason)
                     : prevModule
-                    ? <>Complete <Link className="font-medium text-foreground underline" href={ROUTES.courseLearnModule(slug, prevModule.id)}>{prevModule.title}</Link> to unlock this lesson.</>
-                    : "This lesson is locked."}
+                    ? rich("Complete {lesson} to unlock this lesson.", { lesson: <Link className="font-medium text-foreground underline" href={ROUTES.courseLearnModule(slug, prevModule.id)} key="lesson">{prevModule.title}</Link> })
+                    : t("This lesson is locked.")}
                 </p>
               </div>
             )}
             {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && currentModule.type !== "coding" && (
               <div className="empty-state py-16">
-                <p className="text-sm text-muted-foreground">Content is not available yet.</p>
+                <p className="text-sm text-muted-foreground">{t("Content is not available yet.")}</p>
               </div>
             )}
 
@@ -355,9 +357,9 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
 
             {isEnrolled && !isLocked && (
               <p className="mt-6 text-sm text-muted-foreground">
-                Stuck on this lesson?{" "}
+                {t("Stuck on this lesson?")}{" "}
                 <Link className="font-medium text-primary underline underline-offset-2" href={`${ROUTES.courseDiscussions(slug)}?module_id=${moduleId}`}>
-                  Ask or read the discussions
+                  {t("Ask or read the discussions")}
                 </Link>
               </p>
             )}

@@ -17,6 +17,7 @@ import { lockedIds, minutesLeft, nextUp, sectionGroups, toTrackerItems, trackerM
 import type { CourseSection, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 import { isDone } from "@/lib/paths/status";
+import { useI18n } from "@/lib/i18n/context";
 
 interface CourseTrackerProps {
   courseId: string;
@@ -42,6 +43,7 @@ export function CourseTracker(props: CourseTrackerProps) {
 }
 
 function Body({ slug, sections, progress, courseId, enforceSequential, checksOn, header, cover, details, tabs }: CourseTrackerProps) {
+  const { t } = useI18n();
   const [status] = useQueryState("status", parseAsStringLiteral(COURSE_STATUS_VALUES).withDefault("all"));
   const [type] = useQueryState("type", parseAsString.withDefault("all"));
 
@@ -59,7 +61,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, checksOn,
   const openLabel = groups.find((g) => g.items.some((i) => i.id === next?.id))?.label ?? groups[0]?.label;
 
   const started = doneIds.size > 0 || progress.some((p) => p.status !== "not_started");
-  const ctaLabel = started ? "Continue" : "Start";
+  const ctaLabel = started ? t("Continue") : t("Start");
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-8">
@@ -73,7 +75,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, checksOn,
           <div className="p-5">
             <Button asChild className="w-full" size="lg">
               <Link href={ROUTES.courseLearnModule(slug, next.id)} prefetch={false}>
-                {ctaLabel} learning
+                {started ? t("Continue learning") : t("Start learning")}
               </Link>
             </Button>
           </div>
@@ -89,17 +91,17 @@ function Body({ slug, sections, progress, courseId, enforceSequential, checksOn,
 
         {groups.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
-            <p>{items.length === 0 ? "Curriculum coming soon." : "Nothing matches this filter."}</p>
+            <p>{items.length === 0 ? t("Curriculum coming soon.") : t("Nothing matches this filter.")}</p>
             {items.length > 0 && (
               <Button asChild size="sm" variant="outline">
                 <Link href="?" replace scroll={false}>
-                  Clear filters
+                  {t("Clear filters")}
                 </Link>
               </Button>
             )}
           </div>
         ) : (
-          <GroupAccordion countAtEnd countVerb="done" defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
+          <GroupAccordion countAtEnd countVerb={t("done")} defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
             {(rows) => (
               <ul className="divide-y divide-border">
                 {rows.map((item) => {

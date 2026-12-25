@@ -2,22 +2,26 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import ROUTES from "@/lib/routes";
 import { EnrollCta } from "./enroll-cta";
 import { PurchaseCourseButton } from "./purchase-course-button";
+import { getI18n } from "@/lib/server/i18n";
 
 interface NotEnrolledNoticeProps {
   course: CourseDetailForViewer;
-  feature: string;
+  feature: MessageKey;
 }
 
-export function NotEnrolledNotice({ course, feature }: NotEnrolledNoticeProps) {
+export async function NotEnrolledNotice({ course, feature }: NotEnrolledNoticeProps) {
+  const { t } = await getI18n();
+  const name = t(feature);
   return (
     <div className="card-base flex flex-col items-start gap-3 p-6">
       <Lock aria-hidden className="h-5 w-5 text-muted-foreground" />
-      <h2 className="section-title">Enroll to open {feature}</h2>
+      <h2 className="section-title">{t("Enroll to open {feature}", { feature: name })}</h2>
       <p className="text-sm text-muted-foreground">
-        {feature.charAt(0).toUpperCase() + feature.slice(1)} is part of {course.title} and opens once you are enrolled.
+        {t("{feature} is part of {title} and opens once you are enrolled.", { feature: name.charAt(0).toUpperCase() + name.slice(1), title: course.title })}
       </p>
       <div className="w-full max-w-xs">
         {course.is_free ? (
@@ -33,7 +37,7 @@ export function NotEnrolledNotice({ course, feature }: NotEnrolledNoticeProps) {
         )}
       </div>
       <Button asChild size="sm" variant="ghost">
-        <Link href={ROUTES.course(course.slug)}>See the course overview</Link>
+        <Link href={ROUTES.course(course.slug)}>{t("See the course overview")}</Link>
       </Button>
     </div>
   );
