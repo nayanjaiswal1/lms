@@ -39,10 +39,11 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		return CheckoutSession{}, fmt.Errorf("%w: this pack is no longer on sale", ErrInvalid)
 	}
 
-	provider, err := s.providers.Get(providerName)
+	gateways, err := s.providers.Candidates(ctx, userID, pack.Currency, providerName)
 	if err != nil {
 		return CheckoutSession{}, err
 	}
+	provider := gateways[0]
 
 	var tax billing.Quote
 	if s.repo.billing != nil {
@@ -82,7 +83,7 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		}
 	}
 
-	checkout, err := provider.CreateCheckout(ctx, payments.CheckoutParams{
+	params := payments.CheckoutParams{
 		PurchaseID: purchase.ID,
 		OrgID:      orgID,
 		UserID:     userID,
@@ -93,6 +94,9 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		Currency:    pack.Currency,
 		SuccessURL:  s.frontendURL + "/sessions/credits?purchase_id=" + purchase.ID,
 		CancelURL:   s.frontendURL + "/sessions/credits?checkout=cancelled",
+	}
+	provider, checkout, err := payments.TryCheckout(ctx, gateways, func(p payments.Provider) (payments.Checkout, error) {
+		return p.CreateCheckout(ctx, params)
 	})
 	if err != nil {
 		if markErr := s.repo.MarkPurchaseFailed(ctx, purchase.ID); markErr != nil {
@@ -101,7 +105,7 @@ func (s *Service) StartPackCheckout(ctx context.Context, orgID, userID, packID, 
 		}
 		return CheckoutSession{}, fmt.Errorf("sessions: start pack checkout: %w", err)
 	}
-	if err := s.repo.SetPurchaseProviderRef(ctx, purchase.ID, checkout.ProviderRef); err != nil {
+	if err := s.repo.SetPurchaseProviderRef(ctx, purchase.ID, provider.Name(), checkout.ProviderRef); err != nil {
 		return CheckoutSession{}, err
 	}
 

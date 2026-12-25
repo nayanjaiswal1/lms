@@ -117,6 +117,10 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusUnprocessableEntity, "Unknown payment provider.")
 			return
 		}
+		if errors.Is(err, payments.ErrUnsupportedRoute) {
+			httputil.WriteError(w, http.StatusUnprocessableEntity, "We can't take payments in your country and currency yet.")
+			return
+		}
 
 		if errors.Is(err, billing.ErrAddressNeeded) {
 			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"billing": "Add your billing address first."})

@@ -235,6 +235,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `/platform/payments` · `frontend/app/platform/payments/(tabs)/page.tsx`
 - `/platform/payments/purchases/[id]` · `frontend/app/platform/payments/purchases/[id]/page.tsx`
 - `/platform/payments/revenue` · `frontend/app/platform/payments/(tabs)/revenue/page.tsx`
+- `/platform/payments/subscriptions` · `frontend/app/platform/payments/(tabs)/subscriptions/page.tsx`
 - `/platform/payments/taxes` · `frontend/app/platform/payments/(tabs)/taxes/page.tsx`
 - `/platform/payments/webhooks` · `frontend/app/platform/payments/(tabs)/webhooks/page.tsx`
 - `/platform/pricing` · `frontend/app/platform/pricing/page.tsx`
@@ -999,7 +1000,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `landing-audience-tabs.tsx`: LandingAudienceTabs
 - `landing-capture-mock.tsx`: CaptureMock
 - `landing-connector-mock.tsx`: ConnectorMock
-- `landing-content.ts`: NAV_LINKS, ORG_NAV_LINKS, LOOP_STEPS, SceneId, SCENES, PRACTICE_TILES, NOTEBOOK_TILES, FAQS
+- `landing-content.ts`: NAV_LINKS, ORG_NAV_LINKS, LOOP_STEPS, SceneId, SCENES, practiceTiles, NOTEBOOK_TILES, faqs
 - `landing-courses.tsx`: LandingCourses
 - `landing-cta-buttons.tsx`: LandingCtaButtons
 - `landing-cta.tsx`: LandingCta
@@ -1021,7 +1022,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `landing-stats.tsx`: LandingStats
 - `landing-terminal-mock.tsx`: TerminalMock
 - `org-assessment-mock.tsx`: OrgAssessmentMock
-- `org-landing-content.ts`: ORG_STATS, ORG_STEPS, OrgSceneId, ORG_SCENES, ROLE_COLUMNS, OrgRole, ROLE_MATRIX, ORG_TILES, ORG_FAQS
+- `org-landing-content.ts`: ORG_STATS, ORG_STEPS, OrgSceneId, orgScenes, ROLE_COLUMNS, OrgRole, ROLE_MATRIX, orgTiles, orgFaqs
 - `org-landing-page.tsx`: OrgLandingPage
 - `org-members-mock.tsx`: OrgMembersMock
 - `org-product-mocks.tsx`: BatchChatMock, PublicTestMock
@@ -1449,6 +1450,17 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `user-link.tsx`: UserLink
 - `viewer-switch.tsx`: ViewerSwitch
 - `whats-new-dialog.tsx`: WhatsNewDialog
+
+### components/subscriptions/
+
+- `checkout-notice.tsx`: CheckoutNotice
+- `org-plans.tsx`: OrgPlans
+- `plan-interval-toggle.tsx`: PlanIntervalToggle
+- `plan-link.tsx`: PlanLink
+- `plan-price.tsx`: PlanPrice
+- `portal-button.tsx`: PortalButton
+- `subscribe-button.tsx`: SubscribeButton
+- `subscription-panel.tsx`: SubscriptionPanel
 
 ### components/tasks/
 
@@ -2260,6 +2272,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `similarity-flags.ts`: getSimilarityFlags, getSimilarityFlag
 - `site-status.ts`: getSiteStatus, getAdminSiteStatus
 - `srs.ts`: SRSCard, getDueCards, getStrugglingCards
+- `subscriptions.ts`: getPublicPlanOffers, getSubscription, getSubscriptionAdmin, getSubscriptionReport
 - `tasks.ts`: PlanTask, DayPlan, PlanToday, getDayPlanAction, getPlanInboxAction, SchedulePatch, scheduleTaskAction, reorderBacklogAction, LinkTargetType, TaskKind, BoardTask, TemplateFieldKind, TaskTemplate, getBoardAction, patchBoardTaskAction, captureBoardTaskAction, createLinkAction, deleteLinkAction, listTemplatesAction, createTemplateAction, instantiateTemplateAction
 - `tickets.ts`: Ticket, TicketMessage, TicketDetail, getMyTicketsPage, getMyTickets, getTicketQueuePage, getTicketQueue, queuePath, getTicket
 - `ui-prefs.ts`: getKnowledgeChecksHidden, getUiPreferences
@@ -2282,6 +2295,13 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `site-status.ts`: BannerSeverity, Maintenance, SiteStatus, AdminBanner, AdminSiteStatus, BANNER_SEVERITY_OPTIONS, BANNER_MESSAGE_MAX, BANNER_DISMISSED_COOKIE
 - `site.ts`: SITE_URL, SITE_NAME, SITE_DESCRIPTION, absoluteUrl
 - `srs-quality.ts`: SRS_QUALITY, SrsRating
+
+### lib/subscriptions/
+
+- `actions.ts`: startSubscriptionAction, changePlanAction, undoPlanChangeAction, cancelSubscriptionAction, resumeSubscriptionAction, openBillingPortalAction, saveSubscriptionSettingsAction, savePaymentRoutingAction, addPlanPriceAction, removePlanPriceAction, saveTrialDaysAction
+- `plans.ts`: PLAN_INTERVALS, PLAN_INTERVAL_OPTIONS, CHECKOUT_DONE, offersOf, offerFor, hasBothIntervals, monthlyCents, yearlySavingPercent, bestYearlySaving
+- `types.ts`: PlanInterval, PlanOffer, Subscription, SubscriptionOverview, SubscriptionCheckout, SubscriptionAccount, RoutingRule, SubscriptionSettings, AdminPlan, AdminPlanPrice, SubscriptionAdmin, SubscriptionReport
+- `use-plan-interval.ts`: usePlanInterval
 
 ### lib/tasks/
 

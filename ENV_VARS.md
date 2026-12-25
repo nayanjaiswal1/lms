@@ -218,7 +218,9 @@ How it works: [docs/session-booking.md](docs/session-booking.md#meeting-links-go
 Each gateway is independently optional — `payments.Registry.FromConfig`
 registers whichever has a secret key set. `PAYMENTS_DEFAULT_PROVIDER` picks
 which one `StartCheckout` uses when a request doesn't name one explicitly
-(empty = whichever registered first). When neither gateway is configured,
+(empty = whichever registered first). Gateway rules by country and currency, and
+the switch for selling subscriptions, are platform settings, not env vars: see
+[docs/billing.md](docs/billing.md#subscriptions). When neither gateway is configured,
 checkout falls back to a local stub provider — **never in production**. A
 gateway's webhook secret (`STRIPE_WEBHOOK_SECRET` / `RAZORPAY_WEBHOOK_SECRET`)
 is **required the moment its secret key is set** — startup fails otherwise,

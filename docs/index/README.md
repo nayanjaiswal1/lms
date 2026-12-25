@@ -36,7 +36,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | codefile | 1 | 0 |  |
 | codesim | 4 | 3 | audit_logs, code_fingerprints, similarity_flags, users |
 | codingpractice | 9 | 21 | coding_problem_bookmarks, coding_problem_help, coding_problem_submissions, coding_problems, contest_participants, contest_problems +6 |
-| cohort | 7 | 9 | assessment_attempts, assessments, audit_logs, content_assignments, course_modules, group_admissions +18 |
+| cohort | 7 | 9 | assessment_attempts, assessments, audit_logs, content_assignments, course_modules, group_admissions +20 |
 | config | 3 | 0 |  |
 | contentpipeline | 39 | 0 | assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules +11 |
 | contentrelease | 12 | 10 | assessment_attempts, assessment_questions, assessments, attempt_answers, certificates, coding_problem_submissions +26 |
@@ -47,7 +47,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | discussions | 2 | 11 | audit_logs, course_modules, courses, discussion_replies, discussion_subscriptions, discussion_threads +4 |
 | emaillog | 4 | 6 | email_events, email_log, email_suppressions, organizations |
 | embedcache | 1 | 0 | content_embeddings |
-| entitlements | 5 | 9 | account_tier_changes, organizations, plan_limits, pricing_tiers, usage_counters, users |
+| entitlements | 6 | 9 | account_tier_changes, organizations, plan_limits, platform_settings, pricing_tiers, subscription_prices +2 |
 | entries | 8 | 14 | concept_sections, entries, user_paths |
 | experiments | 3 | 3 | enrollments, experiment_exposures, experiments, jobs |
 | features | 9 | 17 | enrollments, feature_config_versions, feature_group_features, feature_group_members, feature_groups, org_feature_flags +9 |
@@ -97,7 +97,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | orgstorage | 2 | 1 | course_assets, usage_counters |
 | pagevisits | 3 | 2 | user_active_days, user_page_visits |
 | paths | 28 | 47 | completions, concept_sections, courses, jobs, lab_definitions, org_members +12 |
-| payments | 6 | 1 |  |
+| payments | 11 | 1 | billing_profiles |
 | platformaudit | 4 | 2 | platform_audit_logs, users |
 | platformorgs | 2 | 6 | audit_logs, courses, groups, org_members, organizations, pricing_tiers +1 |
 | platformoverview | 2 | 2 | access_requests, content_reports, conversations, jobs, org_change_requests, organizations +1 |
@@ -118,10 +118,11 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | rewards | 5 | 4 | certificates, coding_problem_submissions, courses, enrollments, group_members, groups +10 |
 | scim | 10 | 18 | audit_logs, group_members, groups, org_domains, org_members, organizations +2 |
 | session | 2 | 0 | jti_blocklist, mcp_connections, refresh_tokens, users |
-| sessions | 8 | 24 | calendar_events, feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules +7 |
+| sessions | 9 | 25 | calendar_events, feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules +9 |
 | sitestatus | 1 | 5 |  |
 | skillgap | 3 | 1 | assessment_attempts, assessment_questions, assessments, attempt_answers, courses, enrollments +2 |
 | srs | 7 | 3 | completions, srs_items |
+| subscriptions | 7 | 15 | audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments +3 |
 | systemdesign | 5 | 7 | system_design_attempts, system_design_chat_messages |
 | tasks | 5 | 21 | task_links, task_templates, tasks, user_profiles |
 | testdb | 1 | 0 |  |
@@ -129,6 +130,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | tickets | 5 | 8 | conversations, courses, jobs, messages, users |
 | timeline | 2 | 1 | concept_attempts, concept_sections, srs_items |
 | topics | 1 | 0 | concept_links, concept_sections, learning_questions, path_items, paths, user_concept_state +1 |
+| tutor | 2 | 3 | group_members, groups, homework, homework_opens, homework_students, homework_submissions +5 |
 | tutormemory | 2 | 3 | course_modules, courses, system_design_chat_messages, tutor_memory |
 | useroverview | 2 | 1 |  |
 | usertz | 1 | 0 | user_profiles |
@@ -141,8 +143,8 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 
 ## Frontend pages by area (`frontend/app/`)
 
-`/` 1, `/achievements` 1, `/admin` 8, `/admissions` 2, `/algo-visualizer` 1, `/assessments` 12, `/billing` 1, `/board` 1, `/bundles` 3, `/calendar` 3, `/captures` 1, `/certificates` 1, `/contact` 1, `/contests` 5, `/courses` 20, `/dashboard` 1, `/demo` 2, `/dev` 1, `/earnings` 2, `/focus-wall` 1, `/forgot-password` 1, `/gitlab` 2, `/groups` 21, `/habits` 1, `/hire` 1, `/interview` 2, `/interview-exp` 4, `/interview-prep` 4, `/invitations` 1, `/invoices` 2, `/join` 1, `/journal` 3, `/labs` 6, `/leaderboard` 1, `/learn` 1, `/learning` 17, `/legal` 9, `/library` 1, `/login` 3, `/mentoring` 11, `/mentors` 2, `/now` 2, `/onboarding` 1, `/org` 26, `/org-select` 1, `/orgs` 1, `/paths` 5, `/plan` 1, `/platform` 38, `/practice` 1, `/question-bank` 1, `/redeem` 1, `/register` 1, `/reset-password` 1, `/sessions` 2, `/settings` 9, `/showcase` 1, `/support` 2, `/teach` 13, `/tickets` 1, `/u` 1, `/unavailable` 1, `/users` 2, `/verify-email` 1, `/wiki` 4, `/workspaces` 23
+`/` 1, `/achievements` 1, `/admin` 8, `/admissions` 2, `/algo-visualizer` 1, `/assessments` 12, `/billing` 1, `/board` 1, `/bundles` 3, `/calendar` 3, `/captures` 1, `/certificates` 1, `/contact` 1, `/contests` 5, `/courses` 20, `/dashboard` 1, `/demo` 2, `/dev` 1, `/earnings` 2, `/focus-wall` 1, `/forgot-password` 1, `/gitlab` 2, `/groups` 21, `/habits` 1, `/hire` 1, `/interview` 2, `/interview-exp` 4, `/interview-prep` 4, `/invitations` 1, `/invoices` 2, `/join` 1, `/journal` 3, `/labs` 6, `/leaderboard` 1, `/learn` 1, `/learning` 17, `/legal` 9, `/library` 1, `/login` 3, `/mentoring` 11, `/mentors` 2, `/now` 2, `/onboarding` 1, `/org` 26, `/org-select` 1, `/orgs` 1, `/paths` 5, `/plan` 1, `/platform` 39, `/practice` 1, `/question-bank` 1, `/redeem` 1, `/register` 1, `/reset-password` 1, `/sessions` 2, `/settings` 9, `/showcase` 1, `/support` 2, `/teach` 13, `/tickets` 1, `/u` 1, `/unavailable` 1, `/users` 2, `/verify-email` 1, `/wiki` 4, `/workspaces` 23
 
 ## Frontend code folders (files)
 
-`components/activity` 3, `components/algo-visualizer` 11, `components/assessments` 18, `components/auth` 12, `components/billing` 1, `components/board` 8, `components/bundles` 5, `components/captures` 5, `components/certificates` 1, `components/change-requests` 4, `components/cohort` 17, `components/contests` 6, `components/courses` 157, `components/explorer` 1, `components/feedback` 2, `components/focus-wall` 6, `components/gitlab-planning` 22, `components/groups` 24, `components/habits` 17, `components/highlights` 4, `components/integrity` 2, `components/interview` 2, `components/interview-exp` 10, `components/interview-prep` 3, `components/journal` 10, `components/labs` 117, `components/landing` 30, `components/layout` 38, `components/learning` 20, `components/legal` 1, `components/library` 2, `components/mentoring` 22, `components/messaging` 4, `components/orgs` 1, `components/output-questions` 3, `components/paths` 106, `components/platform` 2, `components/practice` 3, `components/preferences` 15, `components/profile` 21, `components/questions` 9, `components/review` 4, `components/revision-content` 3, `components/revision-plan` 2, `components/rewards` 6, `components/seo` 1, `components/sessions` 20, `components/settings` 27, `components/shared` 44, `components/tasks` 12, `components/tickets` 9, `components/wiki` 14, `components/workspace` 120, `hooks` 29, `lib` 55, `lib/adaptive` 3, `lib/ai-drafts` 3, `lib/algo-visualizer` 21, `lib/assessments` 13, `lib/auth` 5, `lib/billing` 4, `lib/bundles` 1, `lib/calendar` 1, `lib/certificates` 1, `lib/client` 4, `lib/cohort` 4, `lib/contests` 2, `lib/courses` 40, `lib/dashboard` 1, `lib/discussions` 3, `lib/feedback` 1, `lib/finder` 6, `lib/groups` 2, `lib/habits` 5, `lib/highlights` 3, `lib/integrity` 2, `lib/interview-exp` 1, `lib/interview-prep` 1, `lib/jobs` 4, `lib/journal` 1, `lib/labs` 40, `lib/learning` 4, `lib/learning-load` 4, `lib/library` 3, `lib/mentoring` 2, `lib/messaging` 2, `lib/moderation` 1, `lib/notifications` 2, `lib/orgs` 9, `lib/output-questions` 1, `lib/paths` 30, `lib/practice` 1, `lib/preferences` 3, `lib/profile` 3, `lib/public` 1, `lib/questions` 2, `lib/recap` 1, `lib/revision-content` 1, `lib/revision-plan` 1, `lib/server` 76, `lib/sessions` 1, `lib/settings` 2, `lib/tasks` 3, `lib/tickets` 2, `lib/validation` 2, `lib/wiki` 1, `lib/workspace` 22
+`components/activity` 3, `components/algo-visualizer` 11, `components/assessments` 18, `components/auth` 12, `components/billing` 1, `components/board` 8, `components/bundles` 5, `components/captures` 5, `components/certificates` 1, `components/change-requests` 4, `components/cohort` 17, `components/contests` 6, `components/courses` 157, `components/explorer` 1, `components/feedback` 2, `components/focus-wall` 6, `components/gitlab-planning` 22, `components/groups` 24, `components/habits` 17, `components/highlights` 4, `components/integrity` 2, `components/interview` 2, `components/interview-exp` 10, `components/interview-prep` 3, `components/journal` 10, `components/labs` 117, `components/landing` 30, `components/layout` 38, `components/learning` 20, `components/legal` 1, `components/library` 2, `components/mentoring` 22, `components/messaging` 4, `components/orgs` 1, `components/output-questions` 3, `components/paths` 106, `components/platform` 2, `components/practice` 3, `components/preferences` 15, `components/profile` 21, `components/questions` 9, `components/review` 4, `components/revision-content` 3, `components/revision-plan` 2, `components/rewards` 6, `components/seo` 1, `components/sessions` 20, `components/settings` 27, `components/shared` 44, `components/subscriptions` 8, `components/tasks` 12, `components/tickets` 9, `components/wiki` 14, `components/workspace` 120, `hooks` 29, `lib` 55, `lib/adaptive` 3, `lib/ai-drafts` 3, `lib/algo-visualizer` 21, `lib/assessments` 13, `lib/auth` 5, `lib/billing` 4, `lib/bundles` 1, `lib/calendar` 1, `lib/certificates` 1, `lib/client` 4, `lib/cohort` 4, `lib/contests` 2, `lib/courses` 40, `lib/dashboard` 1, `lib/discussions` 3, `lib/feedback` 1, `lib/finder` 6, `lib/groups` 2, `lib/habits` 5, `lib/highlights` 3, `lib/integrity` 2, `lib/interview-exp` 1, `lib/interview-prep` 1, `lib/jobs` 4, `lib/journal` 1, `lib/labs` 40, `lib/learning` 4, `lib/learning-load` 4, `lib/library` 3, `lib/mentoring` 2, `lib/messaging` 2, `lib/moderation` 1, `lib/notifications` 2, `lib/orgs` 9, `lib/output-questions` 1, `lib/paths` 30, `lib/practice` 1, `lib/preferences` 3, `lib/profile` 3, `lib/public` 1, `lib/questions` 2, `lib/recap` 1, `lib/revision-content` 1, `lib/revision-plan` 1, `lib/server` 77, `lib/sessions` 1, `lib/settings` 2, `lib/subscriptions` 4, `lib/tasks` 3, `lib/tickets` 2, `lib/validation` 2, `lib/wiki` 1, `lib/workspace` 22

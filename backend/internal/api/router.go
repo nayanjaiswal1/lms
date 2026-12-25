@@ -15,6 +15,7 @@ import (
 	"github.com/mindforge/backend/internal/aidraft"
 	"github.com/mindforge/backend/internal/cohort"
 	"github.com/mindforge/backend/internal/tutor"
+	"github.com/mindforge/backend/internal/subscriptions"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
@@ -227,6 +228,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	couponsRouter := coupons.New(pool)
 
 	paymentProviders := payments.FromConfig(cfg)
+	paymentProviders.SetRouting(payments.RouteFrom(pool))
 
 	calendarRouter := calendar.New(pool, authzHandler.Service(), cfg)
 
@@ -244,6 +246,10 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	sessionsRouter.Service.SetBilling(billingSvc)
 	billingHandler := billing.NewHandler(billingSvc, authzHandler.Service(), ratelimit.New(rdb), coursesRepo.EnrollTx)
 	billingHandler.RegisterPublicRoutes(r)
+	subscriptionsSvc := subscriptions.NewService(pool, paymentProviders, cfg.PaymentsCurrency, cfg.FrontendURL, cfg.DefaultOrgID)
+	mentoringRouter.Service.SetSubscriptions(subscriptionsSvc)
+	subscriptionsHandler := subscriptions.NewHandler(subscriptionsSvc, authzHandler.Service(), ratelimit.New(rdb))
+	subscriptionsHandler.RegisterPublicRoutes(r)
 	mentoringRouter.Service.SetPricing(regionalPricing)
 	coursesSvc.SetPricing(regionalPricing)
 
@@ -475,6 +481,8 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		realtime.New(events, pool, limiter).RegisterRoutes(r)
 		aidraft.New(aidraft.NewService(pool, aiProvider, assessment.NewExecutor(cfg)), authzHandler.Service(), limiter).RegisterRoutes(r)
 		billingHandler.RegisterRoutes(r)
+		subscriptionsHandler.RegisterRoutes(r)
+		subscriptionsHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))
 		experimentsHandler := experiments.NewHandler(experiments.New(pool, experiments.NewSink(cfg.PostHogAPIKey, cfg.CookieSecret)))
 		experimentsHandler.RegisterRoutes(r)
 		experimentsHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))

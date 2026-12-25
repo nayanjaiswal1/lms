@@ -9,7 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/subscriptions/ending"
 	"github.com/nayanjaiswal1/kit/storage"
 )
 
@@ -101,6 +103,7 @@ var retainedUserTables = map[string]string{
 	"coupon_redemptions":    "financial record",
 	"earnings":              "financial record",
 	"payouts":               "financial record",
+	"subscriptions":         "financial record",
 
 	"legal_acceptances": "proof of consent",
 
@@ -192,6 +195,10 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 	}
 	if key := avatarBlobKey(avatarURL, userID); key != "" {
 		blobKeys = append(blobKeys, key)
+	}
+
+	if err := ending.AccountTx(ctx, tx, accounttier.KindUser, userID); err != nil {
+		return fmt.Errorf("privacy: %w", err)
 	}
 
 	tables, err := userCascadeTables(ctx, tx)

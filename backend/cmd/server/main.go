@@ -42,9 +42,11 @@ import (
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgdata"
 	"github.com/mindforge/backend/internal/paths"
+	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/realtime"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/subscriptions"
 	"github.com/mindforge/backend/internal/webhooks"
 	"github.com/mindforge/backend/internal/workspace"
 	"github.com/nayanjaiswal1/kit/llm"
@@ -308,6 +310,9 @@ func main() {
 
 	jobsRegistry.Register(experiments.HandlerCapture, experiments.NewCaptureHandler(cfg.PostHogAPIKey, cfg.PostHogHost))
 	jobsRegistry.Register(billing.HandlerPayouts, billing.NewPayoutHandler(billing.NewService(pool, gitlabVault, cfg.PaymentsCurrency, cfg.FrontendURL)))
+	subscriptionsForJobs := subscriptions.NewService(pool, payments.FromConfig(cfg), cfg.PaymentsCurrency, cfg.FrontendURL, cfg.DefaultOrgID)
+	jobsRegistry.Register(subscriptions.HandlerSweep, subscriptions.NewSweepHandler(subscriptionsForJobs))
+	jobsRegistry.Register(subscriptions.HandlerCancel, subscriptions.NewCancelHandler(subscriptionsForJobs))
 	jobsRegistry.Register(cohort.HandlerMaintenance, cohort.NewMaintenanceHandler(cohort.NewService(pool, notificationsSvcForJobs)))
 	jobsRegistry.Register(adaptive.HandlerRefresh, adaptive.NewRefreshHandler(adaptive.NewService(pool, coursesSvcForJobs)))
 	jobsRegistry.Register(handlers.HandlerMonthlyReport, handlers.NewMonthlyReportHandler(pool, cfg, jobsRegistry))
@@ -460,6 +465,7 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerWeeklyRecap, Schedule: "0 9 * * 0", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 
 		{Handler: billing.HandlerPayouts, Schedule: "0 0 1 * *", Priority: jobs.PriorityNormal, TimeoutMS: 600000},
+		{Handler: subscriptions.HandlerSweep, Schedule: "25 * * * *", Priority: jobs.PriorityNormal, TimeoutMS: 600000},
 		{Handler: cohort.HandlerMaintenance, Schedule: "20 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		{Handler: adaptive.HandlerRefresh, Schedule: "10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerMonthlyReport, Schedule: "0 7 1 * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},

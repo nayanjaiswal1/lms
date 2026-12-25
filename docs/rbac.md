@@ -439,7 +439,7 @@ All routes require the standard `RequireAuth` + `RequireCSRF` middlewares applie
 
 | Tier | DB value | Can do |
 |---|---|---|
-| Platform owner | `super_admin` | Everything below, plus plans/tiers (entitlements), jobs, ops alerts, lab authoring/build, sign-up mode, and appointing platform admins (`/api/admin/platform/staff`) |
+| Platform owner | `super_admin` | Everything below, plus plans/tiers (entitlements), subscription prices, metrics and gateway rules (`/api/admin/platform/subscriptions`), jobs, ops alerts, lab authoring/build, sign-up mode, and appointing platform admins (`/api/admin/platform/staff`) |
 | Platform admin | `platform_admin` | Staff routes only: org picker, access requests, per-org feature flags, pricing, what's new, highlights analytics, lab economics and warm pools, and approving org change requests. MFA is mandatory |
 | Org owner | `org_members.role = 'owner'` (`org_owner` system role) | Org security (`admin.manage_security`): sign-in config, AI connector, domains, activation. Changes are queued as change requests unless the owner is also platform staff |
 | Org admin | `org_members.role = 'admin'` (`tenant_admin`) | Everything else in the org; no `admin.manage_security` |
@@ -641,6 +641,8 @@ All under route group `app/(app)/` — transparent to URL routing, so URLs are `
 | `/admin/rbac/roles/[id]` | `app/(app)/admin/rbac/roles/[id]/page.tsx` (client-gated) + a sibling `layout.tsx` doing the real server-side `notFound()` check | `admin.manage_permissions` |
 | `/users` | `app/(app)/users/page.tsx` | `admin.view_members` |
 | `/org/settings` (overview), `labs`, `jobs` | `app/org/settings/**/page.tsx` | `admin.manage_org` |
+| `/org/settings/usage` | `app/(app)/org/settings/usage/page.tsx`: usage, and the organization's subscription over `/api/org/subscription/*` | `admin.manage_org` |
+| `/billing` | `app/(app)/billing/page.tsx`: the caller's own plan over `/api/me/subscription/*` | none (own data only) |
 | `/org/settings/domains`, `authentication`, `integrations` | `app/org/settings/**/page.tsx` | `admin.manage_security` (owner only) |
 | `/org/settings/invites` | `app/org/settings/invites/page.tsx` | `admin.manage_members` |
 

@@ -15,14 +15,15 @@ import { OrgMembersMock } from "@/components/landing/org-members-mock";
 import { OrgRolesMock } from "@/components/landing/org-roles-mock";
 import { BatchChatMock, PublicTestMock } from "@/components/landing/org-product-mocks";
 import {
-  ORG_FAQS,
-  ORG_SCENES,
   ORG_STATS,
   ORG_STEPS,
-  ORG_TILES,
+  orgFaqs,
+  orgScenes,
+  orgTiles,
   type OrgSceneId,
 } from "@/components/landing/org-landing-content";
 import type { PricingTier } from "@/lib/server/pricing";
+import type { PlanOffer } from "@/lib/subscriptions/types";
 import ROUTES from "@/lib/routes";
 
 const SCENE_VISUALS: Record<OrgSceneId, ReactNode> = {
@@ -36,9 +37,11 @@ const SCENE_VISUALS: Record<OrgSceneId, ReactNode> = {
 interface OrgLandingPageProps {
   tiers: PricingTier[];
   contactHref: string;
+  offers: PlanOffer[];
 }
 
-export function OrgLandingPage({ tiers, contactHref }: OrgLandingPageProps) {
+export function OrgLandingPage({ tiers, contactHref, offers }: OrgLandingPageProps) {
+  const sold = new Set(offers.map((o) => o.tier_id));
   return (
     <LandingMotionConfig>
       <main>
@@ -60,24 +63,30 @@ export function OrgLandingPage({ tiers, contactHref }: OrgLandingPageProps) {
           steps={ORG_STEPS}
           title="Four steps to a running program."
         />
-        {ORG_SCENES.map(({ id, ...scene }, index) => (
+        {orgScenes(sold).map(({ id, ...scene }, index) => (
           <LandingScene id={id} key={id} reverse={index % 2 === 1} {...scene}>
             {SCENE_VISUALS[id]}
           </LandingScene>
         ))}
         <LandingFeatures
-          items={ORG_TILES}
+          items={orgTiles(sold)}
           subtitle="The rest of what your members and admins get."
           title="And the rest of the toolkit."
         />
         <LandingPricing
           contactHref={contactHref}
           note="Buying course seats for one cohort instead of the whole organization? Instructors can still price courses per learner, separate from your organization plan."
-          subtitle="Starter is free for up to 10 members. Growth and Enterprise are not on sale yet, and nothing is charged until they are."
+          offers={offers}
+          planHref={ROUTES.ORG_SETTINGS_USAGE}
+          subtitle={
+            sold.size > 0
+              ? "Starter is free for up to 10 members. Paid plans renew until you cancel."
+              : "Starter is free for up to 10 members. Growth and Enterprise are not on sale yet, and nothing is charged until they are."
+          }
           tiers={tiers}
           title="Free to start."
         />
-        <LandingFaq faqs={ORG_FAQS} title="Questions, answered." />
+        <LandingFaq faqs={orgFaqs(sold)} title="Questions, answered." />
         <LandingCta
           description="Starter is free for up to 10 members."
           heading="Set up your organization."

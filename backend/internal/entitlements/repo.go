@@ -10,7 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/platformaudit"
+	"github.com/mindforge/backend/internal/platformsettings"
 )
 
 type Repo struct {
@@ -53,10 +55,8 @@ func (r *Repo) TierAudience(ctx context.Context, tierID string) (string, error) 
 	return audience, nil
 }
 
-var tierTables = map[string]string{accountKindUser: "users", accountKindOrg: "organizations"}
-
 func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, tierID, reason, changedBy string) (int, error) {
-	table, ok := tierTables[kind]
+	table, ok := accounttier.Tables[kind]
 	if !ok {
 		return 0, fmt.Errorf("entitlements: unknown account kind %q", kind)
 	}
@@ -250,10 +250,13 @@ func (r *Repo) QuotaLimit(ctx context.Context, tierID, featureKey string) (limit
 
 func (r *Repo) FirstUnlockingTiers(ctx context.Context, audience string) (map[string]UnlockingTier, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name, NOT t.cta_disabled FROM plan_limits pl
+		`SELECT DISTINCT ON (pl.feature_key) pl.feature_key, t.name, NOT t.cta_disabled OR (sold.enabled AND EXISTS (
+		        SELECT 1 FROM subscription_prices sp WHERE sp.tier_id = t.id AND sp.active)) AS on_sale
+		 FROM plan_limits pl
 		 JOIN pricing_tiers t ON t.id = pl.tier_id
+		 CROSS JOIN LATERAL (SELECT COALESCE((SELECT (value::jsonb ->> 'enabled')::boolean FROM platform_settings WHERE key = '`+platformsettings.KeySubscriptions+`'), false) AS enabled) sold
 		 WHERE t.audience = $1 AND pl.kind = 'gate' AND pl.bool_value = true
-		 ORDER BY pl.feature_key, t.cta_disabled ASC, t.position ASC`,
+		 ORDER BY pl.feature_key, on_sale DESC, t.position ASC`,
 		audience,
 	)
 	if err != nil {

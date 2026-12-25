@@ -255,6 +255,14 @@ The real calendar feature — distinct from Google Sync below, which is a separa
 **DB:** `course_purchases` only (amount/currency/provider/status columns live directly on it) — there is no separate payments table
 **Notable hops:** Webhook confirms payment → flips enrollment active
 
+### Subscriptions
+**Frontend:** `app/(app)/billing`, `app/(app)/org/settings/usage`, landing pricing, `app/platform/payments/(tabs)/subscriptions`
+**API:** `/api/me/subscription/*`, `/api/org/subscription/*`, `GET /api/public/subscription-offers`, `/api/admin/platform/subscriptions/*`
+**Handlers:** `backend/internal/subscriptions/handler.go`
+**Service:** `backend/internal/subscriptions/{service,events,admin}.go`, `backend/internal/payments/{subscription,routing}.go`
+**DB:** `subscriptions`, `subscription_prices`, `subscription_payments`, `pricing_tiers.trial_days`, `payment_events`, `platform_settings`
+**Notable hops:** Webhook → `subscriptions.ApplyEvent` → `accounttier.ReplaceTx` in one transaction; hourly job `subscriptions.sweep` ends unpaid ones after the grace period. Off until configured, see [billing.md](billing.md#subscriptions)
+
 ---
 
 ## Platform / Infrastructure

@@ -175,6 +175,7 @@ const ROUTES = {
   PLATFORM_PAYMENTS_WEBHOOKS: "/platform/payments/webhooks",
   PLATFORM_PAYMENTS_TAXES: "/platform/payments/taxes",
   PLATFORM_PAYMENTS_REVENUE: "/platform/payments/revenue",
+  PLATFORM_PAYMENTS_SUBSCRIPTIONS: "/platform/payments/subscriptions",
   PLATFORM_AI_USAGE: "/platform/ai-usage",
   PLATFORM_AI_USAGE_ORGS: "/platform/ai-usage/orgs",
   PLATFORM_EMAIL: "/platform/email",

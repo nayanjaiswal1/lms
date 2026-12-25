@@ -10,6 +10,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/billing"
+	"github.com/mindforge/backend/internal/payments"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -27,6 +28,9 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrFreePackClaimed:       {Status: http.StatusConflict, Message: "You have already claimed this free pack."},
 	billing.ErrAddressNeeded: {Status: http.StatusUnprocessableEntity, Message: "Add your billing address on the Invoices page in settings first."},
 	ErrInvalid:               {Status: http.StatusUnprocessableEntity},
+
+	payments.ErrUnknownProvider:  {Status: http.StatusUnprocessableEntity, Message: "Unknown payment provider."},
+	payments.ErrUnsupportedRoute: {Status: http.StatusUnprocessableEntity, Message: "We can't take payments in your country and currency yet."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")

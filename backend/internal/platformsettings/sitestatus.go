@@ -18,6 +18,9 @@ const (
 	keySiteBanner  = "site_banner"
 	keyMaintenance = "maintenance"
 
+	KeyPaymentRouting = "payment_routing"
+	KeySubscriptions  = "subscriptions"
+
 	MaxMessageLen = 500
 
 	SeverityInfo     = "info"
@@ -107,30 +110,39 @@ func ReadSiteStatus(ctx context.Context, pool *pgxpool.Pool) (SiteStatus, error)
 }
 
 func MaintenanceOn(ctx context.Context, pool *pgxpool.Pool) (Maintenance, error) {
+	var m Maintenance
+	_, err := ReadJSON(ctx, pool, keyMaintenance, &m)
+	return m, err
+}
+
+type querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func ReadJSON(ctx context.Context, q querier, key string, dst any) (bool, error) {
 	var value string
-	err := pool.QueryRow(ctx, `SELECT value FROM platform_settings WHERE key = $1`, keyMaintenance).Scan(&value)
+	err := q.QueryRow(ctx, `SELECT value FROM platform_settings WHERE key = $1`, key).Scan(&value)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Maintenance{}, nil
+		return false, nil
 	}
 	if err != nil {
-		return Maintenance{}, fmt.Errorf("platformsettings: maintenance: %w", err)
+		return false, fmt.Errorf("platformsettings: %s: %w", key, err)
 	}
-	var m Maintenance
-	if err := json.Unmarshal([]byte(value), &m); err != nil {
-		return Maintenance{}, fmt.Errorf("platformsettings: decode maintenance: %w", err)
+	if err := json.Unmarshal([]byte(value), dst); err != nil {
+		return false, fmt.Errorf("platformsettings: decode %s: %w", key, err)
 	}
-	return m, nil
+	return true, nil
 }
 
 func SetBanner(ctx context.Context, pool *pgxpool.Pool, b Banner, userID string) (Banner, error) {
 	if err := b.Validate(); err != nil {
 		return Banner{}, err
 	}
-	return b, saveJSON(ctx, pool, keySiteBanner, "site_banner.set", userID, b)
+	return b, SaveJSON(ctx, pool, keySiteBanner, "site_banner.set", userID, b)
 }
 
 func ClearBanner(ctx context.Context, pool *pgxpool.Pool, userID string) error {
-	return saveJSON(ctx, pool, keySiteBanner, "site_banner.cleared", userID, nil)
+	return SaveJSON(ctx, pool, keySiteBanner, "site_banner.cleared", userID, nil)
 }
 
 func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, userID string) (Maintenance, error) {
@@ -145,10 +157,10 @@ func SetMaintenance(ctx context.Context, pool *pgxpool.Pool, m Maintenance, user
 	if m.Enabled {
 		action = "maintenance.enabled"
 	}
-	return m, saveJSON(ctx, pool, keyMaintenance, action, userID, m)
+	return m, SaveJSON(ctx, pool, keyMaintenance, action, userID, m)
 }
 
-func saveJSON(ctx context.Context, pool *pgxpool.Pool, key, action, userID string, val any) error {
+func SaveJSON(ctx context.Context, pool *pgxpool.Pool, key, action, userID string, val any) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("platformsettings: %s: begin: %w", key, err)

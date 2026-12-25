@@ -217,3 +217,11 @@ Illustrative product panels for the org scenes. Static markup, aria-hidden.
 
 Permission matrix: each tick pops in once, row by row, when scrolled into view.
 With reduced motion every tick starts in its final state.
+
+## landing-content.ts, org-landing-content.ts
+
+`practiceTiles`, `faqs`, `orgScenes`, `orgTiles` and `orgFaqs` take the ids of the plans on sale, so "not on sale yet" goes away on its own when a plan can be bought. With an empty set the text is the one from before subscriptions.
+
+## landing-pricing.tsx
+
+The landing page is cached and does not know the visitor's country, so it shows the offers of rules without a country. `/billing` and checkout use the real country.

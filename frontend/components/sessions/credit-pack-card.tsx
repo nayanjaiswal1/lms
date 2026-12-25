@@ -18,7 +18,7 @@ export function CreditPackCard({ pack }: CreditPackCardProps) {
 
   async function handleBuy() {
     setPending(true);
-    const result = await buyCreditPackAction(pack.id, "razorpay");
+    const result = await buyCreditPackAction(pack.id);
     setPending(false);
     if (!result.ok || !result.data) {
       toast.error(result.error ?? "Could not start checkout.");

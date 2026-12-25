@@ -110,22 +110,29 @@ export const SCENES: readonly {
   },
 ];
 
-const PRO_PLANNED = "Pro plan · not on sale yet";
+type SoldPlans = ReadonlySet<string>;
 
-export const PRACTICE_TILES: FeatureShowcaseItem[] = [
+const PLUS = "individual_plus";
+const PRO = "individual_pro";
+const NOT_YET = " · not on sale yet";
+
+export const practiceTiles = (sold: SoldPlans): FeatureShowcaseItem[] => {
+  const proPlan = `Pro plan${sold.has(PRO) ? "" : NOT_YET}`;
+  return [
   { icon: TerminalSquare, label: "Coding problems", description: "Write code in the browser and run it against hidden test cases.", href: ROUTES.LABS_CATALOG },
   { icon: ClipboardCheck, label: "AI quizzes", description: "Each module gets a quiz generated from its own content." },
   { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap.", href: ROUTES.PATHS },
-  { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it.", plan: PRO_PLANNED },
-  { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time.", plan: PRO_PLANNED },
+  { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it.", plan: proPlan },
+  { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time.", plan: proPlan },
   { icon: Binary, label: "Algorithm visualizer", description: "Step through an algorithm one move at a time." },
-  { icon: Gauge, label: "Load-test simulator", description: "Send real HTTP load at an endpoint, or simulate traffic on your design.", plan: PRO_PLANNED },
+  { icon: Gauge, label: "Load-test simulator", description: "Send real HTTP load at an endpoint, or simulate traffic on your design.", plan: proPlan },
   { icon: MessageCircleQuestion, label: "Interview experiences", description: "Real questions from real interviews, posted and voted on by learners." },
-  { icon: Award, label: "Certificates", description: "Finish a course and get a certificate anyone can verify by link.", plan: "Plus and Pro plans · not on sale yet" },
+  { icon: Award, label: "Certificates", description: "Finish a course and get a certificate anyone can verify by link.", plan: `Plus and Pro plans${sold.has(PLUS) || sold.has(PRO) ? "" : NOT_YET}` },
   { icon: UserRound, label: "Learning profile", description: "A public page with your skills, progress and achievements." },
   { icon: Link2, label: "Public practice tests", description: "Try a test from a shared link, no account needed." },
   { icon: Users, label: "Cohort sessions", description: "Join a mentor's group session with your batch. No credits charged." },
-];
+  ];
+};
 
 export const NOTEBOOK_TILES: FeatureShowcaseItem[] = [
   { icon: NotebookPen, label: "Learning journal", description: "Log what you learned each day, filed by topic. It tells you when an entry repeats an older one.", href: ROUTES.JOURNAL },
@@ -134,7 +141,9 @@ export const NOTEBOOK_TILES: FeatureShowcaseItem[] = [
   { icon: TriangleAlert, label: "Mistake log", description: "Write down what you got wrong. It comes back on a schedule until you get it right." },
 ];
 
-export const FAQS: FaqItem[] = [
+export const faqs = (sold: SoldPlans): FaqItem[] => {
+  const onSale = sold.has(PLUS) || sold.has(PRO);
+  return [
   {
     question: "Is the Free plan really free?",
     answer: "Yes. It has no time limit and needs no card. You get free courses, coding problems, quizzes, flashcards, and up to 3 lab-hours a month, one lab session at a time.",
@@ -149,7 +158,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     question: "When can I buy Plus or Pro?",
-    answer: "Not yet. The plans and planned prices are shown above so you know what is coming. Nothing is charged until they launch.",
+    answer: onSale ? "Plans with a Choose button are on sale now. Sign in, open Billing and pick monthly or yearly. You can cancel any time and keep the plan until the end of the paid period." : "Not yet. The plans and planned prices are shown above so you know what is coming. Nothing is charged until they launch.",
   },
   {
     question: "How do the flashcards decide what I see?",
@@ -165,6 +174,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     question: "Are certificates verifiable?",
-    answer: "Yes. Certificates come with the Plus and Pro plans, which are not on sale yet. Each certificate has its own public link, so an employer can check it without logging in.",
+    answer: `Yes. Certificates come with the Plus and Pro plans${onSale ? "" : ", which are not on sale yet"}. Each certificate has its own public link, so an employer can check it without logging in.`,
   },
-];
+  ];
+};

@@ -12,8 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
+	"github.com/mindforge/backend/internal/entitlements/accounttier"
 	"github.com/mindforge/backend/internal/platformaudit"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/subscriptions/ending"
 	"github.com/nayanjaiswal1/kit/pagination"
 )
 
@@ -316,6 +318,9 @@ func (s *Service) ScheduleDeletion(ctx context.Context, actorID, orgID, reason s
 		}
 		deleteAfter = s.now().Add(DeletionGrace)
 		if err := hold(ctx, tx, orgID, o, statusArchived, reason, &deleteAfter); err != nil {
+			return err
+		}
+		if err := ending.AccountTx(ctx, tx, accounttier.KindOrg, orgID); err != nil {
 			return err
 		}
 		return platformaudit.Record(ctx, tx, platformaudit.Entry{
