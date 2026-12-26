@@ -1,8 +1,9 @@
 # Object storage: move to RustFS, check it, go back, change keys
 
 Uploaded files (course files, lesson videos, avatars, lab bundles) live in an object store inside the cluster. The live site
-still runs a MinIO we build ourselves; the project's store is [RustFS](https://github.com/rustfs/rustfs), which speaks the same
-S3 language. This page moves the files over without taking the site down and without losing the way back.
+uses [RustFS](https://github.com/rustfs/rustfs) since 26 December 2026. The MinIO it used before, which speaks the same S3 language, still
+runs beside it as the way back. This page is how the files were moved without taking the site down, how to go back, and how to
+change keys.
 
 Three words used below: a **bucket** is a top-level folder in the store, the **root key** opens everything, the **app key** opens
 only the app's own buckets.

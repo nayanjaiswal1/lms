@@ -82,7 +82,7 @@ Every container the chart starts has CPU and memory limits. The rest:
 | frontend | non-root (1001) | none | no |
 | labproxy | non-root (10001), read-only files | none | no |
 | postgres, redis | start as root, fix the owner of the data folder, then switch to their own user | the five needed for that step; the server itself has none | no |
-| piston | see [labs.md](labs.md), "Piston sandbox" | host root by default | no |
+| piston | see [labs.md](labs.md), "Piston sandbox" | none on the host (sysbox); host root in the chart default | no |
 | piston's language installer | non-root, read-only files | none | no |
 | object store | root | the container defaults | yes |
 

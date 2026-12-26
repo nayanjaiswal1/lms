@@ -19,6 +19,7 @@ rustfs:
   enabled: true
   image: localhost:5000/mindforge/rustfs:69bd3c4d8d79
 piston:
+  sandbox: sysbox
   image: localhost:5000/mindforge/piston:2f66b7456189
 
 labs:
