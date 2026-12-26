@@ -15,7 +15,8 @@ HOST=stage.sadhaklab.in
 SECRETS=k8s/secrets.stage.env
 export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 K6_IMAGE=grafana/k6:1.8.3
-DEMO_PASSWORD='Admin123!'   # gitleaks:allow (the public demo password of backend/db/fixtures/dev_seed.sql)
+# The demo accounts' password, from the one place that already states it.
+DEMO_PASSWORD="$(sed -nE 's/^ *E2E_LEARNER_PASSWORD: *//p' .github/workflows/e2e.yml | head -1)"
 die() { echo "staging: $*" >&2; exit 1; }
 secret() { grep -m1 "^$1=" "$SECRETS" | cut -d= -f2-; }
 psql_stage() { kubectl -n "$NS" exec -i postgres-0 -- sh -c 'psql -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; }
