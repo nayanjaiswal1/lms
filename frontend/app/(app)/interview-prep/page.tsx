@@ -13,7 +13,7 @@ import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { humanizeKey } from "@/lib/humanize";
 
-export const metadata = { title: "Interview Prep" };
+export const metadata = { title: "Interview prep" };
 
 const STATUS_BADGE: Record<string, string> = {
   generating:  "border border-border text-muted-foreground",
@@ -92,7 +92,7 @@ async function PlanList() {
 export default function InterviewPrepPage() {
   return (
     <div className="page-container">
-      <PageHeader title="Interview Prep">
+      <PageHeader title="Interview prep">
         <Button asChild variant="outline">
           <Link href={ROUTES.LEARNING_SUBJECTS}>My questions</Link>
         </Button>

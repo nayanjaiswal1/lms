@@ -192,7 +192,7 @@ describe("sidebar per role", () => {
 
   it("instructor: Instructor hub + Groups, no Mentors directory, ticket inbox in sidebar", () => {
     const l = labels(sidebar("instructor"));
-    expect(l).toEqual(expect.arrayContaining(["Instructor", "Groups", "Learn"]));
+    expect(l).toEqual(expect.arrayContaining(["Teaching home", "Groups", "Learn"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Overview");
     expect(l).not.toContain("Roles & permissions");
@@ -205,14 +205,14 @@ describe("sidebar per role", () => {
     const l = labels(sidebar("mentor"));
     expect(l).toEqual(expect.arrayContaining(["Groups", "Tickets", "Calendar"]));
     expect(l).not.toContain("Mentors");
-    expect(l).not.toContain("Instructor");
+    expect(l).not.toContain("Teaching home");
   });
 
   it("tenant_admin: admin + support surfaces, no Mentors directory, no learner tools", () => {
     const l = labels(sidebar("tenant_admin"));
     expect(l).toEqual(
       expect.arrayContaining([
-        "Calendar", "Instructor", "Groups", "Tickets",
+        "Calendar", "Teaching home", "Groups", "Tickets",
         "Roles & permissions", "Users", "Coupons", "Content reports", "Organization settings",
       ]),
     );
@@ -320,13 +320,13 @@ describe("org settings nav", () => {
   const visible = (role: Role) => visibleOrgSettingsNav(new Set(ROLES[role])).map((i) => i.label);
 
   it("tenant_admin does not see the owner-only security entries", () => {
-    expect(visible("tenant_admin")).toEqual(["Overview", "Members", "Invites", "Revenue", "Labs", "Usage", "Content approval", "Audit Log", "Jobs"]);
+    expect(visible("tenant_admin")).toEqual(["Overview", "Members", "Invites", "Revenue", "Labs", "Usage", "Content approval", "Audit log", "Jobs"]);
   });
 
   it("an owner (tenant_admin + org_owner) sees every entry", () => {
     const owner = new Set<string>([...ROLES.tenant_admin, ...ROLES.org_owner]);
     expect(visibleOrgSettingsNav(owner).map((i) => i.label)).toEqual([
-      "Overview", "Members", "Invites", "Domains", "Authentication", "Integrations", "Webhooks", "Revenue", "Data & retention", "Labs", "Usage", "Content approval", "Audit Log", "Jobs",
+      "Overview", "Members", "Invites", "Domains", "Authentication", "Integrations", "Webhooks", "Revenue", "Data & retention", "Labs", "Usage", "Content approval", "Audit log", "Jobs",
     ]);
   });
 
@@ -338,7 +338,7 @@ describe("org settings nav", () => {
   });
 
   it("audit-only holder sees only Audit Log", () => {
-    expect(visibleOrgSettingsNav(new Set(["admin.view_audit_log"])).map((i) => i.label)).toEqual(["Audit Log"]);
+    expect(visibleOrgSettingsNav(new Set(["admin.view_audit_log"])).map((i) => i.label)).toEqual(["Audit log"]);
   });
 });
 
@@ -350,7 +350,7 @@ describe("withPlatformGroups", () => {
   it("the Platform owner gets every platform item, grouped", () => {
     const out = withPlatformGroups(base, { platform_role: "super_admin" });
     expect(out.slice(base.length).map((g) => g.label)).toEqual([
-      "Platform", "People", "Orgs", "Content", "Commerce", "Labs", "Jobs & ops", "Features",
+      "Platform", "People", "Organizations", "Content", "Commerce", "Jobs & ops", "Releases",
     ]);
     expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Overview", "Jobs", "Users", "Change requests"]));
   });
@@ -361,7 +361,6 @@ describe("withPlatformGroups", () => {
     expect(labels).not.toContain("Jobs");
     expect(labels).not.toContain("Audit log");
     const staffGroups = withPlatformGroups(base, { platform_role: "platform_admin" }).slice(base.length);
-    expect(staffGroups.map((g) => g.label)).not.toContain("Jobs & ops");
     const labs = staffGroups.flatMap((g) => g.items).find((i) => i.label === "Labs");
     expect(labs?.href).toBe("/platform/lab-economics");
   });

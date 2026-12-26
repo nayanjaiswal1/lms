@@ -20,7 +20,7 @@ function RankCell({ rank }: { rank: number }) {
     return (
       <span
         aria-label={t("Rank {rank}", { rank })}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold tabular-nums text-primary"
+        className="w-7 text-center text-sm font-semibold tabular-nums text-primary"
       >
         {rank}
       </span>
@@ -73,13 +73,14 @@ export function MyRewardSummary({
   return (
     <div className="flex flex-col gap-2 pt-1">
       {progressPct !== undefined && (
+        <>
+        <p className="text-xs text-muted-foreground">{t("{pct}% progress to next level", { pct: Math.round(progressPct) })}</p>
         <div className="progress-track h-1.5">
           <div className="progress-fill h-full transition-all duration-slow ease-smooth" style={
               { "--progress": `${Math.min(100, Math.max(0, progressPct))}%` } as React.CSSProperties
-            }>
-              <span className="sr-only">{t("{pct}% progress to next level", { pct: Math.round(progressPct) })}</span>
-            </div>
+            } />
         </div>
+        </>
       )}
       {achievements && achievements.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -89,7 +90,7 @@ export function MyRewardSummary({
               key={a.id}
               title={a.definition.description}
             >
-              {a.definition.icon} {a.definition.name}
+              {a.definition.name}
             </span>
           ))}
           {achievements.length > 5 && (

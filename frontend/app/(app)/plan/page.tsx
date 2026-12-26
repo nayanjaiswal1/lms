@@ -7,7 +7,7 @@ import { isoDateParam } from "@/lib/tasks/day-math";
 import { TimeBlockingGuide } from "@/app/(app)/plan/time-blocking-guide";
 
 export const metadata: Metadata = {
-  title: "Plan Day",
+  title: "Plan day",
   description: "Rank what matters, then block time for it.",
 };
 
@@ -36,7 +36,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
     <div className="relative">
       <div className="page-container">
         <div className="mb-6 flex flex-col gap-1">
-          <h1 className="page-title">Plan Day</h1>
+          <h1 className="page-title">Plan day</h1>
           <p className="page-description">Rank what matters, then block time for it.</p>
         </div>
         <div className="mb-6">

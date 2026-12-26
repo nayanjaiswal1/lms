@@ -222,6 +222,24 @@ func (r *Repo) UpdateProperties(ctx context.Context, orgID, ticketID, category, 
 	return t, nil
 }
 
+func (r *Repo) Delete(ctx context.Context, orgID, ticketID string) error {
+	return r.tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM conversations WHERE id = $1 AND org_id = $2 AND kind = $3 AND status = $4`,
+			ticketID, orgID, KindSupport, StatusClosed)
+		if err != nil {
+			return fmt.Errorf("tickets: delete: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return fmt.Errorf("%w: close the ticket before deleting it", ErrInvalid)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM messages WHERE thread_id = $1 AND org_id = $2 AND thread_type = $3`,
+			ticketID, orgID, threadType[KindSupport]); err != nil {
+			return fmt.Errorf("tickets: delete messages: %w", err)
+		}
+		return nil
+	})
+}
+
 func (r *Repo) CreateMessage(ctx context.Context, orgID, ticketID, kind, senderID, body string) (Message, error) {
 	var m Message
 	err := r.tx(ctx, func(tx pgx.Tx) error {

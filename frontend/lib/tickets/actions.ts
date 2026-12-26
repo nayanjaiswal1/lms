@@ -47,6 +47,15 @@ export async function updateSupportTicketStatusAction(ticketId: string, status: 
   return result;
 }
 
+export async function deleteSupportTicketAction(ticketId: string): Promise<ActionResult> {
+  const result = await apiAction("DELETE", `/api/tickets/${ticketId}`);
+  if (result.ok) {
+    revalidatePath(ROUTES.SUPPORT);
+    revalidatePath(ROUTES.TICKETS);
+  }
+  return result;
+}
+
 export async function sendTicketMessageAction(ticketId: string, body: string): Promise<ActionResult<TicketMessage>> {
   const result = await apiAction<TicketMessage>("POST", `/api/tickets/${ticketId}/messages`, { body });
   if (result.ok) {

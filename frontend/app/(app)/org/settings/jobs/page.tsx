@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { redirect, notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { fetchOrgJobs, fetchOrgJobStats } from "@/lib/jobs/server";
 import { OrgJobsTable } from "@/app/(app)/org/settings/jobs/org-jobs-table";
 import { JOBS_PAGE_SIZE, jobsToPage } from "@/lib/jobs/jobs-page";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Jobs · Organization Settings",
+  title: "Jobs · Organization settings",
 };
 
 
@@ -31,7 +31,7 @@ export default async function JobsPage({
 }) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
-    notFound();
+    permissionDenied();
   }
 
   const orgId = await getCurrentOrgId();
@@ -63,26 +63,18 @@ export default async function JobsPage({
             <span className="text-muted-foreground"> / {stats.quota.max_queued} max</span>
           </span>
           <span className="text-muted-foreground">
-            Failed: <span className="font-semibold text-destructive">{stats.failed}</span>
+            Failed: <span className={cn("font-semibold", stats.failed > 0 ? "text-destructive" : "text-foreground")}>{stats.failed}</span>
           </span>
           <span className="text-muted-foreground">
-            Dead: <span className="font-semibold text-destructive">{stats.dead}</span>
+            Dead: <span className={cn("font-semibold", stats.dead > 0 ? "text-destructive" : "text-foreground")}>{stats.dead}</span>
           </span>
-          <div className="ms-auto w-full sm:w-48">
-            <div className="progress-track">
-              <div
-                className="progress-fill"
-                style={{ "--progress": `${Math.min(100, (stats.running / stats.quota.max_concurrent) * 100)}%` } as React.CSSProperties}
-              />
-            </div>
-          </div>
         </div>
       )}
 
       <div className="card-base">
         <div className="page-header">
           <div>
-            <h2 className="subsection-title">Background Jobs</h2>
+            <h2 className="subsection-title">Background jobs</h2>
             <p className="text-sm text-muted-foreground">
               Monitor and manage scheduled and one-time background tasks for your organization.
             </p>

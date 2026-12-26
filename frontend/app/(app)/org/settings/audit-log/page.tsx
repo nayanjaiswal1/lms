@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { AuditLogEntry } from "@/components/shared/audit-log-entry";
 import { getAuditLogActions, getAuditLogs } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
 import { AuditLogFilters } from "@/app/(app)/org/settings/audit-log/audit-log-filters";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 export const metadata: Metadata = {
-  title: "Audit Log · Organization Settings",
+  title: "Audit log · Organization settings",
 };
 
 
@@ -25,7 +24,7 @@ export default async function AuditLogPage({
 }) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_AUDIT_LOG)) {
-    notFound();
+    permissionDenied();
   }
 
   const { offset: rawOffset, action, actor } = await searchParams;
@@ -45,7 +44,7 @@ export default async function AuditLogPage({
       <div className="card-base">
         <div className="flex-between mb-6">
           <div>
-            <h2 className="subsection-title text-foreground">Audit Log</h2>
+            <h2 className="subsection-title text-foreground">Audit log</h2>
             <p className="text-sm text-muted-foreground">
               Every change made within your organization. Click a person to see only their actions.
             </p>
@@ -87,7 +86,8 @@ export default async function AuditLogPage({
               />
             ))}
 
-            <div className="flex justify-center gap-2 pt-4">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+              <span className="text-sm text-muted-foreground">{offset + 1} to {offset + logs.length} of {total}</span>
               {offset > 0 && (
                 <Button asChild variant="outline">
                   <Link href={pageHref(Math.max(0, offset - PAGE_SIZE))}>Newer</Link>

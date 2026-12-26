@@ -9,7 +9,7 @@ import { CurrencyProvider } from '@nayanjaiswal1/kit/ui/currency-context'
 import { BrandingProvider } from '@/lib/branding-context'
 import { PermissionProvider } from '@/lib/auth/permissions'
 import { LabProvisioningProvider } from '@/lib/labs/provisioning-context'
-import { getFeatureConfig } from '@/lib/server/features'
+import { EMPTY_CONFIG, getFeatureConfig } from '@/lib/server/features'
 import { getMyPermissions } from '@/lib/server/permissions'
 import { getActiveLabSession } from '@/lib/server/labs'
 import { getCurrentOrgType, getCurrentOrgBranding } from '@/lib/orgs/server'
@@ -156,8 +156,8 @@ function accentScript(accent: string): string {
 
 async function AppProviders({ children }: { children: React.ReactNode }) {
   const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs, nonce, knowledgeChecksHidden, staleLocale] = await Promise.all([
-    getFeatureConfig(),
-    getMyPermissions(),
+    getFeatureConfig().catch(() => EMPTY_CONFIG),
+    getMyPermissions().catch(() => []),
     getActiveLabSession(),
     getCurrentOrgType(),
     getPaymentsCurrency(),

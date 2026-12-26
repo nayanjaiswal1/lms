@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextFetchEvent, NextRequest } from "next/server"
-import { LAST_PAGE_COOKIE, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, SIGNED_IN_REDIRECT_PATHS } from "@/lib/constants"
+import { LAST_PAGE_COOKIE, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, REQUEST_PATH_HEADER, SIGNED_IN_REDIRECT_PATHS } from "@/lib/constants"
 import ROUTES from "@/lib/routes"
-import { GUEST_SHELL_HEADER, REQUEST_PATH_HEADER } from "@/lib/constants"
 import { isPublicViewRoute } from "@/lib/public-view"
 import { isKnownAppPath } from "@/lib/known-routes"
 import { buildCsp, generateNonce } from "@/lib/csp"
@@ -81,7 +80,6 @@ function loginRedirect(request: NextRequest): NextResponse {
 function guestView(request: NextRequest): NextResponse {
   request.cookies.delete("access_token")
   request.cookies.delete("refresh_token")
-  request.headers.set(GUEST_SHELL_HEADER, "1")
   return NextResponse.next({ request })
 }
 
@@ -178,11 +176,7 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
   const refreshToken = request.cookies.get("refresh_token")?.value
   const csrfToken    = request.cookies.get("csrf_token")?.value
 
-  if (COURSE_LEARN_PATH.test(pathname) && !accessToken && !refreshToken) return NextResponse.next({ request })
-  if (isPublicViewRoute(pathname) && !accessToken && !refreshToken) {
-    request.headers.set(GUEST_SHELL_HEADER, "1")
-    return NextResponse.next({ request })
-  }
+  if ((COURSE_LEARN_PATH.test(pathname) || isPublicViewRoute(pathname)) && !accessToken && !refreshToken) return NextResponse.next({ request })
   const sessionStale = !accessToken || jwtExpired(accessToken)
   const isEntryPage = SIGNED_IN_REDIRECT_PATHS.has(pathname)
   if (isPublicPath(pathname) && !(isEntryPage && refreshToken && sessionStale)) return NextResponse.next({ request })

@@ -3,8 +3,11 @@ package habit
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
+
+	"github.com/mindforge/backend/internal/usertz"
 )
 
 var (
@@ -272,6 +275,13 @@ func (s *Service) SetCompletion(ctx context.Context, userID, habitID, period str
 	periodStart, err := time.Parse("2006-01-02", period)
 	if err != nil {
 		return ErrInvalidPeriod
+	}
+	today, err := usertz.Today(ctx, s.repo.pool, userID)
+	if err != nil {
+		return fmt.Errorf("habit: today: %w", err)
+	}
+	if period > today {
+		return ErrFuturePeriod
 	}
 	return s.repo.SetCompletion(ctx, habitID, userID, periodStart)
 }

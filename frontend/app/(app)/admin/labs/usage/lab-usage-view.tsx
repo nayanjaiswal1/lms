@@ -58,7 +58,7 @@ export function LabUsageView({
   return (
     <div>
       <PageHeader
-        title="Lab Compute Usage"
+        title="Lab compute usage"
         description={<p className="text-muted-foreground mt-1 max-w-2xl">
             Container time billed to your org over the last {usage.window_days} days — paused
             sessions don&apos;t count, since idle-pause stops CPU billing.

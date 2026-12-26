@@ -321,11 +321,11 @@ func (r *Repo) UpdateCourse(ctx context.Context, orgID string, c Course, pppEnab
 		        estimated_hours=$8, price_cents=$9, is_free=$10, is_public=$11, starts_at=$12, ends_at=$13,
 		        disable_code_run=$14, disable_reflection=$15, disable_knowledge_check=$16, enforce_sequential=$17,
 		        duration_days = CASE WHEN $18::int IS NULL THEN duration_days ELSE NULLIF($18, 0) END,
-		        ppp_enabled = COALESCE($19, ppp_enabled), updated_at=now()
+		        ppp_enabled = COALESCE($19, ppp_enabled), slug=$20, updated_at=now()
 		 WHERE id=$1 AND org_id=$2
 		 RETURNING updated_at, ppp_enabled`,
 		c.ID, orgID, c.Title, c.Description, c.CoverURL, c.Difficulty, c.Tags,
-		c.EstimatedHours, c.PriceCents, c.IsFree, c.IsPublic, c.StartsAt, c.EndsAt, c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential, c.DurationDays, pppEnabled,
+		c.EstimatedHours, c.PriceCents, c.IsFree, c.IsPublic, c.StartsAt, c.EndsAt, c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential, c.DurationDays, pppEnabled, c.Slug,
 	).Scan(&c.UpdatedAt, &c.PPPEnabled)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -393,6 +393,18 @@ func (r *Repo) ArchiveCourse(ctx context.Context, orgID, id string) error {
 		`UPDATE courses SET status='archived', updated_at=now() WHERE id=$1 AND org_id=$2`, id, orgID)
 	if err != nil {
 		return fmt.Errorf("courses: archive: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *Repo) RestoreCourse(ctx context.Context, orgID, id string) error {
+	tag, err := r.pool.Exec(ctx,
+		`UPDATE courses SET status='draft', updated_at=now() WHERE id=$1 AND org_id=$2 AND status='archived'`, id, orgID)
+	if err != nil {
+		return fmt.Errorf("courses: restore: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound

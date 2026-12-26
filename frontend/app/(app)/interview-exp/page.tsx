@@ -12,7 +12,7 @@ import { PostFilters } from "@/components/interview-exp/post-filters";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Interview Experiences" };
+export const metadata: Metadata = { title: "Interview experiences" };
 
 interface InterviewExpPageProps {
   searchParams: Promise<{ company?: string; position?: string; tag?: string; q?: string }>;
@@ -25,7 +25,7 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
   return (
     <div className="page-container-sm">
       <PageHeader
-        title="Interview Experiences"
+        title="Interview experiences"
         description={<p className="page-description">
             Company and position-tagged interview write-ups, Q&amp;A, and discussion — shared across every org.
           </p>}>

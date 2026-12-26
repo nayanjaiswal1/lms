@@ -325,6 +325,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/courses/{courseID}/purchases/{purchaseID}/receipt` → `h.GetReceipt` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/purchases/{purchaseID}/refund` → `h.RefundPurchase` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/related` → `h.RelatedCourses` · `backend/internal/courses/routes.go`
+- `POST /api/courses/{courseID}/restore` → `h.RestoreCourse` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/reviews` → `h.SubmitReview` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/reviews/me` → `h.GetMyReview` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/revision-content` → `h.GetRevisionContent` · `backend/internal/courses/routes.go`
@@ -914,6 +915,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/session-booking/mentees/{studentID}` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `GET /api/session-booking/packs` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/session-booking/packs` → `rt.handler` · `backend/internal/sessions/routes.go`
+- `DELETE /api/session-booking/packs/{packID}` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `PATCH /api/session-booking/packs/{packID}` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/session-booking/packs/{packID}/checkout` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `GET /api/similarity-flags` → `s.handleList` · `backend/internal/codesim/handler.go`
@@ -948,6 +950,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/tickets` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `POST /api/tickets` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `GET /api/tickets/me` → `rt.handler` · `backend/internal/tickets/routes.go`
+- `DELETE /api/tickets/{ticketID}` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `GET /api/tickets/{ticketID}` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `GET /api/tickets/{ticketID}/messages` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `POST /api/tickets/{ticketID}/messages` → `rt.handler` · `backend/internal/tickets/routes.go`
@@ -1279,12 +1282,12 @@ Tables: auth_events
 
 Tables: audit_logs, auth_events, org_members, organizations, permissions, project_members, role_permissions, roles, user_permission_overrides, user_roles, users, workspace_projects
 
-- `admin_repo.go`: AdminRepo, NewAdminRepo, ListPermissions, GetPermissionsByIDs, ListRoles, RoleMemberCounts, GetRole, CreateRole, UpdateRole, DisableRole, EnableRole, GetRolePermissions, SetRolePermissions, ListUsers, GetUser, GetUserRoles, AssignRole, RevokeRole, AnyOwnerOnly, CountOtherOwnersWithRole, GetUserPermissionOverrides, GrantUserPermission, RevokeUserPermission, SetUserStatus, SetAccountStatus, IsSuperAdmin, SetMemberStatus
-- `admin_service.go`: AdminService, NewAdminService, CreateRole, UpdateRole, DisableRole, EnableRole, SetRolePermissions, AssignRole, RevokeRole, GrantUserPermission, RevokeUserPermission, ValidUserStatus, SetUserStatus
+- `admin_repo.go`: AdminRepo, NewAdminRepo, ListPermissions, GetPermissionsByIDs, ListRoles, RoleMemberCounts, GetRole, CreateRole, UpdateRole, DeleteRole, DisableRole, EnableRole, GetRolePermissions, SetRolePermissions, ListUsers, GetUser, GetUserRoles, AssignRole, RevokeRole, AnyOwnerOnly, CountOtherOwnersWithRole, GetUserPermissionOverrides, GrantUserPermission, RevokeUserPermission, SetUserStatus, SetAccountStatus, IsSuperAdmin, SetMemberStatus
+- `admin_service.go`: AdminService, NewAdminService, CreateRole, UpdateRole, DeleteRole, DisableRole, EnableRole, SetRolePermissions, AssignRole, RevokeRole, GrantUserPermission, RevokeUserPermission, ValidUserStatus, SetUserStatus
 - `audit_repo.go`: AuditRepo, NewAuditRepo, Write, List, ListActions, ListSecurityEvents
 - `cache.go`: Cache, NewCache, Get, Set, Invalidate
 - `handler.go`: Handler, New, Service
-- `handler_admin.go`: HandleListPermissions, HandleListRoles, HandleCreateRole, HandleGetRole, HandleUpdateRole, HandleDisableRole, HandleEnableRole, HandleGetRolePermissions, HandleSetRolePermissions, HandleListUsers, HandleGetUser, HandleGetUserRoles, HandleAssignRole, HandleRevokeRole, HandleGetUserPermissions, HandleGetUserPermissionOverrides, HandleGrantUserPermission, HandleRevokeUserPermission, HandleSetUserStatus, HandleListAudit, HandleListAuditActions, HandleListUserSecurityEvents
+- `handler_admin.go`: HandleListPermissions, HandleListRoles, HandleCreateRole, HandleGetRole, HandleUpdateRole, HandleDeleteRole, HandleDisableRole, HandleEnableRole, HandleGetRolePermissions, HandleSetRolePermissions, HandleListUsers, HandleGetUser, HandleGetUserRoles, HandleAssignRole, HandleRevokeRole, HandleGetUserPermissions, HandleGetUserPermissionOverrides, HandleGrantUserPermission, HandleRevokeUserPermission, HandleSetUserStatus, HandleListAudit, HandleListAuditActions, HandleListUserSecurityEvents
 - `handler_me.go`: HandleGetMyPermissions
 - `handler_me_role.go`: HandleGetMyRoles, HandleSetActiveRole
 - `middleware.go`: RequirePermission, RequireAnyPermission, RequireOrgCtxPermission
@@ -1476,7 +1479,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `access_rules.go`: CourseRef, ModuleAccess, AccessRules, SEO, LockPublicTree, GetAccessRules, SetAccessRules, PutAccessRules, GetSEO, GetPublicSEO, PutSEO
 - `captions.go`: SaveCaption, DeleteCaption, CaptionBody
 - `geo_rules.go`: GetGeoRules, SetGeoRules, CheckGeo, EnrollInBundle, PutGeoRules
-- `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
+- `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, RestoreCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
 - `handler_analytics.go`: CourseAnalytics, CourseHardQuestions, CourseStudentRisk, OrgCourseAnalytics, OrgEnrollmentTrend
 - `handler_analytics_export.go`: ExportCourseAnalytics
 - `handler_anon.go`: MigrateAnonProgress
@@ -1496,7 +1499,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `models.go`: Course, CourseReview, CourseSection, CourseModule, ModuleProblem, KnowledgeCheckQuestion, LessonCheckAttempt, LessonReflection, LessonNote, CourseTree, CourseDetailForViewer, SectionWithModules, Enrollment, EnrollmentProgress, ModuleProgress, CourseProgress, CourseProgressSummary, ModuleContent, LearningContext, CourseProgressBrief, ReflectionSummary, NextTopic, StudentProgress, Bundle, BundleCourse, BundleDetail, BundleRef, BundleEnrollResult, InstructorPreview, IsValidDifficulty
 - `next_topic.go`: GetNextTopic
 - `related.go`: RelatedCourse, SetEmbeddings, RelatedCourses
-- `repo.go`: ModuleLockedError, ValidationError, PublishBlockedError, Repo, CourseFilter, Error, Pool, NewRepo, CreateCourse, CreateCourseTx, GetCourse, ListCourses, ListPublicCourses, UpdateCourse, PublishCourse, ArchiveCourse, GetCourseBySlug, GetPublicCourseBySlug, GetPublicCourseTreeBySlug, GetCourseTree, GetCourseTreeBySlug, CreateSection, GetSectionForOrg, UpdateSection, DeleteSection, ReorderSections, CreateModule, InsertModuleTx, LockSectionForOrg, ShiftModulePositionsTx, GetModule, GetModuleByAssessmentID, UpdateModule, SetModuleLabRequired, SetNotesModuleLab, SoftDeleteModule, ReorderModules, CreateEnrollment, CreateEnrollmentTx, EnrollTx, RevokeEnrollmentTx, IsEnrolled, IsOrgStaff, UpsertReview, GetMyReview, UpsertReflection, GetMyReflection, UpsertLessonNote, GetMyLessonNote, DeleteReflection, DeleteLessonNote, GetMyEnrollments, AllMyEnrollments, SetEnrollmentArchived, Unenroll, UpsertProgress, UpsertProgressCompleted, GetCourseProgress, InsertCheckAttempt, GetPassedQuestionIDs, GetModuleProgressForCourse, GetAllStudentProgress, ForkCourse, GetRecentReflections, ListNextTopicCandidates, GetTopicsInterest, AssessmentInOrg, BlockingModuleID, IsSequential
+- `repo.go`: ModuleLockedError, ValidationError, PublishBlockedError, Repo, CourseFilter, Error, Pool, NewRepo, CreateCourse, CreateCourseTx, GetCourse, ListCourses, ListPublicCourses, UpdateCourse, PublishCourse, ArchiveCourse, RestoreCourse, GetCourseBySlug, GetPublicCourseBySlug, GetPublicCourseTreeBySlug, GetCourseTree, GetCourseTreeBySlug, CreateSection, GetSectionForOrg, UpdateSection, DeleteSection, ReorderSections, CreateModule, InsertModuleTx, LockSectionForOrg, ShiftModulePositionsTx, GetModule, GetModuleByAssessmentID, UpdateModule, SetModuleLabRequired, SetNotesModuleLab, SoftDeleteModule, ReorderModules, CreateEnrollment, CreateEnrollmentTx, EnrollTx, RevokeEnrollmentTx, IsEnrolled, IsOrgStaff, UpsertReview, GetMyReview, UpsertReflection, GetMyReflection, UpsertLessonNote, GetMyLessonNote, DeleteReflection, DeleteLessonNote, GetMyEnrollments, AllMyEnrollments, SetEnrollmentArchived, Unenroll, UpsertProgress, UpsertProgressCompleted, GetCourseProgress, InsertCheckAttempt, GetPassedQuestionIDs, GetModuleProgressForCourse, GetAllStudentProgress, ForkCourse, GetRecentReflections, ListNextTopicCandidates, GetTopicsInterest, AssessmentInOrg, BlockingModuleID, IsSequential
 - `repo_analytics.go`: Funnel, LessonStat, HardQuestion, StudentRisk, StudentFilter, CourseSummary, TrendPoint, CourseFunnel, LessonStats, HardestQuestions, CourseStudents, EnrollmentTrend, CourseSummaries
 - `repo_bundles.go`: CreateBundle, UpdateBundle, DeleteBundle, ListBundles, GetBundleDetail, SetBundleCourses, EnrollInBundle, GetBundlesForCourse
 - `repo_revision.go`: RevisionContent, GetRevisionContent, PutRevisionContent
@@ -1670,10 +1673,10 @@ Tables: auth_tokens, gitlab_commit_files, gitlab_commits, gitlab_connections, gi
 Tables: content_assignments, enrollments, group_members, group_messages, group_waitlist, groups, org_members, user_paths, users
 
 - `capacity.go`: AddResult, WaitlistEntry, AddStudents, AddStudentsTx, RemoveMember, ListWaitlist
-- `handler.go`: Handler, NewHandler, Create, List, ListMine, Get, Update, Move, Archive, ListMembers, AddMembers, ListWaitlist, RemoveMember, SetMemberRole, ListMentors, AddMentor, RemoveMentor
+- `handler.go`: Handler, NewHandler, Create, List, ListMine, Get, Update, Move, Archive, Restore, ListMembers, AddMembers, ListWaitlist, RemoveMember, SetMemberRole, ListMentors, AddMentor, RemoveMentor
 - `image.go`: UploadImage, DeleteImage
 - `members.go`: Execer, ListMembers, RemoveMentor, AddMentor, SetRole, EnrollInGroupCourses, EnrollSubtreeInCourse, SubscribeSubtreeToPath
-- `repo.go`: GroupInput, Create, Get, List, ListMine, Update, Move, Archive, ImageURL, SetImageURL, Slug
+- `repo.go`: GroupInput, Create, Get, List, ListMine, Update, Move, Archive, Restore, ImageURL, SetImageURL, Slug
 - `routes.go`: Mount
 - `service.go`: Service, NewService, IsManager, Access, MentoredIDs, LevelFromContext, RequireAccess
 - `subtree.go`: SubtreeCTE, AncestorsCTE
@@ -2087,7 +2090,7 @@ Tables: idempotency_keys, org_members, organizations, users
 - `maintenance.go`: Maintenance
 - `org.go`: OrgCtx, GetOrgCtx, OrgCtxOr403, RequireOrgMember, RequireActiveOrg
 - `orgsecurity.go`: RequireOrgSecurity
-- `ratelimit.go`: PathLimit, RateLimit, RateLimitPaths, RateLimitUser
+- `ratelimit.go`: PathLimit, RateLimit, RateLimitPaths, WithoutUserRateLimit, RateLimitUser
 - `role.go`: LiveOrgRole, IsPlatformSuperAdmin, IsPlatformStaff, RequirePlatformStaff, RequirePlatformRole
 - `trustedip.go`: TrustedClientIPHeader
 
@@ -2439,11 +2442,11 @@ Tables: jti_blocklist, mcp_connections, refresh_tokens, users
 Tables: calendar_events, feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions, org_members, org_settings, organizations, purchases, session_credit_ledger, session_credit_packs, user_profiles, users
 
 - `availability.go`: ExpandSlots
-- `handler.go`: Handler, GetConfig, UpdateConfig, GetMyAvailability, ReplaceMyAvailability, AddException, DeleteException, GetSlots, Book, BookForGroup, ListSessions, GetSession, Cancel, Reschedule, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetMenteeProgress, GetCredits, ListPacks, SavePack, BuyPack, GrantCredits, RecordPayment, RefundPack
+- `handler.go`: Handler, GetConfig, UpdateConfig, GetMyAvailability, ReplaceMyAvailability, AddException, DeleteException, GetSlots, Book, BookForGroup, ListSessions, GetSession, Cancel, Reschedule, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetMenteeProgress, GetCredits, ListPacks, SavePack, DeletePack, BuyPack, GrantCredits, RecordPayment, RefundPack
 - `models.go`: Config, AvailabilityRule, AvailabilityException, Slot, Session, Feedback, Notes, CreditPack, LedgerEntry, Host, PackPurchase, MenteeProgress, DefaultConfig
 - `notify.go`
-- `repo.go`: Repo, ReverseOutcome, NewRepo, GetConfig, UpsertConfig, ListRules, ReplaceRules, ListExceptions, CreateException, DeleteException, BusyRanges, CreditBalance, GrantCredits, RecordPayment, ListLedger, ListPacks, GetPack, UpsertPack, CreatePackPurchase, CreateFreePackPurchase, SetPurchaseProviderRef, GetPurchaseByProviderRef, MarkPurchaseFailed, CompletePurchase, GetPurchaseByPaymentRef, GetOrgPurchase, MarkPurchaseRefunding, ReversePurchase
-- `repo_sessions.go`: RetryLink, CreateSessionTx, SetCalendarEventIDTx, GetSession, ListSessions, CountUpcomingForStudent, CancelSessionTx, SetOutcome, Reschedule, UpsertFeedback, ListFeedback, UpsertNotes, GetNotes, MenteeProgress, ListGroupMemberIDs, ListHosts, IsMentorInOrg, HasMentoredStudent, IsOrgMember
+- `repo.go`: Repo, ReverseOutcome, NewRepo, GetConfig, UpsertConfig, ListRules, ReplaceRules, ListExceptions, CreateException, DeleteException, BusyRanges, CreditBalance, GrantCredits, RecordPayment, ListLedger, ListPacks, DeletePack, GetPack, UpsertPack, CreatePackPurchase, CreateFreePackPurchase, SetPurchaseProviderRef, GetPurchaseByProviderRef, MarkPurchaseFailed, CompletePurchase, GetPurchaseByPaymentRef, GetOrgPurchase, MarkPurchaseRefunding, ReversePurchase
+- `repo_sessions.go`: RetryLink, CreateSessionTx, SetCalendarEventIDTx, GetSession, ListSessions, CountUpcomingForStudent, CancelSessionTx, SetOutcome, Reschedule, UpsertFeedback, ListFeedback, UpsertNotes, GetNotes, MenteeProgress, ListGroupMemberIDs, ListHosts, IsMentorInOrg, HasMentoredStudent, FindOrgMember, IsOrgMember
 - `routes.go`: Router, New, RegisterRoutes
 - `service.go`: CalendarProjector, Service, BookRequest, CancelResult, SessionDetail, CreditSummary, NewService, Repo, SetMeetings, SetNotifications, SetBilling, GetConfig, UpdateConfig, ListAvailability, ReplaceAvailability, AddException, DeleteException, Slots, Book, Cancel, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetDetail, ListSessions, MenteeProgress, Reschedule, Credits, GrantCredits, RecordPayment
 - `service_checkout.go`: CheckoutSession, StartPackCheckout, Permanent, ConfirmPackPurchase, ReversePackPurchase, RefundPack, ListPacks, SavePack
@@ -2521,9 +2524,9 @@ Tables: task_links, task_templates, tasks, user_profiles
 
 Tables: conversations, courses, jobs, messages, users
 
-- `handler.go`: Handler, CreateSupportTicket, ListMine, ListQueue, Get, ListMessages, SendMessage, SetStatus, SetProperties
+- `handler.go`: Handler, CreateSupportTicket, ListMine, ListQueue, Get, ListMessages, SendMessage, Delete, SetStatus, SetProperties
 - `models.go`: Ticket, Message, TicketDetail, Filter, IsValidStatus, IsValidCategory, IsValidPriority
-- `repo.go`: Repo, RowScanner, NewRepo, ScanTicket, CreateWithMessage, CreateTx, Get, List, ListMine, UpdateStatus, UpdateProperties, CreateMessage, ListMessages
+- `repo.go`: Repo, RowScanner, NewRepo, ScanTicket, CreateWithMessage, CreateTx, Get, List, ListMine, UpdateStatus, UpdateProperties, Delete, CreateMessage, ListMessages
 - `routes.go`: Router, New, RegisterRoutes
 - `service.go`: Service, NewService, Kind, CreateSupportTicket, Get, ListQueue, ListMine, SendMessage, ListMessages, SetStatus, SetProperties
 

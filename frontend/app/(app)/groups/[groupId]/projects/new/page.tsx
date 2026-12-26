@@ -4,7 +4,7 @@ import { requireProjectsAccess } from "@/lib/workspace/project-server";
 import { NewProjectView } from "@/components/workspace/project/new-project-view";
 
 export const metadata: Metadata = {
-  title: "New Project",
+  title: "New project",
 };
 
 interface PageProps {

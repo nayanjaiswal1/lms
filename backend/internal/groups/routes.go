@@ -36,4 +36,5 @@ func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
 
 	r.With(manage, manager).Put(groupPath+"/parent", h.Move)
 	r.With(manage, manager).Post(groupPath+"/archive", h.Archive)
+	r.With(manage, manager).Post(groupPath+"/restore", h.Restore)
 }

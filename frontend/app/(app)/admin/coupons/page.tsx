@@ -1,5 +1,4 @@
-import { notFound } from "next/navigation";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { getCoupons } from "@/lib/server/coupons";
 import { getCourses } from "@/lib/server/courses";
@@ -12,7 +11,7 @@ export const metadata = { title: "Coupons" };
 export default async function CouponsPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.PAYMENTS.MANAGE_COUPONS)) {
-    notFound();
+    permissionDenied();
   }
 
   const [couponPage, courses] = await Promise.all([getCoupons(), getCourses()]);

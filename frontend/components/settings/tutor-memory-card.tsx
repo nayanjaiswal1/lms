@@ -36,7 +36,7 @@ export function TutorMemoryCard({ memory }: TutorMemoryCardProps) {
           {t("AI tutor memory")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {t("The AI tutor keeps a short note about what you found hard in earlier sessions, so it can pick up where you left off. It never stores full conversations, stays within this organisation, and turning it off deletes it.")}
+          {t("The AI tutor keeps a short note about what you found hard in earlier sessions, so it can pick up where you left off. It never stores full conversations, stays within this organization, and turning it off deletes it.")}
         </p>
       </div>
       <label className="flex items-center gap-3 text-sm text-foreground">

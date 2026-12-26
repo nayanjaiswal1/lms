@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
@@ -10,7 +9,7 @@ import { funnelPercent, trendDays } from "@/lib/orgs/reports";
 import { getPerformance } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
 import { plainSummary } from "@/lib/seo";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 
 export const metadata: Metadata = {
   title: "Top courses and hardest questions",
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
 
 export default async function PerformancePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const [{ days: rawDays }, myPerms] = await Promise.all([searchParams, getMyPermissions()]);
-  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) permissionDenied();
   const days = trendDays(rawDays);
   const report = await getPerformance(days);
 

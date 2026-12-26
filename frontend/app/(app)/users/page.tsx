@@ -118,7 +118,7 @@ export default async function UsersPage({
 
   return (
     <div className="page-container">
-      <PageHeader title="Users" description="Members of your org, their org role, and the RBAC roles they hold." />
+      <PageHeader title="Users" description="Everyone in your organization and the roles they have." />
 
       {canManageMembers && pendingCount > 0 && (
         <section className="mt-6 card-base">

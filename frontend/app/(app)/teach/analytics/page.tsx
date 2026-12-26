@@ -1,12 +1,11 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-trend-chart";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import {
@@ -19,7 +18,7 @@ import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
 import { getOrgCourseSummaries, getOrgEnrollmentTrend } from "@/lib/server/course-analytics";
 import { requireAccess } from "@/lib/server/features";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = { title: "Course analytics" };
@@ -31,7 +30,7 @@ interface Props {
 export default async function TeachAnalyticsPage({ searchParams }: Props) {
   await requireAccess(FEATURES.COURSES);
   const [sp, myPerms] = await Promise.all([searchParams, getMyPermissions()]);
-  if (!myPerms.includes(PERMISSIONS.COURSES.VIEW_ANALYTICS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.COURSES.VIEW_ANALYTICS)) permissionDenied();
 
   const raw = Number.parseInt(Array.isArray(sp.limit) ? sp.limit[0] : (sp.limit ?? ""), 10);
   const limit = Number.isFinite(raw) && raw > 0 ? Math.min(raw, ANALYTICS_MAX_LIMIT) : ORG_COURSES_DEFAULT_LIMIT;
@@ -87,7 +86,7 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
                           {c.title}
                         </Link>
                       </td>
-                      <td className="py-3 pe-4"><Badge variant="secondary">{c.status}</Badge></td>
+                      <td className="py-3 pe-4"><StatusBadge status={c.status} /></td>
                       <td className="py-3 pe-4">{c.enrolled}</td>
                       <td className="py-3 pe-4">{c.completed}</td>
                       <td className="py-3 pe-4 text-primary">{Math.round(c.avg_progress_pct)}%</td>

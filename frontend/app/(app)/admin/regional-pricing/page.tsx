@@ -1,6 +1,5 @@
-import { notFound } from "next/navigation";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { getRegionalPricing } from "@/lib/server/regional-pricing";
 import { RegionalPricingForm } from "./regional-pricing-form";
@@ -11,7 +10,7 @@ export const metadata = { title: "Regional pricing" };
 export default async function RegionalPricingPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.PAYMENTS.MANAGE_REGIONAL_PRICING)) {
-    notFound();
+    permissionDenied();
   }
   const view = await getRegionalPricing();
 

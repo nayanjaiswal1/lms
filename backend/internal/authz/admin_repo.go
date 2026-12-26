@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -194,7 +195,7 @@ func (r *AdminRepo) CreateRole(ctx context.Context, orgID, name, description str
 	role, err := scanRole(row)
 	if err != nil {
 		if db.IsUniqueViolation(err) {
-			return nil, fmt.Errorf("admin: create role: a role with that name already exists in this org")
+			return nil, ErrRoleNameTaken
 		}
 		return nil, fmt.Errorf("admin: create role: %w", err)
 	}
@@ -243,6 +244,9 @@ func (r *AdminRepo) UpdateRole(ctx context.Context, id string, req UpdateRoleReq
 		strings.Join(setClauses, ", "), len(args))
 
 	role, err := scanRole(tx.QueryRow(ctx, updateQ, args...))
+	if db.IsUniqueViolation(err) {
+		return nil, ErrRoleNameTaken
+	}
 	if err != nil {
 		return nil, fmt.Errorf("admin: update role: %w", err)
 	}
@@ -251,6 +255,23 @@ func (r *AdminRepo) UpdateRole(ctx context.Context, id string, req UpdateRoleReq
 		return nil, fmt.Errorf("admin: update role: commit: %w", err)
 	}
 	return role, nil
+}
+
+const pgForeignKeyViolation = "23503"
+
+func (r *AdminRepo) DeleteRole(ctx context.Context, id, orgID string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM roles WHERE id = $1 AND org_id = $2 AND NOT is_system AND is_editable`, id, orgID)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolation {
+		return ErrRoleInUse
+	}
+	if err != nil {
+		return fmt.Errorf("admin: delete role: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("admin: delete role: role not found")
+	}
+	return nil
 }
 
 func (r *AdminRepo) DisableRole(ctx context.Context, id, orgID string) error {

@@ -14,6 +14,7 @@ import type { Habit } from "@/lib/server/habits";
 interface HabitPrintExportProps {
   habits: Habit[];
   month: string;
+  today: string;
   counts: Map<string, number>;
   metadata: MetadataByKey;
 }
@@ -23,7 +24,7 @@ const noopAsync = async () => false;
 
 const MIN_ROW_HEIGHT_PX = 36;
 
-export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrintExportProps) {
+export function HabitPrintExport({ habits, month, today, counts, metadata }: HabitPrintExportProps) {
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
@@ -74,7 +75,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
       className="fixed left-[-9999px] top-0 w-[720px] print:static print:left-auto print:top-auto print:w-full"
     >
       <section className="habit-print-page habit-print-landscape habit-print-fill">
-        <h2 className="section-title mb-4">{monthLabel(month)} — Habit Wheel</h2>
+        <h2 className="section-title mb-4">{monthLabel(month)}: habit wheel</h2>
         <div className="habit-print-fill-body">
           <div ref={wheelRef}>
             <DailyHabitWheel
@@ -82,6 +83,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
               editable={false}
               habits={habits}
               month={month}
+              today={today}
               onColorChange={noop}
               onDelete={noop}
               onToggle={noop}
@@ -90,7 +92,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
         </div>
       </section>
       <section className="habit-print-page habit-print-landscape habit-print-fill">
-        <h2 className="section-title mb-4">{monthLabel(month)} — Habit Grid</h2>
+        <h2 className="section-title mb-4">{monthLabel(month)}: habit grid</h2>
         <div className="habit-print-fill-body">
           <div ref={gridRef}>
             <HabitGrid
@@ -98,6 +100,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
               habits={habits}
               metadata={metadata}
               month={month}
+              today={today}
               onCustomize={noopAsync}
               onDelete={noop}
               onSaveMetadata={noopAsync}
@@ -106,15 +109,21 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
           </div>
         </div>
       </section>
-      <section className="habit-print-page">
-        <SleepQualityCard habits={habits} metadata={metadata} month={month} />
-      </section>
-      <section className="habit-print-page">
-        <GymPerformanceCard habits={habits} metadata={metadata} month={month} />
-      </section>
-      <section>
-        <ReadingProgressCard habits={habits} metadata={metadata} month={month} />
-      </section>
+      {habits.some((h) => h.type === "sleep") && (
+        <section className="habit-print-page">
+          <SleepQualityCard habits={habits} metadata={metadata} month={month} today={today} />
+        </section>
+      )}
+      {habits.some((h) => h.type === "gym") && (
+        <section className="habit-print-page">
+          <GymPerformanceCard habits={habits} metadata={metadata} month={month} today={today} />
+        </section>
+      )}
+      {habits.some((h) => h.type === "reading") && (
+        <section>
+          <ReadingProgressCard habits={habits} metadata={metadata} month={month} today={today} />
+        </section>
+      )}
     </div>
   );
 }

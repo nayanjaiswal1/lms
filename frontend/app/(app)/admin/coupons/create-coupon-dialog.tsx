@@ -76,11 +76,11 @@ export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => void setOpen(next || null)}>
       <DialogTrigger asChild>
-        <Button>New Coupon</Button>
+        <Button>New coupon</Button>
       </DialogTrigger>
       <DialogContent className="modal-responsive">
         <DialogHeader>
-          <DialogTitle>New Coupon</DialogTitle>
+          <DialogTitle>New coupon</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>

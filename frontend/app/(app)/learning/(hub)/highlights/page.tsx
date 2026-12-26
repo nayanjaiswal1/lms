@@ -9,7 +9,7 @@ import ROUTES from "@/lib/routes"
 import { isPlatformStaff } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
-export const metadata = { title: "Saved Highlights" }
+export const metadata = { title: "Saved highlights" }
 
 export default async function SavedHighlightsPage() {
   await requireAnyPermission(ACCESS.PRACTICE)
@@ -44,7 +44,7 @@ export default async function SavedHighlightsPage() {
             href={ROUTES.PLATFORM_HIGHLIGHTS}
             role="tab"
           >
-            Confusing Content (Platform)
+            Confusing content (Platform)
           </Link>
         </div>
       )}

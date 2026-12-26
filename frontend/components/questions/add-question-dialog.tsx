@@ -54,7 +54,7 @@ export function AddQuestionDialog({ topics, topic, trigger, open: openProp, onOp
       )}
       <DialogContent>
         <DialogHeader><DialogTitle>Add a question</DialogTitle></DialogHeader>
-        <form action={action} className="form-stack">
+        <form action={action} className="form-stack" onReset={(e) => state && e.preventDefault()}>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="qb-title">Question</Label>
             <Textarea aria-invalid={state ? true : undefined} className="resize-none" id="qb-title" maxLength={500} name="title" rows={3} />

@@ -25,7 +25,6 @@ interface DemoShellProps {
   activeTab: DemoTabId;
   courseSlug?: string;
   labKind: DemoLabKind;
-  nonce: string;
 }
 
 const TAB_ICONS: Record<DemoTabId, LucideIcon> = {
@@ -40,12 +39,12 @@ function tabHref(id: DemoTabId): string {
   return ROUTES.demoTour(id);
 }
 
-function TabView({ tab, courseSlug, labKind, nonce }: { tab: DemoTabId; courseSlug?: string; labKind: DemoLabKind; nonce: string }) {
+function TabView({ tab, courseSlug, labKind }: { tab: DemoTabId; courseSlug?: string; labKind: DemoLabKind }) {
   switch (tab) {
     case "courses":
       return <CoursesDemo slug={courseSlug} />;
     case "labs":
-      return <LabsDemo kind={labKind} nonce={nonce} />;
+      return <LabsDemo kind={labKind} />;
     case "quiz":
       return <QuizDemo />;
     case "paths":
@@ -55,7 +54,7 @@ function TabView({ tab, courseSlug, labKind, nonce }: { tab: DemoTabId; courseSl
   }
 }
 
-export function DemoShell({ activeTab, courseSlug, labKind, nonce }: DemoShellProps) {
+export function DemoShell({ activeTab, courseSlug, labKind }: DemoShellProps) {
   return (
     <div className="app-shell">
       <aside aria-label="Demo navigation" className="app-sidebar">
@@ -98,7 +97,7 @@ export function DemoShell({ activeTab, courseSlug, labKind, nonce }: DemoShellPr
         </header>
 
         <main className="app-content pb-24">
-          <TabView courseSlug={courseSlug} labKind={labKind} nonce={nonce} tab={activeTab} />
+          <TabView courseSlug={courseSlug} labKind={labKind} tab={activeTab} />
         </main>
 
         <div className="sticky bottom-0 z-sticky border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 max-lg:mb-16">

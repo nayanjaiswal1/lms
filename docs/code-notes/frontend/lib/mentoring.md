@@ -34,12 +34,6 @@ server-side); instructor/admin may issue for any enrolled student.
 
 ## format.ts
 
-### `export const CHANGE_REQUEST_STATUS_VARIANT: Record<MentorChangeRequestStatus, BadgeVari...`
-
-Ticket status/priority/escalation formatting moved to lib/tickets/format.ts
-(shared with support tickets). This file keeps only what's genuinely
-mentor-specific: change-request/report status and mentor-profile stats.
-
 ### `export function formatResponseTime(minutes: number | null): string | null {`
 
 "38m" under an hour, "2.5h" otherwise — matches the profile insights panel.

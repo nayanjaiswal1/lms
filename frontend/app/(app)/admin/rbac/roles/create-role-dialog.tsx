@@ -12,10 +12,11 @@ import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
+import { roleNameSchema } from "@/lib/auth/role-name";
 import { createRoleAction } from "@/app/(app)/admin/rbac/roles/actions";
 
 const Schema = z.object({
-  name: z.string().min(2, "Name is too short.").max(80),
+  name: roleNameSchema,
   description: z.string().max(255).optional(),
 });
 type FormData = z.infer<typeof Schema>;
@@ -30,6 +31,10 @@ export function CreateRoleDialog() {
 
   const onSubmit = async (data: FormData) => {
     const res = await createRoleAction({ name: data.name.trim(), description: data.description?.trim() });
+    if (res.fieldErrors?.name) {
+      form.setError("name", { message: res.fieldErrors.name });
+      return;
+    }
     if (res.error || !res.data) {
       toast.error(res.error ?? "Failed to create role.");
       return;
@@ -43,16 +48,17 @@ export function CreateRoleDialog() {
   return (
     <Dialog open={open} onOpenChange={(next) => void setOpen(next || null)}>
       <DialogTrigger asChild>
-        <Button>New Role</Button>
+        <Button>New role</Button>
       </DialogTrigger>
       <DialogContent className="modal-responsive">
         <DialogHeader>
-          <DialogTitle>New Role</DialogTitle>
+          <DialogTitle>New role</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
             <FormInputField
               control={form.control}
+              description="Small letters and numbers, with - or _ between words."
               label="Role name"
               name="name"
               placeholder="e.g. content-reviewer"
@@ -71,7 +77,7 @@ export function CreateRoleDialog() {
               )}
             />
             <Button disabled={form.formState.isSubmitting} type="submit">
-              {form.formState.isSubmitting ? "Creating…" : "Create Role"}
+              {form.formState.isSubmitting ? "Creating…" : "Create role"}
             </Button>
           </form>
         </Form>

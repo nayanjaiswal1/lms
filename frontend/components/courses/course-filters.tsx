@@ -5,6 +5,7 @@ import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@nayanjaiswal1/kit/ui/popover";
 import { toMajorUnits } from "@nayanjaiswal1/kit/lib/money";
 import type { Course } from "@/lib/server/courses";
+import { humanizeKey } from "@/lib/humanize";
 import { getI18n } from "@/lib/server/i18n";
 
 const DIFFICULTIES = ["beginner", "intermediate", "advanced", "expert"] as const;
@@ -184,7 +185,7 @@ export async function CourseFilters({
         label={f.tags.length ? t("Tags ({count})", { count: f.tags.length }) : t("Tags")}
         options={[
           { label: t("All"), href: to({ tags: [] }), active: f.tags.length === 0 },
-          ...tagOptions.map((t) => ({ label: t, href: to({ tags: toggleTag(t) }), active: f.tags.includes(t) })),
+          ...tagOptions.map((t) => ({ label: humanizeKey(t), href: to({ tags: toggleTag(t) }), active: f.tags.includes(t) })),
         ]}
         showValue={false}
       />

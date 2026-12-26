@@ -3,12 +3,15 @@
 import { useRouter } from "next/navigation";
 import { LifeBuoy } from "lucide-react";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
+import { ActionButton } from "@/components/cohort/action-button";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
 import { TicketComposer } from "@/components/tickets/ticket-composer";
 import { TicketThread } from "@/components/tickets/ticket-thread";
 import { TicketStatusSelect } from "@/components/tickets/ticket-status-select";
 import { TicketPropertiesSelect } from "@/components/tickets/ticket-properties-select";
-import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel } from "@/lib/tickets/format";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { TICKET_PRIORITY_VARIANT, categoryLabel } from "@/lib/tickets/format";
+import { deleteSupportTicketAction } from "@/lib/tickets/actions";
 import type { TicketDetail } from "@/lib/server/tickets";
 import { humanizeKey } from "@/lib/humanize";
 
@@ -42,9 +45,7 @@ export function TicketChatPanel({ ticket, currentUserId, canManage, basePath }: 
       }
       headerExtra={
         !canManage && (
-          <Badge className="h-5 px-1.5 text-xs" variant={TICKET_STATUS_VARIANT[ticket.status]}>
-            {humanizeKey(ticket.status)}
-          </Badge>
+          <StatusBadge status={ticket.status} />
         )
       }
       icon={<LifeBuoy aria-hidden className="size-4 text-muted-foreground" />}
@@ -55,10 +56,23 @@ export function TicketChatPanel({ ticket, currentUserId, canManage, basePath }: 
         <div className="shrink-0 flex flex-col gap-2 px-4 pt-3">
           <TicketStatusSelect status={ticket.status} ticketId={ticket.id} />
           <TicketPropertiesSelect category={category} priority={priority} ticketId={ticket.id} />
+          {ticket.status === "closed" && (
+            <ActionButton
+              className="self-start text-destructive hover:text-destructive"
+              confirm={{ title: "Delete this ticket?", description: "The ticket and all its messages are removed for everyone. This can't be undone.", label: "Delete ticket" }}
+              run={() => deleteSupportTicketAction(ticket.id)}
+              size="sm"
+              success="Ticket deleted."
+              successHref={basePath}
+              variant="ghost"
+            >
+              Delete ticket
+            </ActionButton>
+          )}
         </div>
       ) : (
         <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-4 pt-3">
-          <Badge variant={TICKET_PRIORITY_VARIANT[priority]}>{priority} priority</Badge>
+          <Badge variant={TICKET_PRIORITY_VARIANT[priority]}>{humanizeKey(priority)} priority</Badge>
           <span className="text-xs text-muted-foreground">{categoryLabel(category)}</span>
         </div>
       )}

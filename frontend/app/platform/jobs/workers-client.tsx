@@ -34,7 +34,7 @@ export function WorkersClient({ initialData }: Props) {
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-3">
-        <h2 className="section-title">Worker Health</h2>
+        <h2 className="section-title">Worker health</h2>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span aria-hidden className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-success" />
           {data.workers.length} worker{data.workers.length !== 1 ? "s" : ""} active
@@ -47,7 +47,7 @@ export function WorkersClient({ initialData }: Props) {
             <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
               <th className="w-full pt-3 pb-2 ps-4 pe-6 font-medium">Instance ID</th>
               <th className="pt-3 pb-2 pe-6 font-medium">Slots</th>
-              <th className="pt-3 pb-2 pe-6 font-medium">Last Seen</th>
+              <th className="pt-3 pb-2 pe-6 font-medium">Last seen</th>
               <th className="pt-3 pb-2 pe-4 font-medium">Role</th>
             </tr>
           </thead>
@@ -81,7 +81,7 @@ export function WorkersClient({ initialData }: Props) {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 pe-6 text-muted-foreground">
+                  <td suppressHydrationWarning className="py-3 pe-6 text-muted-foreground">
                     {relativeTime(worker.last_seen)}
                   </td>
                   <td className="py-3 pe-4">

@@ -28,7 +28,7 @@ export function SaveActionForm({ action, successMessage, className, children }: 
   const error = dismissed === state ? undefined : state.error
 
   return (
-    <form action={dispatch} className={className} onInput={() => setDismissed(state)}>
+    <form action={dispatch} className={className} onInput={() => setDismissed(state)} onReset={(e) => e.preventDefault()}>
       {children}
       {error && (
         <p className="text-sm text-destructive" role="alert">

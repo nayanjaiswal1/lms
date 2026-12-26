@@ -765,7 +765,7 @@ export interface DashboardFilter {
 }
 
 export type ReleaseStatus = "planned" | "frozen" | "released";
-export type SprintStatus = "planned" | "active" | "completed";
+type SprintStatus = "planned" | "active" | "completed";
 
 export interface Release {
   id: string;

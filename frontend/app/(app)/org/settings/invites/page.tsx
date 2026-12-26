@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
 import { getCurrentOrgId } from "@/lib/server/claims";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { InviteManager } from "./invite-manager";
 
-export const metadata: Metadata = { title: "Invite Members" };
+export const metadata: Metadata = { title: "Invite members" };
 
 interface OrgRef {
   id: string;
@@ -44,7 +44,7 @@ interface Props { searchParams: Promise<SearchParams> }
 export default async function OrgInvitesPage({ searchParams }: Props) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)) {
-    notFound();
+    permissionDenied();
   }
 
   const orgId = await getCurrentOrgId();
@@ -64,7 +64,7 @@ export default async function OrgInvitesPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="subsection-title text-foreground mb-1">Invite Members</h2>
+        <h2 className="subsection-title text-foreground mb-1">Invite members</h2>
         <p className="text-sm text-muted-foreground">
           Send invitations and manage pending, accepted, and revoked invites for{" "}
           <span className="font-medium text-foreground">{activeOrg.name}</span>.

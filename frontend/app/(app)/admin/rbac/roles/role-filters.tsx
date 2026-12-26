@@ -33,8 +33,8 @@ export function RoleFilters() {
   return (
     <>
       <Select value={type} onValueChange={(v) => void setType(v as (typeof ROLE_TYPE_FILTERS)[number])}>
-        <SelectTrigger aria-label="Filter by type" className="h-9 w-full sm:w-36">
-          <SelectValue />
+        <SelectTrigger aria-label="Filter by type" className="w-full sm:w-36">
+          <SelectValue>{ROLE_TYPE_FILTER_LABEL[type]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {ROLE_TYPE_FILTERS.map((f) => (
@@ -46,8 +46,8 @@ export function RoleFilters() {
       </Select>
 
       <Select value={status} onValueChange={(v) => void setStatus(v as (typeof ROLE_STATUS_FILTERS)[number])}>
-        <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-36">
-          <SelectValue />
+        <SelectTrigger aria-label="Filter by status" className="w-full sm:w-36">
+          <SelectValue>{ROLE_STATUS_FILTER_LABEL[status]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {ROLE_STATUS_FILTERS.map((f) => (

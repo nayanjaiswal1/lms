@@ -11,7 +11,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { truncateId } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
 
-export const metadata = { title: "Mentor Chat" };
+export const metadata = { title: "Mentor chat" };
 
 interface Props {
   params: Promise<{ ticketId: string }>;

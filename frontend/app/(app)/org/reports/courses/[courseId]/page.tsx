@@ -8,17 +8,17 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { funnelPercent } from "@/lib/orgs/reports";
 import { getCourseFunnel } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Course funnel · Learner Reports",
+  title: "Course funnel · Learner reports",
 };
 
 export default async function CourseFunnelPage({ params }: { params: Promise<{ courseId: string }> }) {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) permissionDenied();
 
   const { courseId } = await params;
   const funnel = await getCourseFunnel(courseId).catch(() => null);

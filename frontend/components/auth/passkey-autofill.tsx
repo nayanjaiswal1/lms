@@ -47,14 +47,13 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
       }
       router.push(result.redirectTo ?? ROUTES.DASHBOARD);
     })().catch((err: unknown) => {
-      if (err instanceof Error && err.name === "AbortError") return;
+      if (err instanceof Error && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
       if (err instanceof Error && (err.name === "SecurityError" || err.name === "NotSupportedError")) {
         console.warn("[passkey] autofill unavailable here:", err);
         return;
       }
       console.error("[passkey] conditional sign-in failed:", err);
-      const detail = err instanceof Error ? `${err.name}: ${err.message}` : "";
-      toast.error(detail ? t("Passkey sign-in failed: {detail}", { detail }) : t("Passkey sign-in failed. Please try again."));
+      toast.error(t("Passkey sign-in failed. Please try again."));
     });
 
     return () => controller.abort();

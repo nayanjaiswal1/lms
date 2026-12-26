@@ -13,7 +13,7 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { planId } = await params;
   const plan = await getPrepPlan(planId).catch(nullIfMissing);
-  if (!plan) return { title: "Interview Prep" };
+  if (!plan) return { title: "Interview prep" };
   return { title: `${plan.job_title} prep` };
 }
 
@@ -25,7 +25,7 @@ export default async function InterviewPrepPlanPage({ params }: Props) {
   return (
     <div className="page-container-sm">
       <Breadcrumb
-        items={[{ href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" }, { label: plan.job_title }]}
+        items={[{ href: ROUTES.INTERVIEW_PREP, label: "Interview prep" }, { label: plan.job_title }]}
       />
       <div className="flex flex-col gap-1 mb-6">
         <h1 className="page-title">{plan.job_title}</h1>

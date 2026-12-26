@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -57,13 +58,19 @@ func RateLimitPaths(rdb *redis.Client, rules []PathLimit) func(http.Handler) htt
 	}
 }
 
+type skipUserLimitKey struct{}
+
+func WithoutUserRateLimit(ctx context.Context) context.Context {
+	return context.WithValue(ctx, skipUserLimitKey{}, true)
+}
+
 func RateLimitUser(rdb *redis.Client, max int, window time.Duration) func(http.Handler) http.Handler {
 	limiter := ratelimit.New(rdb)
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims, ok := auth.GetClaims(r.Context())
-			if !ok {
+			if !ok || r.Context().Value(skipUserLimitKey{}) != nil {
 				next.ServeHTTP(w, r)
 				return
 			}

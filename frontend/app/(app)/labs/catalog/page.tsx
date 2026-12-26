@@ -67,7 +67,7 @@ export default async function LabCatalogPage({ searchParams }: PageProps) {
           >
             <div className="flex flex-col gap-0.5">
               <h2 className="subsection-title" id={`group-${group.id}`}>
-                {group.label}
+                {group.label}{" "}
                 <span className="ms-2 text-sm font-normal text-muted-foreground">
                   {groupEntries.filter((e) => e.status === "completed").length} of{" "}
                   {groupEntries.length} passed

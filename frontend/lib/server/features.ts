@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { BackendUnavailableError } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 import { type Feature, type LockedFeatureInfo } from "@/lib/features";
 import ROUTES from "@/lib/routes";
@@ -10,10 +11,12 @@ export interface FeatureConfig {
   lockedInfo:   Partial<Record<Feature, LockedFeatureInfo>>;
 }
 
-const EMPTY_CONFIG: FeatureConfig = { orgFeatures: [], entitlements: [], lockedInfo: {} };
+export const EMPTY_CONFIG: FeatureConfig = { orgFeatures: [], entitlements: [], lockedInfo: {} };
 
 export const getFeatureConfig = cache(async (): Promise<FeatureConfig> => {
-  return (await getBootstrap()).features ?? EMPTY_CONFIG;
+  const { features, unavailable } = await getBootstrap();
+  if (unavailable) throw new BackendUnavailableError("features unavailable");
+  return features ?? EMPTY_CONFIG;
 });
 
 function featureUnavailable(feature: Feature): never {

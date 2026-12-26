@@ -8,6 +8,7 @@ import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { courseDurationLabel } from "@/lib/courses/tracker";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
+import { humanizeKey } from "@/lib/humanize";
 import ROUTES from "@/lib/routes";
 import { getI18n } from "@/lib/server/i18n";
 
@@ -16,12 +17,6 @@ interface CourseHeaderProps {
   currency: string;
   actions?: ReactNode;
 }
-
-const DIFFICULTY_TEXT_CLASS: Record<string, string> = {
-  beginner: "text-success",
-  intermediate: "text-warning",
-  advanced: "text-destructive",
-};
 
 export async function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
   const { t, text, plural, intlLocale } = await getI18n();
@@ -49,13 +44,13 @@ export async function CourseHeader({ course, currency, actions }: CourseHeaderPr
 
       <div className="flex flex-wrap items-center gap-2 py-1">
         {!course.is_enrolled && <MetaChip>{course.is_free ? t("Free") : formatMoney(course.price_cents, currency, intlLocale)}</MetaChip>}
-        <MetaChip className={`capitalize ${DIFFICULTY_TEXT_CLASS[course.difficulty] ?? ""}`} icon={GraduationCap}>
+        <MetaChip className="capitalize" icon={GraduationCap}>
           {text(course.difficulty)}
         </MetaChip>
         <MetaChip icon={Clock}>{content}</MetaChip>
         {course.duration_days ? <MetaChip icon={CalendarDays}>{formatDays(course.duration_days, { plural })}</MetaChip> : null}
         {course.tags.map((tag) => (
-          <MetaChip key={tag}>{tag}</MetaChip>
+          <MetaChip key={tag}>{humanizeKey(tag)}</MetaChip>
         ))}
       </div>
 

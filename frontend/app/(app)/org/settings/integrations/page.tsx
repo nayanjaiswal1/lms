@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect, notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { GitlabInstallationManager, type GitlabInstallationStatus, type GitlabOrgConfig } from "@/components/settings/gitlab-installation-manager";
@@ -7,13 +7,13 @@ import { MeetingProvidersCard } from "@/components/settings/meeting-providers-ca
 import type { MeetingProvider } from "@/lib/meetings";
 import { getOrgAIConnectorConfig } from "@/lib/orgs/server";
 import { AIConnectorToggleForm } from "@/app/(app)/org/settings/integrations/ai-connector-toggle-form";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Integrations · Organization Settings",
+  title: "Integrations · Organization settings",
 };
 
 async function fetchGitlabOrgConfig(): Promise<GitlabOrgConfig> {
@@ -39,7 +39,7 @@ interface Props {
 export default async function OrgIntegrationsPage({ searchParams }: Props) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) {
-    notFound();
+    permissionDenied();
   }
 
   const orgId = await getCurrentOrgId();

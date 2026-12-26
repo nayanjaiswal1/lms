@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { LifeBuoy, MessageCircleQuestion } from "lucide-react";
 
 import { MentorTicketQueue } from "@/components/mentoring/mentor-ticket-queue";
 import { SupportQueue } from "@/components/tickets/support-queue";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
@@ -34,14 +33,14 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
       ? { key: KIND.SUPPORT, label: "Support", Icon: LifeBuoy, href: ROUTES.SUPPORT_QUEUE }
       : null,
   ].filter((k) => k !== null);
-  if (kinds.length === 0) notFound();
+  if (kinds.length === 0) permissionDenied();
 
   const active = kinds.find((k) => k.key === params.kind) ?? kinds[0];
 
   return (
     <div className="page-container">
       <PageHeader
-        description={active.key === KIND.SUPPORT ? "Every support ticket raised across the org." : "Claim open tickets or manage the ones assigned to you."}
+        description={active.key === KIND.SUPPORT ? "Every support ticket in your organization." : "Claim open tickets or manage the ones assigned to you."}
         title="Tickets"
       >
         {kinds.length > 1 && (

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { CalendarDays, TrendingDown, Users } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -12,7 +11,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { trendDays, type DayStat } from "@/lib/orgs/reports";
 import { getEngagement } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 
 export const metadata: Metadata = {
   title: "Activity and revenue",
@@ -49,7 +48,7 @@ function ActiveChart({ days }: { days: DayStat[] }) {
 
 export default async function EngagementPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const [{ days: rawDays }, myPerms] = await Promise.all([searchParams, getMyPermissions()]);
-  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) permissionDenied();
   const days = trendDays(rawDays);
   const report = await getEngagement(days);
   const average = report.days.reduce((n, d) => n + d.active_learners, 0) / Math.max(1, report.days.length);

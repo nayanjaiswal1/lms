@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Database, History } from "lucide-react";
 import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getOrgDataExports, getOrgRetention } from "@/lib/orgs/server";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { ExportPanel } from "@/app/(app)/org/settings/data/export-panel";
 import { RetentionForm } from "@/app/(app)/org/settings/data/retention-form";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Data & retention · Organization Settings",
+  title: "Data & retention · Organization settings",
 };
 
 export default async function OrgDataPage() {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) permissionDenied();
 
   const [exports, retention] = await Promise.all([getOrgDataExports(), getOrgRetention()]);
 
@@ -24,7 +23,7 @@ export default async function OrgDataPage() {
     <div className="space-y-6">
       <div className="card-base">
         <SectionHeader
-          description="Download your organization's members, groups, enrolments and progress, assessment results and authored content as a zip of CSV and JSON files. Each export is recorded in the audit log, and its download link expires after 3 days."
+          description="Download your organization's members, groups, enrollments and progress, assessment results and authored content as a zip of CSV and JSON files. Each export is recorded in the audit log, and its download link expires after 3 days."
           icon={Database}
           title="Export your data"
         />

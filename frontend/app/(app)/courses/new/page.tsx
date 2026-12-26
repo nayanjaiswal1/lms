@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata = { title: "New Course" };
+export const metadata = { title: "New course" };
 
 export default async function NewCoursePage() {
   await requireAnyPermission([PERMISSIONS.COURSES.CREATE]);

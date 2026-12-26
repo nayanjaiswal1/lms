@@ -1,5 +1,6 @@
 "use client";
 
+import { humanizeKey } from "@/lib/humanize";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -61,7 +62,7 @@ export function ItemHeader({ workspaceId, item }: ItemHeaderProps) {
           <span className="font-mono">{item.key}</span>
           <Badge variant="outline">{ITEM_TYPE_LABEL[item.type]}</Badge>
           <Badge variant={ITEM_STATUS_VARIANT[item.status]}>{ITEM_STATUS_LABEL[item.status]}</Badge>
-          <Badge variant={ITEM_PRIORITY_VARIANT[item.priority]}>{item.priority}</Badge>
+          <Badge variant={ITEM_PRIORITY_VARIANT[item.priority]}>{humanizeKey(item.priority)}</Badge>
           {item.severity && <Badge variant={BUG_SEVERITY_VARIANT[item.severity]}>{item.severity}</Badge>}
           {item.doc_status && <Badge variant="outline">doc: {item.doc_status.replace("_", " ")}</Badge>}
         </div>

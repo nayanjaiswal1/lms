@@ -1,7 +1,8 @@
 "use client";
 
+import { humanizeKey } from "@/lib/humanize";
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -15,19 +16,6 @@ import { useInfinitePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
 import type { Job, JobStatus } from "@/lib/jobs/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
-
-const STATUS_VARIANT: Record<
-  JobStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  pending:   "outline",
-  queued:    "secondary",
-  running:   "default",
-  success:   "secondary",
-  failed:    "destructive",
-  dead:      "destructive",
-  cancelled: "outline",
-};
 
 const PRIORITY_LABEL: Record<number, string> = {
   1: "Critical",
@@ -88,7 +76,7 @@ function StatusFilterPills({ current, orgId, handler }: {
             href={`${ROUTES.PLATFORM_JOBS}?${p.toString()}`}
             key={s}
           >
-            {s}
+            {humanizeKey(s)}
           </Link>
         );
       })}
@@ -158,7 +146,7 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                     )}
                   </td>
                   <td className="py-3 pe-4">
-                    <Badge variant={STATUS_VARIANT[job.status]}>{job.status}</Badge>
+                    <StatusBadge status={job.status} />
                   </td>
                   <td className="py-3 pe-4 text-muted-foreground">
                     {PRIORITY_LABEL[job.priority] ?? job.priority}

@@ -13,7 +13,7 @@ import { Step2Auth } from "@/app/org/setup/step-2-auth";
 import { Step3Plan } from "@/app/org/setup/step-3-plan";
 import { Step4Team } from "@/app/org/setup/step-4-team";
 
-export const metadata: Metadata = { title: "Organization Setup" };
+export const metadata: Metadata = { title: "Organization setup" };
 
 const STEPS = ["Identity", "Authentication", "Plan & Limits", "Team"] as const;
 

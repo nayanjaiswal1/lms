@@ -390,6 +390,15 @@ export async function updateBookingConfigAction(
   return result;
 }
 
+export async function deleteCreditPackAction(packId: string): Promise<ActionResult> {
+  const result = await apiAction("DELETE", `/api/session-booking/packs/${packId}`);
+  if (result.ok) {
+    revalidatePath(ROUTES.SESSION_BOOKING_SETTINGS);
+    revalidatePath(ROUTES.SESSION_CREDITS);
+  }
+  return result;
+}
+
 export async function saveCreditPackAction(payload: {
   id?: string;
   name: string;

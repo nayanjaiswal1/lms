@@ -19,8 +19,8 @@ import { getPublicPricingTiers, type PricingTier } from "@/lib/server/pricing";
 import { FEATURE_META, INTERFACE_OPTIONS, type Feature, type LockedFeatureInfo } from "@/lib/features";
 
 export const metadata: Metadata = {
-  title: "Billing & Plans",
-  description: "Your plan, entitlements, and usage.",
+  title: "Billing and plans",
+  description: "Your plan, what it includes, and your usage.",
 };
 
 interface BillingPageProps {
@@ -42,8 +42,8 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   return (
     <div>
       <header className="mb-6 space-y-1">
-        <h2 className="section-title text-foreground">Billing &amp; Plans</h2>
-        <p className="text-sm text-muted-foreground">Your plan, entitlements, and usage.</p>
+        <h2 className="section-title text-foreground">Billing and plans</h2>
+        <p className="text-sm text-muted-foreground">Your plan, what it includes, and your usage.</p>
       </header>
 
       {highlighted && (
@@ -193,9 +193,7 @@ function PlanCard({ tier, current, included, offers, subscribed }: PlanCardProps
         ))}
       </ul>
 
-      {current ? (
-        <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Your current plan</p>
-      ) : included ? (
+      {current ? null : included ? (
         <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Included in your plan</p>
       ) : sold ? (
         <SubscribeButton account="me" offers={offers} />
@@ -206,7 +204,7 @@ function PlanCard({ tier, current, included, offers, subscribed }: PlanCardProps
           <Link href={tier.cta_href}>{tier.cta_label}</Link>
         </Button>
       ) : (
-        <p className="mt-auto text-center text-sm text-muted-foreground">Not on sale yet. Nothing is charged until it is.</p>
+        <p className="mt-auto text-center text-sm text-muted-foreground">You won’t be charged.</p>
       )}
     </article>
   );

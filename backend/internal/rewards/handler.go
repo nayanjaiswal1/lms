@@ -188,7 +188,7 @@ func anonymiseGlobal(entries []LeaderboardEntry, callerID string, named map[stri
 			continue
 		}
 		learner, shown := named[entries[i].UserID]
-		entries[i].UserID = "anon-" + strconv.Itoa(entries[i].Rank)
+		entries[i].UserID = "anon-" + strconv.Itoa(i+1)
 		if shown {
 			entries[i].Name = learner.Name
 			entries[i].ProfileSlug = learner.Slug

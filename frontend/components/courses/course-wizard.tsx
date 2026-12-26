@@ -52,7 +52,7 @@ const TABS: { id: WizardTab; label: string }[] = [
   { id: "structure", label: "Structure" },
   { id: "content",   label: "Content"   },
   { id: "settings",  label: "Settings"  },
-  { id: "final-test", label: "Final Test" },
+  { id: "final-test", label: "Final test" },
 ];
 
 export function CourseWizard({ course, finalTest, certificateRule }: Props) {
@@ -147,8 +147,8 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
 
     const updateRes = await updateCourseAction(courseId, existing.slug, {
       title:       wiz.draft.info.title.trim(),
-      description: wiz.draft.info.description.trim() || undefined,
-      cover_url:   coverUrl || undefined,
+      description: wiz.draft.info.description.trim() || null,
+      cover_url:   coverUrl || null,
       difficulty:  wiz.draft.info.difficulty,
       tags:        wiz.draft.info.tags,
       is_free:     wiz.draft.info.is_free,
@@ -243,7 +243,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
       if (!reorderRes.ok) throw new Error(reorderRes.error ?? "Failed to save section order.");
     }
 
-    return { id: courseId, slug: existing.slug };
+    return { id: courseId, slug: updateRes.data?.slug ?? existing.slug };
   }
 
   const totalModules = wiz.draft.sections.reduce((n, s) => n + s.modules.length, 0);
@@ -312,6 +312,7 @@ export function CourseWizard({ course, finalTest, certificateRule }: Props) {
             disableCodeRun={wiz.draft.info.disable_code_run}
             disableDraft={course?.status === "published"}
             disableKnowledgeCheck={wiz.draft.info.disable_knowledge_check}
+            existing={Boolean(course)}
             status={wiz.draft.status}
             onChange={wiz.setStatus}
             onDisableCodeRunChange={(v) => wiz.setInfo({ disable_code_run: v })}

@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import { OpenTab } from "@/components/learning/notebook/open-tab";
@@ -6,7 +7,6 @@ import ROUTES from "@/lib/routes";
 import { PointList } from "@/components/learning/notebook/point-list";
 import { ConceptRail } from "@/components/learning/notebook/concept-rail";
 import { SectionEditor } from "@/components/learning/notebook/section-editor";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { getConcept, getNotebookPrefs } from "@/lib/server/concepts";
 import { routeParam } from "@/lib/learning/notebook";
 import { requireAccess } from "@/lib/server/features";
@@ -29,7 +29,7 @@ export default async function ConceptPage({ params }: { params: Promise<{ subjec
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="page-title">{detail.label || detail.concept}</h2>
-            <Badge variant="outline">{detail.status}</Badge>
+            <StatusBadge status={detail.status} />
           </div>
           <p className="page-description">{detail.subject}</p>
         </div>

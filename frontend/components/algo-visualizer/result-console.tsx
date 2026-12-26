@@ -4,10 +4,11 @@ import { formatValue } from "@/lib/algo-visualizer/core/format";
 import type { StackFrame } from "@/lib/algo-visualizer/core/call-stack";
 import type { OpCounts } from "@/lib/algo-visualizer/core/types";
 import type { Sample } from "@/lib/algo-visualizer/samples";
+import { humanizeKey } from "@/lib/humanize";
 import { cn } from "@/lib/utils";
 import { CallStackList } from "./call-stack-list";
 
-type RunStatus = "idle" | "edited" | "error" | "finished";
+type RunStatus = "idle" | "edited" | "error" | "ready" | "finished";
 
 const STATUS: Record<
   RunStatus,
@@ -19,15 +20,16 @@ const STATUS: Record<
     Icon: Circle,
   },
   edited: {
-    label: "Edited — run to refresh",
+    label: "Edited, run to refresh",
     tone: "text-warning",
     Icon: PencilLine,
   },
   error: {
-    label: "Runtime Error",
+    label: "Runtime error",
     tone: "text-destructive",
     Icon: AlertTriangle,
   },
+  ready: { label: "Ready to play", tone: "text-terminal-muted-foreground", Icon: Circle },
   finished: { label: "Finished", tone: "text-success", Icon: CheckCircle2 },
 };
 
@@ -35,6 +37,7 @@ interface ResultConsoleProps {
   error: string | null;
   dirty: boolean;
   total: number;
+  atEnd: boolean;
   linesRun: number;
   lines: string[];
   printed: number;
@@ -74,6 +77,7 @@ export function ResultConsole({
   error,
   dirty,
   total,
+  atEnd,
   linesRun,
   lines,
   printed,
@@ -88,7 +92,9 @@ export function ResultConsole({
       ? "edited"
       : total === 0
         ? "idle"
-        : "finished";
+        : atEnd
+          ? "finished"
+          : "ready";
   const { label, tone, Icon } = STATUS[status];
   const stats = [
     ["Lines run", String(linesRun)],
@@ -125,12 +131,11 @@ export function ResultConsole({
         </dl>
         {sample && (
           <>
-            <span className="shrink-0 rounded-pill border border-terminal-border bg-terminal-chrome px-2 py-0.5 font-semibold uppercase tracking-wider text-terminal-foreground">
-              {sample.tag}
+            <span className="shrink-0 rounded-pill border border-terminal-border bg-terminal-chrome px-2 py-0.5 font-medium text-terminal-foreground">
+              {humanizeKey(sample.tag.toLowerCase())}
             </span>
             <p
-              className="min-w-0 flex-1 truncate text-terminal-muted-foreground"
-              title={sample.description}
+              className="min-w-48 flex-1 whitespace-normal text-terminal-muted-foreground"
             >
               {sample.description}
             </p>

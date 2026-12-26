@@ -14,7 +14,7 @@ import { LEARN_HUB_GROUPS, useSearchablePages, useVisibleNavGroups, type NavGrou
 import { buildNavStrip, type StripMenu } from "@/lib/nav-strip";
 import { platformGroupsFor } from "@/lib/platform-nav";
 import { isPlatformStaff } from "@/lib/platform";
-import ROUTES from "@/lib/routes";
+import ROUTES, { isCourseEditRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import { useI18n } from "@/lib/i18n/context";
@@ -31,7 +31,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
   const { pinned, menus, links, learn } = buildNavStrip({ main, learn: learnSections, platform });
   usePageVisitTracker(pathname, allItems.map((i) => i.href));
 
-  const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
+  const onPath = (item: Item) => !(item.href === ROUTES.COURSES && isCourseEditRoute(pathname)) && (item.exact ? pathname === item.href : pathname.startsWith(item.href));
   const pinnedHrefs = new Set(pinned.map((i) => i.href));
   const menuCurrent = (menu: StripMenu) => menu.sections.some((s) => s.items.some((i) => !pinnedHrefs.has(i.href) && onPath(i)));
   const pill = (item: Item) => (
@@ -56,7 +56,6 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
       {!vscode && (
       <nav aria-label={t("Main navigation")} className="shrink-0">
         <ul className="flex items-center gap-1">
-          {/* The logo opens the dashboard, so it needs no pill. */}
           {pinned.filter((i) => i.href !== ROUTES.DASHBOARD).map(pill)}
           {menus.map((menu) => (
             <li key={menu.label}>
@@ -73,7 +72,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
           <TopNavDropdown current={false} label="Menu" onPath={onPath} sections={[{ label: "Go to", items: [...pinned, ...links] }, ...menus.flatMap((m) => m.sections)]} />
         </nav>
       )}
-      <div className={cn("flex min-w-0 justify-center", vscode && "w-[min(40vw,36rem)]")}>
+      <div className={cn("flex min-w-0", vscode ? "justify-center" : "justify-end", vscode && "w-[min(40vw,36rem)]")}>
         <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} vscode={vscode} />
       </div>
       <div className="flex min-w-0 items-center justify-end gap-3">

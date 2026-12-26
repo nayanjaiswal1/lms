@@ -6,7 +6,7 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { JournalEntryForm } from "@/components/journal/journal-entry-form";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Edit Entry" };
+export const metadata: Metadata = { title: "Edit entry" };
 
 interface EditJournalEntryPageProps {
   params: Promise<{ id: string }>;
@@ -19,7 +19,7 @@ export default async function EditJournalEntryPage({ params }: EditJournalEntryP
   return (
     <div className="page-container-sm">
       <Breadcrumb items={[{ label: "Learning Journal", href: ROUTES.JOURNAL }, { label: "Edit" }]} />
-      <PageHeader title="Edit Entry" />
+      <PageHeader title="Edit entry" />
 
       <JournalEntryForm categories={categories} entry={entry} />
     </div>

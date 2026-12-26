@@ -6,7 +6,7 @@ import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getOrgUsage } from "@/lib/orgs/server";
 import { usagePercent, USAGE_LABELS } from "@/lib/orgs/usage";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { CheckoutNotice } from "@/components/subscriptions/checkout-notice";
 import { OrgPlans } from "@/components/subscriptions/org-plans";
 import { SubscriptionPanel } from "@/components/subscriptions/subscription-panel";
@@ -17,12 +17,12 @@ import { formatBytes } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Usage · Organization Settings",
+  title: "Usage · Organization settings",
 };
 
 export default async function OrgUsagePage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) permissionDenied();
 
   const [usage, { subscription, offers }, { checkout }] = await Promise.all([getOrgUsage(), getSubscription("org"), searchParams]);
   if (!usage) notFound();

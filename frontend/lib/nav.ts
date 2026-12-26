@@ -88,6 +88,11 @@ export const SETTINGS_NAV: NavGroup[] = [
       { label: "Security",     href: ROUTES.SETTINGS_SECURITY,     icon: Shield, exact: true },
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },
+    ],
+  },
+  {
+    label: "Payments",
+    items: [
       { label: "Billing",      href: ROUTES.BILLING,               icon: CreditCard, exact: true, publicReason: "every signed-in user sees their own plan, entitlements and usage" },
       { label: "Invoices",     href: ROUTES.INVOICES,              icon: FileText, publicReason: "every signed-in user sees only their own invoices, gifts and billing address" },
       { label: "Earnings",     href: ROUTES.EARNINGS,              icon: TicketPercent, exact: true, publicReason: "every signed-in user sees only their own referral and course earnings" },
@@ -138,7 +143,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   assessments: {
     label:               "Assessments",
-    description:         "Quizzes and tests to check your level",
+    description:         "Tests you can take, and your results",
     href:                ROUTES.ASSESSMENTS,
     icon:                ClipboardCheck,
     feature:             FEATURES.ASSESSMENTS,
@@ -172,7 +177,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     hub:   () => LEARN_HUB_GROUPS,
   },
   teach_hub: {
-    label:              "Instructor",
+    label:              "Teaching home",
     href:               ROUTES.TEACH,
     icon:               Presentation,
     requiredPermission: [...ACCESS.TEACH_HUB],
@@ -342,7 +347,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   workspaces: {
     label:              "Workspaces",
-    description:         "Boards and lists for your projects",
+    description:         "Team projects: briefs, boards and deadlines",
     href:               ROUTES.WORKSPACES,
     icon:               Briefcase,
     requiredPermission: PERMISSIONS.PROJECTS.VIEW,
@@ -493,6 +498,13 @@ export function filterNavGroups(
         ),
     }))
     .filter((group) => group.items.length > 0);
+}
+
+export function drawerGroups(main: NavGroup[], learn: NavGroup[]): NavGroup[] {
+  const seen = new Set<string>(learn.length > 0 ? [ROUTES.LEARN] : []);
+  return [...main.slice(0, 1), ...learn, ...main.slice(1)]
+    .map((g) => ({ ...g, items: g.items.filter((i) => !seen.has(i.href) && seen.add(i.href)) }))
+    .filter((g) => g.items.length > 0);
 }
 
 export function withPlatformGroups(

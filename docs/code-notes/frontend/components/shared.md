@@ -501,3 +501,10 @@ of the list above it and jumps when it loads. `narrow` matches `.page-container-
 
 For a segment whose `layout.tsx` already draws the page frame, title and tabs. A `loading.tsx` inside such a layout must not use
 `.page-container` or a page title again: that indents the content twice and it jumps when the page arrives.
+
+## status-badge.tsx
+
+### `export function StatusBadge`
+
+One place that maps a status word to its colour and readable label, used by tables, tickets, orders and jobs. Add a new
+status here, not as a per-page variant map.

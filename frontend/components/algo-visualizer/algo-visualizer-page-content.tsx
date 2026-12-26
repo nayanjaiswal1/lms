@@ -183,6 +183,7 @@ export function AlgoVisualizerPageContent() {
             locals={currentStep?.locals ?? {}}
             ops={currentStep?.ops ?? NO_OPS}
             stack={callStackAt(state.steps, state.currentIndex)}
+            atEnd={state.currentIndex >= state.steps.length - 1}
             total={state.steps.length}
           />
         }

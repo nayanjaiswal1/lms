@@ -15,7 +15,7 @@ export function RevenueFilters() {
     <div className="flex flex-col gap-3 sm:flex-row">
       <Select onValueChange={(v) => void setBy(v as (typeof BY)[number])} value={by}>
         <SelectTrigger aria-label="Group by" className="w-full sm:w-40">
-          <SelectValue />
+          <SelectValue>{REVENUE_GRANULARITY_OPTIONS.find((o) => o.value === by)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {REVENUE_GRANULARITY_OPTIONS.map((o) => (
@@ -25,7 +25,7 @@ export function RevenueFilters() {
       </Select>
       <Select onValueChange={(v) => void setDays(v)} value={days}>
         <SelectTrigger aria-label="Range" className="w-full sm:w-48">
-          <SelectValue />
+          <SelectValue>{REVENUE_RANGE_OPTIONS.find((o) => o.value === days)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {REVENUE_RANGE_OPTIONS.map((o) => (

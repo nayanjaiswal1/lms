@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { Metadata } from "next";
 import { nullIfMissing } from "@/lib/server/api";
 import { notFound } from "next/navigation";
@@ -11,22 +12,9 @@ import {
   cancelJobAction,
 } from "@/app/platform/jobs/actions";
 import ROUTES from "@/lib/routes";
-import type { JobStatus, JobRun } from "@/lib/jobs/types";
+import type { JobRun } from "@/lib/jobs/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
-
-const STATUS_VARIANT: Record<
-  JobStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  pending:   "outline",
-  queued:    "secondary",
-  running:   "default",
-  success:   "secondary",
-  failed:    "destructive",
-  dead:      "destructive",
-  cancelled: "outline",
-};
 
 const PRIORITY_LABEL: Record<number, string> = {
   1: "Critical",
@@ -74,7 +62,7 @@ export default async function PlatformJobDetailPage({ params }: PageProps) {
       <PageHeader
         badge={
           <>
-            <Badge variant={STATUS_VARIANT[job.status]}>{job.status}</Badge>
+            <StatusBadge status={job.status} />
             {job.job_type === "cron" && <Badge variant="outline">cron</Badge>}
           </>
         }

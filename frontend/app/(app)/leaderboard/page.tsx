@@ -2,8 +2,8 @@ import { requireAnyPermission } from "@/lib/server/permissions";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Trophy } from "lucide-react";
 
+import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { LeaderboardTable } from "@/components/rewards/leaderboard-table";
 import { ScopeTabs } from "@/components/rewards/scope-tabs";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
@@ -62,12 +62,12 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
 
   const tabs = [
     { scope: "global" as LeaderboardScope, label: "Global" },
-    { scope: "org" as LeaderboardScope, label: "My Org" },
+    { scope: "org" as LeaderboardScope, label: "My organization" },
     ...(activeGroup
       ? [{ scope: "group" as LeaderboardScope, label: activeGroup.name, scopeId: activeGroup.id }]
       : []),
     ...(scopeId && scope === "course"
-      ? [{ scope: "course" as LeaderboardScope, label: "This Course", scopeId }]
+      ? [{ scope: "course" as LeaderboardScope, label: "This course", scopeId }]
       : []),
     ...(scopeId && scope === "feature" && featureType === "problems"
       ? [{ scope: "feature" as LeaderboardScope, label: "Problems", scopeId, featureType: "problems" }]
@@ -79,46 +79,24 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
 
   return (
     <div className="page-container">
-      <div className="mb-8 flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-            <Trophy aria-hidden className="h-5 w-5 text-primary" />
-          </span>
-          <h1>Leaderboard</h1>
-        </div>
-        <p className="text-muted-foreground">
-          Rankings update in real time as learners earn XP.
-        </p>
-      </div>
+      <PageHeader description="XP you and other learners have earned." title="Leaderboard" />
 
       {myRankData && myRankData.rank > 0 && (
-        <div className="mb-6 flex items-center gap-4 rounded-xl border border-border bg-primary/10 px-5 py-4">
-          <div className="flex flex-col">
-            <p className="text-xs text-muted-foreground">Your rank</p>
-            <p className="text-2xl font-bold tabular-nums text-primary">#{myRankData.rank}</p>
-          </div>
-          <div className="h-8 w-px bg-border" />
-          <div className="flex flex-col">
-            <p className="text-xs text-muted-foreground">Your XP</p>
-            <p className="text-2xl font-bold tabular-nums">{myRankData.xp.toLocaleString()}</p>
-          </div>
-        </div>
+        <p className="mb-6 text-sm text-muted-foreground">
+          Your rank is <span className="font-semibold tabular-nums text-foreground">#{myRankData.rank}</span> with{" "}
+          <span className="font-semibold tabular-nums text-foreground">{myRankData.xp.toLocaleString()} XP</span>.
+        </p>
       )}
 
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <ScopeTabs
           activeFeatureType={featureType}
           activeScope={scope}
           activeScopeId={scopeId}
           tabs={tabs}
         />
+        {periodScoped && <PeriodTabs active={period ?? "all"} />}
       </div>
-
-      {periodScoped && (
-        <div className="mb-6">
-          <PeriodTabs active={period ?? "all"} />
-        </div>
-      )}
 
       {groupTree.length > 0 && (
         <div className="card-base mb-6 p-4">

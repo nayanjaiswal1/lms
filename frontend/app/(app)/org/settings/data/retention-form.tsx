@@ -39,7 +39,7 @@ export function RetentionForm({ retention }: RetentionFormProps) {
       <form className="form-stack" onSubmit={form.handleSubmit(save)}>
         <FormSelectField
           control={form.control}
-          description="Activity (XP) and proctoring events older than this are deleted every night. Scores, pass/fail results, enrolments and progress are never deleted. Deleted history cannot be recovered, so export first if you need it."
+          description="Activity (XP) and proctoring events older than this are deleted every night. Scores, pass/fail results, enrollments and progress are never deleted. Deleted history cannot be recovered, so export first if you need it."
           label="Keep activity and attempt history for"
           name="history"
           options={retentionOptions(retention.history_days)}

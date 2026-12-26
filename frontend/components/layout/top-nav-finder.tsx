@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronRight, Search } from "lucide-react";
 import { FindToggles } from "@/components/layout/find-toggles";
 import { TopNavCrumbs } from "@/components/layout/top-nav-crumbs";
 import { findPageSearch } from "@/components/layout/top-bar";
@@ -50,37 +50,16 @@ const FIND_DEBOUNCE_MS = 150;
 const CATALOG_DEBOUNCE_MS = 300;
 const KEY_HINT = "Ctrl K";
 const CHIP_WIDTH = "4.25rem";
-const TIP_KEY = "finder-tip-seen";
-const noSubscribe = () => () => {};
-function tipSeen(): boolean {
-  try {
-    return window.localStorage.getItem(TIP_KEY) === "1";
-  } catch {
-    return true; // storage blocked: never nag
-  }
-}
 const isFinderShortcut = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
 export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumbs: showCrumbs = true }: TopNavFinderProps) {
-  const { t, text, rich } = useI18n();
+  const { t, text } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const trailCrumbs = useBreadcrumbTrail(pathname);
-  const crumbs = showCrumbs && trailCrumbs.length > 1 ? trailCrumbs : [];
+  const crumbs = showCrumbs && trailCrumbs.length > 1 ? trailCrumbs.slice(-2) : [];
   const [open, setOpen] = useState(false);
-  // First visit: point at the search bar once, since it reaches every page.
-  const seen = useSyncExternalStore(noSubscribe, tipSeen, () => true);
-  const [tipClosed, setTipClosed] = useState(false);
-  const showTip = !seen && !tipClosed && !open;
-  const closeTip = () => {
-    try {
-      window.localStorage.setItem(TIP_KEY, "1");
-    } catch {
-      // storage blocked: hides for this page view only
-    }
-    setTipClosed(true);
-  };
   const [{ query, picked, scope: loadedScope, level, trail, visits, found }, setSearch] = useState<SearchState>(EMPTY_SEARCH);
   const inputRef = useRef<HTMLInputElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -149,7 +128,6 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
 
   const onOpenChange = (next: boolean) => {
     if (next && document.querySelector('[role="alertdialog"], [role="dialog"][data-state="open"]')) return;
-    if (next && !seen && !tipClosed) closeTip();
     if (next && !open) {
       loadScope();
       loadVisits();
@@ -212,12 +190,12 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
   };
 
   const toggles = vscode && Boolean(pageSearch) && pathname === "/learning/subjects";
-  const placeholder = inside ? t("Search in {name}…", { name: inside.label }) : text(pageSearch?.placeholder ?? PLACEHOLDER);
+  const placeholder = inside ? t("Search in {name}…", { name: inside.label }) : text((open && pageSearch?.placeholder) || PLACEHOLDER);
 
   return (
     <Popover onOpenChange={onOpenChange} open={open}>
       <Command
-        className={cn("relative h-auto max-w-full overflow-visible bg-transparent", vscode ? "w-full" : "w-full lg:w-96 xl:w-120")}
+        className={cn("relative h-auto max-w-full overflow-visible bg-transparent", vscode ? "w-full" : "w-full lg:max-w-120")}
         onValueChange={(href) => setSearch((s) => ({ ...s, picked: href }))}
         shouldFilter={false}
         value={selected}
@@ -261,18 +239,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
                   {KEY_HINT}
                 </kbd>
               )}
-              <ChevronsUpDown aria-hidden className="h-4 w-4" />
             </span>
-            {showTip && (
-              <div className="absolute start-0 top-full z-modal mt-2 hidden w-72 items-center gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-raised lg:flex" role="note">
-                <span className="flex-1">
-                  {rich("Find any page here: click, or press {key}.", { key: <kbd className="kbd" key="key">{KEY_HINT}</kbd> })}
-                </span>
-                <Button onClick={closeTip} size="sm" variant="ghost">
-                  {t("Got it")}
-                </Button>
-              </div>
-            )}
           </div>
         </PopoverAnchor>
         <PopoverContent

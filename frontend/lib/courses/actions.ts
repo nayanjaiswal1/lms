@@ -136,8 +136,8 @@ export async function updateCourseAction(
   slug: string,
   input: {
     title: string;
-    description?: string;
-    cover_url?: string;
+    description: string | null;
+    cover_url: string | null;
     difficulty: string;
     tags: string[];
     is_free: boolean;
@@ -146,9 +146,11 @@ export async function updateCourseAction(
     disable_knowledge_check: boolean;
     ppp_enabled: boolean;
   },
-): Promise<ActionResult> {
+): Promise<ActionResult<{ slug: string }>> {
   const body: Record<string, unknown> = {
     title: input.title,
+    description: input.description,
+    cover_url: input.cover_url,
     difficulty: input.difficulty,
     tags: input.tags,
     is_free: input.is_free,
@@ -157,11 +159,10 @@ export async function updateCourseAction(
     ppp_enabled: input.ppp_enabled,
     price_cents: input.price_cents,
   };
-  if (input.description !== undefined) body.description = input.description;
-  if (input.cover_url !== undefined && input.cover_url !== "") body.cover_url = input.cover_url;
 
-  const result = await apiAction("PATCH", `/api/courses/${courseId}`, body);
+  const result = await apiAction<{ slug: string }>("PATCH", `/api/courses/${courseId}`, body);
   if (result.ok) {
+    if (result.data && result.data.slug !== slug) revalidatePath(ROUTES.courseEdit(result.data.slug));
     revalidatePath(ROUTES.courseEdit(slug));
     revalidatePath(ROUTES.COURSES);
     revalidatePath(ROUTES.course(slug));
@@ -243,6 +244,18 @@ export async function publishCourseAction(courseId: string): Promise<ActionResul
     revalidatePath("/courses/[slug]/edit", "page");
     revalidatePath(ROUTES.COURSES);
   }
+  return result;
+}
+
+export async function archiveCourseAction(courseId: string): Promise<ActionResult> {
+  const result = await apiAction("DELETE", `/api/courses/${courseId}`);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function restoreCourseAction(courseId: string): Promise<ActionResult> {
+  const result = await apiAction("POST", `/api/courses/${courseId}/restore`);
+  if (result.ok) revalidatePath("/", "layout");
   return result;
 }
 

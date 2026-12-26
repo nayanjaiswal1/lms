@@ -6,7 +6,7 @@ import { getSkillTrends } from "@/lib/assessments/server";
 import type { SkillTrend } from "@/lib/assessments/types";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Skill Trends" };
+export const metadata: Metadata = { title: "Skill trends" };
 
 export default async function InterviewSkillsPage() {
   const { skill_trends } = await getSkillTrends();
@@ -20,7 +20,7 @@ export default async function InterviewSkillsPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Skill Trends" />
+      <PageHeader title="Skill trends" />
 
       <div className="grid-stats mb-8">
         <StatCard label="Skills tracked" value={String(skill_trends.length)} />

@@ -29,15 +29,12 @@ export default async function WishlistPage() {
           </Link>
         </Button>
       </PageHeader>
-      {saved.length === 0 ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">{t("Nothing saved yet. Tap the heart on a course to add it.")}</p>
-      ) : (
-        <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${styles.grid}`}>
-          {saved.map((c) => (
-            <CourseCard course={c} key={c.id} wishlisted />
-          ))}
-        </div>
-      )}
+      <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${styles.grid}`}>
+        {saved.map((c) => (
+          <CourseCard course={c} key={c.id} wishlisted />
+        ))}
+      </div>
+      <p className={`py-16 text-center text-sm text-muted-foreground ${styles.empty}`}>{t("Nothing saved yet. Tap the heart on a course to add it.")}</p>
     </div>
   );
 }

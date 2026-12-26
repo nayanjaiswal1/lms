@@ -1,5 +1,7 @@
 "use client";
 
+import { humanizeKey } from "@/lib/humanize";
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
 import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
@@ -24,15 +26,6 @@ interface Props {
   assessments: Assessment[];
   targetGroups: Group[];
 }
-
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  draft: "outline",
-  published: "default",
-  scheduled: "secondary",
-  active: "default",
-  completed: "secondary",
-  archived: "destructive",
-};
 
 const STATUS_FILTERS = ["all", ...ASSESSMENT_STATUS_OPTIONS.map((o) => o.value)] as const;
 const STATUS_FILTER_LABEL: Record<string, string> = {
@@ -188,12 +181,12 @@ function AssessmentCard({ assessment: a, groups }: { assessment: Assessment; gro
               <Briefcase /> Hiring
             </Badge>
           )}
-          <Badge variant={STATUS_VARIANT[a.status] ?? "outline"}>{a.status}</Badge>
+          <StatusBadge status={a.status} />
           <AssessmentCardMenu assessment={a} groups={groups} />
         </div>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>{a.type}</span>
+        <span>{humanizeKey(a.type)}</span>
         <span>{a.question_count} questions</span>
         <span>{a.duration_minutes} min</span>
         <span>{a.total_points} pts</span>

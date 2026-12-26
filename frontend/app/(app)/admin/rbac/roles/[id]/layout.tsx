@@ -1,6 +1,5 @@
-import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { humanizeKey } from "@/lib/humanize";
 
@@ -17,7 +16,7 @@ export default async function RoleDetailLayout({
 }) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_PERMISSIONS)) {
-    notFound();
+    permissionDenied();
   }
 
   return children;

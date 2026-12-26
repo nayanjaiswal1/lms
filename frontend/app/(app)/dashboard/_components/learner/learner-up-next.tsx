@@ -77,7 +77,7 @@ async function WeekStrip({ week }: { week: WeekActivity }) {
         {week.streak > 1
           ? t("{count}-day streak. Keep it going today.", { count: week.streak })
           : week.streak === 1
-            ? t("1 day so far. Come back tomorrow to start a streak.")
+            ? t("1-day streak. Study again tomorrow to keep it going.")
             : t("Any lesson, review or problem counts toward today.")}
       </p>
     </div>
@@ -178,12 +178,12 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
               <h2 className="section-title text-balance break-words" id="learner-up-next">{hero.title}</h2>
             </div>
           </div>
-          <div className="mt-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-auto flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
             <Button asChild className="sm:w-auto">
               <StepLink step={hero}>{hero.cta}</StepLink>
             </Button>
             {rest.length > 0 && (
-              <ul aria-label={t("Then")} className="flex min-w-0 flex-col gap-1 text-sm sm:items-end">
+              <ul aria-label={t("Then")} className="flex min-w-0 flex-col gap-1 text-sm">
                 {rest.slice(0, THEN_LIMIT).map((s) => (
                   <li className="min-w-0 max-w-full truncate" key={s.key}>
                     <span className="text-muted-foreground">{t("Then")} </span>

@@ -156,7 +156,7 @@ export function EditCouponDialog({ coupon, courseOptions }: EditCouponDialogProp
               <p className="text-xs text-muted-foreground">Leave empty to apply to any paid course in the org.</p>
             </FormItem>
             <Button disabled={form.formState.isSubmitting} type="submit">
-              {form.formState.isSubmitting ? "Saving…" : "Save Changes"}
+              {form.formState.isSubmitting ? "Saving…" : "Save changes"}
             </Button>
           </form>
         </Form>

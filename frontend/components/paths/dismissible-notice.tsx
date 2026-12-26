@@ -63,16 +63,16 @@ export function DismissibleNotice({ notice, account, guestStorageKey: guestKey, 
   }
 
   return (
-    <div className={cn("relative", className)}>
-      {children}
+    <div className={cn("flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-4", className)}>
+      <div className="min-w-0 flex-1">{children}</div>
       <Button
         aria-label="Dismiss"
-        className="absolute -end-2 -top-2 h-6 w-6 rounded-full border border-border bg-background shadow-sm"
+        className="-me-2 -mt-2 shrink-0 text-muted-foreground"
         size="icon"
         variant="ghost"
         onClick={dismiss}
       >
-        <X aria-hidden className="h-3.5 w-3.5" />
+        <X aria-hidden className="h-4 w-4" />
       </Button>
     </div>
   );

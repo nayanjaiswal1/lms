@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTaxRates } from "@/lib/billing/server";
 import { TaxRates } from "./tax-rates";
 
-export const metadata: Metadata = { title: "Taxes" };
+export const metadata: Metadata = { title: "Taxes · Platform" };
 
 export default async function TaxesPage() {
   return (

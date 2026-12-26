@@ -325,27 +325,36 @@ func TestValidateRule(t *testing.T) {
 
 func TestValidateException(t *testing.T) {
 	start, end := 540, 720
+	now := time.Date(2026, 8, 3, 20, 0, 0, 0, time.UTC)
 	valid := AvailabilityException{OnDate: "2026-08-04", StartMinute: &start, EndMinute: &end, SlotMinutes: 30, Timezone: "UTC"}
-	if err := validateException(valid); err != nil {
+	if err := validateException(valid, now); err != nil {
 		t.Fatalf("valid exception rejected: %v", err)
 	}
 
 	wholeDayBlock := AvailabilityException{OnDate: "2026-08-04", IsBlocked: true, SlotMinutes: 30, Timezone: "UTC"}
-	if err := validateException(wholeDayBlock); err != nil {
+	if err := validateException(wholeDayBlock, now); err != nil {
 		t.Errorf("whole-day block rejected: %v", err)
 	}
 
 	wholeDayOpen := AvailabilityException{OnDate: "2026-08-04", IsBlocked: false, SlotMinutes: 30, Timezone: "UTC"}
-	if err := validateException(wholeDayOpen); !errors.Is(err, ErrInvalid) {
+	if err := validateException(wholeDayOpen, now); !errors.Is(err, ErrInvalid) {
 		t.Error("whole-day opening accepted, want ErrInvalid")
 	}
 
 	onlyStart := AvailabilityException{OnDate: "2026-08-04", StartMinute: &start, IsBlocked: true, SlotMinutes: 30, Timezone: "UTC"}
-	if err := validateException(onlyStart); !errors.Is(err, ErrInvalid) {
+	if err := validateException(onlyStart, now); !errors.Is(err, ErrInvalid) {
 		t.Error("half-specified window accepted, want ErrInvalid")
 	}
+	past := AvailabilityException{OnDate: "2020-01-01", IsBlocked: true, SlotMinutes: 30, Timezone: "UTC"}
+	if err := validateException(past, now); !errors.Is(err, ErrInvalid) {
+		t.Error("past date accepted, want ErrInvalid")
+	}
+	todayInKolkata := AvailabilityException{OnDate: "2026-08-04", IsBlocked: true, SlotMinutes: 30, Timezone: "Asia/Kolkata"}
+	if err := validateException(todayInKolkata, now); err != nil {
+		t.Errorf("today in the mentor's timezone rejected: %v", err)
+	}
 	badDate := AvailabilityException{OnDate: "04-08-2026", IsBlocked: true, SlotMinutes: 30, Timezone: "UTC"}
-	if err := validateException(badDate); !errors.Is(err, ErrInvalid) {
+	if err := validateException(badDate, now); !errors.Is(err, ErrInvalid) {
 		t.Error("malformed date accepted, want ErrInvalid")
 	}
 }

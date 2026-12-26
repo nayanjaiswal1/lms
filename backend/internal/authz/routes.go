@@ -33,6 +33,9 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			Delete("/roles/{roleID}", h.HandleDisableRole)
 
 		r.With(RequirePermission(h.svc, "admin.manage_roles")).
+			Delete("/roles/{roleID}/permanent", h.HandleDeleteRole)
+
+		r.With(RequirePermission(h.svc, "admin.manage_roles")).
 			Post("/roles/{roleID}/enable", h.HandleEnableRole)
 
 		r.With(RequireAnyPermission(h.svc,

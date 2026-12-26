@@ -1,9 +1,9 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { ProjectAssignment } from "@/lib/workspace/project-types";
 import ROUTES from "@/lib/routes";
@@ -11,12 +11,6 @@ import ROUTES from "@/lib/routes";
 interface Props {
   assignments: ProjectAssignment[];
 }
-
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  draft:    "outline",
-  active:   "default",
-  archived: "secondary",
-};
 
 const STATUS_FILTERS = ["all", "draft", "active", "archived"] as const;
 const STATUS_FILTER_LABEL: Record<(typeof STATUS_FILTERS)[number], string> = {
@@ -57,7 +51,7 @@ export function AssignmentList({ assignments }: Props) {
             <Link className="card-interactive flex flex-col gap-3" href={ROUTES.projectTab(a.group_id, a.id, "teams")} key={a.id}>
               <div className="flex items-start justify-between gap-2">
                 <span className="text-base font-semibold">{a.title}</span>
-                <Badge variant={STATUS_VARIANT[a.status] ?? "outline"}>{a.status}</Badge>
+                <StatusBadge status={a.status} />
               </div>
               {a.description && <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>}
               <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">

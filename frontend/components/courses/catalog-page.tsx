@@ -166,14 +166,14 @@ async function CourseGrid({
     <>
       <p
         aria-live="polite"
-        className="mb-4 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground"
+        className="mb-4 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground"
       >
         <span>
           {plural({ one: "{count} course", other: "{count} courses" }, merged.length)}
           {filters.q && ` ${t("for “{query}”", { query: filters.q })}`}
         </span>
         {catalogSplit(merged, t).map((part) => (
-          <span key={part}>{part}</span>
+          <span key={part}>· {part}</span>
         ))}
         {filtered && (
           <Link className="text-primary hover:underline" href={basePath}>

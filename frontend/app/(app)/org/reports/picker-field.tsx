@@ -17,7 +17,7 @@ export function PickerField({ label, options, value, onChange }: PickerFieldProp
       <span className="text-xs text-muted-foreground">{label}</span>
       <Select onValueChange={(v) => onChange(v === ALL ? null : v)} value={value ?? ALL}>
         <SelectTrigger aria-label={label}>
-          <SelectValue />
+          <SelectValue>{options.find((o) => o.id === value)?.label ?? "All"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>All</SelectItem>

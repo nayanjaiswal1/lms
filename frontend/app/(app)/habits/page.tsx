@@ -5,6 +5,7 @@ import { Compass } from "lucide-react";
 import { HabitBoard } from "@/components/habits/habit-board";
 import { HabitExportButton } from "@/components/habits/habit-export-button";
 import { HabitViewSwitch } from "@/components/habits/habit-view-switch";
+import { viewerTimeZone } from "@/lib/server/auth";
 import { getHabitMonth } from "@/lib/server/habits";
 import ROUTES from "@/lib/routes";
 import { AccessGate } from "@/components/shared/access-gate";
@@ -13,11 +14,6 @@ import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Habit tracker" };
 
-function currentMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
 interface HabitsPageProps {
   searchParams: Promise<{ month?: string }>;
 }
@@ -25,29 +21,31 @@ interface HabitsPageProps {
 export default async function HabitsPage({ searchParams }: HabitsPageProps) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
   const { month: monthParam } = await searchParams;
-  const month = monthParam ?? currentMonth();
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: await viewerTimeZone() });
+  const month = monthParam ?? today.slice(0, 7);
   const view = await getHabitMonth(month);
 
   return (
-    <div className="page-container relative">
-        <div className="absolute end-4 top-4 z-raised flex items-center gap-2 print:hidden sm:end-6 sm:top-6">
-          <HabitExportButton />
-          <HabitViewSwitch />
-          <AccessGate feature={FEATURES.WHAT_NOW} mode="hide">
-            <Link
-              aria-label="Open What Now?"
-              className="touch-target rounded-full border border-border bg-background text-foreground shadow-card transition-colors duration-fast ease-smooth hover:bg-accent"
-              href={ROUTES.NOW}
-              title="Open What Now?"
-            >
-              <Compass aria-hidden className="h-5 w-5" />
-            </Link>
-          </AccessGate>
-        </div>
+    <div className="page-container">
         <div className="print:hidden">
-          <PageHeader title="Habit tracker" />
+          <PageHeader title="Habit tracker">
+            <div className="flex items-center gap-2">
+              <HabitExportButton />
+              <HabitViewSwitch />
+              <AccessGate feature={FEATURES.WHAT_NOW} mode="hide">
+                <Link
+                  aria-label="Open What Now?"
+                  className="touch-target rounded-full border border-border bg-background text-foreground shadow-card transition-colors duration-fast ease-smooth hover:bg-accent"
+                  href={ROUTES.NOW}
+                  title="Open What Now?"
+                >
+                  <Compass aria-hidden className="h-5 w-5" />
+                </Link>
+              </AccessGate>
+            </div>
+          </PageHeader>
         </div>
-        <HabitBoard initialCompletions={view.completions} initialHabits={view.habits} key={month} month={month} />
+        <HabitBoard initialCompletions={view.completions} initialHabits={view.habits} key={month} month={month} today={today} />
     </div>
   );
 }

@@ -32,7 +32,7 @@ a sandboxed container over WebSocket; anonymous visitors can't start one.
 
 ## ide-lab-demo.tsx
 
-### `export function IdeLabDemo({ nonce }: IdeLabDemoProps) {`
+### `export function IdeLabDemo() {`
 
 VS Code-style workbench: explorer, tabbed Monaco editor, live preview and a
 terminal panel. The real debug labs embed openvscode-server in a container;
@@ -62,9 +62,11 @@ JS expression evaluating to one boolean per lab task.
 
 Bumped on every Run to force a fresh iframe.
 
-### `nonce: string;`
+### `const nonce = useSyncExternalStore(neverChanges, documentNonce, () => "");`
 
-The page's CSP nonce — srcdoc iframes inherit the parent policy.
+The preview iframe inherits the CSP of the document the browser loaded, so its inline script needs that document's nonce.
+After a client-side navigation the server's latest nonce belongs to a different response, which blocked the preview; the nonce is
+read from the live document instead, and nothing renders until it is known.
 
 ### `function safe(source: string): string {`
 

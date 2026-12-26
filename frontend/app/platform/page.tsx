@@ -4,6 +4,7 @@ import { Activity, Briefcase, Building2, DatabaseBackup, FlaskConical, GitPullRe
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
 import { formatMoney } from "@nayanjaiswal1/kit/lib/money";
+import { formatDateTime } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
 import { getLabEconomics } from "@/lib/server/lab-economics";
 import { getPlatformOverview } from "@/lib/server/platform-overview";
@@ -27,11 +28,11 @@ export default async function PlatformOverviewPage() {
 
   return (
     <div className="page-container">
-      <PageHeader description="What is waiting for platform staff, and how the platform is doing across every org." title="Platform overview" />
+      <PageHeader description="What needs staff attention, and how the platform is doing across all organizations." title="Platform overview" />
 
       <h2 className="subsection-title mt-6">Waiting for staff</h2>
       <div className="mt-2 grid-stats">
-        <StatCard highlighted={q.open_tickets > 0} href={ROUTES.PLATFORM_QUEUE_TICKETS} icon={LifeBuoy} label="Open tickets" unit="support, all orgs" value={count(q.open_tickets)} />
+        <StatCard highlighted={q.open_tickets > 0} href={ROUTES.PLATFORM_QUEUE_TICKETS} icon={LifeBuoy} label="Open tickets" unit="all organizations" value={count(q.open_tickets)} />
         <StatCard highlighted={q.open_content_reports > 0} href={ROUTES.PLATFORM_QUEUE_REPORTS} icon={Flag} label="Content reports" unit="pending or in review" value={count(q.open_content_reports)} />
         <StatCard highlighted={q.pending_access_requests > 0} href={ROUTES.PLATFORM_ACCESS_REQUESTS} icon={UserPlus} label="Access requests" unit="pending" value={count(q.pending_access_requests)} />
         <StatCard highlighted={q.pending_change_requests > 0} href={ROUTES.PLATFORM_CHANGE_REQUESTS} icon={GitPullRequest} label="Change requests" unit="pending" value={count(q.pending_change_requests)} />
@@ -40,8 +41,8 @@ export default async function PlatformOverviewPage() {
       <h2 className="subsection-title mt-8">Growth</h2>
       <div className="mt-2 grid-stats">
         <StatCard icon={Users} label="Signups" unit={`last 7 days · ${count(g.signups_30d)} in 30`} value={count(g.signups_7d)} />
-        <StatCard icon={Activity} label="Active users" unit={`any role, every org · last 7 days · ${count(g.active_users_1d)} today · ${count(g.active_users_30d)} in 30`} value={count(g.active_users_7d)} />
-        <StatCard icon={Building2} label="Active orgs" unit="status active" value={count(g.active_orgs)} />
+        <StatCard icon={Activity} label="Active users" unit={`last 7 days · ${count(g.active_users_30d)} in 30`} value={count(g.active_users_7d)} />
+        <StatCard icon={Building2} label="Active organizations" unit="right now" value={count(g.active_orgs)} />
         <StatCard
           href={ROUTES.PLATFORM_LAB_ECONOMICS}
           icon={FlaskConical}
@@ -56,8 +57,8 @@ export default async function PlatformOverviewPage() {
           <h2 className="subsection-title mt-8">Operations</h2>
           <div className="mt-2 grid-stats">
             <StatCard highlighted={ops.failed_jobs_24h > 0} href={`${ROUTES.PLATFORM_JOBS}?status=dead`} icon={Briefcase} label="Failed or dead jobs" unit="last 24 hours, all organizations" value={count(ops.failed_jobs_24h)} />
-            <StatCard icon={DatabaseBackup} label="Last backup" unit={ops.last_backup_at ? new Date(ops.last_backup_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "no successful run recorded"} value={ago(ops.last_backup_at)} />
-            <StatCard icon={ShieldCheck} label="Last restore drill" unit={ops.last_restore_drill_at ? new Date(ops.last_restore_drill_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "no successful run recorded"} value={ago(ops.last_restore_drill_at)} />
+            <StatCard icon={DatabaseBackup} label="Last backup" unit={ops.last_backup_at ? formatDateTime(ops.last_backup_at) : "no successful run recorded"} value={ago(ops.last_backup_at)} />
+            <StatCard icon={ShieldCheck} label="Last restore drill" unit={ops.last_restore_drill_at ? formatDateTime(ops.last_restore_drill_at) : "no successful run recorded"} value={ago(ops.last_restore_drill_at)} />
           </div>
         </>
       )}

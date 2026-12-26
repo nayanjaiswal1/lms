@@ -6,12 +6,13 @@ import { cn } from "@/lib/utils";
 interface GymPerformanceCardProps {
   habits: Habit[];
   month: string;
+  today: string;
   metadata: MetadataByKey;
 }
 
-export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCardProps) {
+export function GymPerformanceCard({ habits, month, today, metadata }: GymPerformanceCardProps) {
   const habit = habits.find((h) => h.type === "gym");
-  const entry = habit ? latestMetadataEntry(habit, month, metadata) : null;
+  const entry = habit ? latestMetadataEntry(habit, month, metadata, today) : null;
 
   return (
     <section className="rounded-lg border border-border p-6">

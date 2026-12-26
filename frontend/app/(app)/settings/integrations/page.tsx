@@ -14,6 +14,8 @@ interface GitlabStatusResponse {
   connection: GitlabConnectionStatus;
 }
 
+export const metadata = { title: "Integrations" };
+
 export default async function SettingsIntegrationsPage() {
   const canTrackPaths = (await getMyPermissions()).includes(PERMISSIONS.CONTENT.PATHS);
   const [connections, gitlabStatus, leetcode] = await Promise.all([

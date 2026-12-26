@@ -712,10 +712,6 @@ isNotFound checks whether an AdminService error describes a missing entity.
 
 isForbidden checks whether an AdminService error describes an authorization failure.
 
-### `func isValidationError`
-
-isValidationError checks whether an error is a user-input validation failure.
-
 ## handler_me.go
 
 ### `func (Handler) HandleGetMyPermissions`

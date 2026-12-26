@@ -297,3 +297,23 @@ func TestEnrollSubtreeInCoursePinsActiveRelease(t *testing.T) {
 		t.Error("bundle course without a verified release must not be enrolled")
 	}
 }
+
+func TestRestoreNeedsAnActiveParent(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	if err := f.svc.Archive(ctx, f.org, f.root); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Restore(ctx, f.org, f.child); !errors.Is(err, ErrParentArchived) {
+		t.Fatalf("restore under an archived parent: %v", err)
+	}
+	for _, id := range []string{f.root, f.child} {
+		if err := f.svc.Restore(ctx, f.org, id); err != nil {
+			t.Fatalf("restore: %v", err)
+		}
+	}
+	archived, err := f.svc.List(ctx, f.org, f.manager, true, StatusArchived)
+	if err != nil || len(archived) != 1 || archived[0].ID != f.leaf {
+		t.Fatalf("archived = %+v, %v; want only the leaf", archived, err)
+	}
+}

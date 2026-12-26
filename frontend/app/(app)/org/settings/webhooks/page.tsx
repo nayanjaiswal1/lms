@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Webhook } from "lucide-react";
 import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { getWebhooks } from "@/lib/orgs/server";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { WebhookCard } from "@/app/(app)/org/settings/webhooks/webhook-card";
 import { WebhookForm } from "@/app/(app)/org/settings/webhooks/webhook-form";
 
 export const metadata: Metadata = {
-  title: "Webhooks · Organization Settings",
+  title: "Webhooks · Organization settings",
 };
 
 export default async function WebhooksPage() {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) permissionDenied();
 
   const { items, events } = await getWebhooks();
 

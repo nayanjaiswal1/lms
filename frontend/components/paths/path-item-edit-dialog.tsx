@@ -42,7 +42,7 @@ export function PathItemEditDialog({ pathId, item, onClose, onOptimistic }: Path
         <DialogHeader>
           <DialogTitle>{PATH_PLAN_COPY.editItem}</DialogTitle>
         </DialogHeader>
-        <form action={formAction} className="form-stack">
+        <form action={formAction} className="form-stack" onReset={(e) => e.preventDefault()}>
           <ItemField
             defaultValue={item.title}
             disabled={pending}

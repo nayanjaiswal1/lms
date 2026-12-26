@@ -179,6 +179,40 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, message)
 }
 
+func (h *Handler) requireManage(w http.ResponseWriter, r *http.Request, claims *auth.Claims, ticketID string) bool {
+	kind, err := h.service.Kind(r.Context(), claims.OrgID, ticketID)
+	if err != nil {
+		writeDomainError(w, err)
+		return false
+	}
+	canManage, err := h.canManage(r, claims.UserID, claims.OrgID, kind)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Permission check failed.")
+		return false
+	}
+	if !canManage {
+		httputil.WriteError(w, http.StatusForbidden, "You do not have permission to do that.")
+		return false
+	}
+	return true
+}
+
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	ticketID := httputil.URLParam(r, "ticketID")
+	if !h.requireManage(w, r, claims, ticketID) {
+		return
+	}
+	if err := h.service.repo.Delete(r.Context(), claims.OrgID, ticketID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *Handler) SetStatus(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -191,18 +225,7 @@ func (h *Handler) SetStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ticketID := httputil.URLParam(r, "ticketID")
-	kind, err := h.service.Kind(r.Context(), claims.OrgID, ticketID)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-	canManage, err := h.canManage(r, claims.UserID, claims.OrgID, kind)
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Permission check failed.")
-		return
-	}
-	if !canManage {
-		httputil.WriteError(w, http.StatusForbidden, "You do not have permission to do that.")
+	if !h.requireManage(w, r, claims, ticketID) {
 		return
 	}
 	ticket, err := h.service.SetStatus(r.Context(), claims.OrgID, ticketID, req.Status, claims.UserID)
@@ -226,18 +249,7 @@ func (h *Handler) SetProperties(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ticketID := httputil.URLParam(r, "ticketID")
-	kind, err := h.service.Kind(r.Context(), claims.OrgID, ticketID)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-	canManage, err := h.canManage(r, claims.UserID, claims.OrgID, kind)
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Permission check failed.")
-		return
-	}
-	if !canManage {
-		httputil.WriteError(w, http.StatusForbidden, "You do not have permission to do that.")
+	if !h.requireManage(w, r, claims, ticketID) {
 		return
 	}
 	ticket, err := h.service.SetProperties(r.Context(), claims.OrgID, ticketID, req.Category, req.Priority)

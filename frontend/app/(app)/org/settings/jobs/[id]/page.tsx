@@ -5,14 +5,14 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchJob } from "@/lib/jobs/server";
 import type { JobPriority } from "@/lib/jobs/types";
 import { cancelJobAction, retryJobAction, pauseJobAction } from "@/app/(app)/org/settings/jobs/[id]/actions";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
-export const metadata: Metadata = { title: "Job Detail · Organization Settings" };
+export const metadata: Metadata = { title: "Job Detail · Organization settings" };
 
 
 function statusClass(s: string): string {
@@ -46,7 +46,7 @@ function fmtDate(iso: string | null): string {
 export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
-    notFound();
+    permissionDenied();
   }
 
   const orgId = await getCurrentOrgId();

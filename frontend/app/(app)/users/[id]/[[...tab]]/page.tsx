@@ -98,7 +98,7 @@ export default async function UserDetailPage({ params }: PageProps) {
       ),
     },
     ...(canViewAudit
-      ? [{ value: "audit" as const, label: "Audit Log", content: <AuditTab entries={auditData.entries ?? []} userId={user.id} securityEvents={securityData.events ?? []} /> }]
+      ? [{ value: "audit" as const, label: "Audit log", content: <AuditTab entries={auditData.entries ?? []} userId={user.id} securityEvents={securityData.events ?? []} /> }]
       : []),
   ]
 

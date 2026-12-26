@@ -113,7 +113,6 @@ export function RoleTable({ roles }: { roles: Role[] }) {
               const isOpen = expanded === role.id;
               const perms = permsByRole[role.id];
               const RoleIcon = getRoleIcon(role);
-              const isSelectable = !role.is_system;
               return (
                 <Fragment key={role.id}>
                   <tr
@@ -121,12 +120,13 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                     onClick={() => void toggleRow(role.id)}
                   >
                     <td className="py-3 pe-3" onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        aria-label={`Select ${role.name}`}
-                        checked={selection.isSelected(role.id)}
-                        disabled={!isSelectable}
-                        onCheckedChange={() => selection.toggle(role.id)}
-                      />
+                      {!role.is_system && (
+                        <Checkbox
+                          aria-label={`Select ${humanizeKey(role.name)}`}
+                          checked={selection.isSelected(role.id)}
+                          onCheckedChange={() => selection.toggle(role.id)}
+                        />
+                      )}
                     </td>
                     <td className="py-3 pe-6 font-medium">
                       <Link
@@ -142,17 +142,13 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                     <td className="py-3 pe-6 text-muted-foreground">{role.is_system ? "System" : "Custom"}</td>
                     <td className="py-3 pe-6">
                       {role.is_active ? (
-                        <Badge variant="default">Active</Badge>
+                        <Badge className="badge-success" variant="outline">Active</Badge>
                       ) : (
-                        <Badge variant="secondary">Disabled</Badge>
+                        <Badge className="badge-muted" variant="outline">Disabled</Badge>
                       )}
                     </td>
                     <td className="py-3 text-end" onClick={(e) => e.stopPropagation()}>
-                      {role.is_system ? (
-                        <div aria-hidden className="touch-target ms-auto" />
-                      ) : (
-                        <RoleActionsMenu isActive={role.is_active} roleId={role.id} roleName={role.name} />
-                      )}
+                      {!role.is_system && <RoleActionsMenu isActive={role.is_active} roleId={role.id} roleName={role.name} />}
                     </td>
                   </tr>
                   {isOpen && (

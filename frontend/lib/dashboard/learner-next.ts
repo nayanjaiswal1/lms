@@ -54,7 +54,7 @@ export function rankNextSteps(input: NextStepInput, { t, plural }: Translate = E
   if (input.dueCards + input.revisionsDue > 0) {
     const parts = [
       input.dueCards > 0 && plural({ one: "{count} card", other: "{count} cards" }, input.dueCards),
-      input.revisionsDue > 0 && plural({ one: "{count} problem to revise", other: "{count} problems to revise" }, input.revisionsDue),
+      input.revisionsDue > 0 && plural({ one: "{count} problem", other: "{count} problems" }, input.revisionsDue),
     ].filter((part) => part !== false);
     steps.push({
       key: "review",

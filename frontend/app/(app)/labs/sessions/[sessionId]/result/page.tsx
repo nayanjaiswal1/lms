@@ -18,7 +18,7 @@ import type { ActivitySummary } from "@/lib/labs/kinds/debug-mission"
 import type { Lab, GetSessionResponse } from "@/lib/labs"
 
 export const metadata: Metadata = {
-  title: "Lab Result",
+  title: "Lab result",
   robots: { index: false, follow: false },
 }
 

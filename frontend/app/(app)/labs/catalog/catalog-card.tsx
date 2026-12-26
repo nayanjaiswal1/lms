@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { CheckCircle2, Timer } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 import { LabStartButton } from "@/components/labs/lab-start-button"
 import { displayTitle, distinctSkills } from "@/lib/labs/catalog-params"
 import { humanizeKey } from "@/lib/humanize"
@@ -26,7 +26,7 @@ function StatusLabel({ entry }: CatalogCardProps) {
   if (entry.status === "in_progress") {
     return <span className="text-xs font-medium text-primary">In progress</span>
   }
-  return <span className="text-xs text-muted-foreground">Not started</span>
+  return <span className="text-xs text-muted-foreground">{entry.max_duration} min limit</span>
 }
 
 export function CatalogCard({ entry }: CatalogCardProps) {
@@ -57,10 +57,6 @@ export function CatalogCard({ entry }: CatalogCardProps) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className={`difficulty-${entry.difficulty} rounded-sm border px-1.5 py-0.5 font-medium`}>
           {humanizeKey(entry.difficulty)}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Timer aria-hidden className="h-3.5 w-3.5" />
-          {entry.max_duration} min limit
         </span>
         {skills.length > 0 && <span className="min-w-0 truncate">{skills.join(", ")}</span>}
       </div>

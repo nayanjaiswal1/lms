@@ -128,6 +128,12 @@ func TestLearners_ScopeFiltersAndPaging(t *testing.T) {
 	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &past, To: &past}, "", p); len(got.Items) != 0 {
 		t.Fatalf("range without activity: %v", ids(got.Items))
 	}
+	if _, err := f.svc.pool.Exec(ctx, `UPDATE users SET last_active_at = $2 WHERE id = $1`, f.l2, past.Add(3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.svc.Learners(ctx, f.org, Filter{From: &past, To: &past}, "", p); len(got.Items) != 1 || got.Items[0].UserID != f.l2 {
+		t.Fatalf("a learner whose last activity falls in the range must be listed: %v", ids(got.Items))
+	}
 	if _, err := f.svc.Learners(ctx, f.org, Filter{From: &today, To: &past}, "", p); !errors.Is(err, ErrBadFilter) {
 		t.Fatalf("inverted range: %v", err)
 	}

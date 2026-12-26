@@ -1,7 +1,6 @@
 import { formatDate } from "@/lib/tickets/format";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -10,14 +9,14 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { formatMinutes, reportQuery, type ReportFilters } from "@/lib/orgs/reports";
 import { getLearnerReport, getReportOptions } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 
 import { ReportsFilters } from "./reports-filters";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Learner Reports",
+  title: "Learner reports",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -26,7 +25,7 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? 
 
 export default async function LearnerReportsPage({ searchParams }: { searchParams: SearchParams }) {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.VIEW_REPORTS)) permissionDenied();
 
   const sp = await searchParams;
   const filters: ReportFilters = {
@@ -36,7 +35,11 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
     to: one(sp.to),
     cursor: one(sp.cursor),
   };
-  const [options, page] = await Promise.all([getReportOptions(), getLearnerReport(filters)]);
+  const badRange = !!filters.from && !!filters.to && filters.from > filters.to;
+  const [options, page] = await Promise.all([
+    getReportOptions(),
+    badRange ? { items: [], next_cursor: null } : getLearnerReport(filters),
+  ]);
   const nextHref = page.next_cursor
     ? `${ROUTES.ORG_REPORTS}${reportQuery({ ...filters, cursor: page.next_cursor })}`
     : null;
@@ -54,7 +57,7 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
           <Link href={`${ROUTES.ORG_REPORTS_SKILLS}${reportQuery({ group_id: filters.group_id })}`}>Skill progress</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href={ROUTES.ORG_REPORTS_PERFORMANCE}>Top courses and hardest questions</Link>
+          <Link href={ROUTES.ORG_REPORTS_PERFORMANCE}>Course performance</Link>
         </Button>
         {filters.course_id && (
           <Button asChild variant="outline">
@@ -67,7 +70,7 @@ export default async function LearnerReportsPage({ searchParams }: { searchParam
 
       {page.items.length === 0 ? (
         <div className="empty-state py-12">
-          <p className="text-sm text-muted-foreground">No learners match these filters.</p>
+          <p className="text-sm text-muted-foreground">{badRange ? "“Active from” is after “Active to”. Change one of the dates." : "No learners match these filters."}</p>
         </div>
       ) : (
         <ResponsiveTable>

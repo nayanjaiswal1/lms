@@ -89,7 +89,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   const tree = await getPublicCourseTree(slug);
   const lesson = tree?.sections.flatMap((s) => s.modules).find((m) => m.id === moduleId);
-  if (!tree || !lesson) return { title: `Learn ${slug}` };
+  if (!tree || !lesson) return { title: "Lesson not found" };
   const description = plainSummary(lesson.content_body) || tree.description || undefined;
   return { title: `${lesson.title} · ${tree.title}`, description, openGraph: { type: "article", title: lesson.title, description } };
 }
@@ -104,19 +104,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
     const tree = await getPublicCourseTree(slug);
     if (!tree) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`);
     const moduleExists = tree.sections.some((s) => s.modules.some((m) => m.id === moduleId));
-    if (!moduleExists) {
-      // a shared link to a lesson a guest cannot see: say so and offer sign-in, not a bare 404
-      return (
-        <div className="empty-state flex-col gap-2 py-24">
-          <Lock aria-hidden className="h-10 w-10 text-muted-foreground" />
-          <h1 className="page-title">{t("This lesson is for signed-in learners")}</h1>
-          <p className="text-sm text-muted-foreground">{t("You need to sign in to open this page.")}</p>
-          <Link className="text-sm font-medium text-primary underline underline-offset-2" href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`}>
-            {t("Sign in to continue")}
-          </Link>
-        </div>
-      );
-    }
+    if (!moduleExists) notFound();
     const translations = await getPublicModuleTranslations(slug, moduleId);
     return <AnonLessonPage activeLocale={pickTranslation(translations, lang)?.locale ?? null} course={tree} currentModuleId={moduleId} translations={translations} />;
   }

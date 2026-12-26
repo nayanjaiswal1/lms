@@ -11,7 +11,7 @@ import ROUTES from "@/lib/routes";
 import { humanizeKey } from "@/lib/humanize";
 
 export const metadata: Metadata = {
-  title: "Proctoring Log",
+  title: "Proctoring log",
 };
 
 interface PageProps {
@@ -83,7 +83,7 @@ export default async function ProctoringLogPage({ params, searchParams }: PagePr
       <header className="mb-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="page-title">Proctoring Log</h1>
+            <h1 className="page-title">Proctoring log</h1>
             <p className="page-description">
               Attempt #{attempt.attempt_number} · {attempt.status}
             </p>

@@ -21,7 +21,7 @@ const BundleSchema = z.object({
   title: z.string().trim().min(3, "Title must be 3–200 characters.").max(200, "Title must be 3–200 characters."),
   description: z.string().max(2000, "Description must be at most 2000 characters."),
   published: z.boolean(),
-  course_ids: z.array(z.string()).max(50, "A bundle can hold at most 50 courses."),
+  course_ids: z.array(z.string()).min(1, "Add at least one course.").max(50, "A bundle can hold at most 50 courses."),
 });
 type BundleValues = z.infer<typeof BundleSchema>;
 

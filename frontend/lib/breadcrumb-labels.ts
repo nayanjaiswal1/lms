@@ -42,6 +42,8 @@ const NO_PAGE = [
   "/workspaces/[^/]+/members/[^/]+",
 ].map((pattern) => new RegExp(`^${pattern}$`));
 
+const SECTION_SUFFIX = / · (Settings|सेटिंग्स|Platform|Organization settings)$/;
+
 const VERBATIM_UNDER = ["/learning/subjects/"];
 
 export function humanizeSegment(segment: string, href = ""): string {
@@ -52,7 +54,7 @@ export function humanizeSegment(segment: string, href = ""): string {
 
 export function pageTitleLabel(title: string, brand: string): string | null {
   const suffix = ` | ${brand}`;
-  return title.endsWith(suffix) && title.length > suffix.length ? title.slice(0, -suffix.length) : null;
+  return title.endsWith(suffix) && title.length > suffix.length ? title.slice(0, -suffix.length).replace(SECTION_SUFFIX, "") : null;
 }
 
 export function hasOwnPage(href: string): boolean {

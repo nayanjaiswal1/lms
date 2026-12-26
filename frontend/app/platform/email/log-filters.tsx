@@ -27,7 +27,7 @@ export function LogFilters() {
       />
       <Select onValueChange={(v) => void setStatus(v === ANY ? null : v)} value={status || ANY}>
         <SelectTrigger aria-label="Status" className="w-full sm:w-44">
-          <SelectValue />
+          <SelectValue>{EMAIL_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "Any status"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>Any status</SelectItem>
@@ -38,7 +38,7 @@ export function LogFilters() {
       </Select>
       <Select onValueChange={(v) => void setCategory(v === ANY ? null : v)} value={category || ANY}>
         <SelectTrigger aria-label="Category" className="w-full sm:w-44">
-          <SelectValue />
+          <SelectValue>{EMAIL_CATEGORY_OPTIONS.find((o) => o.value === category)?.label ?? "Any category"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>Any category</SelectItem>

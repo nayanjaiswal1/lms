@@ -5,13 +5,14 @@ import type { Habit } from "@/lib/server/habits";
 interface ReadingProgressCardProps {
   habits: Habit[];
   month: string;
+  today: string;
   metadata: MetadataByKey;
 }
 
-export function ReadingProgressCard({ habits, month, metadata }: ReadingProgressCardProps) {
+export function ReadingProgressCard({ habits, month, today, metadata }: ReadingProgressCardProps) {
   const habit = habits.find((h) => h.type === "reading");
-  const entry = habit ? latestMetadataEntry(habit, month, metadata) : null;
-  const totalPages = habit ? sumNumericField(habit, month, metadata, "pages") : 0;
+  const entry = habit ? latestMetadataEntry(habit, month, metadata, today) : null;
+  const totalPages = habit ? sumNumericField(habit, month, metadata, today, "pages") : 0;
 
   return (
     <section className="rounded-lg border border-border p-6">

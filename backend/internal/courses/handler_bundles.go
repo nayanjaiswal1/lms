@@ -106,8 +106,9 @@ func (h *Handler) SetBundleCourses(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if req.CourseIDs == nil {
-		req.CourseIDs = []string{}
+	if len(req.CourseIDs) == 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"course_ids": "Add at least one course."})
+		return
 	}
 	if len(req.CourseIDs) > maxBundleCourses {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"course_ids": "A bundle can hold at most 50 courses."})

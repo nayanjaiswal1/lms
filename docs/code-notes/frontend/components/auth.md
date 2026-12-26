@@ -72,10 +72,10 @@ on mount, with cleanup on unmount, is exactly the "subscribe to an external
 system" case useEffect exists for — there is no server-component, use(), or
 URL-state equivalent for an imperative, cancelable browser credential API.
 
-### `if (err instanceof Error && err.name === "AbortError") return;`
+### `if (err instanceof Error && (err.name === "AbortError" || err.name === "NotAllowedError...`
 
-AbortError fires on unmount/navigation (or a second conditional
-request superseding this one) — expected, not a failure to report.
+AbortError fires on unmount/navigation (or a second conditional request superseding this one) and NotAllowedError when the
+person dismisses the prompt: both expected, not failures to report.
 
 ### `if (err instanceof Error && (err.name === "SecurityError" || err.name === "NotSupportedError")) {`
 

@@ -58,6 +58,7 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Patch("/api/session-booking/config", rt.handler.UpdateConfig)
 		r.Post("/api/session-booking/packs", rt.handler.SavePack)
 		r.Patch("/api/session-booking/packs/{packID}", rt.handler.SavePack)
+		r.Delete("/api/session-booking/packs/{packID}", rt.handler.DeletePack)
 		r.Post("/api/session-booking/credits/grant", rt.handler.GrantCredits)
 		r.Post("/api/session-booking/credits/payment", rt.handler.RecordPayment)
 		r.With(rt.groups.RequireAccess(groups.LevelMentor)).Post("/api/groups/{groupID}/sessions", rt.handler.BookForGroup)

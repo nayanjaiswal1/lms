@@ -3,6 +3,7 @@ import { Button } from '@nayanjaiswal1/kit/ui/button'
 import { Switch } from '@nayanjaiswal1/kit/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
 import { SaveActionForm } from '@/components/profile/save-action-form'
+import { cn } from "@/lib/utils"
 import { getI18n } from "@/lib/server/i18n"
 import { getLeaderboardNameShown } from "@/lib/server/ui-prefs"
 
@@ -55,13 +56,16 @@ export async function ProfileVisibilityForm({ profile }: { profile: Profile }) {
 
       <SaveActionForm
         action={updatePrivacyAction}
-        className="space-y-4"
+        className="group/visibility space-y-4"
         key={TOGGLES.map((toggle) => `${toggle.name}:${toggle.checked}`).join(',')}
         successMessage={t("Visibility saved.")}
       >
         {TOGGLES.map(({ name, label, description, checked }) => (
           <label
-            className="flex items-start justify-between gap-4 cursor-pointer"
+            className={cn(
+              "flex cursor-pointer items-start justify-between gap-4",
+              name.startsWith("show_") && "group-has-[#public_enabled[data-state=unchecked]]/visibility:opacity-60",
+            )}
             htmlFor={name}
             key={name}
           >

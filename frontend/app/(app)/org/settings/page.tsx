@@ -12,12 +12,12 @@ import { OrgBrandingCard } from "@/app/(app)/org/settings/org-branding-card";
 import { apiGet } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 
 export const metadata: Metadata = {
-  title: "Overview · Organization Settings",
+  title: "Overview · Organization settings",
 };
 
 
@@ -56,7 +56,7 @@ export default async function OrgSettingsPage() {
 
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
-    notFound();
+    permissionDenied();
   }
 
   const [org, placement] = await Promise.all([fetchOrg(orgId), getPlacementSettings().catch(() => null)]);

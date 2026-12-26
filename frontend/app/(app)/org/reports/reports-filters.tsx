@@ -36,7 +36,8 @@ export function ReportsFilters({ options }: ReportsFiltersProps) {
   })}`;
 
   return (
-    <div className="grid-responsive-4 items-end gap-3">
+    <div className="flex flex-col gap-3">
+      <div className="grid-responsive-4 items-end gap-3">
       <PickerField
         label="Group"
         onChange={(v) => set({ group_id: v })}
@@ -73,7 +74,8 @@ export function ReportsFilters({ options }: ReportsFiltersProps) {
           value={f.to ?? ""}
         />
       </div>
-      <Button asChild className="touch-target" variant="outline">
+      </div>
+      <Button asChild className="touch-target self-end" variant="outline">
         <a download href={exportHref}>
           <Download aria-hidden className="me-2 h-4 w-4" />
           Export CSV

@@ -1,5 +1,6 @@
 "use client";
 
+import { humanizeKey } from "@/lib/humanize";
 import * as React from "react";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { toast } from "sonner";
@@ -250,7 +251,7 @@ export function QuestionsPanel({ assessment, attached, bank, tags }: QuestionsPa
                           {fields.type && (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground capitalize">
                               <TypeIcon aria-hidden className="h-3.5 w-3.5" />
-                              {q.type}
+                              {q.type === "mcq" ? "MCQ" : humanizeKey(q.type)}
                             </span>
                           )}
                           {fields.difficulty && (
@@ -332,7 +333,7 @@ export function QuestionsPanel({ assessment, attached, bank, tags }: QuestionsPa
                               {fields.type && (
                                 <span className="flex items-center gap-1 text-xs text-muted-foreground capitalize">
                                   <TypeIcon aria-hidden className="h-3.5 w-3.5" />
-                                  {q.type}
+                                  {q.type === "mcq" ? "MCQ" : humanizeKey(q.type)}
                                 </span>
                               )}
                               {fields.difficulty && (

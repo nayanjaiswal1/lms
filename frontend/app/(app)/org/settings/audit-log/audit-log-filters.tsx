@@ -26,7 +26,7 @@ export function AuditLogFilters({ actions, actorName }: AuditLogFiltersProps) {
     <div className="flex flex-wrap items-center gap-2">
       <Select onValueChange={(v) => void setFilters({ action: v === ALL ? null : v, offset: null })} value={filters.action ?? ALL}>
         <SelectTrigger aria-label="Filter by action" className="h-11 w-full sm:w-56">
-          <SelectValue />
+          <SelectValue>{filters.action ? humanizeKey(filters.action) : "All actions"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>All actions</SelectItem>

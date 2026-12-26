@@ -29,12 +29,12 @@ export default async function PlatformOrgQuotasPage({ params }: PageProps) {
         items={[
           { href: ROUTES.PLATFORM_JOBS, label: "Jobs" },
           { href: `${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(orgID)}`, label: orgStats.org_name },
-          { label: "Edit Quota" },
+          { label: "Edit quota" },
         ]}
       />
 
       <PageHeader
-        title="Edit Quota"
+        title="Edit quota"
         description={<p className="text-muted-foreground mt-1">
             Adjust job throughput limits for{" "}
             <strong>{orgStats.org_name}</strong>.

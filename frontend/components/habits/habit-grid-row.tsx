@@ -83,7 +83,8 @@ export function HabitGridRow({ habit, month, days, elapsed, counts, selected, on
                     ? `${habit.name}, ${cell.label}, ${count} of ${target}`
                     : `${habit.name}, ${cell.label}, ${done ? "done" : missed ? "missed" : "not yet"}`
                 }
-                className="flex h-full min-h-9 w-full items-center justify-center text-xs text-foreground/70 transition-colors duration-fast hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex h-full min-h-9 w-full items-center justify-center text-xs text-foreground/70 transition-colors duration-fast hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
+                disabled={cell.startDay > elapsed}
                 type="button"
                 variant="unstyled"
                 onClick={() => onToggle(habit.id, cell.period, done)}

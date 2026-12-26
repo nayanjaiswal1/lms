@@ -26,7 +26,7 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
   return (
     <div className="page-container-sm">
       <Breadcrumb
-        items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview Experiences" }, { label: post.title }]}
+        items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview experiences" }, { label: post.title }]}
       />
       <PageHeader
         title={post.title}

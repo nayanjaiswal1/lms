@@ -275,11 +275,6 @@ server's own IP and the rotated session keeps the real device.
 Bound each attempt: an unbounded fetch blocks every navigation with
 nothing on screen (no loading.tsx fires for a redirect).
 
-### `request.headers.set(GUEST_SHELL_HEADER, "1")`
-
-Tells the layout (AdaptiveShell) to use the slim public shell. Only a hint: the shell also requires no
-signed-in user, and a forged header only changes the sender's own page.
-
 ### `const isEntryPage = SIGNED_IN_REDIRECT_PATHS.has(pathname)`
 
 Sign-in entry pages redirect a signed-in user to the app, which needs a live access token: with only the

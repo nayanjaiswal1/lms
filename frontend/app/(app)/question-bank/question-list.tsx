@@ -61,7 +61,7 @@ function QuestionListView({ questions, total, categories, usage }: Props) {
     <div className="flex items-center gap-2 flex-wrap">
       <Select value={type} onValueChange={(v) => void setType(v as (typeof TYPE_FILTERS)[number])}>
         <SelectTrigger aria-label="Filter by type" className="h-8 w-36">
-          <SelectValue />
+          <SelectValue>{TYPE_FILTER_LABEL[type]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {TYPE_FILTERS.map((f) => (
@@ -71,7 +71,7 @@ function QuestionListView({ questions, total, categories, usage }: Props) {
       </Select>
       <Select value={group} onValueChange={(v) => void setGroup(v as (typeof GROUP_MODES)[number])}>
         <SelectTrigger aria-label="Group by" className="h-8 w-44">
-          <SelectValue />
+          <SelectValue>{GROUP_MODE_LABEL[group]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {GROUP_MODES.map((g) => (

@@ -171,6 +171,34 @@ func TestBook_ConcurrentCreditSpendNeverOverdraws(t *testing.T) {
 	}
 }
 
+func TestGrantCreditsByEmailAndFarOverrides(t *testing.T) {
+	f := newBookingFixture(t, true)
+	ctx := context.Background()
+	student := f.addMember(t, f.orgID, "grantee", "learner")
+	outsider := f.addMember(t, newOrg(t, f.repo, "other-org"), "outsider", "learner")
+	email := func(id string) string {
+		var e string
+		if err := f.repo.pool.QueryRow(ctx, `SELECT upper(email) FROM users WHERE id = $1`, id).Scan(&e); err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	if bal, err := f.svc.GrantCredits(ctx, f.orgID, email(student), 2, "", f.mentorID); err != nil || bal != 2 {
+		t.Fatalf("grant by email = %d, %v", bal, err)
+	}
+	if _, err := f.svc.GrantCredits(ctx, f.orgID, email(outsider), 2, "", f.mentorID); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("grant to another org's member: %v, want ErrInvalid", err)
+	}
+
+	day := time.Now().AddDate(1, 6, 0).Format(time.DateOnly)
+	if _, err := f.svc.AddException(ctx, AvailabilityException{OrgID: f.orgID, MentorID: f.mentorID, OnDate: day, IsBlocked: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, list, err := f.svc.ListAvailability(ctx, f.orgID, f.mentorID); err != nil || len(list) != 1 || list[0].OnDate != day {
+		t.Fatalf("a far-future override must be listed, got %+v err=%v", list, err)
+	}
+}
+
 func TestBook_ConcurrentSameSlotExactlyOneWins(t *testing.T) {
 	f := newBookingFixture(t, false)
 	const racers = 8
@@ -230,5 +258,31 @@ func TestBook_LedgerFailureRollsBackSession(t *testing.T) {
 	}
 	if bal, _ := f.repo.CreditBalance(ctx, f.orgID, student); bal != 2 {
 		t.Fatalf("balance = %d, want 2 (no charge)", bal)
+	}
+}
+
+func TestDeletePackKeepsSoldPacks(t *testing.T) {
+	f := newBookingFixture(t, true)
+	ctx := context.Background()
+	student := f.addMember(t, f.orgID, "buyer", "learner")
+	other := newOrg(t, f.repo, "pack-other-org")
+	pack := func(name string) CreditPack {
+		p, err := f.repo.UpsertPack(ctx, CreditPack{OrgID: f.orgID, Name: name, Sessions: 2, PriceCents: 100, Currency: "INR", Active: true}, f.mentorID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	unsold, sold := pack("Unsold"), pack("Sold")
+	if _, err := f.repo.CreatePackPurchase(ctx, PackPurchase{OrgID: f.orgID, UserID: student, PackID: sold.ID, AmountCents: 100, Currency: "INR", Provider: "stripe", ProviderRef: "pack-test", Sessions: 2}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		org, id string
+		want    error
+	}{{other, unsold.ID, ErrNotFound}, {f.orgID, sold.ID, ErrPackSold}, {f.orgID, unsold.ID, nil}, {f.orgID, unsold.ID, ErrNotFound}} {
+		if err := f.repo.DeletePack(ctx, c.org, c.id); !errors.Is(err, c.want) {
+			t.Fatalf("delete %s as %s = %v, want %v", c.id, c.org, err, c.want)
+		}
 	}
 }

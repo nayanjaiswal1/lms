@@ -135,7 +135,7 @@ export function PasskeyManager({ credentials }: PasskeyManagerProps) {
             {t("Passkeys")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {t("Sign in with Touch ID, Face ID, Windows Hello, or a security key — no password.")}
+            {t("Sign in with Touch ID, Face ID, Windows Hello or a security key instead of a password.")}
           </p>
         </div>
         <Button disabled={adding} size="sm" onClick={handleAdd}>

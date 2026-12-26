@@ -23,11 +23,12 @@ func NewHandler(svc *Service, store storage.StorageClient, quota *orgstorage.Led
 }
 
 var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
-	ErrNotFound:      {Status: http.StatusNotFound, Message: "Group not found."},
-	ErrInvalidParent: {Status: http.StatusUnprocessableEntity, Message: "Parent group not found in this organization."},
-	ErrCyclicParent:  {Status: http.StatusConflict, Message: "Cannot move a group under its own descendant."},
-	ErrGroupFull:     {Status: http.StatusConflict, Message: "Every student seat in this group is taken."},
-	ErrLeadProtected: {Status: http.StatusForbidden, Message: "Only a group manager can change or remove the group lead."},
+	ErrNotFound:       {Status: http.StatusNotFound, Message: "Group not found."},
+	ErrParentArchived: {Status: http.StatusConflict, Message: "Restore the group above this one first."},
+	ErrInvalidParent:  {Status: http.StatusUnprocessableEntity, Message: "Parent group not found in this organization."},
+	ErrCyclicParent:   {Status: http.StatusConflict, Message: "Cannot move a group under its own descendant."},
+	ErrGroupFull:      {Status: http.StatusConflict, Message: "Every student seat in this group is taken."},
+	ErrLeadProtected:  {Status: http.StatusForbidden, Message: "Only a group manager can change or remove the group lead."},
 }, "Something went wrong. Please try again.")
 
 type groupRequest struct {
@@ -87,7 +88,15 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not verify access.")
 		return
 	}
-	items, err := h.svc.List(r.Context(), claims.OrgID, claims.UserID, manager)
+	status := httputil.QueryStr(r, "status")
+	if status == "" {
+		status = StatusActive
+	}
+	if status != StatusActive && status != StatusArchived {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"status": "Status must be active or archived."})
+		return
+	}
+	items, err := h.svc.List(r.Context(), claims.OrgID, claims.UserID, manager, status)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -183,6 +192,18 @@ func (h *Handler) Archive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.Archive(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup)); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) Restore(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	if err := h.svc.Restore(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup)); err != nil {
 		writeDomainError(w, err)
 		return
 	}

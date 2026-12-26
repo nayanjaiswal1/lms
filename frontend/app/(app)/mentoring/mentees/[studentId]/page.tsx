@@ -3,7 +3,7 @@ import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
 import { SessionCard } from "@/components/sessions/session-card";
 import { getMenteeProgress } from "@/lib/server/sessions";
 
-export const metadata = { title: "Mentee Progress" };
+export const metadata = { title: "Mentee progress" };
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";

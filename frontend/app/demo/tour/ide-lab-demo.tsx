@@ -10,10 +10,6 @@ import { LivePreview } from "@/app/demo/tour/live-preview";
 import { DEMO_IDE_LAB as LAB } from "@/app/demo/tour/mock-data";
 import { cn } from "@/lib/utils";
 
-interface IdeLabDemoProps {
-  nonce: string;
-}
-
 interface Workspace {
   files: Record<string, string>;
   active: string;
@@ -29,7 +25,7 @@ const FILE_ICONS: Record<string, typeof FileText> = { "index.html": FileText, "s
 const LANGUAGES: Record<string, string> = { "index.html": "html", "styles.css": "css", "app.js": "javascript" };
 const INITIAL_WORKSPACE: Workspace = { files: LAB.files, active: "app.js" };
 
-export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
+export function IdeLabDemo() {
   const [ws, setWs] = useState<Workspace>(INITIAL_WORKSPACE);
   const [exec, setExec] = useState<Execution>({ files: LAB.files, run: 0, results: null });
 
@@ -119,13 +115,15 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
                   </Button>
                 ))}
               </div>
-              <CodeEditor
-                height="320px"
-                language={LANGUAGES[ws.active]}
-                tabSize={2}
-                value={ws.files[ws.active]}
-                onChange={(v) => setWs((w) => ({ ...w, files: { ...w.files, [w.active]: v ?? "" } }))}
-              />
+              <div className="h-80 min-w-0 overflow-hidden">
+                <CodeEditor
+                  height="320px"
+                  language={LANGUAGES[ws.active]}
+                  tabSize={2}
+                  value={ws.files[ws.active]}
+                  onChange={(v) => setWs((w) => ({ ...w, files: { ...w.files, [w.active]: v ?? "" } }))}
+                />
+              </div>
             </div>
           </div>
 
@@ -136,7 +134,6 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
                 css={exec.files["styles.css"]}
                 harness={LAB.harness}
                 html={exec.files["index.html"]}
-                nonce={nonce}
                 runKey={exec.run}
                 script={exec.files["app.js"]}
                 onResults={(results) => setExec((e) => ({ ...e, results }))}

@@ -6,7 +6,7 @@ import { getStudentProgress } from "@/lib/assessments/server";
 import type { SkillTrend } from "@/lib/assessments/types";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Interview Readiness" };
+export const metadata: Metadata = { title: "Interview readiness" };
 
 export default async function InterviewProgressPage() {
   const progress = await getStudentProgress();
@@ -16,7 +16,7 @@ export default async function InterviewProgressPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Interview Readiness" />
+      <PageHeader title="Interview readiness" />
 
       <div className="grid-stats mb-8">
         <StatCard label="Total evaluated" value={String(progress.total_evaluated)} />

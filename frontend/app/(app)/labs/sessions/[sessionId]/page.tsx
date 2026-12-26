@@ -12,7 +12,7 @@ import { DEBUG_UI_MODE } from "@/lib/constants"
 import type { Lab, GetSessionResponse, LabKindBlocks } from "@/lib/labs"
 
 export const metadata: Metadata = {
-  title: "Lab Session",
+  title: "Lab session",
   robots: { index: false, follow: false },
 }
 

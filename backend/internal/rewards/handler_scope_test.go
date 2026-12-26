@@ -16,3 +16,12 @@ func TestAnonymiseGlobal_HidesEveryoneButCaller(t *testing.T) {
 		t.Fatalf("caller entry must stay intact: %+v", got[1])
 	}
 }
+
+func TestShareTiedRanks(t *testing.T) {
+	got := shareTiedRanks([]LeaderboardEntry{{Rank: 1, TotalXP: 90}, {Rank: 2, TotalXP: 80}, {Rank: 3, TotalXP: 80}, {Rank: 4, TotalXP: 10}})
+	for i, want := range []int{1, 2, 2, 4} {
+		if got[i].Rank != want {
+			t.Fatalf("entry %d: rank %d, want %d", i, got[i].Rank, want)
+		}
+	}
+}

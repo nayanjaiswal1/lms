@@ -1,8 +1,8 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import ROUTES from "@/lib/routes";
 import { getConcepts } from "@/lib/server/concepts";
 import { routeParam } from "@/lib/learning/notebook";
@@ -34,7 +34,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
               <span className="min-w-0 truncate font-medium">{c.label || c.concept}</span>
               <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
                 {c.due_count > 0 && <span>{c.due_count} due</span>}
-                <Badge variant="outline">{c.status}</Badge>
+                <StatusBadge status={c.status} />
               </span>
             </Link>
           </li>

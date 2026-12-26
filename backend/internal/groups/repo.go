@@ -106,7 +106,7 @@ func (s *Service) Get(ctx context.Context, orgID, id string) (Group, error) {
 	return g, nil
 }
 
-func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) ([]Group, error) {
+func (s *Service) List(ctx context.Context, orgID, userID string, manager bool, status string) ([]Group, error) {
 	rows, err := s.pool.Query(ctx,
 		`WITH RECURSIVE
 		   own AS (SELECT gm.group_id AS id, gm.role, gm.is_lead FROM group_members gm
@@ -125,8 +125,8 @@ func (s *Service) List(ctx context.Context, orgID, userID string, manager bool) 
 		        EXISTS (SELECT 1 FROM down d WHERE d.id = g.id AND d.lead),
 		        EXISTS (SELECT 1 FROM own o WHERE o.id = g.id)
 		 FROM groups g LEFT JOIN groups p ON p.id = g.parent_id
-		 WHERE g.org_id = $1 AND g.status = 'active' AND ($3 OR g.id IN (SELECT id FROM up))
-		 ORDER BY g.created_at, g.id`, orgID, userID, manager)
+		 WHERE g.org_id = $1 AND g.status = $4 AND ($3 OR g.id IN (SELECT id FROM up))
+		 ORDER BY g.created_at, g.id`, orgID, userID, manager, status)
 	if err != nil {
 		return nil, fmt.Errorf("groups: list: %w", err)
 	}
@@ -251,6 +251,28 @@ func (s *Service) Archive(ctx context.Context, orgID, id string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (s *Service) Restore(ctx context.Context, orgID, id string) error {
+	return s.tx(ctx, func(tx pgx.Tx) error {
+		var parentArchived bool
+		err := tx.QueryRow(ctx,
+			`SELECT COALESCE(p.status = 'archived', false) FROM groups g LEFT JOIN groups p ON p.id = g.parent_id
+			 WHERE g.id = $1 AND g.org_id = $2 AND g.status = 'archived' FOR UPDATE OF g`, id, orgID).Scan(&parentArchived)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("groups: restore: load: %w", err)
+		}
+		if parentArchived {
+			return ErrParentArchived
+		}
+		if _, err := tx.Exec(ctx, `UPDATE groups SET status = 'active', updated_at = now() WHERE id = $1`, id); err != nil {
+			return fmt.Errorf("groups: restore: %w", err)
+		}
+		return nil
+	})
 }
 
 func (s *Service) ImageURL(ctx context.Context, orgID, id string) (*string, error) {

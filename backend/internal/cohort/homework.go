@@ -127,6 +127,9 @@ func (s *Service) SaveHomework(ctx context.Context, orgID, groupID, actorID, id 
 		return "", err
 	}
 	created := id == ""
+	if created && in.DueAt.Before(s.now()) {
+		return "", FieldError{"due_at": "Choose a due date that hasn't passed."}
+	}
 	everyone := len(in.StudentIDs) == 0
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error

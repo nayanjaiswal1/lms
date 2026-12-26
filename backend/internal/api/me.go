@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/middleware"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -48,27 +49,36 @@ func meHandler(mux http.Handler) http.HandlerFunc {
 		}
 
 		out := make(map[string]json.RawMessage, len(parts))
+		failed := false
 		var mu sync.Mutex
 		var wg sync.WaitGroup
 		for key, path := range parts {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				if data, ok := dispatchGet(mux, r, path); ok {
-					mu.Lock()
+				data, code := dispatchGet(mux, r, path)
+				mu.Lock()
+				defer mu.Unlock()
+				if data != nil {
 					out[key] = data
-					mu.Unlock()
+				} else if key != "active_lab_sessions" && (code == http.StatusTooManyRequests || code >= http.StatusInternalServerError) {
+					failed = true
 				}
 			}()
 		}
 		wg.Wait()
+		if failed {
+			w.Header().Set("Retry-After", "2")
+			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not load your account. Try again in a moment.")
+			return
+		}
 
 		httputil.WriteJSON(w, http.StatusOK, out)
 	}
 }
 
-func dispatchGet(mux http.Handler, r *http.Request, path string) (json.RawMessage, bool) {
-	ctx := context.WithValue(r.Context(), chi.RouteCtxKey, nil)
+func dispatchGet(mux http.Handler, r *http.Request, path string) (json.RawMessage, int) {
+	ctx := middleware.WithoutUserRateLimit(context.WithValue(r.Context(), chi.RouteCtxKey, nil))
 	sub := r.Clone(ctx)
 	sub.Method = http.MethodGet
 	sub.URL = &url.URL{Path: path}
@@ -79,14 +89,14 @@ func dispatchGet(mux http.Handler, r *http.Request, path string) (json.RawMessag
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, sub)
 	if rec.Code != http.StatusOK {
-		return nil, false
+		return nil, rec.Code
 	}
 
 	var envelope struct {
 		Data json.RawMessage `json:"data"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil {
-		return nil, false
+		return nil, http.StatusInternalServerError
 	}
-	return envelope.Data, true
+	return envelope.Data, rec.Code
 }

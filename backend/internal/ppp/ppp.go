@@ -74,16 +74,16 @@ func defaults(s Settings) Settings {
 
 func Normalize(s Settings) (Settings, error) {
 	if s.MinDiscountPct < 0 || s.MaxDiscountPct < 1 || s.MaxDiscountPct > MaxAllowedDiscount || s.MinDiscountPct > s.MaxDiscountPct {
-		return s, fmt.Errorf("%w: discounts must satisfy 0 <= min <= max <= %d and max >= 1", ErrInvalid, MaxAllowedDiscount)
+		return s, fmt.Errorf("%w: The largest discount must be from 1 to %d, and the smallest can't be above it.", ErrInvalid, MaxAllowedDiscount)
 	}
 	out := make(map[string]float64, len(s.Overrides))
 	for code, f := range s.Overrides {
 		code = strings.ToUpper(strings.TrimSpace(code))
 		if !geo.Valid(code) {
-			return s, fmt.Errorf("%w: unknown country %q", ErrInvalid, code)
+			return s, fmt.Errorf("%w: %q isn't a country code we know. Use a two-letter code, like IN.", ErrInvalid, code)
 		}
 		if f <= 0 || f > 1 {
-			return s, fmt.Errorf("%w: factor for %s must be above 0 and at most 1", ErrInvalid, code)
+			return s, fmt.Errorf("%w: The price factor for %s must be above 0 and at most 1.", ErrInvalid, code)
 		}
 		out[code] = math.Round(f*100) / 100
 	}

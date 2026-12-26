@@ -385,6 +385,8 @@ html[data-nav="top"] .top-nav-column { width: 100%; max-width: 80rem; margin-inl
 /* Narrow pages (max-w-4xl etc.) centre in that column instead of hugging its left edge */
 html[data-nav="top"] .app-content :is(.page-container, .page-container-sm) { margin-inline: auto; }
 
+html[data-nav="top"] .top-nav-inner { width: 100%; max-width: calc(80rem + 4rem); margin-inline: auto; }
+
 html.dark[data-accent="amber"] {
   --primary:            38 92% 50%;   /* #F59E0B */
   --primary-foreground: 0 0% 0%;
@@ -409,14 +411,16 @@ html.dark[data-accent="amber"] {
     text-size-adjust: 100%;
     /* Compact density: every rem (type + spacing) scales to a 14px base */
     font-size: 87.5%;
+    /* The page is the scroller, so the gutter goes here: without it the header moves between short and tall pages. */
+    scrollbar-gutter: stable;
   }
   /* Text size (Settings → Appearance) is set inline on <html> by the root layout, as a % of 16px. */
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    /* Prevent layout shift from scrollbar appearing/disappearing */
-    scrollbar-gutter: stable;
   }
+  /* The gutter is always reserved on <html>, so a scroll lock must not pad for the bar a second time. */
+  html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !important; }
 
   /* ── Typography scale ──────────────────────────────────────────── */
   /* Same scale as .page-title so a bare <h1> never differs from a classed one between pages */
@@ -531,8 +535,10 @@ html.dark[data-accent="amber"] {
   .app-content .page-container-sm { @apply px-0 mx-0; }
   /* .app-content already pads the top; header's own py-6 stacked on it (~56px under the TopBar) */
   .app-content .page-header { @apply pt-0; }
+  .modal-responsive { @apply overflow-y-auto; }
   .page-header { @apply justify-start; }
   .page-header > :first-child { @apply me-auto; }
+  .page-container > .page-header + * { margin-top: 0 !important; }
   .section-title     { @apply text-lg font-semibold tracking-tight; }
   .subsection-title  { @apply text-base font-semibold tracking-tight; }
 
@@ -575,10 +581,10 @@ html.dark[data-accent="amber"] {
   .mastery-mastered   { @apply bg-success/10 text-success border-success/25; }
 
   /* ── Difficulty levels ──────────────────────────────────────────── */
-  .difficulty-beginner     { @apply bg-success/10     text-success       border-success/20; }
-  .difficulty-intermediate { @apply bg-warning/10     text-warning       border-warning/20; }
-  .difficulty-advanced     { @apply bg-destructive/10 text-destructive   border-destructive/20; }
-  .difficulty-expert       { @apply bg-primary/10     text-primary       border-primary/20; }
+  .difficulty-beginner { @apply bg-muted text-muted-foreground border-border; }
+  .difficulty-intermediate { @apply bg-muted text-muted-foreground border-border; }
+  .difficulty-advanced { @apply bg-muted text-muted-foreground border-border; }
+  .difficulty-expert { @apply bg-muted text-muted-foreground border-border; }
 
   /* ── Progress bar ───────────────────────────────────────────────── */
   .progress-track {
@@ -688,7 +694,7 @@ html.dark[data-accent="amber"] {
 
   /* ── Keyboard shortcut key ──────────────────────────────────────── */
   .kbd {
-    @apply inline-flex items-center justify-center font-mono text-xs
+    @apply inline-flex items-center justify-center font-sans text-xs
            bg-muted border border-border rounded-sm px-1.5 py-1
            text-muted-foreground leading-none;
     box-shadow: 0 1px 0 hsl(var(--border));
@@ -892,6 +898,8 @@ html.dark[data-accent="amber"] {
   .grid-responsive-4  { @apply grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4; }
   /* stats row — 2×2 on mobile, 4-across on sm+ */
   .grid-stats         { @apply grid grid-cols-2 gap-3 sm:grid-cols-4; }
+  .grid-stats:has(> :last-child:nth-child(3)) { @apply sm:grid-cols-3; }
+  .h-10[role="combobox"] { min-height: 2.75rem; }
 
   /* ─────────────────────────────────────────────
      AUTH PAGES — login, register, forgot/reset password

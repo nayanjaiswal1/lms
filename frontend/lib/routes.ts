@@ -341,6 +341,10 @@ const ROUTES = {
 
 const COURSE_LEARN_ROUTE = /^\/courses\/[^/]+\/learn\/[^/]+/;
 
+export function isCourseEditRoute(pathname: string): boolean {
+  return /^\/courses\/(new$|[^/]+\/edit(\/|$))/.test(pathname);
+}
+
 export function isCourseLearnRoute(pathname: string): boolean {
   return COURSE_LEARN_ROUTE.test(pathname);
 }

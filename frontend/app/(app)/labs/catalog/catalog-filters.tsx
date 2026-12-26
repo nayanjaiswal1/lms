@@ -64,7 +64,7 @@ export function CatalogFilters({ count, stackOptions, categoryOptions }: Catalog
           Reset filters
         </Button>
       )}
-      <p aria-live="polite" className="text-sm text-muted-foreground sm:ms-auto">
+      <p aria-live="polite" className="text-sm text-muted-foreground sm:pb-3">
         {count} {count === 1 ? "lab" : "labs"}
       </p>
     </div>

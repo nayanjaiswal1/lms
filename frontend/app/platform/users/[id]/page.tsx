@@ -1,9 +1,9 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import type { PlatformUserDetail } from "@/lib/platform-users";
 import ROUTES from "@/lib/routes";
@@ -41,7 +41,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
   return (
     <div className="page-container">
       <PageHeader
-        badge={suspended ? <Badge variant="destructive">{user.status}</Badge> : undefined}
+        badge={suspended ? <StatusBadge status={user.status} /> : undefined}
         description={<EmailText email={user.email} />}
         title={user.name}
       >

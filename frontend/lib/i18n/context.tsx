@@ -1,5 +1,6 @@
 "use client"
 
+import "@/lib/zod-messages";
 import { createContext, useContext, useMemo } from "react"
 import { createI18n, type I18n, type Locale, type Messages } from "@/lib/i18n/translate"
 

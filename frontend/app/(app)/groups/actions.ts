@@ -51,6 +51,12 @@ export async function archiveGroupAction(groupId: string): Promise<ActionResult>
   return result;
 }
 
+export async function restoreGroupAction(groupId: string): Promise<ActionResult> {
+  const result = await apiAction("POST", `/api/groups/${groupId}/restore`);
+  if (result.ok) revalidatePath(ROUTES.GROUPS);
+  return result;
+}
+
 export async function moveGroupAction(groupId: string, parentId: string | null): Promise<ActionResult> {
   const result = await apiAction("PUT", `/api/groups/${groupId}/parent`, { parent_id: parentId });
   if (result.ok) {

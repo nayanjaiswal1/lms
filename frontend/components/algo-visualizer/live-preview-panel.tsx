@@ -69,7 +69,7 @@ export function LivePreviewPanel({
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
           <BarChart3 aria-hidden className="h-8 w-8" />
           <p className="text-sm font-medium text-foreground">
-            {steps.length > 0 && kinds.size === 0 ? "No list or array to draw" : "Nothing to draw yet"}
+            {steps.length > 0 && kinds.size === 0 ? "No list or array to draw" : "Press play to start"}
           </p>
           <p className="max-w-xs text-xs">
             {steps.length > 0 && kinds.size === 0
@@ -90,12 +90,8 @@ export function LivePreviewPanel({
   return (
     <div className="live-preview-card flex h-full flex-col gap-3 p-4">
       <div className="flex-between">
-        <div className="flex items-center gap-2 section-label text-destructive">
-          <span
-            aria-hidden
-            className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive motion-reduce:animate-none"
-          />
-          Live Preview
+        <div className="flex items-center gap-2 section-label text-muted-foreground">
+          Live preview
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-pill bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary-foreground">

@@ -24,7 +24,7 @@ export default async function OrgSettingsLayout({
     <div className="page-container min-h-dvh">
       <div className="pb-6 lg:pb-10">
         <h1 className="page-title mb-6">
-          Organization Settings
+          Organization settings
         </h1>
 
         <UsageBanner usage={usage} />

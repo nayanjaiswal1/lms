@@ -15,7 +15,7 @@ export function EventFilter() {
   return (
     <Select onValueChange={(v) => void setFilter(v as (typeof VALUES)[number])} value={filter}>
       <SelectTrigger aria-label="Events" className="w-full sm:w-52">
-        <SelectValue />
+        <SelectValue>{EVENT_FILTER_OPTIONS.find((o) => o.value === filter)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {EVENT_FILTER_OPTIONS.map((o) => (

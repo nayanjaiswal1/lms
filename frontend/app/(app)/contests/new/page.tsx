@@ -9,7 +9,7 @@ export default async function NewContestPage() {
   await requireAnyPermission([PERMISSIONS.CONTESTS.MANAGE]);
   return (
     <div className="page-container-sm space-y-6">
-      <PageHeader description="Pick coding problems from your organisation's courses. It stays a draft until you publish it." title="New contest" />
+      <PageHeader description="Pick coding problems from your organization's courses. It stays a draft until you publish it." title="New contest" />
       <ContestFormLoader contest={null} />
     </div>
   );

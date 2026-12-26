@@ -118,4 +118,24 @@ func TestPlacementAndRecommendations(t *testing.T) {
 	if items, err = svc.Today(ctx, org, user); err != nil || items[0].Kind != KindReview || items[0].Done {
 		t.Fatalf("a weak topic is not recommended: %+v, %v", items, err)
 	}
+
+	section := id(`INSERT INTO course_sections (course_id, title, position) VALUES ($1, 'Intro', 0) RETURNING id`, course)
+	first := id(`INSERT INTO course_modules (course_id, section_id, title, type, position) VALUES ($1, $2, 'First', 'notes', 0) RETURNING id`, course, section)
+	second := id(`INSERT INTO course_modules (course_id, section_id, title, type, position) VALUES ($1, $2, 'Second', 'notes', 1) RETURNING id`, course, section)
+	id(`INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2) RETURNING id`, user, course)
+	lesson := func(items []Item) string {
+		for _, it := range items {
+			if it.Kind == KindLesson {
+				return it.ID
+			}
+		}
+		return ""
+	}
+	if items, err = svc.Refresh(ctx, org, user); err != nil || lesson(items) != first {
+		t.Fatalf("next lesson = %+v, %v", items, err)
+	}
+	id(`INSERT INTO module_progress (user_id, course_id, module_id, status) VALUES ($1, $2, $3, 'completed') RETURNING module_id`, user, course, first)
+	if items, err = svc.Today(ctx, org, user); err != nil || lesson(items) != second {
+		t.Fatalf("a finished lesson is still the pick: %+v, %v", items, err)
+	}
 }

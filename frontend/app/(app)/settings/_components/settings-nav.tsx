@@ -12,6 +12,11 @@ function isActiveItem(item: SettingsNavItem, pathname: string): boolean {
   return item.exact ? pathname === item.href : pathname.startsWith(item.href)
 }
 
+function showActiveTab(el: HTMLAnchorElement | null) {
+  const strip = el?.parentElement
+  if (el && strip) strip.scrollLeft = el.offsetLeft - strip.offsetLeft - (strip.clientWidth - el.clientWidth) / 2
+}
+
 export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
   const { t, text } = useI18n()
   const pathname = usePathname()
@@ -37,6 +42,7 @@ export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup
               )}
               href={item.href}
               key={item.href}
+              ref={isActive ? showActiveTab : undefined}
             >
               <Icon aria-hidden="true" className={cn('h-4 w-4 shrink-0', isActive && 'text-primary')} />
               {text(item.label)}

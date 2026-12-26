@@ -87,10 +87,6 @@ always reachable regardless of the user's org features or RBAC permissions.
 Cookie the proxy keeps current with the last app page viewed; read by the
 ROUTES.LAST_VISITED route handler.
 
-### `export const GUEST_SHELL_HEADER = "x-mf-guest-shell";`
-
-Request header the proxy sets on signed-out /paths pages so the layout renders the public shell.
-
 ### `export const SIGNED_IN_REDIRECT_PATHS: ReadonlySet<string> = new Set([ROUTES.HOME, ROUT...`
 
 Public entry pages that bounce a signed-in user straight to their landing page. They must never be remembered as
@@ -1118,7 +1114,7 @@ only), merged with Saved Highlights into one sidebar entry instead of two.
 
 Delivery log and suppression list: staff answer "did my email arrive?" tickets.
 
-### `{ label: "Organizations",   href: ROUTES.PLATFORM_ORGS,            icon: Building2, own...`
+### `label: "Organizations",`
 
 Owner-only: suspend, transfer and delete are owner actions (the API rejects staff).
 

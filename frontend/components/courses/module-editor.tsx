@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
@@ -24,6 +26,7 @@ interface ModuleEditorProps {
 interface State { error?: string }
 
 export function ModuleEditor({ courseId, sectionId, initialValues, onSaved }: ModuleEditorProps) {
+  const router = useRouter();
   const [contentType, setContentType] = useState(initialValues?.type ?? "video");
 
   const [state, formAction, pending] = useActionState(
@@ -42,6 +45,8 @@ export function ModuleEditor({ courseId, sectionId, initialValues, onSaved }: Mo
 
       if (!result.ok) return { error: result.error };
 
+      toast.success("Module added.");
+      router.refresh();
       onSaved?.();
       return null;
     },
@@ -49,7 +54,7 @@ export function ModuleEditor({ courseId, sectionId, initialValues, onSaved }: Mo
   );
 
   return (
-    <form action={formAction} className="form-stack">
+    <form action={formAction} className="form-stack" onReset={(e) => state?.error && e.preventDefault()}>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="mod-title">Module title</Label>
         <Input

@@ -3,7 +3,7 @@ import { HighlightsTabs } from "@/components/platform/highlights-tabs";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata = { title: "Confusing Content · Platform" };
+export const metadata = { title: "Confusing content · Platform" };
 
 function fmt(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
@@ -19,7 +19,7 @@ export default async function PlatformHighlightsPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Confusing Content" description="Text snippets students ask AI to explain most often, across all organizations." />
+      <PageHeader title="Confusing content" description="Text snippets students ask AI to explain most often, across all organizations." />
 
       <HighlightsTabs active="all" />
 

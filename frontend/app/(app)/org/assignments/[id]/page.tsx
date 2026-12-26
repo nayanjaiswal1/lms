@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -10,7 +9,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { formatDue, STATE_LABEL } from "@/lib/orgs/assignments";
 import { getAssignment, getAssignmentRecipients } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 
 import { ScheduleForm } from "./schedule-form";
 
@@ -28,7 +27,7 @@ export default async function AssignmentReportPage({
   searchParams: SearchParams;
 }) {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ASSIGNMENTS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ASSIGNMENTS)) permissionDenied();
 
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const cursor = typeof sp.cursor === "string" && sp.cursor ? sp.cursor : undefined;
@@ -37,7 +36,7 @@ export default async function AssignmentReportPage({
   return (
     <div className="page-container space-y-6">
       <PageHeader
-        description={`${a.assignee_name} · due ${formatDue(a.due_at).toLowerCase()}`}
+        description={`${a.assignee_name} · ${a.due_at ? `due ${formatDue(a.due_at)}` : "no due date"}`}
         title={a.content_title}
       >
         <Button asChild className="touch-target" variant="outline">

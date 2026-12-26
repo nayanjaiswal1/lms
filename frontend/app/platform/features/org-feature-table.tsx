@@ -1,7 +1,7 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { loadMoreFeatureOrgsAction } from "@/app/platform/features/actions";
@@ -9,14 +9,6 @@ import ROUTES from "@/lib/routes";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import { useInfinitePage } from "@/lib/use-infinite-page";
-
-function statusVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "active": return "default";
-    case "suspended": return "destructive";
-    default: return "outline";
-  }
-}
 
 interface OrgFeatureTableProps {
   page: Page<AdminOrgSummary>;
@@ -49,7 +41,7 @@ export function OrgFeatureTable({ page, search }: OrgFeatureTableProps) {
                 </td>
                 <td className="py-3 pe-4 font-mono text-xs text-muted-foreground">{org.slug}</td>
                 <td className="py-3">
-                  <Badge variant={statusVariant(org.status)}>{org.status}</Badge>
+                  <StatusBadge status={org.status} />
                 </td>
               </tr>
             ))}

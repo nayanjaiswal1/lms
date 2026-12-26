@@ -34,7 +34,7 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", onSub
   const [state, action, isPending] = useActionState<ActionResult, FormData>(submit, {});
 
   return (
-    <form action={action} className={cn("flex flex-col gap-3 border-t border-border pt-6", className)}>
+    <form action={action} className={cn("flex flex-col gap-3 border-t border-border pt-6", className)} onReset={(e) => state.error && e.preventDefault()}>
       <input name="course_id" type="hidden" value={courseId} />
       <input name="rating" type="hidden" value={rating} />
 

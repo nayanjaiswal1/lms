@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import ROUTES from "@/lib/routes";
 
@@ -26,8 +25,5 @@ export default async function DemoTourPage({ params }: Props) {
 
   const labKind: DemoLabKind = DEMO_LAB_KINDS.find((k) => k.id === (tab === "labs" ? selection : undefined))?.id ?? "debug";
 
-  const csp = (await headers()).get("content-security-policy") ?? "";
-  const nonce = /'nonce-([^']+)'/.exec(csp)?.[1] ?? "";
-
-  return <DemoShell activeTab={activeTab} courseSlug={course} labKind={labKind} nonce={nonce} />;
+  return <DemoShell activeTab={activeTab} courseSlug={course} labKind={labKind} />;
 }

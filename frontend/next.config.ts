@@ -57,6 +57,7 @@ const nextConfig: NextConfig = {
       { source: "/admin/labs/platform-labs", destination: "/platform/labs", permanent: true },
       { source: "/projects", destination: "/workspaces", permanent: false },
       { source: "/projects/:path*", destination: "/workspaces", permanent: false },
+      { source: "/wishlist", destination: "/courses/wishlist", permanent: true },
       { source: "/paths/public", destination: "/paths", permanent: true },
       { source: "/paths/discover", destination: "/paths", permanent: true },
       { source: "/courses/browse", destination: "/courses", permanent: true },
@@ -116,7 +117,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   experimental: {
-    staleTimes: { dynamic: 30, static: 180 },
+    staleTimes: { dynamic: 0, static: 30 },
     optimizePackageImports: ["framer-motion", "@tiptap/react", "cmdk"],
   },
 };

@@ -12,13 +12,15 @@ import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { updateRoleAction } from "@/app/(app)/admin/rbac/roles/actions";
+import { roleNameSchema } from "@/lib/auth/role-name";
 import { humanizeKey } from "@/lib/humanize";
 
-const Schema = z.object({
-  name: z.string().min(2, "Name is too short.").max(80),
-  description: z.string().max(255).optional(),
-});
-type FormData = z.infer<typeof Schema>;
+const schemaFor = (current: string) =>
+  z.object({
+    name: z.union([z.literal(current), roleNameSchema]),
+    description: z.string().max(255).optional(),
+  });
+type FormData = z.infer<ReturnType<typeof schemaFor>>;
 
 interface Props {
   roleId: string;
@@ -32,7 +34,7 @@ interface Props {
 export function RoleInfoForm({ roleId, name, description, canEdit, badges, onSaved }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const form = useForm<FormData>({
-    resolver: zodResolver(Schema),
+    resolver: zodResolver(schemaFor(name)),
     defaultValues: { name, description },
   });
 

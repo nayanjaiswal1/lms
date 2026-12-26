@@ -202,26 +202,24 @@ func learnerSQL(orgID string, f Filter) (string, args) {
 		attemptScope += " AND a.created_at < " + to
 	}
 	if f.From != nil || f.To != nil {
-		progressRange, attemptRange := "", ""
-		if f.From != nil {
-			progressRange += " AND mp.updated_at >= " + from
-			attemptRange += " AND a2.created_at >= " + from
+		inRange := func(column string) string {
+			cond := column + " IS NOT NULL"
+			if from != "" {
+				cond += " AND " + column + " >= " + from
+			}
+			if to != "" {
+				cond += " AND " + column + " < " + to
+			}
+			return cond
 		}
-		if f.To != nil {
-			progressRange += " AND mp.updated_at < " + to
-			attemptRange += " AND a2.created_at < " + to
-		}
-		progressCourse, attemptCourse := "", ""
-		if course != "" {
-			progressCourse = " AND mp.course_id = " + course
-			attemptCourse = ` AND a2.assessment_id IN (SELECT cm.assessment_id FROM course_modules cm
-				WHERE cm.course_id = ` + course + ` AND cm.assessment_id IS NOT NULL)`
-		}
-		activity = ` AND (EXISTS (SELECT 1 FROM module_progress mp
+		activity = ` AND ((` + inRange("u.last_active_at") + `)
+			OR EXISTS (SELECT 1 FROM user_active_days d
+				WHERE d.user_id = om.user_id AND d.org_id = om.org_id AND ` + inRange("d.day") + `)
+			OR EXISTS (SELECT 1 FROM module_progress mp
 				JOIN courses c ON c.id = mp.course_id AND c.org_id = om.org_id
-				WHERE mp.user_id = om.user_id` + progressRange + progressCourse + `)
+				WHERE mp.user_id = om.user_id AND ` + inRange("mp.updated_at") + `)
 			OR EXISTS (SELECT 1 FROM assessment_attempts a2
-				WHERE a2.user_id = om.user_id AND a2.org_id = om.org_id` + attemptRange + attemptCourse + `))`
+				WHERE a2.user_id = om.user_id AND a2.org_id = om.org_id AND ` + inRange("a2.created_at") + `))`
 	}
 
 	inGroup := groupScope(&a, f.GroupID)

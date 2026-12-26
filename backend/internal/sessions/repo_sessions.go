@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -456,6 +457,22 @@ func (r *Repo) HasMentoredStudent(ctx context.Context, orgID, mentorID, studentI
 		return false, fmt.Errorf("sessions: has mentored student: %w", err)
 	}
 	return exists, nil
+}
+
+func (r *Repo) FindOrgMember(ctx context.Context, orgID, idOrEmail string) (string, error) {
+	var userID string
+	err := r.pool.QueryRow(ctx,
+		`SELECT u.id FROM org_members om JOIN users u ON u.id = om.user_id
+		  WHERE om.org_id = $1 AND om.status = 'active' AND (u.id::text = lower($2) OR lower(u.email) = lower($2))`,
+		orgID, strings.TrimSpace(idOrEmail),
+	).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("%w: no member of this organization has that user ID or email", ErrInvalid)
+	}
+	if err != nil {
+		return "", fmt.Errorf("sessions: find org member: %w", err)
+	}
+	return userID, nil
 }
 
 func (r *Repo) IsOrgMember(ctx context.Context, orgID, userID string) (bool, error) {

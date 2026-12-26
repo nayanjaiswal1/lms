@@ -220,7 +220,7 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
                 <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
                   <div className="flex items-center gap-2">
                     <Sparkles aria-hidden className="size-4 text-ai" />
-                    <span className="text-sm font-medium">Add Learning</span>
+                    <span className="text-sm font-medium">Add learning</span>
                   </div>
                   <Button
                     aria-label="Close"
