@@ -28,7 +28,7 @@ machine's hosts file, then `http://stage.sadhaklab.in`. The demo accounts are in
 ## Reading a failure
 
 - `FAIL: / answered 504`: the pods run but are not reachable. `kubectl -n mindforge-stage get pods`, then `logs deploy/backend`.
-- `FAIL: reachable from another namespace`: a network rule is missing; do not deploy that chart.
+- `FAIL: from another namespace, want only the cluster API reachable`: a network rule is missing; do not deploy that chart.
 - `FAIL: the API smoke run missed its limits`: k6 prints which one. Limits: [qa/load-and-accessibility.md](qa/load-and-accessibility.md).
 - `only N MB of memory is free`: stop running labs or a build first. The check protects the live site.
 

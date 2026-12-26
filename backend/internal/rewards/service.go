@@ -169,6 +169,18 @@ func (s *Service) PeriodLeaderboard(ctx context.Context, orgID string, since tim
 	return s.repo.PeriodLeaderboard(ctx, orgID, since, limit, offset)
 }
 
+func (s *Service) HideIdentities(ctx context.Context, entries []LeaderboardEntry, callerID string) ([]LeaderboardEntry, error) {
+	ids := make([]string, len(entries))
+	for i, e := range entries {
+		ids[i] = e.UserID
+	}
+	named, err := s.repo.namedLearners(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	return anonymiseGlobal(entries, callerID, named), nil
+}
+
 func (s *Service) PeriodUserRank(ctx context.Context, orgID string, since time.Time, userID string) (int64, float64, error) {
 	return s.repo.PeriodUserRank(ctx, orgID, since, userID)
 }

@@ -94,7 +94,7 @@ kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n "$NS" create secret generic mindforge-secrets --from-env-file="$SECRETS" --dry-run=client -o yaml | kubectl apply -f -
 SECRET_SUM="$(sha256sum "$SECRETS" | cut -d' ' -f1)"
 
-# An upgrade that fails (migration Job, readiness) rolls back to the previous revision by itself. Not on first
+# An upgrade that fails (migration, readiness) rolls back to the previous revision by itself. Not on first
 # install: --atomic would uninstall the release and delete the PVCs it just created.
 ATOMIC=()
 if helm status mindforge -n "$NS" &>/dev/null; then ATOMIC=(--atomic); fi

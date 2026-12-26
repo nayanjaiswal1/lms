@@ -18,6 +18,14 @@ k6 run -e API_URL=http://localhost:8080 -e LEARNER_EMAIL=… -e AUTHOR_EMAIL=…
   -e CAPTCHA_BYPASS_SECRET=… -e LAB_ID=<lab id> e2e/load/smoke.js
 ```
 
+`PACE_SECONDS` makes each visitor pause between requests. CI leaves it at 0. `scripts/staging.sh test` uses 0.5, because the copy
+runs with the live CPU limits (one CPU for the backend) and an unpaced run measures only that limit. It also triples
+the time limits (`LIMIT_SCALE=3`): the copy shares four cores with the live site, and a gate that fails on noise gets skipped.
+
+**Steady visitors** (`e2e/load/site.js`): home page 5/s, course page 20/s and course API 30/s for a minute, through the same
+proxy as a real visitor. Run it with `scripts/staging.sh load`, which adds failed probes, restarts and CPU throttling
+([../staging.md](../staging.md)). `HOME_RATE`, `COURSES_RATE`, `API_RATE` and `DURATION` change it.
+
 **Watching a cluster under load.** Grafana > "MindForge load test" (`k8s/local-cluster-setup/monitoring/load-test-dashboard.json`)
 shows Traefik rate and latency, CPU against the limit, throttling, failed probes and node CPU. A pass is no failed probes
 and throttling near 0. Raise `PUBLIC_RATE_LIMIT_MAX` and `AUTH_RATE_LIMIT_MAX` on the stack under test first, or the run

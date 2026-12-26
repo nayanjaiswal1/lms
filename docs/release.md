@@ -208,7 +208,6 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | `.github/workflows/deploy.yml`, `scripts/deploy-ideapad.sh` | Build and push release images; deploy a release from those images |
 | `scripts/promote-release-images.sh` | `:<sha>` → `:vX.Y.Z` without rebuilding |
 | `scripts/deploy-k8s.sh` | Refuses unpinned tags; `--atomic` on upgrades |
-| `k8s/chart/mindforge/templates/migrate-job.yaml` | Pre-upgrade migration Job |
 | `backend/db/migrate.go` | Migrations with an advisory lock |
 | `backend/cmd/server/main.go` | `server migrate` subcommand |
 | `GET /api/version` | Running version, commit and build number |

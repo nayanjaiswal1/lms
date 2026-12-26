@@ -72,8 +72,9 @@ LABS_WARM_POOL_GLOBAL_MAX=20         # total warm containers allowed across all 
 LABS_WARM_POOL_OVERRIDES=
 # LABS_IMAGE_PROFILES maps a lab environment image to a named ImageProfile
 # (see internal/labs/profile.go) from the small in-code catalog built in
-# cmd/server/main.go — today just "nested-docker" (Docker-in-Docker labs,
-# see docs/labs.md "Nested Docker labs"). Comma-separated image:profileName
+# internal/labs/profile_catalog.go: "nested-docker" (Docker-in-Docker labs,
+# see docs/labs.md "Nested Docker labs"), "debug-ide" (2 CPU, 2048 MB) and
+# "cpu-burst" (2 CPU, default memory). Comma-separated image:profileName
 # pairs; the image itself may contain its own ":" tag — only the LAST colon
 # in each entry separates the profile name. Empty/unset = no image is
 # classified, every lab runs the platform's normal unelevated container.
@@ -91,7 +92,7 @@ LABS_AGENT_KEY_FILE=                 # backend's client key (required with LABS_
 LABPROXY_UPSTREAM=                   # Caddy only — labproxy host:port on the lab host (default labproxy:8081)
 LABS_NETWORK_PER_SESSION=true        # default true: one Docker network per session (no sibling reachability)
 LABS_NETWORK_INTERNAL=false          # true = per-session networks with no egress at all (breaks pip/npm installs)
-LABS_STORAGE_QUOTA_ENABLED=false     # direct-Docker path default false; the agent defaults TRUE and refuses to start if the host cannot enforce it (XFS pquota)
+LABS_STORAGE_QUOTA_ENABLED=true      # default true. Needs overlay2 on XFS with pquota: without it the agent refuses to start and a direct-Docker lab fails to start. Set false only on a dev machine (Docker Desktop)
 LABS_POD_UNSCHEDULABLE_GRACE=60s     # kubernetes only: a validation Pod Unschedulable this long fails fast (job defers, no retry spent)
 # Lab-authoring build pipeline (docs/debug-labs.md "Capacity, retries and stuck builds")
 LAB_BUILDS_PER_USER_DAY=10           # builds an instructor may start per rolling day
