@@ -61,7 +61,7 @@ export function WorkersClient({ initialData }: Props) {
 
               return (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={worker.instance_id}>
-                  <td className="max-w-0 py-3 ps-4 pe-6">
+                  <td className="py-3 ps-4 pe-6 sm:max-w-0">
                     <span className="block min-w-0 truncate font-mono text-xs" title={worker.instance_id}>
                       {worker.instance_id}
                     </span>
