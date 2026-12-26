@@ -8,6 +8,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 ENV_NAME="${1:-}" STEP="${2:-}"
 [[ "$ENV_NAME" =~ ^(stage|ideapad)$ && "$STEP" =~ ^(users|tls)$ ]] || { echo "usage: $0 <stage|ideapad> <users|tls>" >&2; exit 1; }
 NS=mindforge; [[ "$ENV_NAME" != stage ]] || NS=mindforge-stage

@@ -2037,8 +2037,9 @@ CPU/MemoryMB falling back to ContainerCPU/ContainerMemoryMB. Ignored
 when K8sExtraVolume is false.
 
 K8sInternetEgress labels the Pod K8sEgressLabel=K8sEgressInternet so
-k8s/base/networkpolicy-labs.yaml grants it public-internet egress
-(RFC1918/link-local still blocked). Unset = DNS only.
+the chart's templates/networkpolicy-labs.yaml grants it TCP 80 and 443 to
+public addresses (RFC1918/link-local still blocked). Unset = DNS only. No
+catalog profile sets it (docs/labs.md "Egress Control").
 
 ### `const ImageProfileNestedDocker`
 
@@ -2064,6 +2065,11 @@ container of this profile counts as pegged: AbuseCPUShare of the cores it is
 allotted (CPU, else ContainerCPU), so a 2-core profile is struck at 180, not
 at the 90 a 1-core container hits.
 
+### `const ImageProfileCPUBurst`
+
+A resource-only profile: 2 CPUs with the default memory. For images whose start is bound by CPU (servers booting before
+the lab opens) on a node without memory for "debug-ide". See docs/labs.md, "Where the start time goes".
+
 ## profile_catalog.go
 
 ### `func ResolveImageProfiles`
@@ -2072,7 +2078,7 @@ ResolveImageProfiles maps LABS_IMAGE_PROFILES entries (image -> profile name)
 to catalog profiles. Shared by the API server and the lab agent so both
 size and harden an image identically.
 
-The in-code catalog today holds "nested-docker" and "debug-ide" (see
+The in-code catalog today holds "nested-docker", "debug-ide" and "cpu-burst" (see
 ImageProfileNestedDocker / docs/labs.md "Nested Docker labs"). Adding a
 profile means adding one entry here.
 
@@ -3826,6 +3832,13 @@ Only a broken lab counts toward the repeated-failure alert, not a full node.
 The sandbox is unusable and unclaimable by anyone else — it is
 already bound to this session's row — so remove it rather than leave
 it for the orphan sweep.
+
+### `type startSteps`
+
+Times each part of a sandbox start and writes them as one `labs: sandbox started` log line, which
+scripts/lab-start-report.sh reads back from Loki: keep the message and the `<step>_ms` names in step with that script.
+ponytail: a log line, not a column, so step history is as long as log retention (7 days live) and failed starts are not
+timed; add a jsonb column on lab_sessions if longer history is needed.
 
 ### `func provisionFailure`
 

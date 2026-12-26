@@ -65,6 +65,11 @@ and course ids must belong to it.
 anonymiseGlobal hides identity of everyone but the caller on the
 platform-wide board so it cannot be used as a cross-tenant user directory.
 
+A learner who opted in (`ui_prefs.leaderboard_name = on`) keeps the display name and picture, plus a link when the public
+profile is on. The real user id is never sent. The opt-in is read on every request, not from the Redis profile cache, so
+switching it off hides the name at once. This is the first part of "learners see each other" (#552), next to the week and month
+boards, badges and live path presence. Follow, friends, squads and head-to-head are not built.
+
 ## handler_leaderboard_rank_error_test.go
 
 ### `type rankFailHook`

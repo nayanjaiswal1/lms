@@ -97,6 +97,23 @@ END $$;
 
 The policies stay; `ENABLE ROW LEVEL SECURITY` turns them on again. No data changes either way.
 
+## Try it on staging
+
+`staging.sh check` uses the owner, so it proves only that the migration applies. On the ideapad, in a checkout of the
+commit to try, with its images in k3s:
+
+```bash
+bash scripts/staging.sh up
+bash scripts/harden-datastores.sh stage users
+bash scripts/staging.sh up      # the backend now connects as mindforge_app
+bash scripts/staging.sh test    # also fails on "violates row-level security" in the backend log
+bash scripts/staging.sh down
+```
+
+Before `down`, sign in with the demo accounts and open: organization settings (webhooks, SCIM, meetings, domains, audit
+log), invite and join, wiki, coupons, billing and payouts, and the platform staff pages. Compare each with the live site's
+behaviour: a wrongly hidden row shows as an empty page, not as an error.
+
 ## Limits
 
 - `app.org_id` lives on the database connection. PgBouncer in transaction mode shares connections between requests and

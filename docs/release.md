@@ -59,11 +59,13 @@ bash scripts/deploy-by-hand.sh        # optional argument: the public host (defa
 
 `k8s/secrets.ideapad.env` must be in the checkout (git-ignored). The script refuses a dirty checkout, because images are tagged with the commit, then runs in order:
 
-1. `scripts/backup-db.sh`: dump to `~/mindforge-db-backups`, newest 7 kept.
-2. `scripts/ensure-infra-images.sh`: object storage and Piston images in the local registry.
-3. `scripts/build-k3s-local-images.sh all`: build on the box with the domain baked in, import into k3s.
-4. `scripts/deploy-k8s.sh ideapad`: Secret, migration Job, `helm upgrade --atomic`.
-5. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
+1. `scripts/disk-guard.sh`: above 85% disk it trims unused Docker volumes and build cache, or stops.
+2. `scripts/backup-db.sh`: dump to `~/mindforge-db-backups`, newest 7 kept.
+3. `scripts/ensure-infra-images.sh`: object storage and Piston images in the local registry.
+4. `scripts/build-k3s-local-images.sh all`: build on the box with the domain baked in, import into k3s.
+5. `scripts/staging.sh check`: the same images on a throwaway copy ([staging.md](staging.md)). If it fails, the live site is not touched. `SKIP_STAGING=1` skips it for an urgent fix.
+6. `scripts/deploy-k8s.sh ideapad`: Secret, then `helm upgrade --atomic`.
+7. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
 
 ### Checks no automation runs
 
@@ -75,7 +77,6 @@ A build server used to run these around every deploy. Now they run only when som
 | Publishing content, lab images and platform labs | same | the deployed app keeps serving the old courses and labs |
 | Content drift | `kubectl -n mindforge exec deploy/backend -- /app/mf drift --db` | hand edits of course rows go unnoticed |
 | Cluster check | `bash scripts/verify-k3s-local.sh` | a dead API server address or a broken nested-docker lab goes unnoticed |
-| Disk guard | `bash scripts/disk-guard.sh` before the deploy | above 85% disk the kubelet may refuse the new pods |
 | Migration lint of commits pushed straight to master | `bash scripts/lint-migrations.sh <last deployed commit>` | CI lints migrations on pull requests only |
 | Cluster and monitoring setup | `bash scripts/setup-k3s-local.sh`, `bash scripts/setup-sysbox-local.sh`, `bash scripts/setup-monitoring.sh` | changes to those files never reach the box |
 | Failure alert | none; `scripts/ci-notify.sh` is sent only by `deploy-ideapad.sh` | you see a failed hand deploy only in the terminal |
@@ -116,6 +117,23 @@ rm -rf labset lab-cache-new bundle-verify
 
 Stop at the first command that fails. Set `MF_BLOCKS_VERIFIED=1` only after the `--assemble-only` step passed. `labset`, `lab-cache-new` and the verify cache hold graders: never share them.
 
+**What makes a lab run again.** A pass is stored under the lab's own content, the id of its image, the runtime class and the id
+of the checker. An image is built only when its inputs change: its Dockerfile and the files it copies in
+(`scripts/lib-lab-images.sh`). So an untouched image is neither rebuilt nor verified again, as long as the two folders that
+remember it survive: `~/.cache/mindforge-lab-image-state` and `~/.cache/mindforge-bundle-verify`. They belong to the user who runs
+the commands. If they are missing, all images are built and all labs verified once.
+
+**What is pinned in `lms-content`.** Base images by digest, every downloaded file by sha256, Python packages by a
+`constraints.txt` per image, the React scaffold by its lockfile. To bump a tool, change its version and checksum together. Not pinned:
+
+- `apt` and `apk` packages. The distribution signs them, and an image is kept once built. Alpine deletes old versions, so an
+  exact pin would break later builds. Ubuntu's snapshot service could pin them if two builds ever have to match exactly.
+- The Trivy vulnerability database in `lab-sec`: only the newest one can be downloaded.
+- The two editor extensions in `lab-debug`: fixed versions, but no checksum.
+
+Dependabot opens one pull request a month there with new base digests. Merging it changes the images, so the next publish
+verifies every lab again. Merge it when the server can spare a night.
+
 `scripts/content-release.sh` publishes content on its own only when it is enabled (`docs/content-repo.md`) and the running version equals the checkout's tag, so it skips after a hand deploy.
 
 ### How a build is named (so testers can say which one they are on)
@@ -146,8 +164,8 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 ## 4. Database migrations
 
 - `backend/db/migrations/*.sql` are applied in name order by `db.RunMigrations`, each in a transaction.
-- **Pre-upgrade Job** (`k8s/chart/mindforge/templates/migrate-job.yaml`): runs `server migrate` with the new image before the new backend pods roll out. If it fails, the upgrade aborts and the old version keeps serving. First install has no database yet, so the backend migrates on boot (idempotent).
-- **Advisory lock** (`pg_advisory_lock`) serialises concurrent runners (the Job and booting replicas).
+- **Migration step** (`migrate` init container in `k8s/chart/mindforge/templates/backend.yaml`): runs `server migrate` with the new image, as the schema owner, before the new backend starts. If it fails, the new pod never becomes ready, `helm --atomic` rolls back and the old version keeps serving.
+- **Advisory lock** (`pg_advisory_lock`) serialises concurrent runners (several replicas starting at once).
 - **Expand then contract.** A release must work against the schema of the release before it, so a rollback is safe:
   1. Release N: add the new column/table (nullable or defaulted); code writes both old and new.
   2. Release N+1: switch reads to the new shape, backfill.
@@ -159,7 +177,7 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 
 | Situation | Action |
 |---|---|
-| Upgrade fails (migration Job, pods not ready) | Nothing: `helm upgrade --atomic` rolls back to the previous revision by itself. Old version keeps serving. |
+| Upgrade fails (migration, pods not ready) | Nothing: `helm upgrade --atomic` rolls back to the previous revision by itself. Old version keeps serving. |
 | Bug found in a deployed build | Fastest: `helm rollback mindforge -n mindforge` (previous revision, previous image tag). Then fix forward with a `fix:` PR and a new release. A rolled-back build's migrations stay applied, which is why they must be backward compatible (section 4). |
 | Bad data or destructive migration | Restore the backup taken at the start of the deploy: `scripts/restore-prod.sh` (backups from `scripts/backup-db.sh`, run by every deploy script). |
 | Urgent fix | Same path: `fix:` PR, merge, deploy by hand. There is no separate hotfix branch because `master` always builds and tests. |
@@ -171,17 +189,12 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 - [x] Squash-merge only, branches auto-deleted after merge (done 2026-10-29).
 - [ ] Branch protection on `master` (require a PR and the checks `backend`, `frontend`, `deploy-config`, `secrets`, `conventional-title`): GitHub refuses it on a private repo on the free plan (HTTP 403). Needs GitHub Pro or a public repo; until then the discipline is PR-only by habit.
 - [x] Deployed DB is separate from dev: checked 2026-10-29, the live `DATABASE_URL` is the in-cluster `postgres:5432` (a direct connection, so the advisory lock works), while `backend/.env` points at Neon. Re-check if `k8s/secrets.ideapad.env` is ever changed.
-- [ ] Optional later: a real staging environment (own namespace/cluster, own database, own domain) that auto-deploys every `master` commit before the release PR is merged; the `values-stage.yaml` file is the starting point. `scripts/deploy-k8s.sh stage` installs into its own namespaces (`mindforge-stage*`), so it can share a cluster with production without touching it. Still to decide and build:
-  - where it runs: beside production on the ideapad (4 cores shared) or on a paid host;
-  - its secrets file, database, DNS name and Turnstile key;
-  - a second frontend image, because the domain is baked in at build time (section 7), so "the same image in both" holds only for the backend and labproxy;
-  - the gate: staging deploy and smoke test before production, and who approves. `scripts/verify-public.sh` and `scripts/backup-db.sh` read the `mindforge` namespace today.
+- [x] Staging: a throwaway copy beside the live site, started by every hand deploy ([staging.md](staging.md)).
 
 ## 7. Known trade-offs
 
-- **No staging yet.** CI plus the release PR is the gate. Risky changes should be tried on a throwaway database first.
+- **Staging is a throwaway copy with demo data**, not a permanent site ([staging.md](staging.md)). Risky migrations should still be tried on a restored backup first.
 - **Frontend bakes `NEXT_PUBLIC_*` at build time** (domain, Turnstile key), so the frontend image is tied to one environment. Fine with a single deployed environment; a second one needs its own frontend build.
-- **Straight to production.** There is no test environment between a merged PR and sadhaklab.in, so rely on CI, migrations that are backward compatible, and `helm rollback`.
 - **Advisory locks** need a direct Postgres connection; a transaction-pooling endpoint (pgbouncer / Neon pooled URL) does not hold session locks. The deployed database is a direct in-cluster connection, so this holds.
 
 ## 8. Files
@@ -195,7 +208,6 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | `.github/workflows/deploy.yml`, `scripts/deploy-ideapad.sh` | Build and push release images; deploy a release from those images |
 | `scripts/promote-release-images.sh` | `:<sha>` → `:vX.Y.Z` without rebuilding |
 | `scripts/deploy-k8s.sh` | Refuses unpinned tags; `--atomic` on upgrades |
-| `k8s/chart/mindforge/templates/migrate-job.yaml` | Pre-upgrade migration Job |
 | `backend/db/migrate.go` | Migrations with an advisory lock |
 | `backend/cmd/server/main.go` | `server migrate` subcommand |
 | `GET /api/version` | Running version, commit and build number |

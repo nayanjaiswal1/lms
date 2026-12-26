@@ -72,8 +72,9 @@ LABS_WARM_POOL_GLOBAL_MAX=20         # total warm containers allowed across all 
 LABS_WARM_POOL_OVERRIDES=
 # LABS_IMAGE_PROFILES maps a lab environment image to a named ImageProfile
 # (see internal/labs/profile.go) from the small in-code catalog built in
-# cmd/server/main.go — today just "nested-docker" (Docker-in-Docker labs,
-# see docs/labs.md "Nested Docker labs"). Comma-separated image:profileName
+# internal/labs/profile_catalog.go: "nested-docker" (Docker-in-Docker labs,
+# see docs/labs.md "Nested Docker labs"), "debug-ide" (2 CPU, 2048 MB) and
+# "cpu-burst" (2 CPU, default memory). Comma-separated image:profileName
 # pairs; the image itself may contain its own ":" tag — only the LAST colon
 # in each entry separates the profile name. Empty/unset = no image is
 # classified, every lab runs the platform's normal unelevated container.
@@ -91,7 +92,7 @@ LABS_AGENT_KEY_FILE=                 # backend's client key (required with LABS_
 LABPROXY_UPSTREAM=                   # Caddy only — labproxy host:port on the lab host (default labproxy:8081)
 LABS_NETWORK_PER_SESSION=true        # default true: one Docker network per session (no sibling reachability)
 LABS_NETWORK_INTERNAL=false          # true = per-session networks with no egress at all (breaks pip/npm installs)
-LABS_STORAGE_QUOTA_ENABLED=false     # direct-Docker path default false; the agent defaults TRUE and refuses to start if the host cannot enforce it (XFS pquota)
+LABS_STORAGE_QUOTA_ENABLED=true      # default true. Needs overlay2 on XFS with pquota: without it the agent refuses to start and a direct-Docker lab fails to start. Set false only on a dev machine (Docker Desktop)
 LABS_POD_UNSCHEDULABLE_GRACE=60s     # kubernetes only: a validation Pod Unschedulable this long fails fast (job defers, no retry spent)
 # Lab-authoring build pipeline (docs/debug-labs.md "Capacity, retries and stuck builds")
 LAB_BUILDS_PER_USER_DAY=10           # builds an instructor may start per rolling day
@@ -357,7 +358,7 @@ checkout → webhook → enrollment flow.
 
 - The backend image runs as non-root (`USER 10001`) and no longer mounts `/var/run/docker.sock`. It reaches Docker through the `docker-proxy` service (tecnativa/docker-socket-proxy) over the internal-only `mindforge_dockerapi` network (`DOCKER_HOST=tcp://docker-proxy:2375`), with only the CONTAINERS, EXEC, NETWORKS, IMAGES and POST API groups enabled.
 - **Residual risk (not solved):** the proxy filters by API path/method, not request body. A compromised backend can still call `containers/create` with `Privileged` or host bind mounts, which is host root. This reduces the surface (no volumes/swarm/secrets/build/info APIs) but is not a boundary; the real fix is running labs on a separate runner host or the Kubernetes runtime (`LABS_RUNTIME=kubernetes`).
-- **Piston stays `privileged: true`.** Its isolate sandbox needs cgroup/namespace/mount privileges and cannot run unprivileged; there is no safe alternative short of a VM/gVisor runtime. Mitigation applied: Piston is on its own `mindforge_piston` network shared only with the backend, so it has no network path to Postgres, Redis or MinIO.
+- **Piston stays `privileged: true` under Compose.** Its isolate sandbox needs cgroup/namespace/mount privileges. On Kubernetes the chart can run it under sysbox instead ([labs.md](labs.md), "Piston sandbox"). Mitigation applied: Piston is on its own `mindforge_piston` network shared only with the backend, so it has no network path to Postgres, Redis or MinIO.
 - `docker-compose.dev.yml` still mounts the socket into the backend (dev only; not changed).
 - New env: `LABS_PIDS_LIMIT`, `LABS_NETWORK_PER_SESSION`, `LABS_NETWORK_INTERNAL`, `LABS_PROXY_CONTAINER`, `MAX_BODY_BYTES` (default 8 MiB cap on non-multipart bodies), `LABPROXY_ALLOWED_ORIGINS` (required by labproxy).
 - `POST /api/upload/course-asset` now returns `upload_url` plus `upload_fields` (S3 POST policy: pinned key, content type, 1..2 GiB); clients must POST multipart form with those fields then a `file` part last. No frontend code called it.

@@ -1,12 +1,12 @@
 {{- if .Values.piston.enabled }}
-# Privileged — sandboxes untrusted user code, matches docker-compose.prod.yml's
-# `privileged: true`. Requires the mindforge-piston namespace's permissive Pod
-# Security Admission label (namespace.yaml). Some managed clusters (GKE
-# Autopilot, hardened EKS/AKS node groups) forbid privileged Pods outright
-# regardless of namespace labels — if this Deployment can't schedule, point
-# PISTON_URL (in configmap.yaml) at an external Piston instance instead and
-# remove this file from kustomization.yaml. No backend code change needed
-# either way.
+{{- $sysbox := eq .Values.piston.sandbox "sysbox" }}
+{{- if not (has .Values.piston.sandbox (list "privileged" "sysbox")) }}
+{{- fail "piston.sandbox must be privileged or sysbox" }}
+{{- end }}
+# Runs untrusted student code in Isolate jails, which need to mount, create namespaces and write cgroups.
+# piston.sandbox picks where those rights come from: `privileged` (host root, upstream's documented way) or `sysbox`
+# (root only inside a user namespace, with a cgroup tree of its own). See docs/labs.md "Piston sandbox".
+# Clusters that forbid privileged Pods and have no sysbox: piston.enabled=false and an external config.PISTON_URL.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -47,6 +47,11 @@ spec:
       labels:
         app: piston
     spec:
+      automountServiceAccountToken: false
+      {{- if $sysbox }}
+      runtimeClassName: sysbox-runc
+      hostUsers: false
+      {{- end }}
       containers:
         - name: piston
           image: {{ .Values.piston.image }}
@@ -58,7 +63,20 @@ spec:
           # host PID namespace, then the leftover cgroups are removed children first.
           command: ["bash", "-c", "echo 1 > /sys/fs/cgroup/isolate/cgroup.kill 2>/dev/null; sleep 1; find /sys/fs/cgroup/isolate -depth -type d -exec rmdir {} + 2>/dev/null; exec /piston_api/src/docker-entrypoint.sh"]
           securityContext:
+            {{- if $sysbox }}
+            # The API runs as user piston and starts the setuid-root isolate binary, which "no new privileges" would break.
+            # That root is an unprivileged user on the host.
+            allowPrivilegeEscalation: true
+            seccompProfile:
+              type: RuntimeDefault
+            {{- else }}
             privileged: true
+            {{- end }}
+          # Piston sets no memory limit of its own, and a privileged one runs student code outside the Pod's cgroup, where
+          # the limits below do not count.
+          env:
+            - { name: PISTON_RUN_MEMORY_LIMIT, value: "512000000" }
+            - { name: PISTON_COMPILE_MEMORY_LIMIT, value: "1000000000" }
           ports:
             - containerPort: 2000
           volumeMounts:
@@ -87,6 +105,15 @@ spec:
         # download (GitHub CDN timeouts), so this retries every minute and waits out the restart.
         - name: runtime-installer
           image: {{ .Values.piston.image }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
           command: ["node", "-e"]
           args:
             - |
@@ -122,7 +149,7 @@ spec:
               value: {{ join "," .Values.piston.languages | quote }}
           resources:
             requests: { cpu: "10m", memory: "64Mi" }
-            limits: { memory: "128Mi" }
+            limits: { cpu: "250m", memory: "128Mi" }
       volumes:
         - name: data
           persistentVolumeClaim:

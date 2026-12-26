@@ -28,4 +28,5 @@ With `TESTDB_RESTRICTED=1` every test runs as a role with the grants of `mindfor
 
 Gives the owner's pool (to seed and check) and a pool with the rights of `mindforge_app`. The role is named after the
 test's database, so parallel tests on a shared server never meet, and is dropped with it. Keep the grants equal to
-`scripts/harden-datastores.sh`.
+`scripts/harden-datastores.sh`. `pg_read_all_stats` is the one extra: tests that watch `pg_stat_activity` for a lock wait
+need it because the login user stays the owner here.

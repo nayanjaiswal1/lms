@@ -2410,7 +2410,7 @@ Tables: certificates, coding_problem_submissions, courses, enrollments, group_me
 - `models.go`: RewardDefinition, UserAchievement, UserLevel, XPEvent, UserRewardProfile, LeaderboardEntry, AwardResult, AwardXPRequest, ComputeLevel
 - `repo.go`: Repo, NewRepo, AddXPAndGetTotal, UpdateUserLevel, UpdateDailyStreak, GetAllDefinitions, GetDefinitionsByEvent, GetEarnedSlugs, GrantAchievement, GetCountForBadgeCheck, CheckAndGrantBadges, GrantEventBadges, CheckAndGrantLevelBadges, GetUserRewardProfile, IncrementSortedSets, GetLeaderboard, SetUserProfileCache, GetUserRank, WarmLeaderboards, ScopeInOrg, PeriodLeaderboard, PeriodUserRank
 - `routes.go`: New, NewServiceFromPool, RegisterRoutes
-- `service.go`: Service, NewService, WarmLeaderboards, AwardXP, GrantEventBadges, CheckStreakMilestones, UpdateStreakAndCheckMilestones, GetUserRewardProfile, GetLeaderboard, GetUserRank, ListDefinitions, ScopeInOrg, PeriodSince, PeriodLeaderboard, PeriodUserRank
+- `service.go`: Service, NewService, WarmLeaderboards, AwardXP, GrantEventBadges, CheckStreakMilestones, UpdateStreakAndCheckMilestones, GetUserRewardProfile, GetLeaderboard, GetUserRank, ListDefinitions, ScopeInOrg, PeriodSince, PeriodLeaderboard, HideIdentities, PeriodUserRank
 
 ### scim
 
@@ -2504,9 +2504,14 @@ Tables: task_links, task_templates, tasks, user_profiles
 - `routes.go`: New, RegisterRoutes
 - `service.go`: Service, ParsedCapture, NewService, ParseCapture, PickNow, GetNow, GetInbox, CaptureTask, PatchTask, StuckTask, ProposeBreakdown, ConfirmBreakdown, GetPlanToday, GetDayPlan, PostPlanToday, GetDecayed, GetWeeklyRecap, PutEnergy, GetBoard, CreateLink, DeleteTask, DeleteLink, ListTemplates, CreateTemplate, InstantiateTemplate
 
+### tenant
+
+- `tenant.go`: WithOrg, AllOrgs, AllOrgsHandler, BindConn
+
 ### testdb
 
 - `testdb.go`: New
+- `testdb_restricted.go`: NewRestricted
 
 ### testdomain
 

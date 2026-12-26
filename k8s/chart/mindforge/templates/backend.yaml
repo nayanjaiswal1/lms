@@ -115,6 +115,9 @@ spec:
             {{- if .Values.datastoreTLS.enabled }}
             {{- include "mindforge.datastoreCAEnv" . | nindent 12 }}
             {{- end }}
+          resources:
+            requests: { cpu: "250m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "1Gi" }
       containers:
         - name: backend
           image: {{ include "mindforge.image" (dict "root" . "name" "backend") }}

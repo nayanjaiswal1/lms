@@ -28,7 +28,8 @@ func restrict(t *testing.T, owner *pgxpool.Pool) *pgxpool.Pool {
 		GRANT USAGE ON SCHEMA public TO `+role+`;
 		GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO `+role+`;
 		GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO `+role+`;
-		REVOKE INSERT, UPDATE, DELETE ON schema_migrations FROM `+role); err != nil {
+		REVOKE INSERT, UPDATE, DELETE ON schema_migrations FROM `+role+`;
+		GRANT pg_read_all_stats TO `+role); err != nil {
 		t.Fatalf("testdb: create restricted role: %v", err)
 	}
 	cfg := owner.Config()
