@@ -88,7 +88,7 @@ PATHS
   kubectl -n "$NS" exec postgres-0 -- sh -c 'nc -z -w 3 127.0.0.1 5432' || bad "the isolation probe cannot see an open port, so it proves nothing"
 
   lab="$(psql_stage <<<"SELECT id FROM lab_definitions WHERE lab_type = 'code' AND scope = 'standalone' AND is_published ORDER BY created_at, id LIMIT 1")"
-  run_k6 smoke.js ${lab:+-e "LAB_ID=$lab"} || bad "the API smoke run missed its limits"
+  run_k6 smoke.js -e PACE_SECONDS=0.5 ${lab:+-e "LAB_ID=$lab"} || bad "the API smoke run missed its limits"
   if kubectl -n "$NS" logs deploy/backend --tail=-1 | grep -q 'permission denied for'; then
     kubectl -n "$NS" logs deploy/backend --tail=-1 | grep -m3 'permission denied for' >&2; bad "the app's database user lacks a right"
   fi
@@ -103,7 +103,7 @@ load() {
   local d before="" since restarts unhealthy rc=0
   since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   for d in backend frontend; do before+="$d $(cpu_stat "$d")"$'\n'; done
-  run_k6 site.js || rc=1
+  run_k6 site.js ${HOME_RATE:+-e "HOME_RATE=$HOME_RATE"} ${COURSES_RATE:+-e "COURSES_RATE=$COURSES_RATE"} ${API_RATE:+-e "API_RATE=$API_RATE"} ${DURATION:+-e "DURATION=$DURATION"} || rc=1
   while read -r d p0 t0; do
     [[ -n "$d" ]] || continue
     read -r p1 t1 < <(cpu_stat "$d")

@@ -1,7 +1,8 @@
 import http from 'k6/http';
-import { check, fail } from 'k6';
+import { check, fail, sleep } from 'k6';
 
 const API = __ENV.API_URL || 'http://localhost:8080';
+const PACE = Number(__ENV.PACE_SECONDS || 0);
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export const options = {
@@ -65,10 +66,12 @@ export function setup() {
 
 export function login() {
   check(signIn(__ENV.AUTHOR_EMAIL), { 'login 200': (r) => r.status === 200 });
+  sleep(PACE);
 }
 
 export function courses() {
   check(send('GET', '/api/public/courses', undefined, 'courses'), { 'courses 200': (r) => r.status === 200 });
+  sleep(PACE);
 }
 
 let signedIn = false;
