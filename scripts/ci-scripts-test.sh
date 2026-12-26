@@ -167,13 +167,12 @@ serve mindforge/verified:1 sha256:other
 is "push: pruned local image the registry lacks is refused" refused "$(vpush)"
 local_image sha256:good
 is "push: a registry that serves another id after the push is refused" refused "$(FAKE_PUSH_LOST=1 vpush)"
+# not committed: the real files are git-ignored copies of the private content repo
 write content/bundles/x/a.md b
-git commit -qam content
 is "push: a record of other bundle content is refused" refused "$(vpush)"
-git revert --no-edit HEAD >/dev/null
+write content/bundles/x/a.md a
 record_of mindforge/verified:1 sha256:good
 write lab-images/v/Dockerfile 'FROM other'
-git commit -qam image
 is "push: a record of another lab-images tree is refused" refused "$(vpush)"
 is "push: a record plus a flag is refused" refused "$(VERIFIED_IMAGES_FILE="$record" push --unverified)"
 

@@ -41,6 +41,15 @@ lab_image_spec() {
   return 1
 }
 
+# lab_files_hash <path>...: contents, symlink targets and executable bits (other mode bits follow the checkout's umask).
+lab_files_hash() {
+  {
+    find "$@" -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum
+    find "$@" -type l -printf '%p -> %l\n' | LC_ALL=C sort
+    find "$@" -type f -perm -u+x -printf 'x %p\n' | LC_ALL=C sort
+  } | sha256sum | cut -c1-64
+}
+
 # lab_image_inputs <name:tag>: hash of what the image is built from: its Dockerfile, the context .dockerignore and every
 # COPY/ADD source taken from the context (--from copies come from another stage or image). Run from the repo root.
 lab_image_inputs() {
@@ -54,12 +63,7 @@ lab_image_inputs() {
   for path in "${paths[@]}"; do
     [[ -e "$path" ]] || { echo "lab images: $1 needs $path, which does not exist (COPY wildcards are not supported)" >&2; return 1; }
   done
-  # contents, symlink targets and executable bits (other mode bits follow the checkout's umask)
-  {
-    find "${paths[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum
-    find "${paths[@]}" -type l -printf '%p -> %l\n' | LC_ALL=C sort
-    find "${paths[@]}" -type f -perm -u+x -printf 'x %p\n' | LC_ALL=C sort
-  } | sha256sum | cut -c1-64
+  lab_files_hash "${paths[@]}"
 }
 
 # lab_image_served_id <registry/name:tag>: the image id (config digest) the registry serves; prints nothing when the tag
@@ -123,5 +127,9 @@ lab_image_layers() {
 
 # The verified-images record (ci-bundle-verify.sh writes it) holds for one lab-images/ tree AND one bundle content tree:
 # images verified against other content (e.g. a change that was later reverted) must not be pushed.
-lab_record_header() { echo "# lab-images $(git rev-parse HEAD:lab-images) content $(git rev-parse HEAD:content/bundles)"; }
+# From the files, not from git: they come from the private content repo and are ignored here.
+lab_record_header() {
+  [[ -d lab-images && -d content/bundles ]] || { echo "lab images: run bash scripts/content-sync.sh first" >&2; return 1; }
+  echo "# lab-images $(lab_files_hash lab-images) content $(lab_files_hash content/bundles)"
+}
 lab_record_current() { [[ -f "$1" && "$(head -n1 "$1")" == "$(lab_record_header)" ]]; }
