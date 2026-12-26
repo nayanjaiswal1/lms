@@ -49,6 +49,8 @@ the exact commands. Change one thing per deploy, so a deploy that fails goes bac
 6. **Point the nightly backup at RustFS.** `db-backup.sh` (private `ideapad-config` repo, installed as `~/db-backup.sh`) reads the
    pod `minio-0`. Change it to `rustfs-0`; the folder stays `/data`. **Until then new files are not backed up off site.**
 
+The staging check before each deploy reads `values-stage.yaml`: set the same values there, so it tests the store the live site uses.
+
 After two quiet weeks set `minio.enabled: false` and deploy. The pod goes, the disk `data-minio-0` stays. Deleting that disk is a
 separate decision by hand, and it ends the way back.
 
