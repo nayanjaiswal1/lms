@@ -34,6 +34,7 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/tickets/{ticketID}/messages", rt.handler.ListMessages)
 	r.Post("/api/tickets/{ticketID}/messages", rt.handler.SendMessage)
 
+	r.Delete("/api/tickets/{ticketID}", rt.handler.Delete)
 	r.Patch("/api/tickets/{ticketID}/status", rt.handler.SetStatus)
 	r.Patch("/api/tickets/{ticketID}/properties", rt.handler.SetProperties)
 }

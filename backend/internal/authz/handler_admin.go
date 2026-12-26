@@ -108,8 +108,7 @@ func (h *Handler) HandleCreateRole(w http.ResponseWriter, r *http.Request) {
 
 	role, err := h.adminSvc.CreateRole(r.Context(), claims.UserID, claims.OrgID, req)
 	if err != nil {
-		if isValidationError(err) {
-			httputil.WriteError(w, http.StatusBadRequest, err.Error())
+		if writeRoleRuleError(w, err) {
 			return
 		}
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to create role.")
@@ -154,6 +153,9 @@ func (h *Handler) HandleUpdateRole(w http.ResponseWriter, r *http.Request) {
 	}
 
 	role, err := h.adminSvc.UpdateRole(r.Context(), claims.UserID, claims.OrgID, roleID, req)
+	if writeRoleRuleError(w, err) {
+		return
+	}
 	if err != nil {
 		switch {
 		case isNotFound(err):
@@ -167,6 +169,39 @@ func (h *Handler) HandleUpdateRole(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"role": role})
+}
+
+func writeRoleRuleError(w http.ResponseWriter, err error) bool {
+	switch {
+	case errors.Is(err, ErrRoleName):
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"name": "Use lower-case letters, numbers and hyphens, like content-reviewer."})
+	case errors.Is(err, ErrRoleNameTaken):
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"name": "A role with this name already exists."})
+	case errors.Is(err, ErrRoleInUse):
+		httputil.WriteError(w, http.StatusConflict, "People still have this role. Take it away from them first, or disable it.")
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *Handler) HandleDeleteRole(w http.ResponseWriter, r *http.Request) {
+	claims, ok := h.getClaims(r)
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	if err := h.adminSvc.DeleteRole(r.Context(), claims.UserID, claims.OrgID, chi.URLParam(r, "roleID")); err != nil {
+		switch {
+		case writeRoleRuleError(w, err):
+		case isNotFound(err):
+			httputil.WriteError(w, http.StatusNotFound, "Role not found.")
+		default:
+			httputil.WriteError(w, http.StatusInternalServerError, "Failed to delete role.")
+		}
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) HandleDisableRole(w http.ResponseWriter, r *http.Request) {
@@ -666,14 +701,3 @@ func isForbidden(err error) bool {
 		strings.Contains(msg, "not accessible") ||
 		strings.Contains(msg, "not editable")
 }
-
-func isValidationError(err error) bool {
-	if err == nil {
-		return false
-	}
-	return strings.Contains(err.Error(), "is required") ||
-		strings.Contains(err.Error(), "already exists") ||
-		errors.Is(err, errBadInput)
-}
-
-var errBadInput = errors.New("bad input")

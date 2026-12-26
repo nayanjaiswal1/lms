@@ -8,7 +8,7 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Frequently Asked Questions" };
+export const metadata: Metadata = { title: "Frequently asked questions" };
 
 interface FaqPageProps {
   searchParams: Promise<{ company?: string; tag?: string; status?: string }>;
@@ -58,8 +58,8 @@ export default async function FaqPage({ searchParams }: FaqPageProps) {
 
   return (
     <div className="page-container-sm">
-      <Breadcrumb items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview Experiences" }, { label: "FAQ" }]} />
-      <PageHeader title="Frequently Asked Questions" description="Every question asked across every interview experience, ranked by upvotes. Track your own progress like a path — mark solved, flag for revision, star the important ones." />
+      <Breadcrumb items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview experiences" }, { label: "FAQ" }]} />
+      <PageHeader title="Frequently asked questions" description="Every question asked across every interview experience, ranked by upvotes. Track your own progress like a path — mark solved, flag for revision, star the important ones." />
 
       {items.length > 0 && <ProgressBar done={totalDone} total={items.length} />}
 

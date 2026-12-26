@@ -9,7 +9,7 @@ import { CourseRevenueSharesForm } from "@/components/courses/course-revenue-sha
 import { getRevenueShares } from "@/lib/billing/server";
 import { getOrgMembersAll } from "@/lib/server/groups";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -30,9 +30,8 @@ export default async function CourseSettingsPage({ params }: Props) {
     getMyPermissions(),
     getCourseDetailBySlug(slug).catch(() => undefined),
   ]);
-  if (!myPerms.includes(PERMISSIONS.COURSES.EDIT) || !course) {
-    notFound();
-  }
+  if (!myPerms.includes(PERMISSIONS.COURSES.EDIT)) permissionDenied();
+  if (!course) notFound();
 
   const [tree, finalTest, certificateRule, geoRules, accessRules, seo, courses] = await Promise.all([
     getCourseTree(course.id).catch(() => null),

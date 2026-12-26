@@ -43,7 +43,7 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
           {t("Name someone who can exercise your data rights if you die or become incapacitated. Leave all fields blank to remove your nominee.")}
         </p>
       </div>
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="space-y-4" onReset={(e) => e.preventDefault()}>
         <div className="grid gap-4 md:grid-cols-3">
           {FIELDS.map((f) => {
             const error = state.fieldErrors?.[f.name];

@@ -1,21 +1,15 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { formatDate } from "@/lib/tickets/format";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ReleaseNotesButton } from "@/components/workspace/releases/release-notes-dialog";
 import { updateReleaseAction } from "@/lib/workspace/phase5-actions";
 import type { Release, ReleaseStatus } from "@/lib/workspace/types";
-
-const STATUS_VARIANT: Record<ReleaseStatus, "default" | "secondary" | "outline"> = {
-  planned: "outline",
-  frozen: "secondary",
-  released: "default",
-};
 
 export function ReleaseCard({ workspaceId, release, canManage }: { workspaceId: string; release: Release; canManage: boolean }) {
   const router = useRouter();
@@ -41,7 +35,7 @@ export function ReleaseCard({ workspaceId, release, canManage }: { workspaceId: 
         <div>
           <div className="flex items-center gap-2">
             <p className="font-medium">{release.version}</p>
-            <Badge variant={STATUS_VARIANT[release.status]}>{release.status}</Badge>
+            <StatusBadge status={release.status} />
           </div>
           {release.target_at && (
             <p className="text-xs text-muted-foreground">Target: {formatDate(release.target_at)}</p>

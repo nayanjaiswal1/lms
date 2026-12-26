@@ -1,17 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { toast } from "sonner";
 
 import { deleteAssignmentAction, updateAssignmentAction } from "@/app/actions/assignment-actions";
+import { ActionButton } from "@/components/cohort/action-button";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { dateInputFromDue, dueFromDateInput, type Assignment } from "@/lib/orgs/assignments";
 import type { ActionResult } from "@/lib/server/api";
 
 export function ScheduleForm({ assignment, backHref }: { assignment: Assignment; backHref: string }) {
-  const router = useRouter();
   const [state, save, saving] = useActionState<ActionResult, FormData>(async (_prev, form) => {
     const result = await updateAssignmentAction(assignment.id, {
       due_at: dueFromDateInput((form.get("due") as string | null) ?? ""),
@@ -20,15 +19,10 @@ export function ScheduleForm({ assignment, backHref }: { assignment: Assignment;
     if (result.ok) toast.success("Saved.");
     return result;
   }, {});
-  const [removed, remove, removing] = useActionState<ActionResult, FormData>(async () => {
-    const result = await deleteAssignmentAction(assignment.id);
-    if (result.ok) router.push(backHref);
-    return result;
-  }, {});
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <form action={save} className="flex flex-wrap items-end gap-3">
+      <form action={save} className="flex flex-wrap items-end gap-3" onReset={(e) => state.error && e.preventDefault()}>
         <label className="flex flex-col gap-1.5 text-xs text-muted-foreground" htmlFor="schedule-due">
           Due date
           <Input defaultValue={dateInputFromDue(assignment.due_at)} id="schedule-due" name="due" type="date" />
@@ -41,14 +35,17 @@ export function ScheduleForm({ assignment, backHref }: { assignment: Assignment;
           {saving ? "Saving…" : "Save"}
         </Button>
       </form>
-      <form action={remove}>
-        <Button className="touch-target" disabled={removing} type="submit" variant="ghost">
-          Remove assignment
-        </Button>
-      </form>
-      {(state.error || removed.error) && (
-        <p className="w-full text-sm text-destructive" role="alert">{state.error ?? removed.error}</p>
-      )}
+      <ActionButton
+        className="touch-target text-destructive hover:text-destructive"
+        confirm={{ title: "Remove this assignment?", description: "Learners stay enrolled and keep their progress, but the due date and reminders stop.", label: "Remove assignment" }}
+        run={() => deleteAssignmentAction(assignment.id)}
+        success="Assignment removed."
+        successHref={backHref}
+        variant="ghost"
+      >
+        Remove assignment
+      </ActionButton>
+      {state.error && <p className="w-full text-sm text-destructive" role="alert">{state.error}</p>}
     </div>
   );
 }

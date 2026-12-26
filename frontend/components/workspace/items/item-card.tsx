@@ -1,5 +1,6 @@
 "use client";
 
+import { humanizeKey } from "@/lib/humanize";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -67,7 +68,7 @@ export function ItemCard({ workspaceId, item, canTransition, ownerWip }: ItemCar
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant={ITEM_PRIORITY_VARIANT[item.priority]}>{item.priority}</Badge>
+        <Badge variant={ITEM_PRIORITY_VARIANT[item.priority]}>{humanizeKey(item.priority)}</Badge>
         {item.severity && <Badge variant={BUG_SEVERITY_VARIANT[item.severity]}>{item.severity}</Badge>}
       </div>
 

@@ -31,7 +31,7 @@ export function OrgFilters({ tiers }: OrgFiltersProps) {
       />
       <Select onValueChange={(v) => void setStatus(v === ANY ? null : v)} value={status || ANY}>
         <SelectTrigger aria-label="Status" className="w-full sm:w-52">
-          <SelectValue />
+          <SelectValue>{ORG_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "Any status"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>Any status</SelectItem>
@@ -42,7 +42,7 @@ export function OrgFilters({ tiers }: OrgFiltersProps) {
       </Select>
       <Select onValueChange={(v) => void setTier(v === ANY ? null : v)} value={tier || ANY}>
         <SelectTrigger aria-label="Plan" className="w-full sm:w-52">
-          <SelectValue />
+          <SelectValue>{tiers.find((o) => o.value === tier)?.label ?? "Any plan"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>Any plan</SelectItem>

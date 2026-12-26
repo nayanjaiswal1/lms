@@ -30,7 +30,7 @@ export default async function WorkspacesPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Workspaces" description="Corporate-style projects — briefs, teams, tracks, and delivery.">
+      <PageHeader title="Workspaces" description="Team projects with briefs, boards and releases.">
         <div className="flex flex-wrap gap-2">
           <Button asChild className="gap-2" variant="outline">
             <Link href={ROUTES.WORKSPACES_DISCOVER}>

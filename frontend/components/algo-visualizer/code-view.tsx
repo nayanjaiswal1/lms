@@ -91,9 +91,6 @@ export function CodeView({
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card font-mono text-sm">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
-        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-destructive" />
-        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-warning" />
-        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-success" />
         <span className="ml-2 truncate text-xs text-muted-foreground">
           {FILE_NAME[language]}
         </span>

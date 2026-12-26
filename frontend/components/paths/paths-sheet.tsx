@@ -1,5 +1,5 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { ProgressRing } from "@nayanjaiswal1/kit/ui/progress-ring";
 import ROUTES from "@/lib/routes";
 import { formatDuration } from "@/lib/paths/duration";
@@ -40,7 +40,7 @@ export function PathsSheet({ paths }: PathsSheetProps) {
                 </td>
                 <td className="px-3 py-2 text-muted-foreground">{path.category ?? ""}</td>
                 <td className="px-3 py-2 text-muted-foreground">{path.duration_days ? formatDuration(path.duration_days) : ""}</td>
-                <td className="px-3 py-2">{status && <Badge variant="outline">{status}</Badge>}</td>
+                <td className="px-3 py-2">{status && <StatusBadge status={status} />}</td>
                 <td className="px-3 py-2 text-end tabular-nums">
                   {path.solved_count}/{path.item_count}
                 </td>

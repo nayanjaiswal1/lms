@@ -16,7 +16,7 @@ import { PostAttemptPrompts } from "./_components/post-attempt-prompts";
 import { ReviewRow } from "@/components/assessments/review-row";
 
 export const metadata: Metadata = {
-  title: "Assessment Result",
+  title: "Assessment result",
   robots: { index: false, follow: false },
 };
 

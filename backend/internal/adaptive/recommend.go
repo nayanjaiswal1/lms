@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -91,7 +92,18 @@ func (s *Service) Today(ctx context.Context, orgID, userID string) ([]Item, erro
 			items = fresh
 		}
 	}
-	return s.markDone(ctx, userID, items)
+	if items, err = s.markDone(ctx, userID, items); err != nil {
+		return nil, err
+	}
+	if !slices.ContainsFunc(items, func(it Item) bool { return it.Done && it.Kind == KindLesson }) {
+		return items, nil
+	}
+	fresh, err := s.Refresh(ctx, orgID, userID)
+	if err != nil {
+		slog.ErrorContext(ctx, "adaptive: refresh after a finished lesson failed", "error", err)
+		return items, nil
+	}
+	return fresh, nil
 }
 
 func (s *Service) cached(ctx context.Context, orgID, userID string) ([]Item, string, error) {
@@ -344,7 +356,7 @@ func (s *Service) newCourses(ctx context.Context, orgID, userID string, limit in
 		var tag string
 		err := row.Scan(&it.ID, &it.Title, &it.CourseSlug, &it.Difficulty, &tag)
 		if tag != "" {
-			it.Reason = "Strengthens " + tag + ", where you lost points"
+			it.Reason = "Covers a topic where you lost points"
 		}
 		return it, err
 	})

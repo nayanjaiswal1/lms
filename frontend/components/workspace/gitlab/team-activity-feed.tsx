@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { formatDateTime } from "@/lib/tickets/format";
 import { parseAsString, useQueryState } from "nuqs";
 import { ExternalLink, GitCommitHorizontal } from "lucide-react";
@@ -8,13 +9,6 @@ import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@nayanjaiswal1/kit/ui/sheet";
 import type { TeamActivityView } from "@/lib/workspace/project-types";
-
-const MR_STATE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  opened: "default",
-  merged: "secondary",
-  closed: "destructive",
-  locked: "outline",
-};
 
 const PIPELINE_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   success: "default",
@@ -91,7 +85,7 @@ export function TeamActivityFeed({ teamId, teamName, activity }: TeamActivityFee
                         <span className="shrink-0 text-xs text-muted-foreground">
                           {mr.approvals_count} approval{mr.approvals_count === 1 ? "" : "s"}
                         </span>
-                        <Badge variant={MR_STATE_VARIANT[mr.state] ?? "outline"}>{mr.state}</Badge>
+                        <StatusBadge status={mr.state} />
                         {mr.web_url && (
                           <a aria-label={`Open ${mr.title} in GitLab`} href={mr.web_url} rel="noreferrer" target="_blank">
                             <ExternalLink aria-hidden className="h-3.5 w-3.5" />

@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { BadgeCheck } from "lucide-react";
 import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
 import { ApprovalModeForm } from "@/app/(app)/org/settings/content-approval/approval-mode-form";
 import { PendingApprovals } from "@/app/(app)/org/settings/content-approval/pending-approvals";
 import { apiGet, apiGetPage } from "@/lib/server/api";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import type { ContentApprovalMode, PendingApproval } from "@/lib/content-approval";
 
 export const metadata: Metadata = {
-  title: "Content approval · Organization Settings",
+  title: "Content approval · Organization settings",
 };
 
 export default async function ContentApprovalPage() {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.CONTENT.APPROVE)) notFound();
+  if (!myPerms.includes(PERMISSIONS.CONTENT.APPROVE)) permissionDenied();
 
   const orgId = await getCurrentOrgId();
   if (!orgId) redirect(ROUTES.ORG_SELECT);

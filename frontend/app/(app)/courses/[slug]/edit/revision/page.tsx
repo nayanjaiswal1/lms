@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getRevisionContent } from "@/lib/server/revision-content";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: Props) {
 export default async function CourseRevisionContentPage({ params }: Props) {
   const { slug } = await params;
   const [myPerms, course] = await Promise.all([getMyPermissions(), getCourseDetailBySlug(slug).catch(() => undefined)]);
-  if (!myPerms.includes(PERMISSIONS.COURSES.EDIT) || !course) notFound();
+  if (!myPerms.includes(PERMISSIONS.COURSES.EDIT)) permissionDenied();
+  if (!course) notFound();
   const content = await getRevisionContent(course.id);
 
   return (

@@ -38,7 +38,7 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
       <div className="flex items-start gap-4">
         <div className="flex-1">
           <Label className="text-sm font-medium text-foreground" htmlFor="sso-toggle">
-            Single Sign-On (SSO)
+            Single sign-on (SSO)
           </Label>
           <p className="text-xs text-muted-foreground mt-0.5">
             Allow members to sign in using your identity provider.
@@ -116,7 +116,7 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
       )}
 
       <Button disabled={isPending} type="submit">
-        {isPending ? "Saving…" : "Save Changes"}
+        {isPending ? "Saving…" : "Save changes"}
       </Button>
     </form>
   );

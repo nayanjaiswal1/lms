@@ -5,7 +5,7 @@ import { getAdminPlanLimits, type PlanLimit } from "@/lib/server/entitlements";
 import { PricingTierCard } from "./pricing-tier-card";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Pricing" };
+export const metadata: Metadata = { title: "Pricing · Platform" };
 
 export default async function PlatformPricingPage() {
   const tiers = await getAdminPricingTiers();
@@ -17,7 +17,7 @@ export default async function PlatformPricingPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Pricing" description="Edit the tiers shown on the / and /org landing pages and on /billing. Changes go live immediately, no redeploy." />
+      <PageHeader title="Pricing" description="The plans shown on the home page, the organizations page and Billing. Changes show right away." />
 
       <section className="mt-6">
         <h2 className="section-title">Individual</h2>

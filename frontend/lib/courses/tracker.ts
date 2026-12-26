@@ -1,3 +1,4 @@
+import { gatherGroups } from "@/lib/courses/section-groups";
 import { ENGLISH } from "@/lib/i18n/translate";
 import type { Translate } from "@/lib/i18n/translate";
 import { moduleKind } from "@/lib/courses/module-types";
@@ -99,13 +100,15 @@ export function trackerModules(sections: CourseSection[], checksOn = true): Map<
 
 export function sectionGroups(sections: CourseSection[], visible: PathItem[]): ItemGroup[] {
   const titles = uniqueTitles(sections);
+  const titleOf = new Map(sections.map((s, i) => [s, titles[i]]));
   const groups: ItemGroup[] = [];
   let lastHeading: string | null = null;
-  sections.forEach((section, si) => {
+  gatherGroups(sections).forEach((section) => {
     const heading = section.group_title;
-    const rows = visible.filter((i) => i.category === titles[si]);
+    const title = titleOf.get(section) ?? section.title;
+    const rows = visible.filter((i) => i.category === title);
     if (rows.length === 0) return;
-    groups.push({ label: titles[si], items: rows, eyebrow: heading && heading !== lastHeading ? heading : undefined });
+    groups.push({ label: title, items: rows, eyebrow: heading && heading !== lastHeading ? heading : undefined });
     lastHeading = heading;
   });
   return groups;
@@ -132,7 +135,7 @@ export function formatHours(hours: number, t?: Translate["t"]): string {
 }
 
 export function courseDurationLabel(estimatedHours: number | null, moduleMinutes: number, t?: Translate["t"]): string {
-  return estimatedHours ? formatHours(estimatedHours, t) : formatMinutes(moduleMinutes, t);
+  return moduleMinutes > 0 || !estimatedHours ? formatMinutes(moduleMinutes, t) : formatHours(estimatedHours, t);
 }
 
 export function answeredItem(courseId: string, moduleId: string, completed: boolean): PathItem {

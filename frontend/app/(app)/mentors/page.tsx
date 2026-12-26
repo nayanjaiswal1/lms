@@ -1,6 +1,6 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
 import { Inbox, MessageCircle, UserCheck, UserPlus } from "lucide-react";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { MentorDirectory } from "@/components/mentoring/mentor-directory";
@@ -16,12 +16,6 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata = { title: "Mentors" };
-
-const TICKET_STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
-  open: "outline",
-  assigned: "default",
-  closed: "secondary",
-};
 
 const TICKET_STATUS_COPY: Record<string, string> = {
   open: "We're finding you a mentor — hang tight.",
@@ -69,7 +63,7 @@ function MentorTicketCard({
             <h3 className="subsection-title truncate">
               {assignedTo ? (mentor?.name ?? "Your mentor") : "Matching in progress"}
             </h3>
-            <Badge variant={TICKET_STATUS_VARIANT[ticket.status] ?? "outline"}>{ticket.status}</Badge>
+            <StatusBadge status={ticket.status} />
           </div>
           <p className="truncate text-sm text-muted-foreground">{courseTitle ?? "Your course"}</p>
           {!assignedTo && <p className="text-sm text-foreground">{TICKET_STATUS_COPY[ticket.status]}</p>}

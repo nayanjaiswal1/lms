@@ -30,7 +30,7 @@ export function JDForm() {
   }, null);
 
   return (
-    <form action={action} className="form-stack">
+    <form action={action} className="form-stack" onReset={(e) => error && e.preventDefault()}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="jd-title">Role (optional)</Label>

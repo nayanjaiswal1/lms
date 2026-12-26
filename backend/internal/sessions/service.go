@@ -79,8 +79,7 @@ func (s *Service) ListAvailability(ctx context.Context, orgID, mentorID string) 
 	if err != nil {
 		return nil, nil, err
 	}
-	now := time.Now()
-	exceptions, err := s.repo.ListExceptions(ctx, orgID, mentorID, now.AddDate(0, 0, -7), now.AddDate(0, 0, 180))
+	exceptions, err := s.repo.ListExceptions(ctx, orgID, mentorID, time.Now().AddDate(0, 0, -7), nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -118,7 +117,7 @@ func (s *Service) AddException(ctx context.Context, e AvailabilityException) (Av
 	if e.SlotMinutes == 0 {
 		e.SlotMinutes = 30
 	}
-	if err := validateException(e); err != nil {
+	if err := validateException(e, time.Now()); err != nil {
 		return AvailabilityException{}, err
 	}
 	return s.repo.CreateException(ctx, e)
@@ -140,7 +139,7 @@ func (s *Service) Slots(ctx context.Context, orgID, mentorID string, from, to ti
 	if err != nil {
 		return nil, err
 	}
-	exceptions, err := s.repo.ListExceptions(ctx, orgID, mentorID, from, to)
+	exceptions, err := s.repo.ListExceptions(ctx, orgID, mentorID, from, &to)
 	if err != nil {
 		return nil, err
 	}
@@ -629,19 +628,16 @@ func (s *Service) Credits(ctx context.Context, orgID, userID string) (CreditSumm
 	return CreditSummary{Balance: balance, Entries: entries}, nil
 }
 
-func (s *Service) GrantCredits(ctx context.Context, orgID, userID string, delta int, note, actorID string) (int, error) {
+func (s *Service) GrantCredits(ctx context.Context, orgID, member string, delta int, note, actorID string) (int, error) {
 	if delta == 0 {
 		return 0, fmt.Errorf("%w: the number of credits must not be zero", ErrInvalid)
 	}
 	if delta > 1000 || delta < -1000 {
 		return 0, fmt.Errorf("%w: grant at most 1000 credits at a time", ErrInvalid)
 	}
-	member, err := s.repo.IsOrgMember(ctx, orgID, userID)
+	userID, err := s.repo.FindOrgMember(ctx, orgID, member)
 	if err != nil {
 		return 0, err
-	}
-	if !member {
-		return 0, fmt.Errorf("%w: that user is not a member of this organization", ErrInvalid)
 	}
 	return s.repo.GrantCredits(ctx, orgID, userID, delta, note, actorID)
 }

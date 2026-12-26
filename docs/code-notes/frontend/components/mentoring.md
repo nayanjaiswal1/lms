@@ -13,7 +13,7 @@ cases the automatic paths don't cover (e.g. offline assessment).
 
 ## lifecycle-record-card.tsx
 
-### `export function LifecycleRecordCard({ status, variant, timestamp, children }: Lifecycle...`
+### `export function LifecycleRecordCard({ status, timestamp, children }: LifecycleRecordCar...`
 
 Shared card shell (status badge + timestamp header) for any status-driven
 record in a ticket's lifecycle — currently change requests and reports,

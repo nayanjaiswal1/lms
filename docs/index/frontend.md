@@ -339,7 +339,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 - `frontend/app/(app)/admin/content-reports/actions.ts`: resolveContentReportAction
 - `frontend/app/(app)/admin/coupons/actions.ts`: loadMoreCouponsAction, createCouponAction, updateCouponAction, deactivateCouponAction
-- `frontend/app/(app)/admin/rbac/roles/actions.ts`: createRoleAction, disableRoleAction, enableRoleAction, bulkDisableRolesAction, bulkEnableRolesAction, updateRoleAction
+- `frontend/app/(app)/admin/rbac/roles/actions.ts`: createRoleAction, disableRoleAction, deleteRoleAction, enableRoleAction, bulkDisableRolesAction, bulkEnableRolesAction, updateRoleAction
 - `frontend/app/(app)/admin/regional-pricing/actions.ts`: saveRegionalPricingAction
 - `frontend/app/(app)/assessments/[id]/results/actions.ts`: loadMoreAttemptsAction, loadMoreCandidatesAction
 - `frontend/app/(app)/assessments/[id]/take/actions.ts`: ActionResult, saveAnswerAction, saveMarksAction, recordEventAction, submitAttemptAction, runCodeAction
@@ -347,7 +347,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `frontend/app/(app)/captures/actions.ts`: uploadCapturesAction, createCapturesAction, retryCaptureAction, dismissCaptureAction, promoteCaptureAction
 - `frontend/app/(app)/courses/actions.ts`: SnippetResult, runSnippetAction, archiveCourseAction, unenrollCourseAction
 - `frontend/app/(app)/focus-wall/actions.ts`: createNoteAction, updateNoteAction, deleteNoteAction, createCategoryAction, deleteCategoryAction
-- `frontend/app/(app)/groups/actions.ts`: createGroupAction, updateGroupAction, archiveGroupAction, moveGroupAction, addGroupMembersAction, removeGroupMemberAction, importParseAction, importValidateAction, confirmImportAction, ImportJobStatus, getImportJobStatusAction, listGroupInvitationsAction, resendGroupInvitationAction, revokeGroupInvitationAction, enterOfflineTestScoresAction, createTestTemplateAction, updateOfflineTestScoreAction
+- `frontend/app/(app)/groups/actions.ts`: createGroupAction, updateGroupAction, archiveGroupAction, restoreGroupAction, moveGroupAction, addGroupMembersAction, removeGroupMemberAction, importParseAction, importValidateAction, confirmImportAction, ImportJobStatus, getImportJobStatusAction, listGroupInvitationsAction, resendGroupInvitationAction, revokeGroupInvitationAction, enterOfflineTestScoresAction, createTestTemplateAction, updateOfflineTestScoreAction
 - `frontend/app/(app)/habits/actions.ts`: createHabitAction, deleteHabitAction, updateHabitColorAction, updateHabitAppearanceAction, setHabitCompletionAction, clearHabitCompletionAction, updateHabitCompletionMetadataAction
 - `frontend/app/(app)/journal/actions.ts`: createJournalEntryAction, updateJournalEntryAction, deleteJournalEntryAction, mergeJournalEntriesAction, undoJournalMergeAction, structureJournalEntryAction
 - `frontend/app/(app)/labs/[labId]/actions.ts`: startLabSessionAction, mintWSTokenAction, endLabSessionAction, resetLabSessionAction, verifyLabTaskAction, requestLabHintAction, listLabPortsAction, runLabScriptAction, submitLabAction, reviewLabWriteupAction, startMissionAction
@@ -575,6 +575,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `catalog-page.tsx`: CatalogPage
 - `course-access-rules-form.tsx`: CourseAccessRulesForm
 - `course-actions-menu.tsx`: CourseActionsMenu
+- `course-archive-button.tsx`: CourseArchiveButton
 - `course-card-cover.tsx`: CourseCardCover
 - `course-card-hover-panel.tsx`: CourseCardHoverPanel
 - `course-card.tsx`: CourseCard
@@ -755,6 +756,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### components/groups/
 
+- `archived-group-list.tsx`: ArchivedGroupList
 - `assign-course-panel.tsx`: AssignCoursePanel
 - `blockers-breakdown.tsx`: BlockersBreakdown
 - `chapter-hint-bar-chart-inner.tsx`: ChapterHintBarChartInner
@@ -1045,6 +1047,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `content-column.tsx`: ContentColumn
 - `device-timezone-sync.tsx`: DeviceTimezoneSync
 - `find-toggles.tsx`: FindToggles
+- `guest-shell.tsx`: GuestShell
 - `hover-prefetch-link.tsx`: HoverPrefetchLink
 - `labs-tabs.tsx`: LabsTabs
 - `mobile-nav.tsx`: MobileNav
@@ -1453,6 +1456,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `reward-toast.tsx`: showRewardToasts
 - `skill-months-switch.tsx`: SkillMonthsSwitch
 - `skill-progress-report.tsx`: SkillProgressReport
+- `status-badge.tsx`: StatusBadge
 - `status-page.tsx`: StatusPage
 - `tier-selector.tsx`: TierSelector
 - `tiptap-extensions.ts`: buildDocumentExtensions
@@ -1798,6 +1802,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `permissions.tsx`: PermissionProvider, usePermissions, useHasPermission, useHasAnyPermission, useHasAllPermissions
 - `personas.ts`: Persona, ResolvedPersona, availablePersonas, resolvePersona
 - `role-icons.ts`: ROLE_ICONS, roleIcon
+- `role-name.ts`: roleNameSchema
 
 ### lib/billing/
 
@@ -1843,7 +1848,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/
 
-- `constants.ts`: DEFAULT_LANDING_PAGE_OPTIONS, LAST_PAGE_COOKIE, GUEST_SHELL_HEADER, REQUEST_PATH_HEADER, SIGNED_IN_REDIRECT_PATHS, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, ACTIVE_LAB_PILL_COPY, COURSE_CARD_HOVER_DELAY_MS, COURSE_CARD_LEAVE_DELAY_MS, COURSE_ENROLLMENT_COPY, CONTENT_REPORT_REASON_OPTIONS, CONTENT_REPORT_STATUS_OPTIONS, DURATION_UNIT_OPTIONS, DIFFICULTY_OPTIONS, ORG_MEMBER_STATUS_OPTIONS, USER_SORT_OPTIONS, CODE_LANGUAGE_OPTIONS, ORG_ROLE_OPTIONS, QUESTION_TYPE, QUESTION_TYPE_OPTIONS, ASSESSMENT_DIFFICULTY_OPTIONS, WHATS_NEW_ICON, WHATS_NEW_ICON_OPTIONS, ASSESSMENT_STATUS_OPTIONS, ASSESSMENT_MANUAL_STATUS_OPTIONS, ASSESSMENT_PARENT_TYPE, AssessmentParentType, EXPERIENCE_LEVEL_OPTIONS, SKILL_LEVEL_OPTIONS, levelLabel, ROADMAP_LIMITS, LEARNING_STYLE_OPTIONS, optionValues, LEARNING_GOAL_OPTIONS, LEARNING_DOMAIN_OPTIONS, MODULE_CONTENT_TYPE_OPTIONS, COURSE_DIFFICULTY_OPTIONS, MENTOR_REPORT_REASON, MentorReportReason, MENTOR_REPORT_REASON_OPTIONS, MentorReportStatus, MentorChangeRequestStatus, WARMUP_SOURCE_LABEL, WARM_POOL_MODE, ORG_TYPE, OrgType, ORG_TYPE_OPTIONS, SUGGESTED_SKILLS, RECAP_SNOOZE_COOKIE, RECAP_PROMPT_COPY, REVISION_MAX_STEPS, REVISION_MAX_DAYS, DEFAULT_REVISION_INTERVALS, REVISION_PRESETS, SRS_SOURCE_LABEL, SRS_SOURCE_FALLBACK_LABEL, SRS_MINUTES_PER_CARD, HIGHLIGHT_ADDED_TO_QUEUE_TOAST, PROJECT_VISIBILITY_OPTIONS, PROVISION_FAILED, PROVISION_STATUS_LABEL, PROVISION_VARIANT, CHECKPOINT_KIND_LABEL, CHECKPOINT_KIND_OPTIONS, CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI_STATUS_VARIANT, ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT, HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT, WEEKDAY_OPTIONS, SESSION_SLOT_LENGTH_OPTIONS, NOTE_COLOR_OPTIONS, NOTE_CATEGORY, NOTE_CATEGORY_FILTER_OPTIONS, HabitColorValue, HABIT_COLOR_OPTIONS, TICKET_KIND, TicketKind, TicketStatus, SUPPORT_STATUS_OPTIONS, TicketCategory, TICKET_CATEGORY_OPTIONS, TicketPriority, TICKET_PRIORITY_OPTIONS, DNS_VERIFICATION_LABEL, DNS_VERIFICATION_VALUE_PREFIX, PLACEHOLDER_DOMAIN, ANALYTICS_DEFAULT_DAYS, ANALYTICS_TREND_DAY_OPTIONS, AT_RISK_DEFAULT_INACTIVE_DAYS, AT_RISK_INACTIVE_DAY_OPTIONS, AT_RISK_DEFAULT_PROGRESS_PCT, AT_RISK_PROGRESS_OPTIONS, RISK_REASON_LABEL, ANALYTICS_PAGE_STEP, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_STUDENTS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT, ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_LESSONS_PAGE_STEP, ORG_COURSES_DEFAULT_LIMIT, DEBUG_UI_MODE, DebugUiMode, DEBUG_UI_OPTIONS, LANGUAGE_OPTIONS, CAPTION_LANGUAGES, NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_CHANNEL_OPTIONS, QUIET_HOUR_OPTIONS, NOTIFICATION_LABELS, UI_ACCENT_OPTIONS, UI_NAV_OPTIONS, UI_THEME_OPTIONS, UI_FONT_OPTIONS, UI_LEADING_OPTIONS, UI_RADIUS_OPTIONS, UI_MOTION_OPTIONS, UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, UI_FONT_SIZE_PRESETS, UiFont, UiPreferences, DEFAULT_UI_PREFERENCES, FOCUS_IN_PROGRESS_LIMIT, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY, LEARNING_LIMITS, LEARNING_COPY, BUDDY_COPY, BRAND_LOADER_COPY, LIST_SEARCH_DEBOUNCE_MS, LIST_SEARCH_MAX, INSIGHT_QUEUE_OPTIONS, INSIGHT_VIEW_OPTIONS
+- `constants.ts`: DEFAULT_LANDING_PAGE_OPTIONS, LAST_PAGE_COOKIE, REQUEST_PATH_HEADER, SIGNED_IN_REDIRECT_PATHS, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, ACTIVE_LAB_PILL_COPY, COURSE_CARD_HOVER_DELAY_MS, COURSE_CARD_LEAVE_DELAY_MS, COURSE_ENROLLMENT_COPY, CONTENT_REPORT_REASON_OPTIONS, CONTENT_REPORT_STATUS_OPTIONS, DURATION_UNIT_OPTIONS, DIFFICULTY_OPTIONS, ORG_MEMBER_STATUS_OPTIONS, USER_SORT_OPTIONS, CODE_LANGUAGE_OPTIONS, ORG_ROLE_OPTIONS, QUESTION_TYPE, QUESTION_TYPE_OPTIONS, ASSESSMENT_DIFFICULTY_OPTIONS, WHATS_NEW_ICON, WHATS_NEW_ICON_OPTIONS, ASSESSMENT_STATUS_OPTIONS, ASSESSMENT_MANUAL_STATUS_OPTIONS, ASSESSMENT_PARENT_TYPE, AssessmentParentType, EXPERIENCE_LEVEL_OPTIONS, SKILL_LEVEL_OPTIONS, levelLabel, ROADMAP_LIMITS, LEARNING_STYLE_OPTIONS, optionValues, LEARNING_GOAL_OPTIONS, LEARNING_DOMAIN_OPTIONS, MODULE_CONTENT_TYPE_OPTIONS, COURSE_DIFFICULTY_OPTIONS, MENTOR_REPORT_REASON, MentorReportReason, MENTOR_REPORT_REASON_OPTIONS, MentorReportStatus, MentorChangeRequestStatus, WARMUP_SOURCE_LABEL, WARM_POOL_MODE, ORG_TYPE, OrgType, ORG_TYPE_OPTIONS, SUGGESTED_SKILLS, RECAP_SNOOZE_COOKIE, RECAP_PROMPT_COPY, REVISION_MAX_STEPS, REVISION_MAX_DAYS, DEFAULT_REVISION_INTERVALS, REVISION_PRESETS, SRS_SOURCE_LABEL, SRS_SOURCE_FALLBACK_LABEL, SRS_MINUTES_PER_CARD, HIGHLIGHT_ADDED_TO_QUEUE_TOAST, PROJECT_VISIBILITY_OPTIONS, PROVISION_FAILED, PROVISION_STATUS_LABEL, PROVISION_VARIANT, CHECKPOINT_KIND_LABEL, CHECKPOINT_KIND_OPTIONS, CHECKPOINT_STATUS_LABEL, CHECKPOINT_STATUS_VARIANT, CI_STATUS_LABEL, CI_STATUS_VARIANT, ORIGINALITY_STATUS_LABEL, ORIGINALITY_STATUS_VARIANT, HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT, WEEKDAY_OPTIONS, SESSION_SLOT_LENGTH_OPTIONS, NOTE_COLOR_OPTIONS, NOTE_CATEGORY, NOTE_CATEGORY_FILTER_OPTIONS, HabitColorValue, HABIT_COLOR_OPTIONS, TICKET_KIND, TicketKind, TicketStatus, SUPPORT_STATUS_OPTIONS, TicketCategory, TICKET_CATEGORY_OPTIONS, TicketPriority, TICKET_PRIORITY_OPTIONS, DNS_VERIFICATION_LABEL, DNS_VERIFICATION_VALUE_PREFIX, PLACEHOLDER_DOMAIN, ANALYTICS_DEFAULT_DAYS, ANALYTICS_TREND_DAY_OPTIONS, AT_RISK_DEFAULT_INACTIVE_DAYS, AT_RISK_INACTIVE_DAY_OPTIONS, AT_RISK_DEFAULT_PROGRESS_PCT, AT_RISK_PROGRESS_OPTIONS, RISK_REASON_LABEL, ANALYTICS_PAGE_STEP, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_STUDENTS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT, ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_LESSONS_PAGE_STEP, ORG_COURSES_DEFAULT_LIMIT, DEBUG_UI_MODE, DebugUiMode, DEBUG_UI_OPTIONS, LANGUAGE_OPTIONS, CAPTION_LANGUAGES, NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_CHANNEL_OPTIONS, QUIET_HOUR_OPTIONS, NOTIFICATION_LABELS, UI_ACCENT_OPTIONS, UI_NAV_OPTIONS, UI_THEME_OPTIONS, UI_FONT_OPTIONS, UI_LEADING_OPTIONS, UI_RADIUS_OPTIONS, UI_MOTION_OPTIONS, UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, UI_FONT_SIZE_PRESETS, UiFont, UiPreferences, DEFAULT_UI_PREFERENCES, FOCUS_IN_PROGRESS_LIMIT, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY, LEARNING_LIMITS, LEARNING_COPY, BUDDY_COPY, BRAND_LOADER_COPY, LIST_SEARCH_DEBOUNCE_MS, LIST_SEARCH_MAX, INSIGHT_QUEUE_OPTIONS, INSIGHT_VIEW_OPTIONS
 - `content-approval.ts`: CONTENT_APPROVAL, ContentApprovalMode, CONTENT_APPROVAL_OPTIONS, APPROVAL_COMMENT_MAX, PendingApproval, shortId
 
 ### lib/contests/
@@ -1853,7 +1858,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/courses/
 
-- `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, deleteLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction, saveAccessRulesAction, saveCourseSEOAction, importLessonsAction, saveCourseGeoRulesAction
+- `actions.ts`: createCourseAction, enrollAction, migrateAnonProgressAction, getNextTopicAction, submitReviewAction, updateProgressAction, saveCourseProgressAction, recordCheckAttemptAction, saveLessonNoteAction, deleteLessonNoteAction, createModuleAction, updateCourseAction, createSectionAction, updateSectionAction, deleteSectionAction, reorderSectionsAction, updateModuleAction, updateModuleLabRequiredAction, setNotesModuleLabAction, deleteModuleAction, reorderModulesAction, publishCourseAction, archiveCourseAction, restoreCourseAction, uploadAssetAction, upsertFinalTestAction, submitFinalTestAttemptAction, upsertCertificateRuleAction, saveAccessRulesAction, saveCourseSEOAction, importLessonsAction, saveCourseGeoRulesAction
 - `anon-progress.ts`: getAnonProgress, setAnonModuleCompleted, setAnonNote, clearAnonProgress, listAnonProgress
 - `compress-image.ts`: compressImage
 - `draft-types.ts`: HeadingLevel, CalloutVariant, ParagraphBlock, HeadingBlock, ImageBlock, CodeBlock, YouTubeBlock, VideoBlock, PdfBlock, DownloadBlock, DividerBlock, CalloutBlock, ContentBlock, DraftModule, DraftSection, CourseInfo, CourseDraft, makeSection, makeModule, makeBlock, EMPTY_DRAFT, parseBlocks, courseTreeToDraft
@@ -1872,7 +1877,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `run-cache.ts`: RunCache
 - `runnable-languages.ts`: RUNNABLE_LANGUAGES, isRunnableLanguage
 - `sanitize.ts`: sanitizeLessonHtml
-- `section-groups.ts`: groupSections
+- `section-groups.ts`: gatherGroups, groupSections
 - `slim-tree.ts`: withoutBodies
 - `sql-playground.ts`: createSeededDatabase, GradeResult, gradeQuery
 - `tidy-code.ts`: tidyCode
@@ -2099,7 +2104,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/mentoring/
 
 - `actions.ts`: startCheckoutAction, previewCouponAction, purchaseStatusAction, refundPurchaseAction, requestMentorAction, claimTicketAction, assignTicketAction, closeTicketAction, reportMentorAction, rateMentorAction, requestMentorChangeAction, approveChangeRequestAction, denyChangeRequestAction, resolveReportAction, verifyMentorAction, createOrGetConversationAction, sendConversationMessageAction, issueCertificateAction
-- `format.ts`: CHANGE_REQUEST_STATUS_VARIANT, REPORT_STATUS_VARIANT, formatResponseTime, formatMentorHeadline, formatDuration, formatLastActive
+- `format.ts`: formatResponseTime, formatMentorHeadline, formatDuration, formatLastActive
 
 ### lib/messaging/
 
@@ -2113,7 +2118,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/
 
 - `nav-strip.ts`: StripMenu, NavStrip, buildNavStrip, primaryNavItems
-- `nav.ts`: NavGroup, SETTINGS_NAV, ALL_NAV_ITEMS, filterNavGroups, withPlatformGroups, useVisibleNavGroups, useAllVisibleNavItems, searchablePages, useSearchablePages, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, TUTOR_NAV_GROUPS, MAIN_NAV_GROUPS
+- `nav.ts`: NavGroup, SETTINGS_NAV, ALL_NAV_ITEMS, filterNavGroups, drawerGroups, withPlatformGroups, useVisibleNavGroups, useAllVisibleNavItems, searchablePages, useSearchablePages, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, TUTOR_NAV_GROUPS, MAIN_NAV_GROUPS
 
 ### lib/notifications/
 
@@ -2232,7 +2237,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/
 
-- `routes.ts`: isCourseLearnRoute, isProctoredAssessmentRoute, homeHref
+- `routes.ts`: isCourseEditRoute, isCourseLearnRoute, isProctoredAssessmentRoute, homeHref
 - `seo.ts`: plainSummary, pageMeta
 
 ### lib/server/
@@ -2262,7 +2267,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `design.ts`: getModuleDesign
 - `entitlements.ts`: getMyUsage, PlanLimit, getAdminPlanLimits
 - `entries.ts`: DiaryEntryPreview, getDiaryHistory, JournalEntry, CreateJournalEntryResult, MergeJournalEntriesResult, CreateJournalEntryInput, UpdateJournalEntryInput, JournalCategoryNode, StructureJournalEntryResult, getJournalCategories, getJournalEntry
-- `features.ts`: FeatureConfig, getFeatureConfig, requireAccess
+- `features.ts`: FeatureConfig, EMPTY_CONFIG, getFeatureConfig, requireAccess
 - `feedback.ts`: FeedbackSubjectType, FeedbackKind, ExperienceValue, Feedback, getMyFeedback, PublicReview, getPublicFeedback
 - `focus-wall.ts`: NoteColor, FocusNote, FocusCategory, getMyFocusNotes, getMyFocusCategories
 - `gitlab-planning.ts`: AeTone, AeQuadrant, AeChangeLogEntry, AeStep, AeTaskDetail, AeMTone, AeQuadrantKey, AeStatusIcon, AeIssueStep, AeIssue, AeIssuesPage, getPlanningBoard, getPlanningIssues
@@ -2288,7 +2293,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `paths-public.ts`: listDiscoverPathsAnon, listPublicListsAnon, getPublicPathAnon
 - `paths.ts`: ItemType, GroupMeta, Difficulty, LearningPath, UserPathSummary, UpdatePathInput, GeneratePathInput, GenerateProfileDefaults, PathItem, UserPathSettings, CreatePathInput, CombinePathsInput, AddItemInput, UpdateItemInput, UpdateGroupInput, ImportedPathItem, getPublicPaths, getUserPaths, getDiscoverPaths, getGenerateProfileDefaults, getPathPreview, getPathItems, PathPreferences, getPathPreferences, PlanItem, TodayResponse, getTodayItems, PathBuddy, BuddyProgress, BuddyInvitePreview, BuddyLink, getPathBuddies, getBuddyProgress, BuddyAction, PathCohort, getPathCohort, getDailyLog
 - `payments.ts`: getPaymentsCurrency
-- `permissions.ts`: getMyPermissions, requireAnyPermission
+- `permissions.ts`: getMyPermissions, permissionDenied, requireAnyPermission
 - `platform-audit.ts`: getPlatformAuditLog, getPlatformAuditActions
 - `platform-overview.ts`: PlatformOverview, getPlatformOverview, PLATFORM_QUEUE_KINDS, PlatformQueueKind, PlatformQueuePage, getPlatformQueue
 - `practice.ts`: AIFeedback, PracticeItem, getPracticeSession
@@ -2301,7 +2306,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `revision-content.ts`: getRevisionContent
 - `revision-plan.ts`: RevisionPlan, getRevisionPlan
 - `rewards.ts`: UserLevel, UserAchievement, UserRewardProfile, LeaderboardEntry, MyRankResponse, AwardResult, getMyRewardProfile, getLeaderboard, getMyRank
-- `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, LedgerEntry, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, retryMeetingLinkAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, saveCreditPackAction, grantSessionCreditsAction
+- `sessions.ts`: SessionStatus, FeedbackAuthorRole, LedgerReason, BookingConfig, AvailabilityRule, AvailabilityException, Slot, MentorSession, SessionFeedback, SessionNotes, SessionDetail, CreditPack, LedgerEntry, getBookingConfig, listSessions, getSessionDetail, getMyAvailability, getCredits, listPacks, getMenteeProgress, getMentorSlotsAction, bookSessionAction, bookGroupSessionAction, cancelSessionAction, rescheduleSessionAction, setSessionOutcomeAction, retryMeetingLinkAction, submitSessionFeedbackAction, saveSessionNotesAction, saveAvailabilityAction, addAvailabilityExceptionAction, deleteAvailabilityExceptionAction, buyCreditPackAction, updateBookingConfigAction, deleteCreditPackAction, saveCreditPackAction, grantSessionCreditsAction
 - `set-cookie.ts`: forwardSetCookies
 - `signup.ts`: getSignupMode, getPendingAccessRequests, getAccessRequestNotify
 - `similarity-flags.ts`: getSimilarityFlags, getSimilarityFlag
@@ -2353,8 +2358,8 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/tickets/
 
-- `actions.ts`: loadMoreMyTicketsAction, loadMoreSupportQueueAction, createSupportTicketAction, updateSupportTicketPropertiesAction, updateSupportTicketStatusAction, sendTicketMessageAction
-- `format.ts`: TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, ESCALATION_LABEL, categoryLabel, truncateId, formatDate, formatDateTime, supportStatus
+- `actions.ts`: loadMoreMyTicketsAction, loadMoreSupportQueueAction, createSupportTicketAction, updateSupportTicketPropertiesAction, updateSupportTicketStatusAction, deleteSupportTicketAction, sendTicketMessageAction
+- `format.ts`: TICKET_PRIORITY_VARIANT, ESCALATION_LABEL, categoryLabel, truncateId, formatDate, formatDateTime, supportStatus
 
 ### lib/
 
@@ -2414,7 +2419,11 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `project-types.ts`: ProjectAssignment, ProjectTeam, TeamActivityView, ContributionRow, TeamContributionsView, LeaderboardRow, AssignmentLeaderboardView, BurndownCheckpoint, AssignmentBurndownView, AssignmentDashboardView, ProjectCheckpoint, ProjectTeamCheckpoint, ProjectCheckpointWithSubmissions, ProjectOriginalityReport, ProjectOriginalityMatch, OriginalityReportView, HandoffMode, ProjectHandoff, ProjectDesignProposal, DesignProposalView, FileOwnershipRow, TeamOwnershipView, AssignmentOwnershipView, MyCheckpointRow, MyProjectCheckpointsView
 - `roles.ts`: roleAtLeast, canManage, isOwner, isTrackLead, PROJECT_STATUS_LABEL, PROJECT_STATUS_VARIANT, BRIEF_STATUS_LABEL, MEMBER_STATUS_LABEL, MEMBER_STATUS_VARIANT, INTEREST_STATUS_LABEL, INTEREST_STATUS_VARIANT, PROJECT_ROLE_LABEL
 - `server.ts`: listWorkspaces, listProjectWorkspaces, listMyWorkspaceInvitations, getWorkspace, getWorkspaceRequirement, listWorkspaceInterests, listWorkspaceMembers, listWorkspaceTracks, listWorkspaceOnboarding, getPublicWorkspace
-- `types.ts`: ProjectStatus, BriefStatus, ProjectRole, MemberStatus, InterestStatus, PROJECT_ROLE_RANK, PROJECT_STATUS_NEXT, Project, ProjectSummary, ProjectDetail, PublicClosedReason, PublicProject, Member, Track, Interest, ReviewInterestResult, RequirementView, OnboardingStep, Page, CreateProjectInput, UpdateProjectInput, SubmitInterestInput, ItemType, ItemStatus, ItemPriority, BugSeverity, DocStatus, AssigneeRole, LinkKind, ITEM_STATUS_NEXT, ITEM_CHILD_TYPES, Assignee, WorkItem, ItemRef, ItemLink, ItemEvent, ItemDetail, SimilarItem, CreateWorkItemInput, CreateWorkItemResult, UpdateWorkItemInput, TransitionInput, AssigneeInput, MeetingKind, ReviewVerdict, TriageDecision, RequirementQuestion, AskQuestionResult, RequirementGaps, BriefApproval, BriefView, DocView, TriageBugInput, Meeting, ScheduleMeetingInput, Standup, GitlabLink, TimeLog, TimeLogInput, PersonRef, NeedsAttention, DayPoint, Delivery, Quality, PersonMetrics, PlanTreeNode, TrackMetrics, HealthReport, Dashboard, DashboardFilter, ReleaseStatus, SprintStatus, Release, CreateReleaseInput, UpdateReleaseInput, ReleaseNotes, Sprint, CreateSprintInput, UnfinishedChoice, CloseSprintInput, PeerFeedbackInput, PeerFeedbackRow, FeedbackView, MemberReport, IssueCertificateInput, SuggestedItem, ItemSuggestions, AssigneeSuggestion, LateExplanation, ChangeImpact, WeeklySummary, ReleaseMetrics, ExportKind, GitlabInstallationOption
+- `types.ts`: ProjectStatus, BriefStatus, ProjectRole, MemberStatus, InterestStatus, PROJECT_ROLE_RANK, PROJECT_STATUS_NEXT, Project, ProjectSummary, ProjectDetail, PublicClosedReason, PublicProject, Member, Track, Interest, ReviewInterestResult, RequirementView, OnboardingStep, Page, CreateProjectInput, UpdateProjectInput, SubmitInterestInput, ItemType, ItemStatus, ItemPriority, BugSeverity, DocStatus, AssigneeRole, LinkKind, ITEM_STATUS_NEXT, ITEM_CHILD_TYPES, Assignee, WorkItem, ItemRef, ItemLink, ItemEvent, ItemDetail, SimilarItem, CreateWorkItemInput, CreateWorkItemResult, UpdateWorkItemInput, TransitionInput, AssigneeInput, MeetingKind, ReviewVerdict, TriageDecision, RequirementQuestion, AskQuestionResult, RequirementGaps, BriefApproval, BriefView, DocView, TriageBugInput, Meeting, ScheduleMeetingInput, Standup, GitlabLink, TimeLog, TimeLogInput, PersonRef, NeedsAttention, DayPoint, Delivery, Quality, PersonMetrics, PlanTreeNode, TrackMetrics, HealthReport, Dashboard, DashboardFilter, ReleaseStatus, Release, CreateReleaseInput, UpdateReleaseInput, ReleaseNotes, Sprint, CreateSprintInput, UnfinishedChoice, CloseSprintInput, PeerFeedbackInput, PeerFeedbackRow, FeedbackView, MemberReport, IssueCertificateInput, SuggestedItem, ItemSuggestions, AssigneeSuggestion, LateExplanation, ChangeImpact, WeeklySummary, ReleaseMetrics, ExportKind, GitlabInstallationOption
+
+### lib/
+
+- `zod-messages.ts`
 
 ## Hooks (`frontend/hooks/`)
 

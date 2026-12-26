@@ -59,7 +59,7 @@ export function AIConnectorToggleForm({ orgId, config }: AIConnectorToggleFormPr
       )}
 
       <Button disabled={isPending} type="submit">
-        {isPending ? "Saving…" : "Save Changes"}
+        {isPending ? "Saving…" : "Save changes"}
       </Button>
     </form>
   );

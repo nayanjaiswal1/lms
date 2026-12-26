@@ -364,16 +364,54 @@ type courseUpdateReq struct {
 	PPPEnabled            *bool      `json:"ppp_enabled"`
 }
 
+func updateReqFrom(c Course) courseUpdateReq {
+	return courseUpdateReq{
+		Title:                 c.Title,
+		Description:           c.Description,
+		CoverURL:              c.CoverURL,
+		Difficulty:            c.Difficulty,
+		Tags:                  c.Tags,
+		EstimatedHours:        c.EstimatedHours,
+		PriceCents:            c.PriceCents,
+		IsFree:                c.IsFree,
+		IsPublic:              c.IsPublic,
+		StartsAt:              c.StartsAt,
+		EndsAt:                c.EndsAt,
+		DisableCodeRun:        c.DisableCodeRun,
+		DisableReflection:     c.DisableReflection,
+		DisableKnowledgeCheck: c.DisableKnowledgeCheck,
+		EnforceSequential:     c.EnforceSequential,
+	}
+}
+
+func slugAfterRename(c Course, title string) string {
+	if c.Status != StatusDraft || c.Title == title {
+		return c.Slug
+	}
+	return Slugify(title)
+}
+
 func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	var req courseUpdateReq
+	current, err := h.repo.GetCourse(r.Context(), claims.OrgID, httputil.URLParam(r, "courseID"))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	req := updateReqFrom(current)
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
 	fields := map[string]string{}
+	if len(req.Title) < 3 || len(req.Title) > 200 {
+		fields["title"] = "Title must be 3–200 characters."
+	}
+	if !IsValidDifficulty(req.Difficulty) {
+		fields["difficulty"] = "Invalid difficulty."
+	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
 	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
 		fields["duration_days"] = "Duration must be between 0 and 1095 days."
@@ -384,7 +422,8 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := Course{
-		ID:                    httputil.URLParam(r, "courseID"),
+		ID:                    current.ID,
+		Slug:                  slugAfterRename(current, req.Title),
 		Title:                 req.Title,
 		Description:           req.Description,
 		CoverURL:              req.CoverURL,
@@ -431,6 +470,18 @@ func (h *Handler) DeleteCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.repo.ArchiveCourse(r.Context(), claims.OrgID, httputil.URLParam(r, "courseID")); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) RestoreCourse(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	if err := h.repo.RestoreCourse(r.Context(), claims.OrgID, httputil.URLParam(r, "courseID")); err != nil {
 		writeDomainError(w, err)
 		return
 	}

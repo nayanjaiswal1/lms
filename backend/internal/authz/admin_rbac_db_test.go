@@ -134,3 +134,35 @@ func TestRBACRead_ViewMembersSeesRoleNamesOnly(t *testing.T) {
 		t.Errorf("admin permission catalogue: %d, want 200", code)
 	}
 }
+
+func TestDeleteRoleRefusesRolesInUse(t *testing.T) {
+	pool := testdb.New(t)
+	s := NewAdminService(NewAdminRepo(pool), NewAuditRepo(pool), newDBService(pool), nil)
+	ctx := context.Background()
+	org, owner := seedOrgAndUser(t, pool, "rbac-delete-role")
+	otherOrg, _ := seedOrgAndUser(t, pool, "rbac-delete-role-other")
+	seedMember(t, pool, org, owner, "owner", "active", "tenant_admin")
+
+	if _, err := s.CreateRole(ctx, owner, org, CreateRoleRequest{Name: "QA <b>role</b>"}); !errors.Is(err, ErrRoleName) {
+		t.Fatalf("role name with markup: %v, want ErrRoleName", err)
+	}
+	role, err := s.CreateRole(ctx, owner, org, CreateRoleRequest{Name: "content-reviewer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO user_roles (user_id, role_id, org_id) VALUES ($1, $2, $3)`, owner, role.ID, org); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteRole(ctx, owner, org, role.ID); !errors.Is(err, ErrRoleInUse) {
+		t.Fatalf("delete assigned role: %v, want ErrRoleInUse", err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM user_roles WHERE role_id = $1`, role.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteRole(ctx, owner, otherOrg, role.ID); !isNotFound(err) {
+		t.Fatalf("delete from another org: %v, want not found", err)
+	}
+	if err := s.DeleteRole(ctx, owner, org, role.ID); err != nil {
+		t.Fatalf("delete unused role: %v", err)
+	}
+}

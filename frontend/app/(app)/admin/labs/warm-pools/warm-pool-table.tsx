@@ -69,7 +69,7 @@ export function WarmPoolTable({ images }: { images: WarmPoolRowData[] }) {
   return (
     <>
       <PageHeader
-        title="Warm Pool Sizing"
+        title="Warm pool sizing"
         description="Sandboxes are pooled per image, not per lab — every lab on the same image draws from the same pool. The platform sizes each pool automatically from arrival rate and measured warm-start time; the Target and Why columns show what it decided and on what evidence."
         meta={
           <Link

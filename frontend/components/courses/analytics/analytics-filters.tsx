@@ -26,7 +26,7 @@ interface FilterSelectProps {
 function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
   return (
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger aria-label={label} className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={label} className="w-full sm:w-[180px]"><SelectValue>{options.find((o) => o.value === value)?.label}</SelectValue></SelectTrigger>
       <SelectContent>
         {options.map((o) => <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>)}
       </SelectContent>

@@ -37,7 +37,7 @@ export function OrgTypeCard({ orgId, orgType }: OrgTypeCardProps) {
 
   return (
     <div className="card-base">
-      <h3 className="subsection-title">Organization Type</h3>
+      <h3 className="subsection-title">Organization type</h3>
       <p className="text-sm text-muted-foreground mt-0.5 mb-4">
         Changes the wording across the app — e.g. &quot;Teacher&quot; and &quot;Class&quot; for a
         school, &quot;Trainer&quot; and &quot;Team&quot; for a company.

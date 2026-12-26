@@ -14,7 +14,7 @@ import { tabSlug } from "@/components/gitlab-planning/task-detail-panel";
 import { requireAccess } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
 
-export const metadata = { title: "Planning Board" };
+export const metadata = { title: "Planning board" };
 
 interface PlanningPageProps {
   params: Promise<{ view?: string[] }>;

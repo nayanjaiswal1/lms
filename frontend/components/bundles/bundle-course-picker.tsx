@@ -1,8 +1,8 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { PickableCourse } from "@/lib/server/bundles";
@@ -66,7 +66,7 @@ export function BundleCoursePicker({ value, onChange, courses }: BundleCoursePic
                 <span className="w-6 shrink-0 text-sm text-muted-foreground">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{title}</span>
                 {course && course.status !== "published" && (
-                  <Badge className="capitalize" variant="outline">{course.status}</Badge>
+                  <StatusBadge status={course.status} />
                 )}
                 <Button aria-label={`Move ${title} up`} className="touch-target" disabled={i === 0} size="icon" type="button" variant="ghost" onClick={() => move(i, -1)}>
                   <ArrowUp aria-hidden className="h-4 w-4" />

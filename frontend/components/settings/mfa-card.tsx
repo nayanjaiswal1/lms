@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
 
 import { beginMfaSetupAction, enableMfaAction } from "@/app/(app)/settings/security/actions";
 import { MfaRecoveryRegenerate } from "@/components/settings/mfa-recovery-regenerate";
@@ -27,8 +26,7 @@ export function MfaCard({ status }: MfaCardProps) {
   return (
     <section aria-labelledby="mfa-heading" className="card-base space-y-5">
       <div>
-        <h2 className="section-title flex items-center gap-2" id="mfa-heading">
-          <ShieldCheck aria-hidden className="h-5 w-5 text-primary" />
+        <h2 className="section-title" id="mfa-heading">
           {t("Two-factor authentication")}
         </h2>
         <p className="text-sm text-muted-foreground">

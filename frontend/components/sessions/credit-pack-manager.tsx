@@ -15,7 +15,8 @@ import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { FormSwitchField } from "@nayanjaiswal1/kit/ui/form-switch-field";
 import { useCurrency } from "@nayanjaiswal1/kit/ui/currency-context";
 import { formatMoney, toMajorUnits, toMinorUnits } from "@nayanjaiswal1/kit/lib/money";
-import { saveCreditPackAction, type CreditPack } from "@/lib/server/sessions";
+import { ActionButton } from "@/components/cohort/action-button";
+import { deleteCreditPackAction, saveCreditPackAction, type CreditPack } from "@/lib/server/sessions";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 const Schema = z.object({
@@ -150,12 +151,22 @@ export function CreditPackManager({ packs }: CreditPackManagerProps) {
                   <td className="py-3 pe-6 text-muted-foreground">{pack.sessions}</td>
                   <td className="py-3 pe-6 text-muted-foreground">{formatMoney(pack.price_cents, pack.currency)}</td>
                   <td className="py-3 pe-6">
-                    {pack.active ? <Badge variant="default">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
+                    <Badge className={pack.active ? "badge-success" : "badge-muted"} variant="outline">{pack.active ? "Active" : "Inactive"}</Badge>
                   </td>
                   <td className="py-3 text-end">
                     <Button size="sm" variant="outline" onClick={() => void setEditingId(pack.id)}>
                       Edit
                     </Button>
+                    <ActionButton
+                      className="ms-1"
+                      confirm={{ title: `Delete ${pack.name}?`, description: "Only a pack nobody has bought can be deleted. Make a sold pack inactive instead.", label: "Delete pack" }}
+                      run={() => deleteCreditPackAction(pack.id)}
+                      size="sm"
+                      success="Pack deleted."
+                      variant="ghost"
+                    >
+                      Delete
+                    </ActionButton>
                   </td>
                 </tr>
               ))}

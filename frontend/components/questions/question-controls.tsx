@@ -72,7 +72,7 @@ export function PracticeForm({ id, ai }: { id: string; ai: boolean }) {
     return { attempt: res.data.attempt, self: score !== undefined };
   }, null);
   return (
-    <form action={action} className="form-stack">
+    <form action={action} className="form-stack" onReset={(e) => state?.error && e.preventDefault()}>
       <Label htmlFor="q-answer">Your answer</Label>
       <Textarea
         id="q-answer"
@@ -118,7 +118,7 @@ export function NotesEditor({ id, notes }: { id: string; notes: string }) {
     return res.ok ? "Saved." : (res.error ?? "Couldn't save notes.");
   }, null);
   return (
-    <form action={action} className="form-stack">
+    <form action={action} className="form-stack" onReset={(e) => e.preventDefault()}>
       <Label className="sr-only" htmlFor="q-notes">Notes</Label>
       <Textarea defaultValue={notes} id="q-notes" maxLength={20000} name="notes" placeholder="Your own notes, examples, links…" rows={10} />
       <div className="flex items-center gap-3">

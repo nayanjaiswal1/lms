@@ -1,15 +1,7 @@
-import type { TicketStatus, TicketPriority } from "@/lib/constants";
+import type { TicketPriority, TicketStatus } from "@/lib/constants";
 import { SUPPORT_STATUS_OPTIONS, TICKET_CATEGORY_OPTIONS } from "@/lib/constants";
 
 type BadgeVariant = "default" | "secondary" | "outline" | "destructive";
-
-export const TICKET_STATUS_VARIANT: Record<TicketStatus, BadgeVariant> = {
-  open: "outline",
-  in_progress: "default",
-  assigned: "default",
-  resolved: "secondary",
-  closed: "secondary",
-};
 
 export const TICKET_PRIORITY_VARIANT: Record<TicketPriority, BadgeVariant> = {
   low: "outline",

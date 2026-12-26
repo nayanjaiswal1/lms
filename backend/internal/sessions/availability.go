@@ -154,8 +154,9 @@ func validateRule(r AvailabilityRule) error {
 	return nil
 }
 
-func validateException(e AvailabilityException) error {
-	if _, err := time.Parse("2006-01-02", e.OnDate); err != nil {
+func validateException(e AvailabilityException, now time.Time) error {
+	day, err := time.Parse(time.DateOnly, e.OnDate)
+	if err != nil {
 		return fmt.Errorf("%w: on_date must be a YYYY-MM-DD date", ErrInvalid)
 	}
 	if (e.StartMinute == nil) != (e.EndMinute == nil) {
@@ -171,8 +172,12 @@ func validateException(e AvailabilityException) error {
 	if e.SlotMinutes < 5 || e.SlotMinutes > 480 {
 		return fmt.Errorf("%w: slot length must be between 5 and 480 minutes", ErrInvalid)
 	}
-	if _, err := time.LoadLocation(e.Timezone); err != nil {
+	loc, err := time.LoadLocation(e.Timezone)
+	if err != nil {
 		return fmt.Errorf("%w: %q is not a known timezone", ErrInvalid, e.Timezone)
+	}
+	if day.Format(time.DateOnly) < now.In(loc).Format(time.DateOnly) {
+		return fmt.Errorf("%w: pick today or a later date", ErrInvalid)
 	}
 	return nil
 }

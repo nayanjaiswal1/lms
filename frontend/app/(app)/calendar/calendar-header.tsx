@@ -18,7 +18,7 @@ export function CalendarHeader({ active, showSessions }: CalendarHeaderProps) {
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="page-title">Calendar</h1>
-        <p className="hidden text-muted-foreground sm:block">Time-block your tasks, schedule events, and manage your time effectively.</p>
+        <p className="hidden text-muted-foreground sm:block">Your classes, sessions, deadlines and tasks.</p>
       </div>
       {showSessions && (
         <nav aria-label="Calendar sections" className="flex w-full rounded-lg bg-muted p-1 sm:w-auto">

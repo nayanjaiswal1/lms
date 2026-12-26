@@ -5,7 +5,7 @@ import { CalendarDays, CalendarRange, Sun, X } from "lucide-react";
 import { polarToCartesian, ringArcPath, wedgePath } from "@/components/habits/wedge-path";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import type { HabitColorValue } from "@/lib/constants";
-import { dateAt, daysInMonth, firstOfMonth, weekDayRange, weekdayOfDay, weekStarts } from "@/lib/habits/dates";
+import { dateAt, daysInMonth, firstOfMonth, weekDayRange, weekdayOfDay, weekStarts, elapsedDays } from "@/lib/habits/dates";
 import type { Habit } from "@/lib/server/habits";
 import { cn } from "@/lib/utils";
 import { HABIT_FILL_CLASS, HABIT_SWATCH_CLASS, HabitColorPicker } from "@/components/habits/habit-color-picker";
@@ -73,6 +73,7 @@ const SEAM_OVERLAP = 0.25;
 interface DailyHabitWheelProps {
   habits: Habit[];
   month: string;
+  today: string;
   counts: Map<string, number>;
   editable: boolean;
   onColorChange: (habitId: string, color: HabitColorValue) => void;
@@ -83,6 +84,7 @@ interface DailyHabitWheelProps {
 export function DailyHabitWheel({
   habits,
   month,
+  today,
   counts,
   editable,
   onColorChange,
@@ -94,14 +96,16 @@ export function DailyHabitWheel({
     hasPlayedIntro = true;
   }, []);
   const days = daysInMonth(month);
+  const elapsed = elapsedDays(month, days, today);
   const dayAngle = SWEEP_ANGLE / days;
   const orderedHabits = [...habits].sort((a, b) => CADENCE_ORDER[a.cadence] - CADENCE_ORDER[b.cadence]);
   const ringCount = Math.max(orderedHabits.length, 1);
   const ringThickness = RING_THICKNESS;
   const gridOuterRadius = HOLE_RADIUS + ringCount * ringThickness;
-  const CENTER_X = LABEL_AREA_WIDTH + gridOuterRadius;
+  const sideMargin = orderedHabits.length > 0 ? LABEL_AREA_WIDTH : RIM_MARGIN;
+  const CENTER_X = sideMargin + gridOuterRadius;
   const CENTER_Y = gridOuterRadius + RIM_MARGIN;
-  const SIZE_W = CENTER_X + gridOuterRadius + LABEL_AREA_WIDTH;
+  const SIZE_W = CENTER_X + gridOuterRadius + sideMargin;
   const SIZE_H = CENTER_Y + gridOuterRadius + RIM_MARGIN;
   const spokes = orderedHabits.flatMap((habit, ringIndex) => {
     const innerR = HOLE_RADIUS + ringIndex * ringThickness;
@@ -142,7 +146,8 @@ export function DailyHabitWheel({
               const midR = (innerR + outerR) / 2;
               const midAngle = (startAngle + endAngle) / 2;
               const countPos = showCount ? polarToCartesian(CENTER_X, CENTER_Y, midR, midAngle) : null;
-              const clickable = cell.interactive;
+              const future = cell.startDay > elapsed;
+              const clickable = cell.interactive && !future;
               return (
                 <g key={`${habit.id}-${cell.period}`}>
                   <path
@@ -159,7 +164,8 @@ export function DailyHabitWheel({
                       !cell.interactive
                         ? "fill-muted/20"
                         : cn(
-                            done ? "hover:brightness-110" : "hover:fill-accent",
+                            clickable && (done ? "hover:brightness-110" : "hover:fill-accent"),
+                            future && "opacity-50",
                             clickable && "cursor-pointer focus-visible:stroke-ring",
                             done ? HABIT_FILL_CLASS[habit.color] : "fill-card",
                           ),

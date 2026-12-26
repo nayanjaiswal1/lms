@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
@@ -120,9 +121,21 @@ func (s *AdminService) audit(ctx context.Context, orgID, actorID, action, entity
 	}
 }
 
+var (
+	ErrRoleName      = errors.New("admin: invalid role name")
+	ErrRoleNameTaken = errors.New("admin: role name taken")
+	ErrRoleInUse     = errors.New("admin: role is still assigned")
+)
+
+var roleNameRe = regexp.MustCompile(`^[a-z0-9]+([-_][a-z0-9]+)*$`)
+
+func validRoleName(name string) bool {
+	return len(name) >= 2 && len(name) <= 80 && roleNameRe.MatchString(name)
+}
+
 func (s *AdminService) CreateRole(ctx context.Context, actorID, tenantID string, req CreateRoleRequest) (*Role, error) {
-	if req.Name == "" {
-		return nil, fmt.Errorf("admin svc: create role: name is required")
+	if !validRoleName(req.Name) {
+		return nil, ErrRoleName
 	}
 
 	role, err := s.adminRepo.CreateRole(ctx, tenantID, req.Name, req.Description)
@@ -149,6 +162,10 @@ func (s *AdminService) UpdateRole(ctx context.Context, actorID, tenantID, roleID
 		return nil, fmt.Errorf("admin svc: update role: role does not belong to this org")
 	}
 
+	if req.Name != nil && *req.Name != before.Name && !validRoleName(*req.Name) {
+		return nil, ErrRoleName
+	}
+
 	after, err := s.adminRepo.UpdateRole(ctx, roleID, req)
 	if err != nil {
 		return nil, fmt.Errorf("admin svc: update role: %w", err)
@@ -157,6 +174,21 @@ func (s *AdminService) UpdateRole(ctx context.Context, actorID, tenantID, roleID
 	s.audit(ctx, tenantID, actorID, "role.update", "role", roleID, &AuditDiff{Before: before, After: after})
 	s.logCacheFlush(ctx, s.svc.InvalidateForRoleChange(ctx, roleID))
 	return after, nil
+}
+
+func (s *AdminService) DeleteRole(ctx context.Context, actorID, tenantID, roleID string) error {
+	before, err := s.adminRepo.GetRole(ctx, roleID)
+	if err != nil {
+		return fmt.Errorf("admin svc: delete role: %w", err)
+	}
+	if before == nil || before.OrgID == nil || *before.OrgID != tenantID {
+		return fmt.Errorf("admin svc: delete role: role not found")
+	}
+	if err := s.adminRepo.DeleteRole(ctx, roleID, tenantID); err != nil {
+		return fmt.Errorf("admin svc: delete role: %w", err)
+	}
+	s.audit(ctx, tenantID, actorID, "role.delete", "role", roleID, &AuditDiff{Before: before})
+	return nil
 }
 
 func (s *AdminService) DisableRole(ctx context.Context, actorID, tenantID, roleID string) error {

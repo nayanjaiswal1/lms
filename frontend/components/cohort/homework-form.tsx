@@ -32,6 +32,7 @@ const schema = z.object({
   min_peer_reviews: z.coerce.number().int().min(1).max(5),
 });
 type FormInput = z.input<typeof schema>;
+const hasPassed = (at: string) => Date.parse(at) <= Date.now();
 type FormData = z.output<typeof schema>;
 
 const KINDS = Object.entries(HOMEWORK_KIND_LABEL).map(([value, label]) => ({ value, label }));
@@ -59,6 +60,10 @@ export function HomeworkForm({ groupId, homework, students }: HomeworkFormProps)
   const peerReview = useWatch({ control: form.control, name: "peer_review_required" });
 
   const onSubmit = form.handleSubmit(async (v) => {
+    if (!homework && hasPassed(v.due_at)) {
+      form.setError("due_at", { message: "Choose a due date that hasn't passed." });
+      return;
+    }
     const result = await saveHomeworkAction(groupId, homework?.id ?? null, { ...v, due_at: new Date(v.due_at).toISOString(), student_ids: [...chosen] });
     if (result.error || !result.data) {
       toast.error(result.error ?? "Couldn't save the homework.");

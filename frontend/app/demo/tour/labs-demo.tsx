@@ -7,12 +7,7 @@ import { IdeLabDemo } from "@/app/demo/tour/ide-lab-demo";
 import { DockerLabDemo } from "@/app/demo/tour/docker-lab-demo";
 import { DEMO_LAB_KINDS, type DemoLabKind } from "@/app/demo/tour/mock-data";
 
-interface LabsDemoProps {
-  kind: DemoLabKind;
-  nonce: string;
-}
-
-export function LabsDemo({ kind, nonce }: LabsDemoProps) {
+export function LabsDemo({ kind }: { kind: DemoLabKind }) {
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Lab type" className="flex gap-1 self-start rounded-full bg-muted p-1">
@@ -30,7 +25,7 @@ export function LabsDemo({ kind, nonce }: LabsDemoProps) {
           </Link>
         ))}
       </nav>
-      {kind === "docker" ? <DockerLabDemo /> : kind === "ide" ? <IdeLabDemo nonce={nonce} /> : <DebugLabDemo nonce={nonce} />}
+      {kind === "docker" ? <DockerLabDemo /> : kind === "ide" ? <IdeLabDemo /> : <DebugLabDemo />}
     </div>
   );
 }

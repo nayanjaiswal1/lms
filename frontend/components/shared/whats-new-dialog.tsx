@@ -64,7 +64,7 @@ export function WhatsNewDialog() {
     localStorage.setItem(SEEN_KEY, latestId);
   }
 
-  if (list.status === "loaded" && list.entries.length === 0) return null;
+  if (list.entries.length === 0) return null;
   const selected = list.entries.find((e) => e.id === selectedId) ?? list.entries[0];
   const SelectedIcon = selected ? (WHATS_NEW_ICON_MAP[selected.icon] ?? Sparkles) : Sparkles;
 

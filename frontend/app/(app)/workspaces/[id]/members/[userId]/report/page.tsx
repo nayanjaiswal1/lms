@@ -7,7 +7,7 @@ import { getWorkspace } from "@/lib/workspace/server";
 import { PROJECT_ROLE_LABEL } from "@/lib/workspace/roles";
 
 export const metadata: Metadata = {
-  title: "Member Report",
+  title: "Member report",
 };
 
 interface PageProps {

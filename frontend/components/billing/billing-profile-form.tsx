@@ -46,7 +46,7 @@ export function BillingProfileForm({ initial, onSaved }: BillingProfileFormProps
         <FormTextareaField autoComplete="street-address" control={form.control} label="Address" name="address" rows={2} />
         <div className="grid gap-4 sm:grid-cols-3">
           <FormInputField autoComplete="country" control={form.control} description="Two letters, such as IN or US" label="Country" maxLength={2} name="country" />
-          <FormInputField control={form.control} description="Only for US states and similar" label="State code" maxLength={3} name="region" />
+          <FormInputField control={form.control} description="Two-letter state code, if your country uses one on invoices" label="State code" maxLength={3} name="region" />
           <FormInputField control={form.control} description="Optional" label="GSTIN or VAT number" name="tax_id" />
         </div>
         <Button className="self-start" disabled={form.formState.isSubmitting} type="submit">{form.formState.isSubmitting ? "Saving…" : "Save address"}</Button>

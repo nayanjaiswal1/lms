@@ -33,7 +33,7 @@ export function MessageCompose({ groupId, parentMessage, onCancel }: MessageComp
     : "Ask a question or share a resource…";
 
   return (
-    <form action={formAction} className="flex flex-col gap-2">
+    <form action={formAction} className="flex flex-col gap-2" onReset={(e) => state?.error && e.preventDefault()}>
       {parentMessage && (
         <div className="rounded-md border-s-2 border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
           <span className="font-medium">{parentMessage.sender_name}:</span>{" "}

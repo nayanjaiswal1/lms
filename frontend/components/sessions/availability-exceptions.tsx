@@ -39,9 +39,11 @@ function formatExceptionDate(onDate: string): string {
   });
 }
 
+const localToday = () => new Date().toLocaleDateString("en-CA");
+
 const OverrideSchema = z
   .object({
-    on_date: z.string().min(1, "Pick a date."),
+    on_date: z.string().min(1, "Pick a date.").refine((d) => d >= localToday(), "Pick today or a later date."),
     kind: z.enum(["blocked", "open"]),
     start_time: z.string().optional(),
     end_time: z.string().optional(),
@@ -116,7 +118,7 @@ function AddOverrideDialog() {
                 <FormItem>
                   <FormLabel>Date</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input min={localToday()} type="date" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -241,7 +243,7 @@ export function AvailabilityExceptions({ exceptions }: AvailabilityExceptionsPro
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{date}</span>
-                    <Badge variant={exc.is_blocked ? "destructive" : "default"}>
+                    <Badge className={exc.is_blocked ? "badge-warning" : "badge-success"} variant="outline">
                       {exc.is_blocked ? "Blocked" : "Extra hours"}
                     </Badge>
                   </div>

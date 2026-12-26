@@ -32,7 +32,7 @@ export function MeetingProvidersCard({ providers, result }: MeetingProvidersCard
       {!providers && <p className="text-sm text-destructive">Meeting providers could not be loaded. Reload the page to try again.</p>}
       {providers?.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          Google Meet and Zoom are not set up on this server. Mentors can still add their own meeting links.
+          Google Meet and Zoom aren’t available yet. Mentors can still add their own meeting links.
         </p>
       )}
       {providers && providers.length > 0 && (

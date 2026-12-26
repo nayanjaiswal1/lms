@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import { formatDateTime } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
 import {
@@ -24,16 +25,9 @@ import { AssignmentLeaderboard } from "@/components/workspace/project/assignment
 import { AssignmentBurndown } from "@/components/workspace/project/assignment-burndown";
 import { OwnershipTable } from "@/components/workspace/gitlab/ownership-table";
 import { AssignmentTabs, type AssignmentTab } from "@/components/workspace/project/assignment-tabs";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import type { ProjectAssignment } from "@/lib/workspace/project-types";
-
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  draft:    "outline",
-  active:   "default",
-  archived: "secondary",
-};
 
 interface ProjectDetailProps {
   project: ProjectAssignment;
@@ -72,7 +66,7 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
       <PageHeader
         title={project.title}
         description={<p className="page-description">{project.group_name ?? "No group"}</p>}
-        badge={<Badge variant={STATUS_VARIANT[project.status] ?? "outline"}>{project.status}</Badge>}
+        badge={<StatusBadge status={project.status} />}
         alignStart
         meta={
           <>

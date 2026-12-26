@@ -19,6 +19,12 @@ export async function disableRoleAction(roleId: string): Promise<ActionResult> {
   return result;
 }
 
+export async function deleteRoleAction(roleId: string): Promise<ActionResult> {
+  const result = await apiAction("DELETE", `/api/admin/rbac/roles/${roleId}/permanent`);
+  if (result.ok) revalidatePath(ROUTES.ADMIN_RBAC_ROLES);
+  return result;
+}
+
 export async function enableRoleAction(roleId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/admin/rbac/roles/${roleId}/enable`);
   if (result.ok) revalidatePath(ROUTES.ADMIN_RBAC_ROLES);

@@ -8,7 +8,7 @@ import type { GitlabInstallationOption } from "@/lib/workspace/types";
 import { isOwner } from "@/lib/workspace/roles";
 
 export const metadata: Metadata = {
-  title: "Workspace Settings",
+  title: "Workspace settings",
 };
 
 interface PageProps {

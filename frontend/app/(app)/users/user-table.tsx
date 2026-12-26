@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { UserLink } from "@/components/shared/user-link";
 import { useRowSelection } from "@nayanjaiswal1/kit/hooks/use-row-selection";
@@ -52,14 +51,6 @@ interface Props {
   grantableOrgRoles: OrgRole[];
 }
 
-function orgRoleBadgeClass(role: string): string {
-  switch (role) {
-    case "owner": return "bg-primary text-primary-foreground";
-    case "admin": return "bg-muted text-foreground";
-    default:      return "bg-muted text-muted-foreground";
-  }
-}
-
 export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
   const selection = useRowSelection(users.filter((u) => u.manageable).map((u) => u.id));
   const selectedMemberIds = users
@@ -107,15 +98,13 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                 <tr className="border-b border-border last:border-0 whitespace-nowrap" key={user.id}>
                   <td className="py-3 pe-6">
                     <div className="flex items-center gap-3 min-w-0">
-                      {user.manageable ? (
-                        <Checkbox
-                          aria-label={`Select ${user.name}`}
-                          checked={selection.isSelected(user.id)}
-                          onCheckedChange={() => selection.toggle(user.id)}
-                        />
-                      ) : (
-                        <span aria-hidden className="w-4 shrink-0" />
-                      )}
+                      <Checkbox
+                        aria-label={`Select ${user.name}`}
+                        checked={selection.isSelected(user.id)}
+                        className={user.manageable ? undefined : "invisible"}
+                        disabled={!user.manageable}
+                        onCheckedChange={() => selection.toggle(user.id)}
+                      />
                       <div className="relative flex-shrink-0">
                         <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-foreground overflow-hidden">
                           {user.avatarUrl ? (
@@ -163,12 +152,7 @@ export function UserTable({ users, total, orgId, grantableOrgRoles }: Props) {
                   </td>
                   <td className="py-3 pe-6">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {user.orgRole && (
-                        <Badge className={orgRoleBadgeClass(user.orgRole)} variant="outline">
-                          {user.orgRole}
-                        </Badge>
-                      )}
-                      <RoleBadges roleNames={user.roleNames} />
+                      <RoleBadges roleNames={user.roleNames.length > 0 ? user.roleNames : user.orgRole ? [user.orgRole] : []} />
                     </div>
                   </td>
                   <td className="py-3 text-end">

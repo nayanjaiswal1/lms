@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Ticket as TicketIcon } from "lucide-react";
@@ -14,7 +15,7 @@ import { ChangeRequestReviewControls } from "@/components/mentoring/change-reque
 import { getTicketQueue } from "@/lib/server/tickets";
 import { getMentors, getMentorChangeRequests } from "@/lib/server/mentoring";
 import { getCurrentUser } from "@/lib/server/auth";
-import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, formatDate } from "@/lib/tickets/format";
+import { ESCALATION_LABEL, formatDate } from "@/lib/tickets/format";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
@@ -67,7 +68,7 @@ async function TicketQueueContent() {
                 </td>
                 <td className="py-2.5 pe-4">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={TICKET_STATUS_VARIANT[ticket.status] ?? "outline"}>{ticket.status}</Badge>
+                    <StatusBadge status={ticket.status} />
                     {ticket.status === "open" && ticket.escalation_level > 0 && (
                       <Badge variant="destructive">{ESCALATION_LABEL[ticket.escalation_level]}</Badge>
                     )}

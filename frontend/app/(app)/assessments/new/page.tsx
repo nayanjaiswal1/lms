@@ -5,7 +5,7 @@ import { CreateAssessmentForm } from "@/app/(app)/assessments/create-assessment-
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
-  title: "New Assessment",
+  title: "New assessment",
 };
 
 export default function NewAssessmentPage() {

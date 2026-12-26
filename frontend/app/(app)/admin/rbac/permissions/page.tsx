@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation"
 import { Badge } from "@nayanjaiswal1/kit/ui/badge"
 import { apiGet } from "@/lib/server/api"
-import { getMyPermissions } from "@/lib/server/permissions"
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -38,7 +37,7 @@ export default async function PermissionsPage() {
   const myPerms = await getMyPermissions()
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ROLES) &&
       !myPerms.includes(PERMISSIONS.ADMIN.MANAGE_PERMISSIONS)) {
-    notFound()
+    permissionDenied()
   }
 
   const permissions = await fetchPermissions()
@@ -47,7 +46,7 @@ export default async function PermissionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Permission Catalogue" description="Platform-wide permission codes. Read-only — assigned to roles, not users directly.">
+      <PageHeader title="Permission catalogue" description="Platform-wide permission codes. Read-only — assigned to roles, not users directly.">
         <Badge variant="outline">{permissions.length} permissions</Badge>
       </PageHeader>
 

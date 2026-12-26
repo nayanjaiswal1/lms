@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Plus, Sparkles, Users, Wrench } from "lucide-react";
@@ -8,13 +9,14 @@ import { getWikiSpaces } from "@/lib/server/wiki";
 import { getFeatureConfig } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
 import { LessonVideoManager } from "@/components/courses/lesson-video-manager";
+import { CourseArchiveButton } from "@/components/courses/course-archive-button";
 import { ModuleEditor } from "@/components/courses/module-editor";
 import { ModuleLabAttach } from "@/components/courses/module-lab-attach";
 import { ModuleLabRequiredToggle } from "@/components/courses/module-lab-required-toggle";
 import { SectionLibraryMenu } from "@/components/courses/section-library-menu";
 import { CourseDocsToggle } from "@/components/courses/course-docs-toggle";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { isAIDraftingAvailable } from "@/lib/ai-drafts/server";
 import ROUTES from "@/lib/routes";
@@ -36,9 +38,8 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
     getMyPermissions(),
     getCourseDetailBySlug(slug).catch(() => undefined),
   ]);
-  if (!myPerms.includes(PERMISSIONS.COURSES.EDIT) || !course) {
-    notFound();
-  }
+  if (!myPerms.includes(PERMISSIONS.COURSES.EDIT)) permissionDenied();
+  if (!course) notFound();
   const id = course.id;
 
   const [tree, wikiSpaces, progress, labOptions, { entitlements }] = await Promise.all([
@@ -66,13 +67,15 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
         meta={
           <>
           {tree.status !== "published" && (
-            <Badge variant="secondary">{tree.status}</Badge>
+            <StatusBadge status={tree.status} />
           )}
           </>}>
         <nav aria-label="Course management" className="flex flex-wrap items-center gap-6 text-sm">
-          <Link className="font-semibold text-primary underline underline-offset-4" href={ROUTES.courseEditSettings(slug)}>
-            Course settings
-          </Link>
+          {tree.status !== "archived" && (
+            <Link className="font-semibold text-primary underline underline-offset-4" href={ROUTES.courseEditSettings(slug)}>
+              Course settings
+            </Link>
+          )}
           <Link className="text-muted-foreground transition-colors hover:text-foreground" href={ROUTES.courseEditAnalytics(slug)}>
             View analytics
           </Link>
@@ -91,6 +94,9 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
           )}
           {entitlements.includes(FEATURES.WIKI) && (
             <CourseDocsToggle courseId={id} courseTitle={tree.title} existingSpaceSlug={docsSpace?.slug ?? null} />
+          )}
+          {myPerms.includes(PERMISSIONS.COURSES.DELETE) && (
+            <CourseArchiveButton archived={tree.status === "archived"} courseId={id} title={tree.title} />
           )}
         </nav>
       </PageHeader>

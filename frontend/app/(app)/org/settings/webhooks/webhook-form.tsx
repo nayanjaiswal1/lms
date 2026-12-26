@@ -47,7 +47,7 @@ export function WebhookForm({ endpoint, events }: WebhookFormProps) {
   );
 
   return (
-    <form action={save} className="form-stack">
+    <form action={save} className="form-stack" onReset={(e) => state?.error && e.preventDefault()}>
       <div className="space-y-1.5">
         <Label htmlFor={`url-${id}`}>Endpoint address</Label>
         <Input required defaultValue={endpoint?.url} id={`url-${id}`} maxLength={500} name="url" pattern="https://.+" placeholder="https://" type="url" />

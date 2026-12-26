@@ -126,7 +126,7 @@ export default async function NotebookPage({ searchParams }: { searchParams: Pro
         {page.questions.length === 0 ? (
           o.total === 0 ? (
             <EmptyState icon={<Search />} title="No questions yet">
-              Add one, analyze a JD, or let Claude save the questions you discuss.
+              Add one, or paste a job description to get questions for it.
             </EmptyState>
           ) : missing ? (
             <EmptyState icon={<SearchX />} title={`No topic named “${missing}”`}>

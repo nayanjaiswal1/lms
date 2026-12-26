@@ -14,13 +14,13 @@ interface InstructorHoverProps {
 
 export function InstructorHover({ name, instructor }: InstructorHoverProps) {
   const { t, plural } = useI18n();
-  const label = <span className="truncate">{t("By {name}", { name })}</span>;
+  const label = <span className="min-w-0 break-words">{t("By {name}", { name })}</span>;
   if (!instructor) return label;
 
   return (
     <HoverCard closeDelay={100} openDelay={250}>
       <HoverCardTrigger asChild>
-        <button className="relative z-raised min-w-0 cursor-default truncate text-start hover:text-foreground hover:underline focus-visible:text-foreground" type="button">
+        <button className="relative z-raised min-w-0 cursor-default break-words text-start hover:text-foreground hover:underline focus-visible:text-foreground" type="button">
           {t("By {name}", { name })}
         </button>
       </HoverCardTrigger>

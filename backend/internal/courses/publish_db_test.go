@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mindforge/backend/internal/testdb"
@@ -51,5 +52,40 @@ func TestPublishCourseReportsEveryProblemThenPublishes(t *testing.T) {
 	var status string
 	if err := pool.QueryRow(ctx, `SELECT status FROM courses WHERE id = $1`, courseID).Scan(&status); err != nil || status != "published" {
 		t.Fatalf("status = %q err=%v, want published", status, err)
+	}
+}
+
+func TestArchivedCourseComesBackAsDraft(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	orgID, _, courseID := seedCourseFixture(t, ctx, pool)
+	repo := NewRepo(pool)
+	if err := repo.RestoreCourse(ctx, orgID, courseID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("restore of a live course: %v, want ErrNotFound", err)
+	}
+	if err := repo.ArchiveCourse(ctx, orgID, courseID); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.RestoreCourse(ctx, orgID, courseID); err != nil {
+		t.Fatal(err)
+	}
+	c, err := repo.GetCourse(ctx, orgID, courseID)
+	if err != nil || c.Status != StatusDraft {
+		t.Fatalf("status = %q, %v; want draft", c.Status, err)
+	}
+}
+
+func TestSlugFollowsTitleOnlyWhileDraft(t *testing.T) {
+	draft := Course{Title: "Old", Slug: "old-1a2b", Status: StatusDraft}
+	if got := slugAfterRename(draft, "New name"); !strings.HasPrefix(got, "new-name-") {
+		t.Errorf("draft slug = %q", got)
+	}
+	if got := slugAfterRename(draft, "Old"); got != draft.Slug {
+		t.Errorf("unchanged title changed the slug to %q", got)
+	}
+	live := draft
+	live.Status = StatusPublished
+	if got := slugAfterRename(live, "New name"); got != live.Slug {
+		t.Errorf("published slug changed to %q", got)
 	}
 }

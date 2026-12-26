@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation";
 
 import { apiGet } from "@/lib/server/api";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { ContentReportsTable, type ContentReport } from "@/app/(app)/admin/content-reports/content-reports-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
@@ -33,7 +32,7 @@ export default async function ContentReportsPage({
 }) {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.MODERATION.MANAGE)) {
-    notFound();
+    permissionDenied();
   }
 
   const sp = await searchParams;
@@ -41,7 +40,7 @@ export default async function ContentReportsPage({
 
   return (
     <div className="page-container">
-      <PageHeader title="Content Reports" description="Reports of illegal, infringing, or abusive content flagged by members." />
+      <PageHeader title="Content reports" description="Content that members reported as illegal, copied or abusive." />
 
       <div className="mt-8">
         <ContentReportsTable reports={reports} />

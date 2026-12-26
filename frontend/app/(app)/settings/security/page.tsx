@@ -6,6 +6,8 @@ import { ViewAsHistoryCard } from "@/components/settings/view-as-history-card";
 import type { ViewAsHistoryEntry } from "@/lib/view-as";
 import { PasskeyManager, type PasskeyCredential } from "@/components/settings/passkey-manager";
 
+export const metadata = { title: "Security" };
+
 export default async function SettingsSecurityPage() {
   const [{ credentials }, mfa, { sessions }, { items: viewAs }] = await Promise.all([
     apiGet<{ credentials: PasskeyCredential[] }>("/api/auth/webauthn/credentials"),

@@ -27,7 +27,7 @@ export function PurchaseFilters() {
       />
       <Select onValueChange={(v) => void setStatus(v === ANY ? null : v)} value={status || ANY}>
         <SelectTrigger aria-label="Status" className="w-full sm:w-44">
-          <SelectValue />
+          <SelectValue>{PURCHASE_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "Any status"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>Any status</SelectItem>
@@ -38,7 +38,7 @@ export function PurchaseFilters() {
       </Select>
       <Select onValueChange={(v) => void setProvider(v === ANY ? null : v)} value={provider || ANY}>
         <SelectTrigger aria-label="Provider" className="w-full sm:w-44">
-          <SelectValue />
+          <SelectValue>{PAYMENT_PROVIDER_OPTIONS.find((o) => o.value === provider)?.label ?? "Any provider"}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>Any provider</SelectItem>

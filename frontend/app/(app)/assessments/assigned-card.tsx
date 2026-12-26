@@ -1,3 +1,4 @@
+import { humanizeKey } from "@/lib/humanize";
 import Link from "next/link";
 import { CalendarClock, Loader2 } from "lucide-react";
 
@@ -26,7 +27,7 @@ export function AssignedCard({ assessment: a, state }: AssignedCardProps) {
     <article className="card-base flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <h3 className="subsection-title min-w-0 break-words">{a.title}</h3>
-        <Badge className="shrink-0" variant="secondary">{a.type === "mcq" ? "MCQ" : a.type}</Badge>
+        <Badge className="shrink-0" variant="secondary">{a.type === "mcq" ? "MCQ" : humanizeKey(a.type)}</Badge>
       </div>
       {a.description && <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>}
 

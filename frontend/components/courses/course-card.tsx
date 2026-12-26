@@ -81,9 +81,6 @@ export async function CourseCard({
               {text(course.status)}
             </Badge>
           )}
-          {course.status === "published" && !course.is_public && (
-            <Badge variant="outline">{t("Members only")}</Badge>
-          )}
         </div>
         <Link
           className="line-clamp-2 text-base font-semibold leading-snug text-foreground no-underline after:absolute after:inset-0 after:content-['']"
@@ -140,6 +137,7 @@ export async function CourseCard({
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <DifficultyPill difficulty={course.difficulty} />
+          {course.status === "published" && !course.is_public && <span>{t("Members only")}</span>}
           {course.avg_rating !== null && (
             <span className="flex items-center gap-1">
               <Star

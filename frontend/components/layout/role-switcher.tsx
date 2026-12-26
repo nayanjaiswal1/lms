@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Layers } from "lucide-react";
 import {
@@ -42,7 +41,6 @@ export function useMyRoles(): MyRolesState {
 }
 
 export function useSwitchRole({ roles, setRoles }: MyRolesState) {
-  const router = useRouter();
   const { t } = useI18n();
   const [pending, startTransition] = useTransition();
   const value = roles?.find((r) => r.active)?.id ?? ALL_ROLES;
@@ -59,8 +57,7 @@ export function useSwitchRole({ roles, setRoles }: MyRolesState) {
         toast.error(result.error, { id: notice });
         return;
       }
-      router.refresh();
-      toast.success(t("Role switched"), { id: notice });
+      window.location.reload();
     });
   };
 

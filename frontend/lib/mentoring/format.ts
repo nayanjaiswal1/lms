@@ -1,20 +1,3 @@
-import type { MentorChangeRequestStatus, MentorReportStatus } from "@/lib/constants";
-
-type BadgeVariant = "default" | "secondary" | "outline" | "destructive";
-
-export const CHANGE_REQUEST_STATUS_VARIANT: Record<MentorChangeRequestStatus, BadgeVariant> = {
-  pending: "outline",
-  approved: "default",
-  denied: "destructive",
-};
-
-export const REPORT_STATUS_VARIANT: Record<MentorReportStatus, BadgeVariant> = {
-  open: "outline",
-  reviewing: "default",
-  resolved: "secondary",
-  dismissed: "destructive",
-};
-
 export function formatResponseTime(minutes: number | null): string | null {
   if (minutes === null) return null;
   if (minutes < 60) return `${Math.round(minutes)}m`;

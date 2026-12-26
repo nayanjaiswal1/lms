@@ -49,8 +49,8 @@ export function OrgLandingPage({ tiers, contactHref, offers }: OrgLandingPagePro
           description="Invite your members, give each one a role, and run batches, courses and mentor sessions from one organization account."
           eyebrow="Starter is free for up to 10 members"
           eyebrowHref="#pricing"
-          chip="4 roles, scoped to your organization"
-          footline="4 roles per organization · Roles and data stay inside your organization"
+          chip="Built-in roles, plus your own"
+          footline="Built-in and custom roles · Roles and data stay inside your organization"
           heading="Teach it. Track it. Prove it."
           primaryCta={{ label: "Sign in to set up your organization", href: ROUTES.ORG_CREATE }}
           secondaryCta={{ label: "See pricing", href: "#pricing" }}

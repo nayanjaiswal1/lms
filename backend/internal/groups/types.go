@@ -45,12 +45,13 @@ func (l Level) String() string {
 }
 
 var (
-	ErrNotFound      = errors.New("groups: not found")
-	ErrInvalidParent = errors.New("groups: parent group not found in this organization")
-	ErrCyclicParent  = errors.New("groups: cannot move a group under its own descendant")
-	ErrForbidden     = errors.New("groups: insufficient access to this group")
-	ErrGroupFull     = errors.New("groups: every student seat is taken")
-	ErrLeadProtected = errors.New("groups: only a manager can change or remove a group lead")
+	ErrNotFound       = errors.New("groups: not found")
+	ErrParentArchived = errors.New("groups: parent group is archived")
+	ErrInvalidParent  = errors.New("groups: parent group not found in this organization")
+	ErrCyclicParent   = errors.New("groups: cannot move a group under its own descendant")
+	ErrForbidden      = errors.New("groups: insufficient access to this group")
+	ErrGroupFull      = errors.New("groups: every student seat is taken")
+	ErrLeadProtected  = errors.New("groups: only a manager can change or remove a group lead")
 )
 
 type Group struct {

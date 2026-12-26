@@ -403,3 +403,11 @@ convert 0-based to 1-based
 
 ScopeInOrg reports whether the group/course scope id belongs to orgID.
 Scopes keyed by org (org, feature, global) are always owned.
+
+## repo.go
+
+### `func shareTiedRanks`
+
+Equal XP shares one rank (1, 2, 2, 4), on every board list and in `GetUserRank`, which counts strictly higher scores.
+ponytail: ties are merged within one page; a tie split across two pages restarts at the row position. Pass the score of the
+row before the page if boards ever show page 2 with ties.

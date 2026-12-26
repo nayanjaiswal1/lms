@@ -30,6 +30,8 @@ var (
 
 	ErrTooManyUpcoming = errors.New("sessions: too many upcoming sessions")
 
+	ErrPackSold = errors.New("sessions: pack has purchases")
+
 	ErrFreePackClaimed = errors.New("sessions: free pack already claimed")
 )
 
@@ -210,14 +212,14 @@ func (r *Repo) ReplaceRules(ctx context.Context, orgID, mentorID string, rules [
 	return r.ListRules(ctx, orgID, mentorID)
 }
 
-func (r *Repo) ListExceptions(ctx context.Context, orgID, mentorID string, from, to time.Time) ([]AvailabilityException, error) {
+func (r *Repo) ListExceptions(ctx context.Context, orgID, mentorID string, from time.Time, to *time.Time) ([]AvailabilityException, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, mentor_id, to_char(on_date, 'YYYY-MM-DD'), start_minute, end_minute,
 		        is_blocked, slot_minutes, timezone, note, created_at
 		   FROM mentor_availability_exceptions
 		  WHERE org_id = $1 AND mentor_id = $2
-		    AND on_date BETWEEN ($3::timestamptz - interval '1 day')::date
-		                    AND ($4::timestamptz + interval '1 day')::date
+		    AND on_date >= ($3::timestamptz - interval '1 day')::date
+		    AND ($4::timestamptz IS NULL OR on_date <= ($4::timestamptz + interval '1 day')::date)
 		  ORDER BY on_date, start_minute NULLS FIRST`,
 		orgID, mentorID, from, to,
 	)
@@ -453,6 +455,29 @@ func (r *Repo) ListPacks(ctx context.Context, orgID string, activeOnly bool) ([]
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+func (r *Repo) DeletePack(ctx context.Context, orgID, packID string) error {
+	return r.tx(ctx, func(tx pgx.Tx) error {
+		var sold bool
+		err := tx.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM purchases WHERE pack_id = p.id)
+			   FROM session_credit_packs p WHERE p.id = $1 AND p.org_id = $2 FOR UPDATE`,
+			packID, orgID).Scan(&sold)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("sessions: lock pack: %w", err)
+		}
+		if sold {
+			return ErrPackSold
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM session_credit_packs WHERE id = $1 AND org_id = $2`, packID, orgID); err != nil {
+			return fmt.Errorf("sessions: delete pack: %w", err)
+		}
+		return nil
+	})
 }
 
 func (r *Repo) GetPack(ctx context.Context, orgID, packID string) (CreditPack, error) {

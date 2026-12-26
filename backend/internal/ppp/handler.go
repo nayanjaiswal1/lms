@@ -3,6 +3,7 @@ package ppp
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/nayanjaiswal1/kit/httputil"
@@ -47,7 +48,7 @@ func (s *Service) handlePut(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := s.SaveSettings(r.Context(), claims.OrgID, claims.UserID, req)
 	if errors.Is(err, ErrInvalid) {
-		httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
+		httputil.WriteError(w, http.StatusUnprocessableEntity, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 		return
 	}
 	if err != nil {

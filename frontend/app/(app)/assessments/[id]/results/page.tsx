@@ -13,7 +13,7 @@ import type { PublicCandidate } from "@/lib/server/public";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 
 export const metadata: Metadata = {
-  title: "Assessment Results",
+  title: "Assessment results",
 };
 
 interface PageProps {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ActionButton } from "@/components/cohort/action-button";
 import { allocateReviewsAction, deleteHomeworkAction } from "@/lib/cohort/actions";
@@ -16,7 +15,6 @@ interface HomeworkStaffActionsProps {
 
 export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActionsProps) {
   const [openedAt] = useState(() => Date.now());
-  const router = useRouter();
   const tutor = useIsTutorOrg();
 
   async function allocate() {
@@ -29,12 +27,6 @@ export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActions
     return result;
   }
 
-  async function remove() {
-    const result = await deleteHomeworkAction(groupId, homework.id);
-    if (result.ok) router.push(tutor ? ROUTES.HOMEWORK : ROUTES.groupTab(groupId, "homework"));
-    return result;
-  }
-
   return (
     <>
       {homework.peer_review_required && (
@@ -42,7 +34,17 @@ export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActions
           {homework.peer_allocated_at ? "Assign missing reviewers" : "Assign reviewers now"}
         </ActionButton>
       )}
-      {homework.submitted === 0 && <ActionButton run={remove} success="Homework deleted." variant="ghost">Delete</ActionButton>}
+      {homework.submitted === 0 && (
+        <ActionButton
+          confirm={{ title: "Delete this homework?", description: "Nobody has handed anything in yet. This can't be undone.", label: "Delete homework" }}
+          run={() => deleteHomeworkAction(groupId, homework.id)}
+          success="Homework deleted."
+          successHref={tutor ? ROUTES.HOMEWORK : ROUTES.groupTab(groupId, "homework")}
+          variant="ghost"
+        >
+          Delete
+        </ActionButton>
+      )}
     </>
   );
 }

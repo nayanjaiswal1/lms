@@ -25,6 +25,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrSlotTaken:             {Status: http.StatusConflict, Message: "That slot was just booked by someone else. Pick another time."},
 	ErrInsufficientCredits:   {Status: http.StatusPaymentRequired, Message: "You have no session credits left. Buy a pack to book another session."},
 	ErrTooManyUpcoming:       {Status: http.StatusConflict, Message: "You have reached the limit of upcoming sessions. Complete or cancel one first."},
+	ErrPackSold:              {Status: http.StatusConflict, Message: "Someone has already bought this pack, so its records must stay. Make it inactive instead."},
 	ErrFreePackClaimed:       {Status: http.StatusConflict, Message: "You have already claimed this free pack."},
 	billing.ErrAddressNeeded: {Status: http.StatusUnprocessableEntity, Message: "Add your billing address on the Invoices page in settings first."},
 	ErrInvalid:               {Status: http.StatusUnprocessableEntity},
@@ -431,6 +432,23 @@ func (h *Handler) SavePack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, pack)
+}
+
+func (h *Handler) DeletePack(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	packID := chi.URLParam(r, "packID")
+	if uuid.Validate(packID) != nil {
+		writeDomainError(w, ErrNotFound)
+		return
+	}
+	if err := h.service.repo.DeletePack(r.Context(), claims.OrgID, packID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) BuyPack(w http.ResponseWriter, r *http.Request) {

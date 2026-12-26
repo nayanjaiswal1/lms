@@ -1,3 +1,7 @@
 .grid > :has([data-wishlist="off"]) {
   display: none;
 }
+
+.grid:has([data-wishlist="on"]) + .empty {
+  display: none;
+}

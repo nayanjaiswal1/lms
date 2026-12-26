@@ -7,8 +7,9 @@ import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
 import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreSupportQueueAction } from "@/lib/tickets/actions";
-import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
+import { TICKET_PRIORITY_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { humanizeKey } from "@/lib/humanize";
 
 interface SupportQueueTableProps {
@@ -49,10 +50,10 @@ export function SupportQueueTable({ page, status, basePath }: SupportQueueTableP
                 </td>
                 <td className="py-2.5 pe-4 text-muted-foreground">{categoryLabel(t.category ?? "other")}</td>
                 <td className="py-2.5 pe-4">
-                  <Badge variant={TICKET_PRIORITY_VARIANT[t.priority ?? "normal"]}>{t.priority}</Badge>
+                  <Badge variant={TICKET_PRIORITY_VARIANT[t.priority ?? "normal"]}>{humanizeKey(t.priority ?? "normal")}</Badge>
                 </td>
                 <td className="py-2.5 pe-4">
-                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
+                  <StatusBadge status={t.status} />
                 </td>
                 <td className="py-2.5 text-muted-foreground">{formatDate(t.created_at)}</td>
               </tr>

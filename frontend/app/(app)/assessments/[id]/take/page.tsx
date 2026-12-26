@@ -6,7 +6,7 @@ import { startAttempt } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
-  title: "Take Assessment",
+  title: "Take assessment",
   robots: { index: false, follow: false },
 };
 

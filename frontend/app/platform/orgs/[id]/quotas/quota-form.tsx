@@ -35,7 +35,7 @@ export function QuotaForm({ orgID, current }: Props) {
   const [state, formAction, pending] = useActionState(boundAction, initialState);
 
   return (
-    <form action={formAction} className="form-stack max-w-sm">
+    <form action={formAction} className="form-stack max-w-sm" onReset={(e) => e.preventDefault()}>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="max_concurrent">Max Concurrent Jobs</Label>
         <Input

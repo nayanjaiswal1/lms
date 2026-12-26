@@ -55,7 +55,7 @@ export function AddItemInlineRow({ pathId, cancelHref }: AddItemInlineRowProps) 
 
   return (
     <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
-      <form action={formAction} className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start" id="inline-add-item-form">
+      <form action={formAction} className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start" id="inline-add-item-form" onReset={(e) => state?.error && e.preventDefault()}>
         <Input aria-label="Problem title" required className="md:flex-1" disabled={pending} name="title" placeholder="Problem title" />
         <Input aria-label="Problem URL" className="md:w-56" disabled={pending} name="external_url" placeholder="Problem URL" type="url" />
         <Input className="md:w-40" disabled={pending} name="category" placeholder="Category" />

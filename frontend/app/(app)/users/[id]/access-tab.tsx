@@ -15,9 +15,9 @@ export function AccessTab({ roles, overrides, effectivePermissions, permissionCa
   return (
     <div className="space-y-6">
       <div className="card-base">
-        <h3 className="subsection-title text-foreground mb-2">RBAC roles</h3>
+        <h3 className="subsection-title text-foreground mb-2">Roles</h3>
         {roles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No RBAC roles assigned.</p>
+          <p className="text-sm text-muted-foreground">No roles assigned.</p>
         ) : (
           <div className="divide-y divide-border">
             {roles.map((role) => (

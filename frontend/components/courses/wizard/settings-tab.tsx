@@ -11,6 +11,7 @@ interface SettingsTabProps {
   status:            CourseDraft["status"];
   onChange:          (status: CourseDraft["status"]) => void;
   disableDraft?:     boolean;
+  existing?:         boolean;
   disableCodeRun:    boolean;
   onDisableCodeRunChange: (value: boolean) => void;
   disableKnowledgeCheck: boolean;
@@ -21,6 +22,7 @@ export function SettingsTab({
   status,
   onChange,
   disableDraft,
+  existing = false,
   disableCodeRun,
   onDisableCodeRunChange,
   disableKnowledgeCheck,
@@ -54,10 +56,12 @@ export function SettingsTab({
             <div className="flex flex-col gap-0.5">
               <div className="flex items-center gap-2">
                 <Globe aria-hidden className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Publish immediately</span>
+                <span className="text-sm font-medium">{disableDraft ? "Published" : existing ? "Publish" : "Publish immediately"}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                The course goes live as soon as it is created. Students can enroll right away.
+                {disableDraft
+                  ? "The course is live. Changes show to students as soon as you save."
+                  : `The course goes live as soon as ${existing ? "you save" : "it is created"}. Students can enroll right away.`}
               </p>
             </div>
           </label>

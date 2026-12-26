@@ -37,11 +37,12 @@ function completionKey(habitId: string, period: string): string {
 
 interface HabitBoardProps {
   month: string;
+  today: string;
   initialHabits: Habit[];
   initialCompletions: HabitCompletion[];
 }
 
-export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBoardProps) {
+export function HabitBoard({ month, today, initialHabits, initialCompletions }: HabitBoardProps) {
   const [view] = useQueryState("view", parseAsStringLiteral(VIEWS).withDefault("wheel"));
   const [selectedTags, setSelectedTags] = useQueryState("tags", parseAsArrayOf(parseAsString).withDefault([]));
   const [wheelEditable] = useQueryState("edit", parseAsBoolean.withDefault(false));
@@ -229,15 +230,16 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
             habits={visibleHabits}
             metadata={metadata}
             month={month}
+            today={today}
             onCustomize={handleCustomize}
             onDelete={handleDelete}
             onSaveMetadata={handleSaveMetadata}
             onToggle={handleToggle}
           />
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <SleepQualityCard habits={visibleHabits} metadata={metadata} month={month} />
-            <GymPerformanceCard habits={visibleHabits} metadata={metadata} month={month} />
-            <ReadingProgressCard habits={visibleHabits} metadata={metadata} month={month} />
+            <SleepQualityCard habits={visibleHabits} metadata={metadata} month={month} today={today} />
+            <GymPerformanceCard habits={visibleHabits} metadata={metadata} month={month} today={today} />
+            <ReadingProgressCard habits={visibleHabits} metadata={metadata} month={month} today={today} />
           </div>
         </>
       ) : (
@@ -246,13 +248,14 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
           editable={wheelEditable}
           habits={visibleHabits}
           month={month}
+          today={today}
           onColorChange={handleColorChange}
           onDelete={handleDelete}
           onToggle={handleToggle}
         />
       )}
     </div>
-    <HabitPrintExport counts={counts} habits={visibleHabits} metadata={metadata} month={month} />
+    <HabitPrintExport counts={counts} habits={visibleHabits} metadata={metadata} month={month} today={today} />
     </>
   );
 }

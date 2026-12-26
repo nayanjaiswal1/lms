@@ -31,8 +31,8 @@ function parseWakes(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-export function sleepSeriesForMonth(habit: Habit, month: string, metadata: MetadataByKey): SleepPoint[] {
-  const days = elapsedDays(month, daysInMonth(month));
+export function sleepSeriesForMonth(habit: Habit, month: string, metadata: MetadataByKey, today: string): SleepPoint[] {
+  const days = elapsedDays(month, daysInMonth(month), today);
   const points: SleepPoint[] = [];
   for (let day = 1; day <= days; day++) {
     const entry = metadataFor(habit.id, dateAt(month, day), metadata);
@@ -46,8 +46,8 @@ interface SleepTimes {
   wokeUp: string;
 }
 
-export function latestSleepTimes(habit: Habit, month: string, metadata: MetadataByKey): SleepTimes | null {
-  const days = elapsedDays(month, daysInMonth(month));
+export function latestSleepTimes(habit: Habit, month: string, metadata: MetadataByKey, today: string): SleepTimes | null {
+  const days = elapsedDays(month, daysInMonth(month), today);
   for (let day = days; day >= 1; day--) {
     const entry = metadataFor(habit.id, dateAt(month, day), metadata);
     if (typeof entry.slept_at === "string" && typeof entry.woke_up === "string") {
@@ -57,8 +57,8 @@ export function latestSleepTimes(habit: Habit, month: string, metadata: Metadata
   return null;
 }
 
-export function latestMetadataEntry(habit: Habit, month: string, metadata: MetadataByKey): Record<string, unknown> | null {
-  const days = elapsedDays(month, daysInMonth(month));
+export function latestMetadataEntry(habit: Habit, month: string, metadata: MetadataByKey, today: string): Record<string, unknown> | null {
+  const days = elapsedDays(month, daysInMonth(month), today);
   for (let day = days; day >= 1; day--) {
     const entry = metadataFor(habit.id, dateAt(month, day), metadata);
     if (Object.keys(entry).length > 0) return entry;
@@ -66,8 +66,8 @@ export function latestMetadataEntry(habit: Habit, month: string, metadata: Metad
   return null;
 }
 
-export function sumNumericField(habit: Habit, month: string, metadata: MetadataByKey, field: string): number {
-  const days = elapsedDays(month, daysInMonth(month));
+export function sumNumericField(habit: Habit, month: string, metadata: MetadataByKey, today: string, field: string): number {
+  const days = elapsedDays(month, daysInMonth(month), today);
   let total = 0;
   for (let day = 1; day <= days; day++) {
     const entry = metadataFor(habit.id, dateAt(month, day), metadata);

@@ -68,7 +68,6 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
   const [priority, setPriority] = React.useState<CalendarEventPriority>("medium");
   const [startTime, setStartTime] = React.useState(toTimeInputValue(defaultStart));
   const [endTime, setEndTime] = React.useState(toTimeInputValue(defaultEnd));
-  const [usePreset, setUsePreset] = React.useState(false);
   const [date, setDate] = React.useState(toDateInputValue(defaultStart));
   const [guests, setGuests] = React.useState("");
 
@@ -78,12 +77,11 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
   const guestList = guests.split(/[\s,;]+/).map((g) => g.trim()).filter(Boolean);
   const badGuest = guestList.find((g) => !EMAIL.test(g));
   const durationMinutes = calculateDurationMinutes(calculatedStart, calculatedEnd);
-  const durationText = formatDuration(Math.max(durationMinutes, 15));
+  const durationText = formatDuration(durationMinutes);
 
   function handlePresetSelect(minutes: number) {
     const newEnd = addMinutesToDate(calculatedStart, minutes);
     setEndTime(toTimeInputValue(newEnd));
-    setUsePreset(true);
   }
 
   function submit() {
@@ -166,17 +164,17 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
           <div className="flex-between rounded-md bg-muted/50 px-3 py-2">
             <div className="flex items-center gap-2">
               <Clock aria-hidden className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{durationText}</span>
+              {isValidDuration && <span className="text-sm font-medium">{durationText}</span>}
             </div>
             {!isValidDuration && (
               <div className="flex items-center gap-1 text-xs text-destructive">
                 <AlertCircle aria-hidden className="h-3.5 w-3.5" />
-                Invalid
+                End must be after start
               </div>
             )}
           </div>
 
-          {usePreset === false && <TimeBlockPresets onSelect={handlePresetSelect} />}
+          <TimeBlockPresets onSelect={handlePresetSelect} />
         </div>
       )}
 

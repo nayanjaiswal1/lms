@@ -1,11 +1,11 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { formatDateTime } from "@/lib/tickets/format";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
   Dialog,
@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import { CONTENT_REPORT_STATUS_OPTIONS } from "@/lib/constants";
 import { resolveContentReportAction } from "@/app/(app)/admin/content-reports/actions";
+import { humanizeKey } from "@/lib/humanize";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 
 export interface ContentReport {
@@ -31,13 +32,6 @@ export interface ContentReport {
   resolution_note: string | null;
   created_at: string;
 }
-
-const STATUS_BADGE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  pending: "outline",
-  reviewing: "secondary",
-  removed: "destructive",
-  dismissed: "default",
-};
 
 interface ContentReportsTableProps {
   reports: ContentReport[];
@@ -89,12 +83,12 @@ export function ContentReportsTable({ reports }: ContentReportsTableProps) {
                   {formatDateTime(rp.created_at)}
                 </td>
                 <td className="py-3 pe-4">
-                  <span className="text-muted-foreground">{rp.content_type} / </span>
+                  <span className="text-muted-foreground">{humanizeKey(rp.content_type)} / </span>
                   <code className="text-xs">{rp.content_id}</code>
                 </td>
-                <td className="py-3 pe-4">{rp.reason}</td>
+                <td className="py-3 pe-4">{humanizeKey(rp.reason)}</td>
                 <td className="py-3 pe-4">
-                  <Badge variant={STATUS_BADGE[rp.status] ?? "outline"}>{rp.status}</Badge>
+                  <StatusBadge status={rp.status} />
                 </td>
                 <td className="py-3">
                   <Button size="sm" variant="outline" onClick={() => openResolve(rp)}>

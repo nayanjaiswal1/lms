@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { createAssignmentAction } from "@/app/actions/assignment-actions";
@@ -8,6 +9,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Input } from "@nayanjaiswal1/kit/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { dueFromDateInput, type AssignmentOption, type AssignmentOptions } from "@/lib/orgs/assignments";
+import ROUTES from "@/lib/routes";
 import type { ActionResult } from "@/lib/server/api";
 
 const MAX_ASSIGNEES = 100;
@@ -40,9 +42,9 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
   }, {});
 
   return (
-    <form action={submit} className="space-y-4 rounded-xl border border-border p-4">
+    <form action={submit} className="space-y-4 rounded-xl border border-border p-4" onReset={(e) => e.preventDefault()}>
       <div className="grid-responsive-4 items-end gap-3">
-        <Field label="Assign a">
+        <Field label="What to assign">
           <Select
             onValueChange={(v) => {
               setContentType(v as "course" | "path");
@@ -50,7 +52,7 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
             }}
             value={contentType}
           >
-            <SelectTrigger aria-label="Content type"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Content type"><SelectValue>{contentType === "course" ? "Course" : "Path"}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="course">Course</SelectItem>
               <SelectItem value="path">Path</SelectItem>
@@ -74,8 +76,8 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
       </div>
 
       <div className="flex flex-col gap-2">
+        <span className="text-xs text-muted-foreground">Assign to</span>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">To</span>
           <Select
             onValueChange={(v) => {
               setAssigneeType(v as "group" | "user");
@@ -83,7 +85,7 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
             }}
             value={assigneeType}
           >
-            <SelectTrigger aria-label="Assignee type" className="w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Assignee type" className="w-40"><SelectValue>{assigneeType === "group" ? "Groups" : "People"}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="group">Groups</SelectItem>
               <SelectItem value="user">People</SelectItem>
@@ -92,7 +94,7 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
           <span className="text-xs text-muted-foreground">{picked.length} chosen (max {MAX_ASSIGNEES})</span>
         </div>
         <ul className="max-h-56 overflow-y-auto rounded-md border border-border">
-          {assignees.length === 0 && <li className="p-3 text-sm text-muted-foreground">None available.</li>}
+          {assignees.length === 0 && <li className="p-3 text-sm text-muted-foreground">{assigneeType === "group" ? <>No groups yet. <Link className="text-primary underline" href={ROUTES.GROUPS}>Create one</Link> first.</> : "No members yet."}</li>}
           {assignees.map((o) => (
             <li key={o.id}>
               <label className="touch-target flex cursor-pointer items-center justify-start gap-3 px-3 text-sm hover:bg-muted">

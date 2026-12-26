@@ -8,7 +8,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
-  title: "New Workspace",
+  title: "New workspace",
 };
 
 export default async function NewWorkspacePage() {

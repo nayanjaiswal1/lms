@@ -30,9 +30,9 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
     ],
   },
   {
-    label: "Orgs",
+    label: "Organizations",
     items: [
-      { label: "Organizations",   href: ROUTES.PLATFORM_ORGS,            icon: Building2, ownerOnly: true },
+      { label: "All organizations", href: ROUTES.PLATFORM_ORGS,            icon: Building2, ownerOnly: true },
       { label: "Change requests", href: ROUTES.PLATFORM_CHANGE_REQUESTS, icon: GitPullRequest },
     ],
   },
@@ -48,24 +48,19 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
     items: [
       { label: "Pricing", href: ROUTES.PLATFORM_PRICING, icon: Tag },
       { label: "Payments", href: ROUTES.PLATFORM_PAYMENTS, icon: CreditCard, ownerOnly: true },
-      { label: "AI usage", href: ROUTES.PLATFORM_AI_USAGE, icon: Cpu },
-    ],
-  },
-  {
-    label: "Labs",
-    items: [
-      { label: "Labs", href: ROUTES.PLATFORM_LABS, icon: FlaskConical, staffHref: ROUTES.PLATFORM_LAB_ECONOMICS },
     ],
   },
   {
     label: "Jobs & ops",
     items: [
+      { label: "AI usage", href: ROUTES.PLATFORM_AI_USAGE, icon: Cpu },
+      { label: "Labs", href: ROUTES.PLATFORM_LABS, icon: FlaskConical, staffHref: ROUTES.PLATFORM_LAB_ECONOMICS },
       { label: "Jobs",      href: ROUTES.PLATFORM_JOBS,      icon: Briefcase, ownerOnly: true },
       { label: "Audit log", href: ROUTES.PLATFORM_AUDIT_LOG, icon: ScrollText, ownerOnly: true },
     ],
   },
   {
-    label: "Features",
+    label: "Releases",
     items: [
       { label: "Features",       href: ROUTES.PLATFORM_FEATURES,       icon: ToggleLeft },
       { label: "Experiments", href: ROUTES.PLATFORM_EXPERIMENTS, icon: FlaskConical, ownerOnly: true },

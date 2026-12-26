@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CreateOrgForm } from "@/app/(app)/org/create/create-org-form";
 
-export const metadata: Metadata = { title: "Create Organization" };
+export const metadata: Metadata = { title: "Create organization" };
 
 export default function CreateOrgPage() {
   return (

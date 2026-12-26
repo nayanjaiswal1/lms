@@ -11,7 +11,7 @@ import type { ReviewQueueItem } from "@/lib/assessments/types";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
-export const metadata: Metadata = { title: "Flagged Attempts · Review Queue" };
+export const metadata: Metadata = { title: "Flagged Attempts · Review queue" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -28,10 +28,10 @@ export default async function ReviewQueuePage({ params }: PageProps) {
         items={[
           { label: "Assessments", href: ROUTES.ASSESSMENTS },
           { label: detail.assessment.title, href: ROUTES.assessmentEdit(id) },
-          { label: "Review Queue" },
+          { label: "Review queue" },
         ]}
       />
-      <PageHeader title="Review Queue" description="Attempts flagged for potential injection or anomalous scores.">
+      <PageHeader title="Review queue" description="Attempts flagged for potential injection or anomalous scores.">
         <Badge variant="secondary">{items.length} flagged</Badge>
       </PageHeader>
 

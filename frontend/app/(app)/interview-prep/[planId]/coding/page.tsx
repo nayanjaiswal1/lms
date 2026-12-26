@@ -33,7 +33,7 @@ export default async function InterviewPrepCodingPage({ params, searchParams }: 
     <div className="page-container">
       <Breadcrumb
         items={[
-          { href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" },
+          { href: ROUTES.INTERVIEW_PREP, label: "Interview prep" },
           { href: ROUTES.interviewPrepPlan(planId), label: plan.job_title },
           { label: "Coding" },
         ]}

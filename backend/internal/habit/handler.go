@@ -23,6 +23,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNameTooLong:          {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"name": "must not exceed 60 characters"}},
 	ErrInvalidCadence:       {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"cadence": "must be one of: daily, weekly, monthly"}},
 	ErrInvalidMonth:         {Status: http.StatusBadRequest, Message: "month must be formatted YYYY-MM."},
+	ErrFuturePeriod:         {Status: http.StatusUnprocessableEntity, Message: "You can't check off a day that hasn't come yet."},
 	ErrInvalidPeriod:        {Status: http.StatusBadRequest, Message: "period must be formatted YYYY-MM-DD."},
 	ErrInvalidRange:         {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"from": "from/to must be YYYY-MM-DD, from <= to, at most a year apart."}},
 	ErrInvalidColor:         {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"color": "must be one of the habit palette colors"}},

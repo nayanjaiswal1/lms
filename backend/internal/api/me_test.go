@@ -14,11 +14,12 @@ import (
 
 func TestMeIncludes(t *testing.T) {
 	mux := chi.NewRouter()
+	permissionsStatus := http.StatusOK
 	mux.Get("/api/auth/me", func(w http.ResponseWriter, _ *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"id": "u1"})
 	})
 	mux.Get("/api/me/permissions", func(w http.ResponseWriter, _ *http.Request) {
-		httputil.WriteJSON(w, http.StatusOK, []string{"courses.view"})
+		httputil.WriteJSON(w, permissionsStatus, []string{"courses.view"})
 	})
 	mux.Get("/api/me", meHandler(mux))
 
@@ -39,6 +40,10 @@ func TestMeIncludes(t *testing.T) {
 	}
 	if code, data := get("?include=permissions,org"); code != http.StatusOK || data["permissions"] == nil || data["org"] != nil {
 		t.Fatalf("include permissions,org (no active org) = %d %v", code, data)
+	}
+	permissionsStatus = http.StatusTooManyRequests
+	if code, _ := get("?include=permissions"); code != http.StatusServiceUnavailable {
+		t.Fatalf("a failed permissions part = %d, want 503 instead of an account with no permissions", code)
 	}
 	if code, _ := get("?include=secrets"); code != http.StatusUnprocessableEntity {
 		t.Fatalf("unknown include = %d, want 422", code)

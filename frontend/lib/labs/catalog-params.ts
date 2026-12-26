@@ -42,5 +42,6 @@ export function distinctSkills(skills: string[]): string[] {
 }
 
 export function displayTitle(title: string): string {
-  return title.replace(/^Lab:\s*/i, "")
+  const plain = title.replace(/^(Expert )?Lab:\s*/i, "")
+  return plain.split("“").length > plain.split("”").length ? `${plain}”` : plain
 }

@@ -59,7 +59,7 @@ export function OrgBrandingCard({ orgId, orgName, logoUrl }: OrgBrandingCardProp
       <h3 className="subsection-title">Branding</h3>
       <p className="text-sm text-muted-foreground mt-0.5 mb-4">
         Replaces the MindForge name and logo everywhere your members see the product —
-        sidebar, login, and every page.
+        the top bar, sign-in and every page.
       </p>
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-4">

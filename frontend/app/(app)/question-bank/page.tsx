@@ -10,7 +10,7 @@ import { isQuestionTypeFilter } from "@/lib/assessments/question-type-filter";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
-  title: "Question Bank",
+  title: "Question bank",
   description: "Author and manage MCQ and coding questions.",
 };
 
@@ -34,7 +34,7 @@ export default async function QuestionBankPage({ searchParams }: QuestionBankPag
 
   return (
     <div className="page-container">
-      <PageHeader title="Question Bank" description={<p className="page-description">{total} reusable questions across your organization.</p>}>
+      <PageHeader title="Question bank" description={<p className="page-description">{total} reusable questions across your organization.</p>}>
         <QuestionBankPanel categories={categories} />
       </PageHeader>
 

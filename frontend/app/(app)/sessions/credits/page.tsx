@@ -13,7 +13,7 @@ import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 
 export const metadata: Metadata = {
-  title: "Session Credits",
+  title: "Session credits",
   description: "Buy session credits and review your credit history.",
 };
 
@@ -30,7 +30,7 @@ export default async function SessionCreditsPage() {
   return (
     <div className="page-container">
       <PageHeader
-        title="Session Credits"
+        title="Session credits"
         description={<p className="page-description">
             {config.require_credits
               ? "Your organization requires a credit to book a mentor session."

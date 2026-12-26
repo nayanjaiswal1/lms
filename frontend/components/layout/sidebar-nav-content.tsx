@@ -4,7 +4,7 @@ import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { usePathname } from "next/navigation";
 import { AccessGate } from "@/components/shared/access-gate";
 import { NavLinkHint } from "@/components/layout/nav-link-hint";
-import { LEARN_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups } from "@/lib/nav";
+import { LEARN_HUB_GROUPS, drawerGroups, useVisibleNavGroups, withPlatformGroups } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import { useI18n } from "@/lib/i18n/context";
@@ -22,7 +22,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
   const learnGroups = useVisibleNavGroups(LEARN_HUB_GROUPS);
   const pathname = usePathname();
 
-  const visibleGroups = withPlatformGroups(drawer ? [groups[0], ...learnGroups, ...groups.slice(1)].filter(Boolean) : groups, user);
+  const visibleGroups = withPlatformGroups(drawer ? drawerGroups(groups, learnGroups) : groups, user);
 
   return (
     <div className="flex flex-col gap-6 flex-1 min-h-0 overflow-y-auto px-3 py-6 me-1">

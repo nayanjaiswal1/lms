@@ -9,7 +9,7 @@ import {
   getVideoDropOff,
 } from "@/lib/server/course-analytics";
 import { requireAccess } from "@/lib/server/features";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { FEATURES } from "@/lib/features";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import {
@@ -57,9 +57,8 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
     getMyPermissions(),
     getCourseDetailBySlug(slug).catch(() => undefined),
   ]);
-  if (!myPerms.includes(PERMISSIONS.COURSES.VIEW_ANALYTICS) || !course) {
-    notFound();
-  }
+  if (!myPerms.includes(PERMISSIONS.COURSES.VIEW_ANALYTICS)) permissionDenied();
+  if (!course) notFound();
 
   const [analytics, questions, students, helpfulness, videos] = await Promise.all([
     getCourseAnalytics(

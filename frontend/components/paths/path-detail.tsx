@@ -97,7 +97,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
           guestStorageKey={`${PATH_NOTICE_KEY}:${access}`}
           notice={PREVIEW_NOTICE}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">
               {access === "guest"
                 ? "Tick items off as you go; it stays in this browser. Sign up to track it on your account and keep your progress."

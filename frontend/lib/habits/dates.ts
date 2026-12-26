@@ -18,18 +18,12 @@ export function monthLabel(month: string): string {
   })
 }
 
-export function todayInMonth(month: string): number | null {
-  const now = new Date()
-  const current = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`
-  return month === current ? now.getUTCDate() : null
+export function todayInMonth(month: string, today: string): number | null {
+  return today.startsWith(`${month}-`) ? Number(today.slice(8, 10)) : null
 }
 
-export function elapsedDays(month: string, days: number): number {
-  const today = todayInMonth(month)
-  if (today !== null) return today
-  const now = new Date()
-  const current = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`
-  return month < current ? days : 0
+export function elapsedDays(month: string, days: number, today: string): number {
+  return todayInMonth(month, today) ?? (month < today.slice(0, 7) ? days : 0)
 }
 
 export function dateAt(month: string, day: number): string {

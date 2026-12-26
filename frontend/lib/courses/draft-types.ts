@@ -125,7 +125,7 @@ export function courseTreeToDraft(tree: {
       title:       tree.title,
       description: tree.description ?? "",
       cover_url:   tree.cover_url ?? "",
-      difficulty:  tree.difficulty,
+      difficulty:  tree.difficulty || EMPTY_DRAFT.info.difficulty,
       tags:        tree.tags ?? [],
       is_free:     tree.is_free,
       price_cents: tree.price_cents,

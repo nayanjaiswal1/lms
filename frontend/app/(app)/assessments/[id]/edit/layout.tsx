@@ -1,7 +1,7 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { AssessmentBreadcrumb } from "@/app/(app)/assessments/[id]/edit/assessment-breadcrumb";
 import { AssessmentTabsNav } from "@/app/(app)/assessments/[id]/edit/assessment-tabs-nav";
 import { PublishAction } from "@/app/(app)/assessments/[id]/edit/publish-action";
@@ -33,7 +33,7 @@ export default async function AssessmentBuilderLayout({ params, children }: Layo
       <AssessmentBreadcrumb assessmentId={id} title={assessment.title} />
       <PageHeader
         title={assessment.title}
-        badge={<Badge variant={isDraft ? "outline" : "default"}>{assessment.status}</Badge>}
+        badge={<StatusBadge status={assessment.status} />}
         meta={
           <HeaderStats
             durationMinutes={assessment.duration_minutes}

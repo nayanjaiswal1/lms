@@ -11,6 +11,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.With(create).Post("/api/courses/{courseID}/fork", h.ForkCourse)
 	r.With(authz.RequirePermission(h.authzSvc, PermissionPublish)).Post("/api/courses/{courseID}/publish", h.PublishCourse)
 	r.With(authz.RequirePermission(h.authzSvc, PermissionDelete)).Delete("/api/courses/{courseID}", h.DeleteCourse)
+	r.With(authz.RequirePermission(h.authzSvc, PermissionDelete)).Post("/api/courses/{courseID}/restore", h.RestoreCourse)
 
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(h.authzSvc, PermissionEdit))

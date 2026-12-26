@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -9,7 +8,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { formatDue } from "@/lib/orgs/assignments";
 import { getAssignmentOptions, getAssignments } from "@/lib/orgs/server";
 import ROUTES from "@/lib/routes";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 
 import { AssignForm } from "./assign-form";
 
@@ -21,7 +20,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function AssignmentsPage({ searchParams }: { searchParams: SearchParams }) {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ASSIGNMENTS)) notFound();
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ASSIGNMENTS)) permissionDenied();
 
   const sp = await searchParams;
   const cursor = typeof sp.cursor === "string" && sp.cursor ? sp.cursor : undefined;

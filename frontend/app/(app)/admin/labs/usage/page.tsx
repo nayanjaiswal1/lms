@@ -1,5 +1,4 @@
-import { notFound } from "next/navigation"
-import { getMyPermissions } from "@/lib/server/permissions"
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import { getLabUsage } from "@/lib/server/lab-usage"
 import { getCurrentUser } from "@/lib/server/auth"
@@ -22,7 +21,7 @@ export default async function LabUsagePage({
 }) {
   const myPerms = await getMyPermissions()
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
-    notFound()
+    permissionDenied()
   }
 
   const sp = await searchParams

@@ -1069,3 +1069,10 @@ moved, so the join button does not disappear.
 
 The calendar event is created after the booking commits, so the link job can be
 faster. Copying `meeting_url` here covers that order; the job covers the other.
+
+## repo.go
+
+### `func (r *Repo) DeletePack`
+
+A pack somebody bought keeps its purchase history, so it can only be switched off (`ErrPackSold`, 409); an unsold one is
+deleted.

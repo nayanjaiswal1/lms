@@ -123,7 +123,7 @@ export function GroupTreeNode({ node, depth, allGroups, mode, selectedId, onSele
         onDrop={handleDrop}
       >
         <Button aria-label={hasChildren ? (open ? "Collapse" : "Expand") : undefined}
-          className={cn("touch-target h-5 w-5 shrink-0 p-0 text-muted-foreground", !hasChildren && "invisible")}
+          className={cn("touch-target h-5 w-5 shrink-0 p-0 text-muted-foreground", !hasChildren && (mode === "picker" ? "hidden" : "invisible"))}
           type="button"
           variant="unstyled"
           onClick={() => setOpen((o) => !o)}

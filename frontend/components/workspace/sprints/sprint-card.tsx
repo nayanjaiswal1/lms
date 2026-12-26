@@ -1,20 +1,14 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CloseSprintDialog } from "@/components/workspace/sprints/close-sprint-dialog";
 import { startSprintAction } from "@/lib/workspace/phase5-actions";
-import type { Sprint, SprintStatus } from "@/lib/workspace/types";
-
-const STATUS_VARIANT: Record<SprintStatus, "default" | "secondary" | "outline"> = {
-  planned: "outline",
-  active: "default",
-  completed: "secondary",
-};
+import type { Sprint } from "@/lib/workspace/types";
 
 interface SprintCardProps {
   workspaceId: string;
@@ -45,7 +39,7 @@ export function SprintCard({ workspaceId, sprint, plannedSprints, canManage }: S
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <p className="truncate font-medium">{sprint.name}</p>
-          <Badge variant={STATUS_VARIANT[sprint.status]}>{sprint.status}</Badge>
+          <StatusBadge status={sprint.status} />
         </div>
         <p className="text-xs text-muted-foreground">
           {sprint.starts_on} → {sprint.ends_on} · {sprint.done}/{sprint.committed} done

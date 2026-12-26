@@ -130,9 +130,9 @@ clickable but ignored taps outside edit mode).
 An empty wheel still draws one guide ring (like the printed template) so
 the grid is visible before the first habit exists, not a blank circle.
 
-### `const SIZE_W = CENTER_X + gridOuterRadius + LABEL_AREA_WIDTH;`
+### `const SIZE_W = CENTER_X + gridOuterRadius + sideMargin;`
 
-Mirrors LABEL_AREA_WIDTH on the right (rather than the much narrower
+Mirrors the left side margin (LABEL_AREA_WIDTH, or RIM_MARGIN with no habits to label, so an empty wheel fits a phone) on the right (rather than the much narrower
 RIM_MARGIN) so CENTER_X lands exactly at SIZE_W/2 — a plain `mx-auto`
 then centers the circle itself, not just the box. A negative-margin
 trick to recenter an asymmetric box instead clipped the label/line
@@ -187,7 +187,7 @@ outline-none + a shape-following stroke on focus-visible instead of
 the default focus ring — box-shadow/outline both draw a rectangle
 around an SVG path's bounding box, not around the wedge itself.
 
-### `done ? "hover:brightness-110" : "hover:fill-accent",`
+### `clickable && (done ? "hover:brightness-110" : "hover:fill-accent"),`
 
 Hover reads as an affordance ("this is a data point") even
 in read-only mode — only the click/keyboard handling below
@@ -270,7 +270,7 @@ below is empty space under the row, not clipped (see overflow:visible above).
 
 ## gym-performance-card.tsx
 
-### `export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCardProps) {`
+### `export function GymPerformanceCard({ habits, month, today, metadata }: GymPerformanceCa...`
 
 Real data only — the most recent logged entry for the user's "gym"-type
 habit (see habit-entry-form.tsx), never sample numbers.
@@ -371,7 +371,7 @@ habit start with a row of red crosses for the days before it was created.
 
 ## habit-grid.tsx
 
-### `export function HabitGrid({ habits, month, counts, metadata, onDelete, onToggle, onSave...`
+### `export function HabitGrid({ habits, month, today: todayDate, counts, metadata, onDelete...`
 
 "1% Better" journal grid — table alternative to the daily habit wheel, same
 data and cadence math (cellsForHabit via HabitGridRow), laid out as a
@@ -395,7 +395,7 @@ scaleGrid measures the table's natural size at before computing a target.
 Floor scaleGrid won't shrink rows past for a many-habit table — matches
 the on-screen h-9/min-h-9 size, below which a checkmark stops fitting.
 
-### `export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrintExportP...`
+### `export function HabitPrintExport({ habits, month, today, counts, metadata }: HabitPrint...`
 
 Wheel and table render at their natural size (whatever the current habit
 count / day count needs) — right before printing, each is measured and
@@ -480,7 +480,7 @@ Scoped to the habits grid view's journal theme only (see journal-theme.css)
 
 ## reading-progress-card.tsx
 
-### `export function ReadingProgressCard({ habits, month, metadata }: ReadingProgressCardPro...`
+### `export function ReadingProgressCard({ habits, month, today, metadata }: ReadingProgress...`
 
 Real data only — the most recent logged entry plus this month's page total
 for the user's "reading"-type habit, never sample numbers.
@@ -495,7 +495,7 @@ hours line rather than crowding the same axis.
 
 ## sleep-quality-chart.tsx
 
-### `export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardProps) {`
+### `export function SleepQualityCard({ habits, month, today, metadata }: SleepQualityCardPr...`
 
 Real data only — driven by the user's "sleep"-type habit's stored
 slept_at/woke_up entries (see habit-entry-form.tsx), never sample numbers.

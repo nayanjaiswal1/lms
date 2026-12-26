@@ -229,7 +229,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
             )}
 
             <section className="mt-4">
-              <h3 className="subsection-title mb-2">RBAC roles</h3>
+              <h3 className="subsection-title mb-2">Roles</h3>
               <MultiSelectDropdown
                 disabled={!canManage || isPending}
                 options={data.allRoles

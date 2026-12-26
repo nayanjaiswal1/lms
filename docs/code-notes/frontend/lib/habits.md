@@ -17,12 +17,12 @@ Calendar math shared by every Habit Tracker component. All dates are plain
 "YYYY-MM-DD"/"YYYY-MM" strings computed in UTC so a server render and a
 client render of the same month never disagree by a timezone offset.
 
-### `export function todayInMonth(month: string): number | null {`
+### `export function todayInMonth(month: string, today: string): number | null {`
 
 Today's day-of-month if `month` is the month currently in progress, else
 null — drives the grid's "TODAY" column highlight.
 
-### `export function elapsedDays(month: string, days: number): number {`
+### `export function elapsedDays(month: string, days: number, today: string): number {`
 
 How many days of `month` have actually happened: every day for a month
 already fully in the past, none for a month that hasn't started, and the
@@ -114,7 +114,7 @@ One point per elapsed day of the month — future days are omitted rather
 than plotted as zero, so the line only ever draws through days that could
 actually have data.
 
-### `export function latestSleepTimes(habit: Habit, month: string, metadata: MetadataByKey):...`
+### `export function latestSleepTimes(habit: Habit, month: string, metadata: MetadataByKey, ...`
 
 Most recent elapsed day with both times recorded — the footer stat under
 the chart, matching the mockup's "Sleep Start / Wake Up" row.
@@ -124,7 +124,7 @@ the chart, matching the mockup's "Sleep Start / Wake Up" row.
 Most recent elapsed day with any metadata recorded — type-agnostic, shared
 by GymPerformanceCard and ReadingProgressCard.
 
-### `export function sumNumericField(habit: Habit, month: string, metadata: MetadataByKey, f...`
+### `export function sumNumericField(habit: Habit, month: string, metadata: MetadataByKey, t...`
 
 Sum of a numeric field across every elapsed day of the month — e.g. total
 pages read, for the "logged data adds up to something" view rather than

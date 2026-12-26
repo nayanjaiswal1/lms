@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/shared/status-badge";
 import Link from "next/link";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -14,8 +15,7 @@ import { ResolveReportControl } from "@/components/mentoring/resolve-report-cont
 import { LifecycleRecordCard } from "@/components/mentoring/lifecycle-record-card";
 import { getMentorTicketDetail, getMentors } from "@/lib/server/mentoring";
 import { getCurrentUser } from "@/lib/server/auth";
-import { TICKET_STATUS_VARIANT, ESCALATION_LABEL, truncateId, formatDateTime } from "@/lib/tickets/format";
-import { CHANGE_REQUEST_STATUS_VARIANT, REPORT_STATUS_VARIANT } from "@/lib/mentoring/format";
+import { ESCALATION_LABEL, truncateId, formatDateTime } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
 import { apiGet } from "@/lib/server/api";
 import type { Ticket } from "@/lib/server/tickets";
@@ -94,7 +94,7 @@ export default async function TicketDetailPage({ params }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant={TICKET_STATUS_VARIANT[ticket.status] ?? "outline"}>{ticket.status}</Badge>
+          <StatusBadge status={ticket.status} />
           {ticket.status === "open" && ticket.escalation_level > 0 && (
             <Badge variant="destructive">{ESCALATION_LABEL[ticket.escalation_level]}</Badge>
           )}
@@ -174,7 +174,6 @@ export default async function TicketDetailPage({ params }: Props) {
                 key={cr.id}
                 status={cr.status}
                 timestamp={cr.created_at}
-                variant={CHANGE_REQUEST_STATUS_VARIANT[cr.status] ?? "outline"}
               >
                 <p className="text-sm text-foreground">{cr.reason}</p>
                 {cr.status === "pending" && (
@@ -201,7 +200,6 @@ export default async function TicketDetailPage({ params }: Props) {
                   key={rep.id}
                   status={rep.status}
                   timestamp={rep.created_at}
-                  variant={REPORT_STATUS_VARIANT[rep.status] ?? "outline"}
                 >
                   <p className="text-sm text-foreground">
                     <span className="font-medium">{rep.reason}:</span> {rep.description}

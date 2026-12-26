@@ -15,12 +15,6 @@ page it's on and only that page's cache actually needs the refresh.
 
 ## format.ts
 
-### `export const TICKET_STATUS_VARIANT: Record<TicketStatus, BadgeVariant> = {`
-
-Single source of truth for how each ticket status/priority renders as a
-badge — shared by the "my tickets" list, both staff/mentor queue tables,
-and the ticket detail/chat pages, for both kinds of ticket.
-
 ### `export function supportStatus(raw: string | undefined): TicketStatus | undefined {`
 
 The support-queue status filter from a raw ?status= value; undefined for "all" or anything unknown.

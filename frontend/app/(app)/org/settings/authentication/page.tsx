@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect, notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { KeyRound, Shield, ShieldCheck, Users } from "lucide-react";
 import { getOrgAuthConfig, getOrgSecurityPolicy, getOrgSSO, getScimConfig } from "@/lib/orgs/server";
 import { SecurityPolicyForm } from "@/app/(app)/org/settings/authentication/security-policy-form";
@@ -8,20 +8,20 @@ import { ScimCard } from "@/app/(app)/org/settings/authentication/scim-card";
 import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
 import { SSOForm } from "./sso-form";
 import { SectionHeader } from "@nayanjaiswal1/kit/ui/section-header";
-import { getMyPermissions } from "@/lib/server/permissions";
+import { getMyPermissions, permissionDenied } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
 
 export const metadata: Metadata = {
-  title: "Authentication · Organization Settings",
+  title: "Authentication · Organization settings",
 };
 
 
 export default async function AuthenticationPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) {
-    notFound();
+    permissionDenied();
   }
 
   const orgId = await getCurrentOrgId();

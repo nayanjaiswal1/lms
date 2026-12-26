@@ -10,7 +10,7 @@ export function RangeFilter() {
   return (
     <Select onValueChange={(v) => void setDays(v)} value={days}>
       <SelectTrigger aria-label="Range" className="w-full sm:w-48">
-        <SelectValue />
+        <SelectValue>{AI_USAGE_RANGE_OPTIONS.find((o) => o.value === days)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {AI_USAGE_RANGE_OPTIONS.map((o) => (

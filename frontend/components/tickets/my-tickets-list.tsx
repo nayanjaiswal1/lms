@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight, UserCheck } from "lucide-react";
-import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { InfiniteSentinel } from "@nayanjaiswal1/kit/ui/infinite-sentinel";
 import { TICKET_KIND } from "@/lib/constants";
 import type { Page } from "@nayanjaiswal1/kit/lib/pagination";
@@ -11,9 +10,9 @@ import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreMyTicketsAction } from "@/lib/tickets/actions";
-import { TICKET_STATUS_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { categoryLabel, formatDate } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
-import { humanizeKey } from "@/lib/humanize";
 
 export function MyTicketsList({ page }: { page: Page<Ticket> }) {
   const { items: tickets, hasMore, loading, fetchNext } = useInfinitePage(page, loadMoreMyTicketsAction);
@@ -28,7 +27,7 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">Mentor request</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
+                  <StatusBadge status={t.status} />
                   <span className="text-xs text-muted-foreground">
                     <UserCheck aria-hidden className="me-1 inline h-3 w-3" />
                     Mentorship
@@ -45,7 +44,7 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{t.subject}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
+                  <StatusBadge status={t.status} />
                   <span className="text-xs text-muted-foreground">{categoryLabel(t.category ?? "other")}</span>
                   <span className="text-xs text-muted-foreground">· Opened {formatDate(t.created_at)}</span>
                 </div>

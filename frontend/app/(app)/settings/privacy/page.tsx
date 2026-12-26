@@ -9,6 +9,8 @@ import ROUTES from "@/lib/routes";
 import { apiGet } from "@/lib/server/api";
 import type { PrivacySettingsData, TutorMemory } from "./actions";
 
+export const metadata = { title: "Privacy" };
+
 export default async function SettingsPrivacyPage() {
   const [profile, settings, tutorMemory] = await Promise.all([
     fetchMyProfile(),

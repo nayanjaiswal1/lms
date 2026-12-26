@@ -10,6 +10,7 @@ import { getFeatureConfig } from "@/lib/server/features";
 import { resolveTerminology } from "@/lib/terminology";
 import { canOpenProjects } from "@/lib/groups/group-tabs";
 import { GroupTree } from "@/components/groups/group-tree";
+import { ArchivedGroupList } from "@/components/groups/archived-group-list";
 import { CreateGroupPanel } from "@/components/groups/create-group-panel";
 import { GroupsAreaSwitch } from "@/components/groups/groups-area-switch";
 import { StatCard } from "@nayanjaiswal1/kit/ui/stat-card";
@@ -28,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const FILTERS = ["unresolved", "unmentored"] as const;
+const ARCHIVED = "archived";
 type Filter = (typeof FILTERS)[number];
 
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
@@ -44,6 +46,8 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
     getFeatureConfig(),
   ]);
   const canManage = permissions.includes(PERMISSIONS.GROUPS.MANAGE);
+  const archived = canManage ? await getGroups(ARCHIVED) : [];
+  const showArchived = rawFilter === ARCHIVED && archived.length > 0;
   const showProjects = canOpenProjects(new Set(permissions), entitlements);
   const t = resolveTerminology(orgType);
   const scoped = canManage ? allGroups : allGroups.filter((g) => g.access === "mentor" || g.access === "head");
@@ -64,10 +68,10 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
     <section aria-label="Summary" className="grid-stats mb-8">
       <StatCard
         icon={FolderTree}
-        href={filter ? ROUTES.GROUPS : undefined}
+        href={filter || showArchived ? ROUTES.GROUPS : archived.length > 0 ? `${ROUTES.GROUPS}?filter=${ARCHIVED}` : undefined}
         label={t.classPlural}
-        unit={`${activeGroups.length} active · ${scoped.length - activeGroups.length} archived`}
-        value={String(scoped.length)}
+        unit={`active · ${archived.length} archived`}
+        value={String(activeGroups.length)}
       />
       <StatCard
         icon={Users}
@@ -128,8 +132,17 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
       <GroupsAreaSwitch area="groups" showProjects={showProjects} />
       {stats}
       {filterBar}
+      {archived.length > 0 && (
+        <p className="mb-4 text-sm">
+          <Link className="font-medium text-primary underline-offset-4 hover:underline" href={showArchived ? ROUTES.GROUPS : `${ROUTES.GROUPS}?filter=${ARCHIVED}`}>
+            {showArchived ? `Back to active ${t.classPlural.toLowerCase()}` : `Show ${archived.length} archived`}
+          </Link>
+        </p>
+      )}
       <section>
-        {allGroups.length === 0 ? (
+        {showArchived ? (
+          <ArchivedGroupList groups={archived} />
+        ) : allGroups.length === 0 ? (
           <div className="empty-state">
             <FolderTree aria-hidden className="h-10 w-10 text-muted-foreground" />
             <p className="mt-3 font-medium">No {t.classPlural.toLowerCase()} yet</p>

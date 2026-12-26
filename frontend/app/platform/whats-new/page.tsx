@@ -13,7 +13,7 @@ export default async function PlatformWhatsNewPage() {
   return (
     <div className="page-container">
       <PageHeader
-        description="Entries shown in the sidebar's sparkle-icon panel. Published entries go live immediately — no redeploy."
+        description="Entries people see under What's new in the top bar. Publishing shows them right away."
         title="What's new"
       >
         <EntryFormDialog />

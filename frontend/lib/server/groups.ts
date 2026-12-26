@@ -177,8 +177,8 @@ export async function getGroupImportReport(groupId: string): Promise<ImportRepor
   return apiGet<ImportReport>(`/api/groups/${groupId}/import/report`);
 }
 
-export async function getGroups(): Promise<Group[]> {
-  const data = await apiGet<{ groups: Group[] }>("/api/groups");
+export async function getGroups(status?: "archived"): Promise<Group[]> {
+  const data = await apiGet<{ groups: Group[] }>(status ? `/api/groups?status=${status}` : "/api/groups");
   return data.groups ?? [];
 }
 

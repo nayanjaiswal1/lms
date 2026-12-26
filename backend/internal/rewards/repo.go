@@ -446,7 +446,7 @@ func (r *Repo) GetLeaderboard(ctx context.Context, key string, limit, offset int
 		}
 		entries = append(entries, entry)
 	}
-	return entries, nil
+	return shareTiedRanks(entries), nil
 }
 
 type cachedUserProfile struct {
@@ -526,7 +526,20 @@ func (r *Repo) GetUserRank(ctx context.Context, key, userID string) (rank int64,
 	if err != nil {
 		xp = 0
 	}
-	return rank, xp, nil
+	above, err := r.rdb.ZCount(ctx, key, "("+strconv.FormatFloat(xp, 'f', -1, 64), "+inf").Result()
+	if err != nil {
+		return -1, 0, fmt.Errorf("rewards: zcount: %w", err)
+	}
+	return above, xp, nil
+}
+
+func shareTiedRanks(entries []LeaderboardEntry) []LeaderboardEntry {
+	for i := 1; i < len(entries); i++ {
+		if entries[i].TotalXP == entries[i-1].TotalXP {
+			entries[i].Rank = entries[i-1].Rank
+		}
+	}
+	return entries
 }
 
 func (r *Repo) groupUserRankFromDB(ctx context.Context, groupID, userID string) (rank int64, xp float64, err error) {
@@ -671,7 +684,7 @@ func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset 
 	if entries == nil {
 		entries = []LeaderboardEntry{}
 	}
-	return entries, rows.Err()
+	return shareTiedRanks(entries), rows.Err()
 }
 
 const warmupPageSize = 500
@@ -893,7 +906,7 @@ func (r *Repo) PeriodLeaderboard(ctx context.Context, orgID string, since time.T
 		e.Rank = rank
 		entries = append(entries, e)
 	}
-	return entries, rows.Err()
+	return shareTiedRanks(entries), rows.Err()
 }
 
 func (r *Repo) PeriodUserRank(ctx context.Context, orgID string, since time.Time, userID string) (rank int64, xp float64, err error) {

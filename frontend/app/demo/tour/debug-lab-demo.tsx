@@ -9,10 +9,6 @@ import { LivePreview } from "@/app/demo/tour/live-preview";
 import { DEMO_DEBUG_LAB as LAB } from "@/app/demo/tour/mock-data";
 import { cn } from "@/lib/utils";
 
-interface DebugLabDemoProps {
-  nonce: string;
-}
-
 interface RunState {
   source: string;
   run: number;
@@ -21,7 +17,7 @@ interface RunState {
 
 const PREVIEW_HTML = '<h3>Your cart</h3><p id="total">…</p>';
 
-export function DebugLabDemo({ nonce }: DebugLabDemoProps) {
+export function DebugLabDemo() {
   const [code, setCode] = useState<string>(LAB.buggy);
   const [state, setState] = useState<RunState>({ source: LAB.buggy, run: 0, results: null });
 
@@ -71,7 +67,6 @@ export function DebugLabDemo({ nonce }: DebugLabDemoProps) {
               css=""
               harness={LAB.harness}
               html={PREVIEW_HTML}
-              nonce={nonce}
               runKey={state.run}
               script={state.source}
               onResults={(results) => setState((s) => ({ ...s, results }))}

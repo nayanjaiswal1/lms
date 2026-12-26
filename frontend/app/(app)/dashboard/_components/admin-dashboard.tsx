@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Cpu, FlaskConical, Flag, MailPlus, Users } from "lucide-react";
+import { ArrowRight, FlaskConical, Flag, MailPlus, Users } from "lucide-react";
 import { Suspense } from "react";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -40,10 +40,13 @@ async function OrgStats({ orgId, canOrg, canModerate }: { orgId: string; canOrg:
     tiles.push({ label: "Open reports", value: reports.open, icon: Flag, attention: reports.open > 0, href: ROUTES.ADMIN_CONTENT_REPORTS });
   }
   if (labs) {
-    tiles.push(
-      { label: "Lab sessions", value: labs.org.total_sessions, icon: FlaskConical, hint: `Last ${labs.window_days} days`, href: ROUTES.ADMIN_LABS_USAGE },
-      { label: "Compute hours", value: containerHours(labs.org.total_container_seconds), icon: Cpu, hint: `Last ${labs.window_days} days`, href: ROUTES.ADMIN_LABS_USAGE },
-    );
+    tiles.push({
+      label: "Lab sessions",
+      value: labs.org.total_sessions,
+      icon: FlaskConical,
+      hint: `${containerHours(labs.org.total_container_seconds)} compute hours, last ${labs.window_days} days`,
+      href: ROUTES.ADMIN_LABS_USAGE,
+    });
   }
   return <StatTiles tiles={tiles} />;
 }
@@ -76,7 +79,7 @@ export async function AdminDashboard({ firstName, perms }: { firstName: string; 
   const links = [
     { href: ROUTES.USERS, label: "Users", show: true },
     { href: ROUTES.ADMIN_RBAC_ROLES, label: "Roles & permissions", show: can(PERMISSIONS.ADMIN.MANAGE_ROLES) },
-    { href: ROUTES.ORG_SETTINGS, label: "Org settings", show: true },
+    { href: ROUTES.ORG_SETTINGS, label: "Organization settings", show: true },
     { href: ROUTES.ADMIN_CONTENT_REPORTS, label: "Content reports", show: canModerate },
     { href: ROUTES.ADMIN_LABS_USAGE, label: "Lab usage", show: true },
   ].filter((l) => l.show);
@@ -92,13 +95,13 @@ export async function AdminDashboard({ firstName, perms }: { firstName: string; 
           </Suspense>
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <section className="lg:col-span-2">
-              <DashboardSectionHeader link={{ href: ROUTES.USERS, label: "Manage" }} title="Members by role" />
+              <DashboardSectionHeader link={{ href: ROUTES.USERS, label: "All users" }} title="Members by role" />
               <Suspense fallback={<Skeleton className="h-48" />}>
                 <RoleBreakdown />
               </Suspense>
             </section>
             <section className="lg:col-span-1">
-              <DashboardSectionHeader title="Manage" />
+              <DashboardSectionHeader title="Shortcuts" />
               <ul className="card-base flex flex-col divide-y divide-border p-0">
                 {links.map((l) => (
                   <li key={l.href}>

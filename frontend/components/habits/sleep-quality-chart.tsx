@@ -14,10 +14,11 @@ const SleepQualityChartInner = dynamic(() => import("@/components/habits/sleep-q
 interface SleepQualityCardProps {
   habits: Habit[];
   month: string;
+  today: string;
   metadata: MetadataByKey;
 }
 
-export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardProps) {
+export function SleepQualityCard({ habits, month, today, metadata }: SleepQualityCardProps) {
   const habit = habits.find((h) => h.type === "sleep");
   if (!habit) {
     return (
@@ -32,10 +33,10 @@ export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardPr
     );
   }
 
-  const points = sleepSeriesForMonth(habit, month, metadata);
-  const times = latestSleepTimes(habit, month, metadata);
+  const points = sleepSeriesForMonth(habit, month, metadata, today);
+  const times = latestSleepTimes(habit, month, metadata, today);
   const hasData = points.some((p) => p.hours !== null);
-  const latestEntry = latestMetadataEntry(habit, month, metadata);
+  const latestEntry = latestMetadataEntry(habit, month, metadata, today);
   const wakes = typeof latestEntry?.night_wakes === "number" ? latestEntry.night_wakes : null;
 
   return (

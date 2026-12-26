@@ -11,7 +11,7 @@ interface Props {
   params: Promise<{ planId: string }>;
 }
 
-export const metadata = { title: "Readiness Report" };
+export const metadata = { title: "Readiness report" };
 
 export default async function InterviewPrepReportPage({ params }: Props) {
   const { planId } = await params;
@@ -25,13 +25,13 @@ export default async function InterviewPrepReportPage({ params }: Props) {
     <div className="page-container-sm">
       <Breadcrumb
         items={[
-          { href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" },
+          { href: ROUTES.INTERVIEW_PREP, label: "Interview prep" },
           { href: ROUTES.interviewPrepPlan(planId), label: plan.job_title },
           { label: "Report" },
         ]}
       />
       <div className="flex flex-col gap-1 mb-6">
-        <h1 className="page-title">Readiness Report</h1>
+        <h1 className="page-title">Readiness report</h1>
         <p className="page-description">{plan.job_title}</p>
       </div>
 

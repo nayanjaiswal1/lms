@@ -75,3 +75,11 @@ month from its last day (the leading week is padded back to Sunday and can
 span two months). A label needs three week columns of room: when the next
 month starts sooner, the earlier (partial) month's label is dropped, so the
 labels never overlap on a phone.
+
+## save-action-form.tsx
+
+### `onReset={(e) => e.preventDefault()}`
+
+React resets an uncontrolled form after its action ends, even when the action returned an error, which wiped what the person
+typed. Forms that close, navigate or keep the saved values cancel the reset always; forms that stay open for another entry
+cancel it only when there is an error. Same pattern in every `useActionState` form with uncontrolled fields.
