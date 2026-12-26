@@ -91,7 +91,7 @@ LABS_AGENT_KEY_FILE=                 # backend's client key (required with LABS_
 LABPROXY_UPSTREAM=                   # Caddy only — labproxy host:port on the lab host (default labproxy:8081)
 LABS_NETWORK_PER_SESSION=true        # default true: one Docker network per session (no sibling reachability)
 LABS_NETWORK_INTERNAL=false          # true = per-session networks with no egress at all (breaks pip/npm installs)
-LABS_STORAGE_QUOTA_ENABLED=false     # direct-Docker path default false; the agent defaults TRUE and refuses to start if the host cannot enforce it (XFS pquota)
+LABS_STORAGE_QUOTA_ENABLED=true      # default true. Needs overlay2 on XFS with pquota: without it the agent refuses to start and a direct-Docker lab fails to start. Set false only on a dev machine (Docker Desktop)
 LABS_POD_UNSCHEDULABLE_GRACE=60s     # kubernetes only: a validation Pod Unschedulable this long fails fast (job defers, no retry spent)
 # Lab-authoring build pipeline (docs/debug-labs.md "Capacity, retries and stuck builds")
 LAB_BUILDS_PER_USER_DAY=10           # builds an instructor may start per rolling day

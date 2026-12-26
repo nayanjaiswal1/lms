@@ -508,7 +508,7 @@ func Load() *Config {
 	cfg.LabsNetworkInternal = getEnvBool("LABS_NETWORK_INTERNAL", false)
 	cfg.LabsProxyContainer = os.Getenv("LABS_PROXY_CONTAINER")
 	cfg.CaptureStorageQuotaBytes = int64(getEnvInt("CAPTURE_STORAGE_QUOTA_BYTES", 500<<20))
-	cfg.LabsStorageQuotaEnabled = getEnvBool("LABS_STORAGE_QUOTA_ENABLED", false)
+	cfg.LabsStorageQuotaEnabled = getEnvBool("LABS_STORAGE_QUOTA_ENABLED", true)
 	cfg.LabsAgentURL = strings.TrimRight(os.Getenv("LABS_AGENT_URL"), "/")
 	cfg.LabsAgentCAFile = os.Getenv("LABS_AGENT_CA_FILE")
 	cfg.LabsAgentCertFile = os.Getenv("LABS_AGENT_CERT_FILE")
