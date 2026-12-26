@@ -30,6 +30,8 @@ machine's hosts file, then `http://stage.sadhaklab.in`. The demo accounts are in
 - `FAIL: / answered 504`: the pods run but are not reachable. `kubectl -n mindforge-stage get pods`, then `logs deploy/backend`.
 - `FAIL: from another namespace, want only the cluster API reachable`: a network rule is missing; do not deploy that chart.
 - `FAIL: the API smoke run missed its limits`: k6 prints which one. Limits: [qa/load-and-accessibility.md](qa/load-and-accessibility.md).
+- A pod stays `Pending` with `Insufficient cpu`: the copy reserves about one of the four cores until `down`. Lab starts on the live
+  site compete for the same room, so do not leave a copy running.
 - `only N MB of memory is free`: stop running labs or a build first. The check protects the live site.
 
 ## What it cannot tell you
