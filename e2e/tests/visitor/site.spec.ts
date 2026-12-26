@@ -26,8 +26,8 @@ test.describe('V9 site basics', () => {
 test.describe('V10 legal pages state their commitments', () => {
   test('grievances have acknowledgement and resolution times', issue(794), async ({ page }) => {
     await page.goto('/legal/grievance');
-    await expect(page.getByRole('main')).toContainText(/acknowledg\w* within/i);
-    await expect(page.getByRole('main')).toContainText(/resol\w* within/i);
+    await expect(page.getByRole('main')).toContainText(/acknowledge [^.]*within \d+ hours/i);
+    await expect(page.getByRole('main')).toContainText(/resolve [^.]*within \d+ days/i);
   });
 
   test('the terms name the governing law', issue(794), async ({ page }) => {
