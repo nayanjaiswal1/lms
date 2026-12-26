@@ -13,7 +13,8 @@ Run on the ideapad, in a checkout whose images are already in k3s (`scripts/buil
 
 | Command | What it does | Time |
 |---|---|---|
-| `bash scripts/staging.sh check` | up, test, down | about 4 min |
+| `bash scripts/staging.sh check` | up, strict, up, test, down | about 5 min |
+| `bash scripts/staging.sh strict` | give the copy the live site's limited database users and encrypted connections; `up` again applies it | 10 s |
 | `bash scripts/staging.sh up` | start the copy and leave it running | 2-3 min |
 | `bash scripts/staging.sh test` | pages, sign-in, taking a test, starting a code lab, isolation of the databases | 1-2 min |
 | `bash scripts/staging.sh load` | one minute of steady visitors, then what the CPU limits did | 1-2 min |

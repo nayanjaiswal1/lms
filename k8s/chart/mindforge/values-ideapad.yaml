@@ -41,10 +41,9 @@ preview:
 postgres:
   inCluster: true
 
-# docs/server-hardening.md: step 1 of 3. plaintext goes to false once the Secret uses the encrypted URLs.
 datastoreTLS:
   enabled: true
-  plaintext: true
+  plaintext: false
 
 networkPolicy:
   defaultDeny:
