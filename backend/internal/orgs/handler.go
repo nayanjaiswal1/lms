@@ -22,6 +22,7 @@ import (
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/orgpolicy"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/tenant"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/pagination"
 	"github.com/nayanjaiswal1/kit/secrets"
@@ -64,10 +65,10 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 	idem := apimiddleware.Idempotency(h.pool)
 
-	r.With(idem).Post("/api/orgs", h.handleCreate)
+	r.With(idem, tenant.AllOrgsHandler).Post("/api/orgs", h.handleCreate)
 	r.Get("/api/orgs/me", h.handleMe)
 	r.Post("/api/orgs/switch", h.handleSwitch)
-	r.With(idem).Post("/api/orgs/join", h.handleJoin)
+	r.With(idem, tenant.AllOrgsHandler).Post("/api/orgs/join", h.handleJoin)
 
 	r.With(apimiddleware.RequirePlatformStaff(h.pool)).
 		Get("/api/admin/orgs", h.handleAdminListOrgs)

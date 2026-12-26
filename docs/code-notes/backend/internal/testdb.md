@@ -17,3 +17,15 @@ the slowest package at ~3 min serial). kit `redistest.New` likewise hands each t
 on one shared Redis (`TESTREDIS_URL`, or the reused `kit-testredis` container). CI starts one Postgres and one
 Redis per job and passes both URLs, so test processes never race Docker for a container and `go test` runs at
 its default package parallelism.
+
+### `func New`
+
+With `TESTDB_RESTRICTED=1` every test runs as a role with the grants of `mindforge_app`, so row security applies.
+
+## testdb_restricted.go
+
+### `func NewRestricted`
+
+Gives the owner's pool (to seed and check) and a pool with the rights of `mindforge_app`. The role is named after the
+test's database, so parallel tests on a shared server never meet, and is dropped with it. Keep the grants equal to
+`scripts/harden-datastores.sh`.

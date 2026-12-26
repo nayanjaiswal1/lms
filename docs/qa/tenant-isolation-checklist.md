@@ -18,5 +18,8 @@ a learner and an admin in A, and one resource of each kind in B. A failed line i
 | 11 | Ids of removed users, erased accounts and removed members | 404; an old session of a removed member stops working |
 | 12 | Public pages (`/showcase/{org}`, `/p/{code}`, certificates) | Only what the org made public |
 
+Some tables also have a check inside the database: [tenant-row-security.md](../tenant-row-security.md). It is a second lock and
+does not replace this list; test as the schema owner too, where only the code protects the data.
+
 Find routes to test: `grep -n '{' docs/index/backend.md`. A query without an `org_id` or owner condition on
 an id from the request is the usual cause. Write a DB test for each bug found (rule 10 in `CLAUDE.md`).
