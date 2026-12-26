@@ -35,6 +35,15 @@ preview:
 postgres:
   inCluster: true
 
+# docs/server-hardening.md: step 1 of 3. plaintext goes to false once the Secret uses the encrypted URLs.
+datastoreTLS:
+  enabled: true
+  plaintext: true
+
+networkPolicy:
+  defaultDeny:
+    enabled: true
+
 config:
   ENV: production
   # CAPTCHA on sign-in, sign-up, forgot-password and access requests. The backend serves this public
