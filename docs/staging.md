@@ -37,5 +37,6 @@ machine's hosts file, then `http://stage.sadhaklab.in`. The demo accounts are in
 - It starts from an empty database, so it does not rehearse a migration against real rows. The weekly restore drill does
   ([backup-dr.md](backup-dr.md)), and `helm upgrade --atomic` rolls back a migration that fails.
 - The frontend image is built for `sadhaklab.in`, so absolute links in the copy point at the live site.
-- No Piston: running snippets is not tested. A second privileged container would share the host's process groups with the live one.
+- No Piston by default: running snippets is not tested. A second privileged container would share the host's process groups with
+  the live one. Under sysbox it can run here: [labs.md](labs.md), "Piston sandbox".
 - Labs that need a sandbox are not started; `scripts/e2e-dev-lab.sh` does that.

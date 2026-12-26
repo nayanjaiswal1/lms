@@ -2037,8 +2037,9 @@ CPU/MemoryMB falling back to ContainerCPU/ContainerMemoryMB. Ignored
 when K8sExtraVolume is false.
 
 K8sInternetEgress labels the Pod K8sEgressLabel=K8sEgressInternet so
-k8s/base/networkpolicy-labs.yaml grants it public-internet egress
-(RFC1918/link-local still blocked). Unset = DNS only.
+the chart's templates/networkpolicy-labs.yaml grants it TCP 80 and 443 to
+public addresses (RFC1918/link-local still blocked). Unset = DNS only. No
+catalog profile sets it (docs/labs.md "Egress Control").
 
 ### `const ImageProfileNestedDocker`
 

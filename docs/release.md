@@ -117,6 +117,23 @@ rm -rf labset lab-cache-new bundle-verify
 
 Stop at the first command that fails. Set `MF_BLOCKS_VERIFIED=1` only after the `--assemble-only` step passed. `labset`, `lab-cache-new` and the verify cache hold graders: never share them.
 
+**What makes a lab run again.** A pass is stored under the lab's own content, the id of its image, the runtime class and the id
+of the checker. An image is built only when its inputs change: its Dockerfile and the files it copies in
+(`scripts/lib-lab-images.sh`). So an untouched image is neither rebuilt nor verified again, as long as the two folders that
+remember it survive: `~/.cache/mindforge-lab-image-state` and `~/.cache/mindforge-bundle-verify`. They belong to the user who runs
+the commands. If they are missing, all images are built and all labs verified once.
+
+**What is pinned in `lms-content`.** Base images by digest, every downloaded file by sha256, Python packages by a
+`constraints.txt` per image, the React scaffold by its lockfile. To bump a tool, change its version and checksum together. Not pinned:
+
+- `apt` and `apk` packages. The distribution signs them, and an image is kept once built. Alpine deletes old versions, so an
+  exact pin would break later builds. Ubuntu's snapshot service could pin them if two builds ever have to match exactly.
+- The Trivy vulnerability database in `lab-sec`: only the newest one can be downloaded.
+- The two editor extensions in `lab-debug`: fixed versions, but no checksum.
+
+Dependabot opens one pull request a month there with new base digests. Merging it changes the images, so the next publish
+verifies every lab again. Merge it when the server can spare a night.
+
 `scripts/content-release.sh` publishes content on its own only when it is enabled (`docs/content-repo.md`) and the running version equals the checkout's tag, so it skips after a hand deploy.
 
 ### How a build is named (so testers can say which one they are on)

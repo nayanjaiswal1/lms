@@ -1573,17 +1573,79 @@ falls through to a cold start rather than being served a broken sandbox.
 
 ### Egress Control
 
-Containers have no internet by default. A lab that genuinely needs network access (e.g.
-`apt install`, pulling a Helm chart) sets `lab_org_config.egress_proxy_enabled = true` for the
-org and declares destinations in `lab_egress_rules`. Enforcement is layered:
+A lab cannot reach the internet. Everything it needs is baked into its image: packages, provider mirrors, base images for
+nested Docker, scanner databases. On Kubernetes `templates/networkpolicy-labs.yaml` allows name lookups and nothing else.
 
-1. The container's only route off its isolated bridge is the egress proxy (HTTP CONNECT).
-2. The proxy permits a request only if `(host, port, protocol)` matches a `lab_egress_rules` row
-   for that lab AND the host is NOT in the global SSRF denylist (`docs/infrastructure.md`:
-   `169.254.0.0/16`, RFC1918, etc.). Denylist wins over allowlist, always.
-3. Everything else gets a 403 from the proxy; the container cannot open arbitrary sockets.
+There is one switch for a future lab that does need it: `ImageProfile.K8sInternetEgress` puts the label
+`mindforge.io/egress=internet` on the Pod. **No profile sets it today**, so no running lab has internet access. A labelled Pod
+may open:
 
-This closes the data-exfiltration / SSRF path that "just give the container internet" would open.
+| Destination | Ports | Why |
+|---|---|---|
+| public addresses | TCP 443 | package indexes, git over https, container registries |
+| public addresses | TCP 80 | Ubuntu and Debian mirrors, whose packages are signed |
+| private ranges, link-local (cloud metadata), Tailscale | none | the cluster, the host and the home network stay closed |
+
+Mail (25, 465, 587), SSH, outside DNS servers and all UDP are closed, so a lab cannot send spam, log in to other machines or
+join a UDP flood. Git over `ssh://` does not work; use `https://`.
+
+**What this does not do.** A labelled lab can still reach any website on 80 and 443. k3s enforces network rules by address and
+port; it knows nothing about names, and the addresses of GitHub, PyPI and Docker Hub sit behind shared CDNs that change. Limiting
+by name needs a proxy that every lab sends its traffic through. We decided against one: no lab uses the internet, so it would
+cost memory on a 12 GB machine and one more thing to keep running, and protect nothing. Build it (a small CONNECT proxy with a
+list of names, and no direct 80/443 for labs) together with the first profile that sets the switch. Name lookups can also carry
+a little data out; closing that needs the same work.
+
+`lab_org_config.egress_proxy_enabled` and `lab_egress_rules` were designed for such a proxy. Nothing enforces them.
+
+On the Docker runtime use `LABS_NETWORK_INTERNAL` and `scripts/labhost-egress.sh` instead.
+
+### Piston sandbox
+
+Piston runs the code of code labs, lesson snippets and quiz questions. Each run is locked in a jail by
+[Isolate](https://www.ucw.cz/moe/isolate.1.html), and Isolate needs rights an ordinary container lacks: mounting, new
+namespaces, and writing cgroups. `piston.sandbox` in the chart says where those rights come from.
+
+| `piston.sandbox` | How | If code escapes the jail |
+|---|---|---|
+| `privileged` (default) | what Piston documents (`docker run --privileged`) | it is root on the server |
+| `sysbox` | `runtimeClassName: sysbox-runc` and `hostUsers: false`, as nested-Docker labs already run | it is an unprivileged user on the server, with the Pod's limits |
+
+The privileged mode has a second problem, seen on the live box: Isolate moves itself into the **host's** cgroup tree, so the
+Pod's memory and CPU limits do not apply to student code. Piston has no memory limit of its own either, so one snippet could
+fill the server's memory. The chart now sets 512 MB per run and 1 GB per compile in both modes. Many runs at once can still add
+up to more than the Pod's 2 GB in privileged mode; only `sysbox` closes that.
+
+Other ways looked at, for the pinned image (Piston 3.1.1, Isolate `af6db68`):
+
+- **Single capabilities instead of `privileged`:** Kubernetes mounts the cgroup tree read-only in such a container, and Isolate
+  refuses to start. It would also need `SYS_ADMIN`, which is close to host root anyway.
+- **A user namespace alone (`hostUsers: false` with the normal runtime):** same read-only cgroup tree. containerd can make it
+  writable only by changing its configuration on the server for every Pod.
+
+With `sysbox` the namespace also moves from the `privileged` to the `baseline` Pod Security level, so a privileged Pod there is refused.
+
+**Not yet proven.** Isolate mounts `/proc` with an extra option (`hidepid=2`) and binds folders as an unprivileged user; sysbox
+handles those mounts itself, and only a real run shows that it accepts them. Prove it on staging, which also may run beside the
+live Piston because it no longer shares the host's cgroup tree:
+
+```bash
+export KUBECONFIG=$HOME/.kube/config
+bash scripts/staging.sh up --set piston.enabled=true --set piston.sandbox=sysbox \
+  --set piston.image=localhost:5000/mindforge/piston:2f66b7456189
+python3 scripts/piston-check.py mindforge-stage-piston    # first run waits for the language downloads
+kubectl -n mindforge-stage-piston rollout restart deploy/piston    # it must also survive a restart
+kubectl -n mindforge-stage-piston rollout status deploy/piston --timeout=5m
+python3 scripts/piston-check.py mindforge-stage-piston
+bash scripts/staging.sh down
+```
+
+`piston-check.py` runs every language, then tries an endless loop, a memory hog, a fork bomb, the network, other processes and
+writing outside its folder. When both runs pass, set `piston.sandbox: sysbox` in `values-ideapad.yaml` and deploy. The installed
+languages stay. To go back, set `privileged` and deploy.
+
+If it fails, read `kubectl -n mindforge-stage-piston logs deploy/piston -c piston`. `Cannot find /sys/fs/cgroup` or `Read-only
+file system` is the cgroup tree; `Cannot mount` or `Cannot re-mount proc` is a sysbox mount rule.
 
 ---
 
