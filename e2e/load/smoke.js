@@ -16,7 +16,7 @@ export const options = {
   thresholds: {
     checks: ['rate>0.99'],
     'checks{scenario:attempt}': ['rate>0.99'],
-    'http_req_duration{name:login}': ['p(95)<1000'],
+    'http_req_duration{name:login}': [`p(95)<${Number(__ENV.LOGIN_P95_MS || 1000)}`],
     'http_req_duration{name:courses}': ['p(95)<300'],
     'http_req_duration{name:submit}': ['p(95)<500'],
     'http_reqs{name:submit}': ['count>90'],

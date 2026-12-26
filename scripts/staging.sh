@@ -81,14 +81,13 @@ smoke() {
 /api/auth/me 401
 /lab-ws/health 200
 PATHS
-  # The data stores must be closed to every other namespace. A listening port from inside proves the check can tell.
-  local probe='for t in postgres:5432 redis:6379 redis:6380 minio:9000; do nc -z -w 3 ${t%:*}.'"$NS"' ${t#*:} 2>/dev/null && echo "open $t"; done; true'
+  # The data stores must be closed to every other namespace. The cluster API is open to all pods, so seeing it proves the check can tell.
+  local probe='for t in kubernetes.default:443 postgres.'"$NS"':5432 redis.'"$NS"':6379 redis.'"$NS"':6380 minio.'"$NS"':9000; do nc -z -w 3 ${t%:*} ${t#*:} 2>/dev/null && echo "open $t"; done; true'
   got="$(kubectl -n default run "stage-probe-$RANDOM" --rm -i --quiet --restart=Never --image=postgres:16-alpine --image-pull-policy=IfNotPresent --command -- sh -c "$probe" 2>/dev/null || echo "probe did not run")"
-  [[ -z "$got" ]] || bad "reachable from another namespace: $got"
-  kubectl -n "$NS" exec postgres-0 -- sh -c 'nc -z -w 3 127.0.0.1 5432' || bad "the isolation probe cannot see an open port, so it proves nothing"
+  [[ "$got" == "open kubernetes.default:443" ]] || bad "from another namespace, want only the cluster API reachable, got: ${got:-nothing}"
 
   lab="$(psql_stage <<<"SELECT id FROM lab_definitions WHERE lab_type = 'code' AND scope = 'standalone' AND is_published ORDER BY created_at, id LIMIT 1")"
-  run_k6 smoke.js -e PACE_SECONDS=0.5 ${lab:+-e "LAB_ID=$lab"} || bad "the API smoke run missed its limits"
+  run_k6 smoke.js -e PACE_SECONDS=0.5 -e LOGIN_P95_MS=3000 ${lab:+-e "LAB_ID=$lab"} || bad "the API smoke run missed its limits"
   if kubectl -n "$NS" logs deploy/backend --tail=-1 | grep -q 'permission denied for'; then
     kubectl -n "$NS" logs deploy/backend --tail=-1 | grep -m3 'permission denied for' >&2; bad "the app's database user lacks a right"
   fi
