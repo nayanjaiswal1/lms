@@ -16,6 +16,7 @@ Ops/reference: public-domain (Cloudflare Tunnel + new-domain automation), dev-bo
 - [rebuild-from-scratch.md](rebuild-from-scratch.md) — rebuild production on a new box or domain: inputs only you can provide, order, what the pipeline automates
 - [release.md](release.md) — versioning (SemVer + release-please), release flow, hand deploy, migrations, rollback/hotfix, one-time GitHub setup
 - [staging.md](staging.md) — the throwaway copy every hand deploy is tested on first: commands, load test, reading failures
+- [object-storage.md](object-storage.md) — where uploaded files live: move from MinIO to RustFS, check, go back, change keys, limit per organization
 - [server-hardening.md](server-hardening.md) — closed network, encrypted Postgres/Redis, separate database users: turn on, check, undo
 End-to-end tests: Playwright suite in [e2e/README.md](../e2e/README.md) (per role, read-only unless `E2E_ALLOW_WRITES=1`); QA pass of 2026-12-13 and retest in qa/ (FLOWS, SITEMAP, REPORT, RETEST-2026-12-14)
 Pitfalls: frontend-gotchas, ai-pattern-learnings (shortcut patterns in AI-written code; update when found)

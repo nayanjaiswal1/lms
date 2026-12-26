@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/mindforge/backend/internal/validate"
 	"github.com/nayanjaiswal1/kit/httputil"
 	"github.com/nayanjaiswal1/kit/storage"
@@ -14,10 +15,11 @@ import (
 type Handler struct {
 	svc   *Service
 	store storage.StorageClient
+	quota *orgstorage.Ledger
 }
 
-func NewHandler(svc *Service, store storage.StorageClient) *Handler {
-	return &Handler{svc: svc, store: store}
+func NewHandler(svc *Service, store storage.StorageClient, quota *orgstorage.Ledger) *Handler {
+	return &Handler{svc: svc, store: store, quota: quota}
 }
 
 var writeDomainError = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{

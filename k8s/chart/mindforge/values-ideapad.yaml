@@ -9,9 +9,11 @@ image:
 replicas: { backend: 1, frontend: 1, labproxy: 1 }
 
 # Third-party images come from the local registry, never a public pull at deploy time: MinIO is built from source and
-# Piston mirrored by scripts/ensure-infra-images.sh (the tag is the first 12 hex of the digest in values.yaml).
+# Piston and RustFS mirrored by scripts/ensure-infra-images.sh (the tag is the first 12 hex of the digest in values.yaml).
 minio:
   image: localhost:5000/mindforge/minio:RELEASE.2024-11-07T00-52-20Z
+rustfs:
+  image: localhost:5000/mindforge/rustfs:69bd3c4d8d79
 piston:
   image: localhost:5000/mindforge/piston:2f66b7456189
 

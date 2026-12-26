@@ -60,7 +60,7 @@ spec:
   # Policies add up, so the data stores are left out: only their own, narrower policies open them.
   podSelector:
     matchExpressions:
-      - { key: app, operator: NotIn, values: [postgres, redis, minio] }
+      - { key: app, operator: NotIn, values: [postgres, redis, minio, rustfs] }
   policyTypes:
     - Ingress
   ingress:

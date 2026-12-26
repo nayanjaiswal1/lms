@@ -2,6 +2,7 @@ package groups
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	"image/color"
@@ -9,6 +10,7 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -16,6 +18,7 @@ import (
 	"github.com/nayanjaiswal1/kit/authtoken"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/orgstorage"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -95,21 +98,28 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	key := fmt.Sprintf("%s/%s/%s%s", imageKeyPrefix, groupID, rndHex, ext)
+	if err := h.quota.Reserve(r.Context(), claims.OrgID, key, int64(len(uploadData))); err != nil {
+		if !orgstorage.WriteLimitError(w, err) {
+			writeDomainError(w, err)
+		}
+		return
+	}
 	publicURL, err := h.store.Upload(r.Context(), key, uploadMime, bytes.NewReader(uploadData), int64(len(uploadData)))
 	if err != nil {
+		h.release(r.Context(), claims.OrgID, key)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to upload image.")
 		return
 	}
 
 	if err := h.svc.SetImageURL(r.Context(), claims.OrgID, groupID, &publicURL); err != nil {
-		_ = h.store.Delete(r.Context(), key)
+		h.deleteImage(r.Context(), claims.OrgID, key)
 		writeDomainError(w, err)
 		return
 	}
 
 	if oldURL != nil && *oldURL != "" {
 		if oldKey := extractMinioKey(*oldURL); oldKey != "" {
-			_ = h.store.Delete(r.Context(), oldKey)
+			h.deleteImage(r.Context(), claims.OrgID, oldKey)
 		}
 	}
 
@@ -136,11 +146,25 @@ func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 
 	if oldURL != nil && *oldURL != "" {
 		if oldKey := extractMinioKey(*oldURL); oldKey != "" {
-			_ = h.store.Delete(r.Context(), oldKey)
+			h.deleteImage(r.Context(), claims.OrgID, oldKey)
 		}
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) deleteImage(ctx context.Context, orgID, key string) {
+	if err := h.store.Delete(ctx, key); err != nil {
+		slog.ErrorContext(ctx, "groups: delete image", "key", key, "error", err)
+		return
+	}
+	h.release(ctx, orgID, key)
+}
+
+func (h *Handler) release(ctx context.Context, orgID, key string) {
+	if err := h.quota.Discard(ctx, orgID, key); err != nil {
+		slog.ErrorContext(ctx, "groups: release image storage", "key", key, "error", err)
+	}
 }
 
 func extractMinioKey(rawURL string) string {

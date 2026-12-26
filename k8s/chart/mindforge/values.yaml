@@ -93,8 +93,20 @@ redis:
     enabled: true
     size: 1Gi
 
+# Object storage. Two engines can run side by side while files move from one to the other; `engine` decides which one
+# answers on the Service `minio`, the only name the app and the HTTPRoute know (docs/object-storage.md).
+objectStore:
+  engine: minio      # minio | rustfs
+
 minio:
+  # false stops the pod and keeps its volume claim (data-minio-0).
+  enabled: true
   image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+  storage: 20Gi
+
+rustfs:
+  enabled: false
+  image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c   # 1.0.7, as in .github/workflows/e2e.yml
   storage: 20Gi
 
 piston:

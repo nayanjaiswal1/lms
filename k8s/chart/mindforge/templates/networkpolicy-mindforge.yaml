@@ -33,9 +33,10 @@ metadata:
   name: minio-allow-ingress
   namespace: {{ .Release.Namespace }}
 spec:
+  # Either engine (objectStore.engine), so the rule holds before, during and after a move.
   podSelector:
-    matchLabels:
-      app: minio
+    matchExpressions:
+      - { key: app, operator: In, values: [minio, rustfs] }
   policyTypes:
     - Ingress
   ingress:
@@ -43,6 +44,12 @@ spec:
         - podSelector:
             matchLabels:
               app: backend
+        {{- if .Values.rustfs.enabled }}
+        # scripts/move-object-store.sh copies between the two stores from inside the RustFS pod.
+        - podSelector:
+            matchLabels:
+              app: rustfs
+        {{- end }}
         # Browsers reach MinIO through the Gateway's /<bucket> route (presigned
         # uploads and downloads), so the Gateway controller must be allowed in.
         - namespaceSelector:
