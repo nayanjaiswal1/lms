@@ -39,7 +39,7 @@ export function CourseGeoRulesForm({ courseId, initial }: CourseGeoRulesFormProp
   });
 
   return (
-    <section aria-labelledby="geo-rules-heading" className="card-base mt-8 p-5">
+    <section aria-labelledby="geo-rules-heading" className="card-base mt-8">
       <h2 className="section-title" id="geo-rules-heading">Country availability</h2>
       <p className="mb-4 text-sm text-muted-foreground">
         Leave both empty to offer the course everywhere. Learners already enrolled keep access, and course staff are never blocked.

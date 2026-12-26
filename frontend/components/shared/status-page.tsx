@@ -18,7 +18,7 @@ export function StatusPage({ illustration, code, title, description, actions, br
         {brand && <BrandMark className="mb-4" />}
         <div className="mb-2 [&_svg]:max-w-40">{illustration}</div>
         {code && <p className="text-4xl font-semibold tracking-tight text-primary">{code}</p>}
-        <h1 className="text-balance text-xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="page-title text-balance">{title}</h1>
         <p className="text-pretty text-sm text-muted-foreground">{description}</p>
         <div className="mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-center [&>*]:w-full sm:[&>*]:w-auto">{actions}</div>
       </div>

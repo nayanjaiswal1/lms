@@ -24,8 +24,8 @@ export default async function ShowcasePage({ params }: Props) {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.items.map((p) => (
-            <li className="card-base flex flex-col gap-2 p-5" key={p.id}>
-              <h2 className="font-medium">{p.title}</h2>
+            <li className="card-base flex flex-col gap-2" key={p.id}>
+              <h2 className="section-title">{p.title}</h2>
               <p className="text-sm text-muted-foreground">{p.author} · {p.group}</p>
               {p.summary && <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm">{p.summary}</p>}
               {p.link_url && (

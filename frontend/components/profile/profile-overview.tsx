@@ -52,7 +52,7 @@ export async function ProfileOverview({ profile, overview, rewardProfile, rank, 
             <RecentSubmissionsList items={overview.recent_activity} />
           </>
         ) : (
-          <div className="card-base empty-state p-6">
+          <div className="card-base empty-state">
             <p className="font-medium text-foreground">{t("Activity is unavailable right now")}</p>
             <p className="text-sm">{t("Try refreshing the page in a moment.")}</p>
           </div>

@@ -114,7 +114,7 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
               void loadDay(d.key);
             }}
           >
-            <span className="text-xs uppercase tracking-wide opacity-80">{d.weekday}</span>
+            <span className="section-label text-inherit opacity-80">{d.weekday}</span>
             <span className="font-semibold">{d.dayLabel}</span>
           </Button>
         ))}

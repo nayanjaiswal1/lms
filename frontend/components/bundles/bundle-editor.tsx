@@ -85,7 +85,7 @@ export function BundleEditor({ bundle, courses }: BundleEditorProps) {
   return (
     <Form {...form}>
       <form className="flex max-w-3xl flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="card-base form-stack p-6">
+        <div className="card-base form-stack">
           <FormInputField control={form.control} label="Title" maxLength={200} name="title" placeholder="e.g. Backend Engineer Path" />
           <FormTextareaField
             control={form.control}
@@ -98,8 +98,8 @@ export function BundleEditor({ bundle, courses }: BundleEditorProps) {
           <FormSwitchField control={form.control} description="Visible to students on the Courses page." label="Published" name="published" />
         </div>
 
-        <div className="card-base flex flex-col gap-4 p-6">
-          <h2 className="font-semibold">Courses, in order</h2>
+        <div className="card-base flex flex-col gap-4">
+          <h2 className="section-title">Courses, in order</h2>
           <FormField
             control={form.control}
             name="course_ids"

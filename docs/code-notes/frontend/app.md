@@ -66,16 +66,7 @@ og:image comes from app/opengraph-image.tsx; og:url is each page's canonical.
 viewport-fit=cover is REQUIRED for env(safe-area-inset-*) to work.
 Without it all safe area utility classes (.safe-top, .safe-bottom etc.)
 produce zero padding and content appears behind the camera notch.
-themeColor switches between light (amber-700) and dark (amber-400)
-matching --primary in globals.css.
-
-### `{ media: '(prefers-color-scheme: dark)',  color: '#F59E0B' }, // amber-400`
-
-amber-700
-
-### `],`
-
-amber-400
+themeColor is the page colour (--background in globals.css), light and dark, so the browser bar blends into the page.
 
 ### `const THEME_INIT_SCRIPT = 'try{var t=localStorage.getItem('theme');var d=t==='dark'||(t...`
 
@@ -138,13 +129,13 @@ window-controls-overlay = title bar becomes app space on desktop PWA installs
 
 portrait-primary default; content adapts to landscape — don't lock
 
-### `background_color: '#FAFAF7', // warm off-white (--background light)`
+### `background_color: '#F8FAFC',`
 
-Light mode brand colours — dark mode theme-color is set per-media in layout.tsx
+Light --background; the dark theme-color is set per-media in layout.tsx.
 
-### `theme_color: '#231D1A',      // ink (--primary light)`
+### `theme_color: '#2B4BAB',`
 
-warm off-white (--background light)
+Light --primary. Change it together with the token.
 
 ### `categories: ['education', 'productivity'],`
 
@@ -181,9 +172,9 @@ screenshots: [
 The card shown when any page of the site is shared (WhatsApp, LinkedIn, Facebook, Slack, X). Pages inherit it;
 1200x630 is the size every one of those scrapers renders without cropping.
 
-### `const INK = "#231D1A";`
+### `const INK = "#0F172A";`
 
-Mirrors the light-mode tokens in globals.css (--background, --primary) and public/logo-mark.svg's flask gradient.
+Mirrors the light-mode tokens in globals.css (--foreground, --background, --primary) and public/logo-mark.svg's flask gradient.
 
 ## robots.ts
 

@@ -79,7 +79,7 @@ export default async function FaqPage({ searchParams }: FaqPageProps) {
             return (
               <section key={groupTag}>
                 <div className="mb-2 flex-between gap-3">
-                  <h2 className="section-title text-lg capitalize">{groupTag}</h2>
+                  <h2 className="section-title capitalize">{groupTag}</h2>
                 </div>
                 <ProgressBar done={groupDone} total={groupItems.length} />
                 <ul className="mt-3 flex flex-col divide-y divide-border rounded-md border border-border">

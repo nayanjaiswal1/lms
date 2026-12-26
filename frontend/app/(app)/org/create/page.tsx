@@ -11,7 +11,7 @@ export default function CreateOrgPage() {
           <h1 className="page-title">Create organization</h1>
           <p className="page-description">Set up a workspace for your team.</p>
         </header>
-        <div className="card-base p-6">
+        <div className="card-base">
           <CreateOrgForm />
         </div>
       </div>

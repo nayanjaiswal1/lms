@@ -177,7 +177,7 @@ function AssessmentListView({ assessments, targetGroups, hasMore }: Props & { ha
 
 function AssessmentCard({ assessment: a, groups }: { assessment: Assessment; groups: Group[] }) {
   return (
-    <LastOpenedItem as="article" className="card-interactive flex flex-col gap-3 p-6" id={a.id} scope={LAST_OPENED_SCOPE.ASSESSMENTS}>
+    <LastOpenedItem as="article" className="card-interactive flex flex-col gap-3" id={a.id} scope={LAST_OPENED_SCOPE.ASSESSMENTS}>
       <div className="flex items-start justify-between gap-2">
         <Link className="text-base font-semibold hover:underline" href={ROUTES.assessmentEdit(a.id)}>
           {a.title}

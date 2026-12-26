@@ -123,7 +123,7 @@ export function BuddyManageDialog({ pathId, buddies, open, onOpenChange }: Buddy
         {buddies.length === 0 && <p className="text-sm text-muted-foreground">{BUDDY_COPY.empty}</p>}
         {requests.length > 0 && (
           <section className="flex flex-col">
-            <h3 className="text-xs font-medium text-muted-foreground">{BUDDY_COPY.requestsTitle}</h3>
+            <h3 className="subsection-title">{BUDDY_COPY.requestsTitle}</h3>
             <ul className="divide-y divide-border">
               {requests.map((b) => (
                 <RequestRow key={b.id} buddy={b} pathId={pathId} />
@@ -133,7 +133,7 @@ export function BuddyManageDialog({ pathId, buddies, open, onOpenChange }: Buddy
         )}
         {accepted.length > 0 && (
           <section className="flex flex-col">
-            <h3 className="text-xs font-medium text-muted-foreground">{BUDDY_COPY.buddiesTitle}</h3>
+            <h3 className="subsection-title">{BUDDY_COPY.buddiesTitle}</h3>
             <ul className="divide-y divide-border">
               {accepted.map((b) => (
                 <BuddyRow key={b.id} buddy={b} pathId={pathId} />

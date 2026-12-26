@@ -121,7 +121,7 @@ export function CodingQuestion({
 
             {content.sample_cases.length > 0 && (
               <div className="flex flex-col gap-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="section-label">
                   Examples
                 </p>
                 {content.sample_cases.map((c, i) => (
@@ -141,7 +141,7 @@ export function CodingQuestion({
             )}
 
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="section-label">
                 Constraints
               </p>
               <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">

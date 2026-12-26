@@ -38,7 +38,7 @@ export function SectionBlock({ section, view, first, last, onField, onMove, onDe
       <article className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <Badge variant="outline">{kindLabel(section.kind)}</Badge>
-          <h3 className="min-w-0 truncate font-semibold">{section.title}</h3>
+          <h3 className="subsection-title min-w-0 truncate">{section.title}</h3>
         </div>
         <div className="break-words">
           <JournalMarkdown content={section.body} />

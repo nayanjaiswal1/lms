@@ -17,7 +17,7 @@ export async function WorkspaceGitlabSection({ workspaceId, workspaceTitle }: Wo
 
   if (contributions.status === "rejected" && ownership.status === "rejected" && activity.status === "rejected") {
     return (
-      <section className="card-base flex flex-col gap-2 p-6">
+      <section className="card-base flex flex-col gap-2">
         <h2 className="section-title">GitLab</h2>
         <p className="text-sm text-muted-foreground">GitLab activity is unavailable — you are not on a team in this workspace yet.</p>
       </section>
@@ -27,7 +27,7 @@ export async function WorkspaceGitlabSection({ workspaceId, workspaceTitle }: Wo
   return (
     <>
       {contributions.status === "fulfilled" && (
-        <section className="card-base flex flex-col gap-4 p-6">
+        <section className="card-base flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="section-title">Team contributions</h2>
             {activity.status === "fulfilled" && (
@@ -38,7 +38,7 @@ export async function WorkspaceGitlabSection({ workspaceId, workspaceTitle }: Wo
         </section>
       )}
       {ownership.status === "fulfilled" && (
-        <section className="card-base flex flex-col gap-4 p-6">
+        <section className="card-base flex flex-col gap-4">
           <h2 className="section-title">File ownership</h2>
           <OwnershipTable files={ownership.value.files} />
         </section>

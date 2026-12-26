@@ -73,7 +73,7 @@ export function DraftActions({ draft }: { draft: AIDraft }) {
         <Button disabled={pending} variant="ghost" onClick={() => setPanel("delete")}>Delete</Button>
       </div>
       {(panel === "refine" || panel === "edit") && (
-        <form action={submit} className="card-base form-stack p-5" key={panel}>
+        <form action={submit} className="card-base form-stack" key={panel}>
           <Label htmlFor="draft-text">{panel === "refine" ? "What should change?" : "Draft source (JSON)"}</Label>
           <Textarea
             required

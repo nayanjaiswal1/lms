@@ -75,7 +75,7 @@ export function StructureView({ name, kind, values }: StructureViewProps) {
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+      <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
         {name}
       </p>
       {values.length === 0 ? (

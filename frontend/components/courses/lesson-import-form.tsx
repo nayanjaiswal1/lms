@@ -55,7 +55,7 @@ export function LessonImportForm({ courseId }: { courseId: string }) {
   }
 
   return (
-    <section aria-labelledby="import-heading" className="card-base mt-8 flex flex-col gap-4 p-5">
+    <section aria-labelledby="import-heading" className="card-base mt-8 flex flex-col gap-4">
       <div>
         <h2 className="section-title" id="import-heading">Import lessons</h2>
         <p className="text-sm text-muted-foreground">

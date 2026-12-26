@@ -36,7 +36,7 @@ export function SandboxTestsPanel({ tasks, runResult, submitResult, error }: San
       {submitResult && (
         <section aria-label="Submission results" className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <h4 className="text-sm font-semibold">Submission</h4>
+            <h4>Submission</h4>
             <span className="text-xs text-muted-foreground">
               Score: {submitResult.score}
             </span>
@@ -74,7 +74,7 @@ export function SandboxTestsPanel({ tasks, runResult, submitResult, error }: San
       {runResult && (
         <section aria-label="Run output" className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <h4 className="text-sm font-semibold">Run output</h4>
+            <h4>Run output</h4>
             <span
               className={
                 runResult.exit_code === 0

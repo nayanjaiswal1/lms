@@ -122,7 +122,7 @@ not a redundant stack. Marked with `eslint-disable-next-line` and a reason
 comment rather than silently left unfixed, so it doesn't look like a missed
 case on the next audit.
 
-**The check that would have caught it sooner:** an ESLint `no-restricted-syntax`
+**The check that would have caught it sooner** (lost in the move to `vite.config.ts` linting, so today this is by review only): an ESLint `no-restricted-syntax`
 rule in `frontend/eslint.config.mjs` (grouped with the other `[Design]`-tagged
 rules, right after the `h-screen` ban) now errors on any `className` containing
 both `page-container`/`page-container-sm` and a `py-\d` token:

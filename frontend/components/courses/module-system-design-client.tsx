@@ -95,7 +95,7 @@ export function ModuleSystemDesignClient({
           maxSize="45%"
           minSize="20%"
         >
-          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <h2 className="section-title">{title}</h2>
           <div className="flex gap-1 rounded-lg bg-muted p-1">
             <Button className={cn(
                 "touch-target flex flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors duration-fast",

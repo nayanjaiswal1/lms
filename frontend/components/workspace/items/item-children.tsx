@@ -21,7 +21,7 @@ export function ItemChildren({ workspaceId, item, tracks }: ItemChildrenProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">Children</h2>
+        <h2 className="subsection-title">Children</h2>
         {childTypes.length > 0 && (
           <CreateItemDialog
             allowedTypes={childTypes}

@@ -53,11 +53,11 @@ export default async function CourseRevisionPage({ params }: Props) {
   return (
     <CourseTabPage active="revision" course={course} currency={currency}>
       {content && (
-        <div className="card-base mb-4 p-5">
+        <div className="card-base mb-4">
           <RevisionContent courseId={course.id} editable={false} initialContent={content} />
         </div>
       )}
-      <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
+      <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h2 className="section-title">{t("Study with your AI")}</h2>
           <p className="text-sm text-muted-foreground">
@@ -75,7 +75,7 @@ export default async function CourseRevisionPage({ params }: Props) {
       {complete ? (
         <RevisionPlanCard courseId={course.id} plan={plan} />
       ) : (
-        <div className="card-base flex flex-col items-start gap-3 p-6">
+        <div className="card-base flex flex-col items-start gap-3">
           <ListChecks aria-hidden className="h-5 w-5 text-muted-foreground" />
           <h2 className="section-title">{t("Your revision plan unlocks at the end")}</h2>
           <p className="text-sm text-muted-foreground">

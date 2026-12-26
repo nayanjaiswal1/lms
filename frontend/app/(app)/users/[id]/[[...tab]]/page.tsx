@@ -140,7 +140,7 @@ export default async function UserDetailPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="mt-8 card-base p-6">
+      <div className="mt-8 card-base">
         <div className="flex flex-wrap items-center gap-3">
           <Badge className={orgRoleBadgeClass(user.org_role)} variant="outline">
             {user.org_role}

@@ -78,7 +78,7 @@ function PricingCard({ tier, contactHref, offers, planHref }: PricingCardProps) 
   const onSale = sold || !tier.cta_disabled;
   const FeatureIcon = onSale ? Check : Circle;
   return (
-    <article className={cn("card-base flex h-full flex-col gap-3 p-5", onSale && "border-primary shadow-raised")}>
+    <article className={cn("card-base flex h-full flex-col gap-3", onSale && "border-primary shadow-raised")}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-lg font-semibold">{tier.name}</h3>
         {onSale && tier.highlighted && <Badge>Most popular</Badge>}

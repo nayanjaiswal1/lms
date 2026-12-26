@@ -69,7 +69,7 @@ export default async function BundlePage({ params }: Props) {
         </div>
         {anyEnrolled && (
           <CourseProgressBar
-            className="card-base shrink-0 p-6"
+            className="card-base shrink-0"
             completed={bundle.progress.completed}
             label="Bundle progress"
             total={bundle.progress.total}

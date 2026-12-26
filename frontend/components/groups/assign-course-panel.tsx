@@ -45,7 +45,7 @@ function AssignCourseForm({ groupId, courses, assignedCourseIds, onClose }: Assi
   }
 
   return (
-    <div className="card-raised flex w-full flex-col gap-4 p-6">
+    <div className="card-raised flex w-full flex-col gap-4">
       <div className="flex-between">
         <h2 className="subsection-title">Assign course</h2>
         <Button aria-label="Close assign course panel" size="icon" variant="ghost" onClick={onClose}>

@@ -121,7 +121,7 @@ export default async function UsersPage({
       <PageHeader title="Users" description="Members of your org, their org role, and the RBAC roles they hold." />
 
       {canManageMembers && pendingCount > 0 && (
-        <section className="mt-6 card-base p-6">
+        <section className="mt-6 card-base">
           <div className="flex items-center gap-2 mb-4">
             <h2 className="subsection-title text-foreground">Pending Invites</h2>
             <Badge variant="secondary">{pendingCount}</Badge>

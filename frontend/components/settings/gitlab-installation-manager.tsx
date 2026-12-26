@@ -33,10 +33,10 @@ export function GitlabInstallationManager({ installations, orgConfig }: GitlabIn
   }
 
   return (
-    <section aria-labelledby="gitlab-installation-heading" className="card-base p-6 space-y-5">
+    <section aria-labelledby="gitlab-installation-heading" className="card-base space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground" id="gitlab-installation-heading">
+          <h2 className="section-title" id="gitlab-installation-heading">
             GitLab connections
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">

@@ -37,7 +37,7 @@ export function ReportCard({ report }: ReportCardProps) {
 
       {report.strong_skills.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Strong skills</h3>
+          <h3 className="subsection-title">Strong skills</h3>
           <div className="flex flex-wrap gap-1.5">
             {report.strong_skills.map((s) => (
               <Badge className="badge-success" key={s}>{s}</Badge>
@@ -48,7 +48,7 @@ export function ReportCard({ report }: ReportCardProps) {
 
       {report.weak_skills.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Areas to improve</h3>
+          <h3 className="subsection-title">Areas to improve</h3>
           <div className="flex flex-wrap gap-1.5">
             {report.weak_skills.map((s) => (
               <Badge key={s} variant="outline">{s}</Badge>
@@ -81,7 +81,7 @@ export function ReportCard({ report }: ReportCardProps) {
 
       {report.next_steps.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Next steps</h3>
+          <h3 className="subsection-title">Next steps</h3>
           <ul className="flex flex-col gap-1.5">
             {report.next_steps.map((step, i) => (
               <li className="text-sm text-muted-foreground" key={i}>{step}</li>

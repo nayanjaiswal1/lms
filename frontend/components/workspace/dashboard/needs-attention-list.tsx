@@ -86,7 +86,7 @@ export function NeedsAttentionList({ workspaceId, needsAttention: na }: NeedsAtt
       {sections.map(({ key, label, Icon, listQuery, rows }) => (
         <div className="card-base flex flex-col gap-2" key={key}>
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+            <h3 className="subsection-title flex items-center gap-1.5">
               <Icon aria-hidden className="h-4 w-4 text-muted-foreground" />
               {label} ({rows.length})
             </h3>

@@ -102,7 +102,7 @@ export async function CourseCard({
           course.duration_days ||
           showProgress ||
           showPrice) && (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
             {course.instructor_name && (
               <InstructorHover
                 instructor={course.instructor}

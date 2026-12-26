@@ -88,7 +88,7 @@ export function CategoryTabs({
         {NOTE_CATEGORY_FILTER_OPTIONS.map((opt) => (
           <Button
             className={cn(
-              "touch-target h-auto px-4 py-2 text-xs font-bold uppercase hover:bg-transparent",
+              "touch-target h-auto px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-transparent",
               styles.tab,
               CATEGORY_TAB_CLASS[opt.value],
             )}
@@ -104,7 +104,7 @@ export function CategoryTabs({
         {categories.map((c) => (
           <Button
             className={cn(
-              "touch-target h-auto gap-1.5 px-4 py-2 text-xs font-bold uppercase hover:bg-transparent",
+              "touch-target h-auto gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-transparent",
               styles.tab,
             )}
             data-active={activeCategory === c.name}

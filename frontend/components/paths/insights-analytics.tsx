@@ -34,7 +34,7 @@ export function InsightAnalytics({ data, today }: { data: Insights; today: Date 
         </InsightsPanel>
       </div>
       <aside className="flex min-w-0 flex-col gap-5">
-        <section aria-label="Summary" className="card-base flex flex-col gap-4 p-5">
+        <section aria-label="Summary" className="card-base flex flex-col gap-4">
           <div className="flex items-baseline gap-3">
             <span className="text-4xl font-semibold tabular-nums leading-none">{percent}%</span>
             <span className="text-sm text-muted-foreground">

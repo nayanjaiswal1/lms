@@ -68,7 +68,7 @@ export function AddStaffForm() {
       <Form {...form}>
         <form
           noValidate
-          className="card-base flex flex-col gap-3 p-5 sm:flex-row sm:items-end"
+          className="card-base flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={form.handleSubmit(lookup)}
         >
           <div className="min-w-0 flex-1">

@@ -58,7 +58,7 @@ export async function RoundList({ plan }: RoundListProps) {
             </div>
           </div>
         )}
-        <Round id="primary" planId={plan.id}><Link className="card-interactive flex items-center gap-4 p-5" href={primaryHref}>
+        <Round id="primary" planId={plan.id}><Link className="card-interactive flex items-center gap-4" href={primaryHref}>
           {primaryDone ? (
             <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-primary" />
           ) : (
@@ -95,7 +95,7 @@ export async function RoundList({ plan }: RoundListProps) {
         </div>
       </div>
 
-      <Round id="primary" planId={plan.id}><Link className="card-interactive flex items-center gap-4 p-5" href={primaryHref}>
+      <Round id="primary" planId={plan.id}><Link className="card-interactive flex items-center gap-4" href={primaryHref}>
         {primaryDone ? (
           <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-primary" />
         ) : (
@@ -111,7 +111,7 @@ export async function RoundList({ plan }: RoundListProps) {
       </Link></Round>
 
       {primaryDone ? (
-        <Round id="coding" planId={plan.id}><Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.interviewPrepCoding(plan.id)}>
+        <Round id="coding" planId={plan.id}><Link className="card-interactive flex items-center gap-4" href={ROUTES.interviewPrepCoding(plan.id)}>
           {secondaryDone ? (
             <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-primary" />
           ) : (
@@ -129,7 +129,7 @@ export async function RoundList({ plan }: RoundListProps) {
           <Badge variant="outline">{secondaryDone ? "Completed" : "Start"}</Badge>
         </Link></Round>
       ) : (
-        <div className={cn("card-base flex items-center gap-4 p-5 opacity-60")}>
+        <div className={cn("card-base flex items-center gap-4 opacity-60")}>
           <Lock aria-hidden className="h-6 w-6 shrink-0 text-muted-foreground" />
           <div className="flex flex-1 flex-col gap-1">
             <span className="font-medium">Round 2 · Coding</span>

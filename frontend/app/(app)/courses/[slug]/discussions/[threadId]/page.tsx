@@ -27,10 +27,10 @@ export default async function DiscussionPage({ params }: Props) {
   return (
     <div className="page-container-sm flex flex-col gap-6">
       <Breadcrumb items={[{ label: "Discussions", href: ROUTES.courseDiscussions(slug) }, { label: thread.title }]} />
-      <article className="card-base flex gap-4 p-5">
+      <article className="card-base flex gap-4">
         <VoteButtons initialScore={thread.score} initialVote={thread.my_vote} targetId={thread.id} threadId={thread.id} />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <h1 className="break-words text-xl font-bold">{thread.title}</h1>
+          <h1 className="page-title break-words">{thread.title}</h1>
           <p className="text-sm text-muted-foreground">
             {thread.author_name} · {formatDateTime(thread.created_at)}
             {thread.module_title ? ` · ${thread.module_title}` : ""}

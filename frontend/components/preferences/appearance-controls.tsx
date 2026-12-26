@@ -60,7 +60,7 @@ function AccentSwatch({ active, color, label, onSelect }: AccentSwatchProps) {
   )
 }
 
-const GROUP = "text-xs font-semibold text-muted-foreground"
+const GROUP = "section-label"
 
 export function AppearanceControls({ draft, onChange }: AppearanceControlsProps) {
   const { t } = useI18n()
@@ -136,7 +136,7 @@ export function AppearanceControls({ draft, onChange }: AppearanceControlsProps)
               {UI_ACCENT_OPTIONS.map((o) => (
                 <AccentSwatch
                   active={draft.accent === o.value}
-                  color={o.value === "ink" ? "hsl(var(--foreground))" : o.value === "amber" ? "#b83b0a" : o.value}
+                  color={o.value === "ink" ? "#2b4bab" : o.value === "amber" ? "#b83b0a" : o.value}
                   key={o.value}
                   label={t(o.label)}
                   onSelect={() => onChange({ accent: o.value })}

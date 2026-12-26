@@ -46,7 +46,7 @@ export function PlanPathsLane({ today }: { today: TodayResponse | null }) {
   if (rows.length === 0) {
     return (
       <section aria-label={LEARNING_COPY.fromPaths} className="card-base flex flex-col gap-2 p-4">
-        <h2 className="section-title text-base">{LEARNING_COPY.fromPaths}</h2>
+        <h2 className="section-title">{LEARNING_COPY.fromPaths}</h2>
         <p className="text-sm text-muted-foreground">{LEARNING_COPY.fromPathsEmpty}</p>
       </section>
     );
@@ -54,7 +54,7 @@ export function PlanPathsLane({ today }: { today: TodayResponse | null }) {
 
   return (
     <section aria-label={LEARNING_COPY.fromPaths} className="card-base flex flex-col gap-3 p-4">
-      <h2 className="section-title text-base">{LEARNING_COPY.fromPaths}</h2>
+      <h2 className="section-title">{LEARNING_COPY.fromPaths}</h2>
       <ul className="flex flex-col gap-3">
         {rows.map(({ item, carried, path }) => {
           const key = `${path.path_id}${KEY_SEPARATOR}${item.topic_tag}`;

@@ -65,7 +65,7 @@ export function StepCard({ step, index }: StepCardProps) {
               <StateIcon aria-hidden className="size-2.5" strokeWidth={3} />
             </div>
             <div>
-              <h4 className="text-xs font-bold leading-none text-foreground">{step.title}</h4>
+              <h4>{step.title}</h4>
               <p className="mt-1 text-xs text-muted-foreground">{step.description}</p>
             </div>
           </div>
@@ -105,7 +105,7 @@ export function StepCard({ step, index }: StepCardProps) {
           <div className="space-y-2 pt-0.5">
             <div className="flex-between">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-foreground">Sub-tasks</span>
+                <span className="section-label text-foreground">Sub-tasks</span>
                 <span className="rounded-full border border-border bg-(--t-50) px-1.5 py-0.5 text-xs font-semibold text-(--t-700)">
                   {done}/{total} completed
                 </span>

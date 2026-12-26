@@ -52,7 +52,7 @@ export function AccessSettingsPanel({ initial }: AccessSettingsPanelProps) {
   }
 
   return (
-    <div className="card-base space-y-4 p-5">
+    <div className="card-base space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="font-medium text-foreground">Sign-ups</p>

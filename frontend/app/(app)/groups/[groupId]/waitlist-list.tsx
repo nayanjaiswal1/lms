@@ -13,7 +13,7 @@ interface WaitlistListProps {
 export function WaitlistList({ groupId, capacity, entries }: WaitlistListProps) {
   if (entries.length === 0) return null;
   return (
-    <section aria-labelledby="waitlist-heading" className="card-base flex flex-col gap-3 p-5">
+    <section aria-labelledby="waitlist-heading" className="card-base flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h2 className="section-title" id="waitlist-heading">Waitlist ({entries.length})</h2>
         <p className="text-sm text-muted-foreground">

@@ -13,7 +13,7 @@ export function LabReadinessInline({ sessionId, onReady, onFailed }: LabReadines
   useLabReadiness(sessionId, { onReady, onFailed })
 
   return (
-    <div className="card-base flex flex-col items-center gap-3 p-6 text-center">
+    <div className="card-base flex flex-col items-center gap-3 text-center">
       <Loader2 aria-hidden className="h-8 w-8 animate-spin text-primary" />
       <div className="flex flex-col gap-1">
         <p className="font-semibold text-foreground">Starting your lab environment…</p>

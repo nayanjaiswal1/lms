@@ -21,8 +21,8 @@ export function LabTaskPanel({ tasks, passed, hints }: LabTaskPanelProps) {
   const [hintLevel, setHintLevel] = useState(0);
 
   return (
-    <section aria-label="Tasks" className="card-base flex flex-col gap-3 p-5">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+    <section aria-label="Tasks" className="card-base flex flex-col gap-3">
+      <p className="section-label">
         Tasks · {passed.size}/{tasks.length}
       </p>
       <ul className="flex flex-col gap-3">

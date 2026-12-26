@@ -33,7 +33,7 @@ async function AttemptHistory({ assessmentId }: { assessmentId: string }) {
   const attempts = (await getMyAssessmentAttempts(assessmentId)).items;
   if (attempts.length === 0) return null;
   return (
-    <section aria-labelledby="attempt-history" className="card-base p-5">
+    <section aria-labelledby="attempt-history" className="card-base">
       <h2 className="section-title mb-3" id="attempt-history">Your attempts</h2>
       <ul className="divide-y divide-border">
         {attempts.map((a) => (

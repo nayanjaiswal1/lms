@@ -15,7 +15,7 @@ export default async function ExperimentsPage() {
       <PageHeader description="Each person always sees the same version. Results count people who enrolled in a course after they saw it." title="Experiments" />
       <ul className="list-stack mt-6">
         {experiments.map((e) => (
-          <li className="card-base flex flex-col gap-4 p-5" key={e.key}>
+          <li className="card-base flex flex-col gap-4" key={e.key}>
             <div className="flex-between gap-4">
               <div>
                 <h2 className="subsection-title">{e.name}</h2>

@@ -80,7 +80,7 @@ export function LinksPanel({ workspaceId, item }: LinksPanelProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">Links</h2>
+        <h2 className="subsection-title">Links</h2>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button aria-label="Add link" size="icon" variant="ghost">

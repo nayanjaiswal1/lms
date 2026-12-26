@@ -19,20 +19,20 @@ export default async function SessionBookingSettingsPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold">Session booking</h2>
-        <p className="text-muted-foreground">
+        <h2 className="section-title">Session booking</h2>
+        <p className="text-sm text-muted-foreground">
           Set the org-wide booking policy and manage the credit packs students can buy.
         </p>
       </div>
 
-      <section className="card-base flex flex-col gap-4 p-6">
-        <h3 className="section-title">Policy</h3>
+      <section className="card-base flex flex-col gap-4">
+        <h3 className="subsection-title">Policy</h3>
         <BookingPolicyForm config={config} />
       </section>
 
-      <section className="card-base flex flex-col gap-3 p-6">
+      <section className="card-base flex flex-col gap-3">
         <div>
-          <h3 className="section-title">Grant or revoke credits</h3>
+          <h3 className="subsection-title">Grant or revoke credits</h3>
           <p className="text-sm text-muted-foreground">
             Adjust a specific student&apos;s session credit balance directly — for support cases or manual
             corrections.
@@ -44,7 +44,7 @@ export default async function SessionBookingSettingsPage() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h3 className="section-title">Credit packs</h3>
+        <h3 className="subsection-title">Credit packs</h3>
         <CreditPackManager packs={packs} />
       </section>
     </div>

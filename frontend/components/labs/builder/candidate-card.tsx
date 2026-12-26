@@ -34,7 +34,7 @@ export function CandidateCard({ recipe, candidate: c, replaces, faults }: Candid
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold">{c.block.title}</h3>
+          <h3 className="subsection-title">{c.block.title}</h3>
           <p className="truncate font-mono text-xs text-muted-foreground">
             {c.block.block_key}@{c.manifest?.version ?? c.block.latest_version}
           </p>

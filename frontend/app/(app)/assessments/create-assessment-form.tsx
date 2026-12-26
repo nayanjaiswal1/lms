@@ -88,7 +88,7 @@ export function CreateAssessmentForm() {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
-        <section className="card-base p-6">
+        <section className="card-base">
           <SectionHeader
             description="Who it's for and how strict it needs to be."
             icon={Gauge}
@@ -155,7 +155,7 @@ export function CreateAssessmentForm() {
         </section>
 
         <div className="columns-1 gap-6 lg:columns-2">
-          <section className="card-base mb-6 break-inside-avoid p-6">
+          <section className="card-base mb-6 break-inside-avoid">
             <SectionHeader
               description="What the test is called and where it's used."
               icon={FileText}
@@ -181,7 +181,7 @@ export function CreateAssessmentForm() {
             </div>
           </section>
 
-          <section className="card-base mb-6 break-inside-avoid p-6">
+          <section className="card-base mb-6 break-inside-avoid">
             <SectionHeader
               description="How long students have and what it takes to pass."
               icon={Timer}
@@ -194,7 +194,7 @@ export function CreateAssessmentForm() {
             </div>
           </section>
 
-          <section className="card-base mb-6 break-inside-avoid p-6">
+          <section className="card-base mb-6 break-inside-avoid">
             <SectionHeader
               description="Question order and what students see during and after the attempt."
               icon={SlidersHorizontal}
@@ -209,7 +209,7 @@ export function CreateAssessmentForm() {
           </section>
 
           {isProctored && (
-          <section className="card-base mb-6 break-inside-avoid p-6">
+          <section className="card-base mb-6 break-inside-avoid">
             <SectionHeader
               description="Lock down the test environment and react to suspicious activity."
               icon={ShieldAlert}

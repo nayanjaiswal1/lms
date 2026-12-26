@@ -28,7 +28,7 @@ export function TaskDetailPanel({ task, changeLog, activeTab, className }: TaskD
         <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <span className="size-3 rounded-full bg-(--t-dot)" data-tone={task.dot} />
-            <h2 className="text-base font-bold text-foreground">{task.title}</h2>
+            <h2 className="section-title">{task.title}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-0.5 rounded-full border border-border bg-(--t-50) px-2 py-0.5 text-xs font-medium text-(--t-700)" data-tone="purple">

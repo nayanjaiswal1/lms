@@ -12,8 +12,8 @@ export function OrgPlans({ offers }: { offers: PlanOffer[] }) {
       {hasBothIntervals(offers) && <PlanIntervalToggle saving={bestYearlySaving(offers)} />}
       <div className="grid-responsive">
         {tiers.map(([id, name]) => (
-          <article className="card-base flex flex-col gap-4 p-6" key={id}>
-            <h3 className="text-lg font-semibold">{name}</h3>
+          <article className="card-base flex flex-col gap-4" key={id}>
+            <h3 className="subsection-title">{name}</h3>
             <PlanPrice offers={offersOf(offers, id)} />
             <SubscribeButton account="org" offers={offersOf(offers, id)} />
           </article>

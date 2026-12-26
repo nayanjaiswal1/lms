@@ -8,9 +8,9 @@ interface InsightsPanelProps {
 
 export function InsightsPanel({ title, caption, children }: InsightsPanelProps) {
   return (
-    <section className="card-base flex flex-col gap-4 p-5">
+    <section className="card-base flex flex-col gap-4">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <h3 className="subsection-title">{title}</h3>
         <p className="text-xs text-muted-foreground">{caption}</p>
       </div>
       {children}

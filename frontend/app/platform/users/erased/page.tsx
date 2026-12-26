@@ -27,7 +27,7 @@ export default async function ErasedAccountsPage({ searchParams }: { searchParam
           Back to users
         </Link>
       </PageHeader>
-      <section className="card-base mt-6 p-5">
+      <section className="card-base mt-6">
         {page.items.length === 0 ? (
           <p className="empty-state">No accounts have been erased.</p>
         ) : (

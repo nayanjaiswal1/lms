@@ -16,7 +16,7 @@ export function SessionFeedbackList({ feedback, terms }: SessionFeedbackListProp
       <h2 className="section-title">Feedback</h2>
       <div className="flex flex-col gap-3">
         {feedback.map((entry) => (
-          <div className="rounded-lg border border-border bg-card p-4" key={entry.id}>
+          <div className="card-base p-4" key={entry.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium text-foreground">

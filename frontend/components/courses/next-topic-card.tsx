@@ -62,7 +62,7 @@ export function NextTopicCard({ initialTopic }: NextTopicCardProps) {
       <div aria-busy={pending} className="flex min-w-0 flex-col gap-1.5">
         <div className="flex items-center gap-1.5">
           <Compass aria-hidden className="h-4 w-4 text-primary" />
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="section-label">
             {t(REASON_LABEL[topic.reason])}
           </span>
         </div>

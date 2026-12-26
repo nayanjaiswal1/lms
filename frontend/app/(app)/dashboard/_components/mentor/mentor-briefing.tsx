@@ -117,7 +117,7 @@ export async function MentorBriefing({ scope }: { scope: MentorScope }) {
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-1">
           <p className="text-sm text-muted-foreground">{today}</p>
-          <h2 className="text-lg font-semibold text-balance" id="mentor-briefing">{summary(counters)}</h2>
+          <h2 className="section-title text-balance" id="mentor-briefing">{summary(counters)}</h2>
         </div>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {counters.map(({ key, label, value, icon: Icon, anchor }) => (

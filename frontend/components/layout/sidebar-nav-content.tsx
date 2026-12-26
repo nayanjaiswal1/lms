@@ -29,7 +29,7 @@ export function SidebarNavContent({ onNavigate, collapsed = false, user, drawer 
       {visibleGroups.map((group, i) => (
         <div className="flex flex-col gap-1" key={group.label ?? `group-${i}`}>
           {group.label && !collapsed && (
-            <p className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">
+            <p className="px-3 section-label mb-1">
               {text(group.label)}
             </p>
           )}

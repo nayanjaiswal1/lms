@@ -15,7 +15,7 @@ export function DashboardHeader({ title, subtitle, initial }: DashboardHeaderPro
           {initial}
         </div>
         <div className="leading-tight">
-          <h1 className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-foreground">
+          <h1 className="flex items-center gap-1.5 subsection-title">
             <span>Auto Expand</span>
             <span className="rounded border border-(--ae-brand-200) bg-(--ae-brand-soft) px-1.5 py-0.5 text-xs font-semibold text-primary">Board</span>
           </h1>

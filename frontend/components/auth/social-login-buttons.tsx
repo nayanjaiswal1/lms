@@ -63,96 +63,60 @@ function GoogleIcon() {
   );
 }
 
+const PROVIDERS = [
+  { id: "google", name: "Google", Icon: GoogleIcon, enabled: process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED === "true" },
+  { id: "github", name: "GitHub", Icon: GithubIcon, enabled: process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED === "true" },
+  { id: "linkedin", name: "LinkedIn", Icon: LinkedInIcon, enabled: process.env.NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED === "true" },
+].filter((provider) => provider.enabled);
+
+export const HAS_SOCIAL_LOGIN = PROVIDERS.length > 0;
+
 export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSelect }: SocialLoginButtonsProps) {
-  const { t } = useI18n();
+  const { t, intlLocale } = useI18n();
+  if (!HAS_SOCIAL_LOGIN) return null;
+
   const query = new URLSearchParams();
   if (ageDeclared) query.set("age_declared", "1");
   if (adding) query.set(ADD_ACCOUNT_PARAM, "1");
   const ageQuery = query.size > 0 ? `?${query}` : "";
-  const locked = disabled || ageDeclared === false;
-  const googleDisabled = locked || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
-  const githubDisabled = locked || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";
-  const linkedinEnabled = process.env.NEXT_PUBLIC_LINKEDIN_OAUTH_ENABLED === "true";
-  const unconfigured = [
-    process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true" && "Google",
-    process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true" && "GitHub",
-  ].filter(Boolean);
+  const locked = Boolean(disabled) || ageDeclared === false;
   const hint =
     ageDeclared === false
-      ? linkedinEnabled
-        ? t("Tick the age confirmation above to sign up with Google, GitHub or LinkedIn.")
-        : t("Tick the age confirmation above to sign up with Google or GitHub.")
-      : unconfigured.length > 0
-        ? unconfigured.length > 1
-          ? t("{first} and {second} sign-in isn't available yet. Use your email instead.", { first: String(unconfigured[0]), second: String(unconfigured[1]) })
-          : t("{name} sign-in isn't available yet. Use your email instead.", { name: String(unconfigured[0]) })
-        : null;
+      ? t("Tick the age confirmation above to sign up with {providers}.", {
+          providers: new Intl.ListFormat(intlLocale, { type: "disjunction" }).format(PROVIDERS.map(({ name }) => name)),
+        })
+      : null;
 
-  function handleClick(providerDisabled: boolean) {
-    return (e: MouseEvent) => {
-      if (providerDisabled) {
-        e.preventDefault();
-        return;
-      }
-      onProviderSelect?.();
-    };
+  function handleClick(e: MouseEvent) {
+    if (locked) {
+      e.preventDefault();
+      return;
+    }
+    onProviderSelect?.();
   }
 
   return (
     <div className="form-stack">
-      <div className="grid grid-cols-2 gap-3">
-        <Button
-          asChild
-          className={cn("gap-2", googleDisabled && "pointer-events-none opacity-50")}
-          variant="outline"
-        >
-          <a
-            aria-describedby={hint ? "social-login-hint" : undefined}
-            aria-disabled={googleDisabled}
-            href={`/api/auth/google${ageQuery}`}
-            tabIndex={googleDisabled ? -1 : undefined}
-            onClick={handleClick(googleDisabled)}
-          >
-            <GoogleIcon />
-            Google
-          </a>
-        </Button>
-
-        <Button
-          asChild
-          className={cn("gap-2", githubDisabled && "pointer-events-none opacity-50")}
-          variant="outline"
-        >
-          <a
-            aria-describedby={hint ? "social-login-hint" : undefined}
-            aria-disabled={githubDisabled}
-            href={`/api/auth/github${ageQuery}`}
-            tabIndex={githubDisabled ? -1 : undefined}
-            onClick={handleClick(githubDisabled)}
-          >
-            <GithubIcon />
-            GitHub
-          </a>
-        </Button>
-
-        {linkedinEnabled && (
+      <div className="flex flex-wrap gap-3">
+        {PROVIDERS.map(({ id, name, Icon }) => (
           <Button
             asChild
-            className={cn("col-span-2 gap-2", locked && "pointer-events-none opacity-50")}
+            className={cn("min-w-32 flex-1 gap-2", locked && "pointer-events-none opacity-50")}
+            key={id}
             variant="outline"
           >
             <a
               aria-describedby={hint ? "social-login-hint" : undefined}
               aria-disabled={locked}
-              href={`/api/auth/linkedin${ageQuery}`}
+              href={`/api/auth/${id}${ageQuery}`}
               tabIndex={locked ? -1 : undefined}
-              onClick={handleClick(Boolean(locked))}
+              onClick={handleClick}
             >
-              <LinkedInIcon />
-              LinkedIn
+              <Icon />
+              {name}
             </a>
           </Button>
-        )}
+        ))}
       </div>
       {hint && (
         <p className="text-xs text-muted-foreground" id="social-login-hint">

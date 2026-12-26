@@ -104,7 +104,7 @@ export default async function OrgSetupPage({ searchParams }: OrgSetupPageProps) 
     return (
       // eslint-disable-next-line no-restricted-syntax -- standalone onboarding flow outside the (app) shell, no .app-content ancestor to supply vertical padding
       <main className="page-container-sm py-12">
-        <div className="card-base mx-auto flex max-w-2xl flex-col items-start gap-3 p-6">
+        <div className="card-base mx-auto flex max-w-2xl flex-col items-start gap-3">
           <CheckCircle2 aria-hidden className="h-6 w-6 text-success" />
           <h1 className="page-title">{state.org.name} is already set up</h1>
           <p className="text-muted-foreground">
@@ -139,7 +139,7 @@ export default async function OrgSetupPage({ searchParams }: OrgSetupPageProps) 
 
         <SetupProgress currentStep={currentStep} />
 
-        <div className="card-base mt-8 p-6">
+        <div className="card-base mt-8">
           {currentStep === 1 && (
             <Step1Identity org={state.org} orgId={orgId} />
           )}

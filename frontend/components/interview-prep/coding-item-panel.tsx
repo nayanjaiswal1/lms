@@ -42,14 +42,14 @@ export function CodingItemPanel({ planId, roundId, item, itemIndex, isLast }: Co
   return (
     <div className="flex min-h-[520px] flex-col overflow-hidden rounded-lg border border-border lg:min-h-[640px] lg:flex-row">
       <div className="flex flex-col gap-5 overflow-y-auto border-b border-border p-5 lg:w-[42%] lg:border-b-0 lg:border-e">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="section-label">
           Problem {itemIndex + 1} · {item.skill}
         </p>
         <p className="whitespace-pre-wrap text-sm leading-relaxed">{item.prompt}</p>
 
         {visibleCases.length > 0 && (
           <div className="flex flex-col gap-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Examples</p>
+            <p className="section-label">Examples</p>
             {visibleCases.map((c, i) => (
               <div className="flex flex-col gap-2" key={i}>
                 <p className="text-xs font-medium text-muted-foreground">Example {i + 1}</p>

@@ -12,7 +12,7 @@
   background: hsl(var(--terminal-bg));
   color: hsl(var(--terminal-muted-foreground));
   font-family: var(--font-jetbrains-mono, "Courier New", monospace);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.6;
   min-width: 48px;
   overflow: hidden;
@@ -31,7 +31,7 @@
   color: hsl(var(--terminal-foreground));
   flex: 1;
   font-family: var(--font-jetbrains-mono, "Courier New", monospace);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.6;
   outline: none;
   overflow: auto;

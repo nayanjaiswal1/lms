@@ -22,7 +22,7 @@ export function MentorGroupList({ groups }: { groups: Group[] }) {
     <ol aria-label="Groups" className="flex flex-col gap-3">
       {groups.map((group) => (
         <LastOpenedItem as="li" id={group.id} key={group.id} scope={LAST_OPENED_SCOPE.GROUPS}>
-          <Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.group(group.id)}>
+          <Link className="card-interactive flex items-center gap-4" href={ROUTES.group(group.id)}>
             <GroupAvatar groupId={group.id} imageUrl={group.image_url} name={group.name} />
             <div className="flex flex-1 flex-col gap-1">
               <div className="flex items-center gap-2">

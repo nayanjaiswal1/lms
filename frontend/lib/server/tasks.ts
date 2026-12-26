@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { apiGet, apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
@@ -42,6 +43,7 @@ export async function getDayPlanAction(date: string, tzOffsetMin = 0): Promise<A
     const plan = await apiGet<DayPlan>(`/api/tasks/plan/day?date=${date}&tz=${tzOffsetMin}`);
     return { ok: true, data: plan };
   } catch (err) {
+    unstable_rethrow(err);
     return { error: err instanceof Error ? err.message : "Could not load the day plan." };
   }
 }
@@ -120,6 +122,7 @@ export async function getBoardAction(): Promise<ActionResult<{ tasks: BoardTask[
     const board = await apiGet<{ tasks: BoardTask[] }>("/api/tasks/board");
     return { ok: true, data: board };
   } catch (err) {
+    unstable_rethrow(err);
     return { error: err instanceof Error ? err.message : "Could not load the board." };
   }
 }

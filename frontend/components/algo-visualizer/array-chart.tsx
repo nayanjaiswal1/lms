@@ -165,7 +165,7 @@ export function ArraySection({
               <p className="truncate font-mono text-xs font-semibold text-foreground">
                 {String(v)}
               </p>
-              <p className="text-[10px] leading-none text-muted-foreground">
+              <p className="text-xs leading-none text-muted-foreground">
                 {i}
               </p>
             </div>

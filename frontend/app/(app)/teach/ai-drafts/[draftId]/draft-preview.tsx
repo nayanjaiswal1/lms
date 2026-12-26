@@ -14,8 +14,8 @@ function Questions({ content }: { content: QuestionsContent }) {
   return (
     <ol className="flex flex-col gap-4">
       {content.questions.map((q, i) => (
-        <li className="card-base flex flex-col gap-3 p-5" key={i}>
-          <h2 className="font-medium">{i + 1}. {q.title}</h2>
+        <li className="card-base flex flex-col gap-3" key={i}>
+          <h2 className="section-title">{i + 1}. {q.title}</h2>
           <p className="whitespace-pre-wrap text-sm">{q.prompt}</p>
           <ul className="flex flex-col gap-1 text-sm">
             {q.options.map((o) => (
@@ -34,7 +34,7 @@ function Questions({ content }: { content: QuestionsContent }) {
 
 function Coding({ content }: { content: CodingContent }) {
   return (
-    <article className="card-base flex flex-col gap-4 p-5">
+    <article className="card-base flex flex-col gap-4">
       <h2 className="subsection-title">{content.title}</h2>
       <p className="whitespace-pre-wrap text-sm">{content.prompt}</p>
       <Code label="Starter code">{content.starter_code}</Code>
@@ -60,8 +60,8 @@ function Outline({ content }: { content: OutlineContent }) {
         <p className="text-sm text-muted-foreground">{content.description}</p>
       </header>
       {content.sections.map((s) => (
-        <section className="card-base flex flex-col gap-3 p-5" key={s.title}>
-          <h3 className="font-medium">{s.title}</h3>
+        <section className="card-base flex flex-col gap-3" key={s.title}>
+          <h3 className="subsection-title">{s.title}</h3>
           <ul className="flex flex-col gap-2 text-sm">
             {s.lessons.map((l, i) => (
               <li key={i}>
@@ -82,8 +82,8 @@ function Lab({ content }: { content: LabContent }) {
       <h2 className="subsection-title">{content.title}</h2>
       <Code label="Setup script">{content.setup_script}</Code>
       {content.tasks.map((t) => (
-        <section className="card-base flex flex-col gap-3 p-5" key={t.key}>
-          <h3 className="font-medium">{t.title} <span className="text-muted-foreground">· {t.points} points</span></h3>
+        <section className="card-base flex flex-col gap-3" key={t.key}>
+          <h3 className="subsection-title">{t.title} <span className="text-muted-foreground">· {t.points} points</span></h3>
           <p className="whitespace-pre-wrap text-sm">{t.description}</p>
           <Code label="Check script">{t.verification_script}</Code>
           <Code label="Solution">{t.solution_script}</Code>

@@ -32,7 +32,7 @@ export function SubmissionPanel({ groupId, homework, submission }: SubmissionPan
   });
 
   return (
-    <section className="card-base flex flex-col gap-4 p-5">
+    <section className="card-base flex flex-col gap-4">
       <h3 className="subsection-title">Your work</h3>
       {submission && (
         <p className="text-sm text-muted-foreground">

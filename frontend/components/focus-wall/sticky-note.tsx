@@ -132,7 +132,7 @@ export function StickyNote({ note, zoom, onMove, onDelete, onSaveDraft }: Sticky
         style={{ transform: `rotate(${iconRotation}deg)` }}
       />
 
-      <span className={cn("mb-2 block text-xs font-bold uppercase", styles.categoryLabel)}>{note.category}</span>
+      <span className={cn("mb-2 block section-label", styles.categoryLabel)}>{note.category}</span>
 
       {isDraft ? (
         <Textarea

@@ -60,7 +60,7 @@ function SourceSection({ section }: { section: ResultSection }) {
           <Icon aria-hidden className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-semibold" id={headingId}>
+          <h3 className="subsection-title break-words" id={headingId}>
             {href ? <Link className="text-foreground hover:underline" href={href}>{title}</Link> : title}
           </h3>
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -94,7 +94,7 @@ function ResultRow({ result }: { result: AssessmentResult }) {
   return (
     <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0">
-        <h4 className="break-words text-sm font-medium">
+        <h4 className="break-words">
           {latest ? (
             <Link className="text-foreground hover:underline" href={ROUTES.assessmentResult(latest.id)}>{result.title}</Link>
           ) : (

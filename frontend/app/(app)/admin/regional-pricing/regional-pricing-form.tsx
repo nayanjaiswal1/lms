@@ -70,7 +70,7 @@ export function RegionalPricingForm({ settings }: RegionalPricingFormProps) {
 
   return (
     <Form {...form}>
-      <form className="card-base form-stack p-5" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="card-base form-stack" onSubmit={form.handleSubmit(onSubmit)}>
         <FormSwitchField
           control={form.control}
           description="Learners see a lower price based on where they are. Discounts never stack with coupons: the larger one applies."

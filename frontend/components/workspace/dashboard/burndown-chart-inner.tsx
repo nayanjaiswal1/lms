@@ -24,7 +24,7 @@ export default function BurndownChartInner({ burndown }: { burndown: DayPoint[] 
     <ResponsiveContainer height={240} width="100%">
       <LineChart data={burndown} margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
         <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
-        <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 11 }} />
+        <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 12 }} />
         <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 12 }} />
         <Tooltip content={<ChartTooltip />} cursor={{ stroke: "hsl(var(--border))" }} />
         <Line dataKey="open" dot={false} name="Open" stroke="hsl(var(--primary))" strokeWidth={2} type="monotone" />

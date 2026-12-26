@@ -56,7 +56,7 @@ export default async function PlatformPurchasePage({ params }: { params: Promise
         </Link>
       </PageHeader>
 
-      <section className="card-base mt-6 p-5">
+      <section className="card-base mt-6">
         <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
           {facts.map(([k, v]) => (
             <div className="min-w-0" key={k}>

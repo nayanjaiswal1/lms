@@ -259,6 +259,10 @@ One top-bar dropdown: pill trigger plus its sectioned menu.
 
 ## top-nav-finder.tsx
 
+### First-visit tip (`showTip`)
+
+Desktop only (`lg:flex`): it teaches the Ctrl K shortcut, and on a phone it covered the page title.
+
 ### `sections: NavGroup[];`
 
 Listed while the box is empty: the browsable menu.

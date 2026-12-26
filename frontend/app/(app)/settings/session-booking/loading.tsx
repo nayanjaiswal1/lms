@@ -8,7 +8,7 @@ export default function Loading() {
         <Skeleton className="h-4 w-full max-w-md" />
       </div>
 
-      <div className="card-base flex flex-col gap-4 p-6">
+      <div className="card-base flex flex-col gap-4">
         <Skeleton className="h-6 w-24" />
         <Skeleton className="h-16 w-full rounded-md" />
         <Skeleton className="h-16 w-full rounded-md" />
@@ -19,7 +19,7 @@ export default function Loading() {
         </div>
       </div>
 
-      <div className="card-base flex flex-col gap-3 p-6">
+      <div className="card-base flex flex-col gap-3">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-9 w-48" />
       </div>

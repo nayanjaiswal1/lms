@@ -22,9 +22,9 @@ export async function BadgesPanel({ achievements }: Props) {
   const lockedSlots = Math.max(0, GALLERY_SIZE - earned.length)
 
   return (
-    <section aria-label={t("Badges")} className="card-base p-6 w-full sm:w-64 shrink-0">
+    <section aria-label={t("Badges")} className="card-base w-full sm:w-64 shrink-0">
       <div className="flex items-baseline justify-between mb-4">
-        <h2 className="text-sm font-semibold text-foreground">{t("Badges")}</h2>
+        <h2 className="subsection-title">{t("Badges")}</h2>
         <span className="text-lg font-bold text-foreground tabular-nums">{earned.length}</span>
       </div>
 

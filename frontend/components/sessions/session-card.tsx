@@ -23,7 +23,7 @@ export async function SessionCard({ session, viewerIsMentor }: SessionCardProps)
   return (
     <div className="card-interactive relative flex items-center gap-4 p-4">
       <div aria-hidden className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-muted">
-        <span className="text-xs font-medium uppercase text-primary">{tile.month}</span>
+        <span className="section-label text-primary">{tile.month}</span>
         <span className="text-2xl font-semibold leading-none text-foreground">{tile.day}</span>
         <span className="text-xs text-muted-foreground">{tile.weekday}</span>
       </div>

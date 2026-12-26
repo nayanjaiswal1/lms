@@ -60,7 +60,7 @@ export async function PublicOverview({ course, currency, faqs, guest = false, wi
               {groupSections(sections).map(({ section, isGroupStart }) => (
                 <Fragment key={section.id}>
                   {isGroupStart && (
-                    <p className="px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{section.group_title}</p>
+                    <p className="px-6 py-3 section-label">{section.group_title}</p>
                   )}
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 transition-colors duration-fast hover:bg-muted">

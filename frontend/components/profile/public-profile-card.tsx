@@ -70,7 +70,7 @@ export function PublicProfileCard({ profile }: Props) {
       : `/u/${profile_slug}`
 
   return (
-    <article aria-label={`${name}'s public profile`} className="card-base p-6 space-y-6">
+    <article aria-label={`${name}'s public profile`} className="card-base space-y-6">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-5">
         <ProfileAvatar avatarUrl={avatar_url} editable={false} name={name} size="lg" />
 
@@ -100,7 +100,7 @@ export function PublicProfileCard({ profile }: Props) {
 
       {skills && skills.length > 0 && (
         <section aria-label="Skills">
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+          <h2 className="section-label mb-3">
             Skills
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export function PublicProfileCard({ profile }: Props) {
 
       {stats && (
         <section aria-label="Key stats">
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+          <h2 className="section-label mb-3">
             Stats
           </h2>
           <div className="grid grid-cols-2 gap-3">
@@ -143,7 +143,7 @@ export function PublicProfileCard({ profile }: Props) {
 
       {certificates && certificates.length > 0 && (
         <section aria-label="Certificates">
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+          <h2 className="section-label mb-3">
             Certificates
           </h2>
           <div className="flex flex-col gap-2">
@@ -169,7 +169,7 @@ export function PublicProfileCard({ profile }: Props) {
       {social_links &&
         (social_links.linkedin || social_links.github || social_links.portfolio) && (
           <section aria-label="Social links">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            <h2 className="section-label mb-3">
               Links
             </h2>
             <div className="flex flex-wrap gap-3">
@@ -214,7 +214,7 @@ export function PublicProfileCard({ profile }: Props) {
         )}
 
       <section aria-label="Share profile">
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+        <h2 className="section-label mb-3">
           Share this profile
         </h2>
         <CopyButton url={profileUrl} />

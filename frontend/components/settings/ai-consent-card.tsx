@@ -28,9 +28,9 @@ export function AiConsentCard({ initialConsent }: AiConsentCardProps) {
   }
 
   return (
-    <section aria-labelledby="ai-consent-heading" className="card-base p-6 space-y-4">
+    <section aria-labelledby="ai-consent-heading" className="card-base space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="ai-consent-heading">
+        <h2 className="section-title" id="ai-consent-heading">
           {t("AI processing")}
         </h2>
         <p className="text-sm text-muted-foreground">

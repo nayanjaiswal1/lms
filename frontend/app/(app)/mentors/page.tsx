@@ -66,7 +66,7 @@ function MentorTicketCard({
         <ProfileAvatar avatarUrl={mentor?.avatar_url ?? null} name={mentor?.name ?? "Mentor"} size="sm" />
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-semibold text-foreground">
+            <h3 className="subsection-title truncate">
               {assignedTo ? (mentor?.name ?? "Your mentor") : "Matching in progress"}
             </h3>
             <Badge variant={TICKET_STATUS_VARIANT[ticket.status] ?? "outline"}>{ticket.status}</Badge>
@@ -104,7 +104,7 @@ function GroupMentorCard({
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <ProfileAvatar avatarUrl={mentor?.avatar_url ?? null} name={mentor?.name ?? "Mentor"} size="sm" />
         <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold text-foreground">{mentor?.name ?? "Group mentor"}</h3>
+          <h3 className="subsection-title truncate">{mentor?.name ?? "Group mentor"}</h3>
           <p className="truncate text-sm text-muted-foreground">Group mentor · {groupName}</p>
         </div>
       </div>

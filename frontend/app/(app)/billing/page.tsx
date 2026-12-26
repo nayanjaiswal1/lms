@@ -110,7 +110,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           <h2 className="section-title mb-4">Locked on your plan</h2>
           <div className="grid-responsive">
             {lockedFeatures.map(([key, info]) => (
-              <div className="card-base flex flex-col gap-2 p-5" key={key}>
+              <div className="card-base flex flex-col gap-2" key={key}>
                 <div className="flex items-center gap-2">
                   <Lock aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <p className="font-medium">{FEATURE_META[key]?.label ?? key}</p>
@@ -129,7 +129,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             {myUsage.usage.map((u) => {
               const pct = u.limit > 0 ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
               return (
-                <div className="card-base flex flex-col gap-3 p-5" key={u.feature_key}>
+                <div className="card-base flex flex-col gap-3" key={u.feature_key}>
                   <div className="flex-between text-sm">
                     <span className="font-medium">
                       {u.feature_key === "lab_hours" ? "Lab hours" : u.feature_key}
@@ -164,9 +164,9 @@ function PlanCard({ tier, current, included, offers, subscribed }: PlanCardProps
   const sold = offers.length > 0;
   const onSale = sold || subscribed || !tier.cta_disabled;
   return (
-    <article className="card-base flex flex-col gap-4 p-6">
+    <article className="card-base flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-lg font-semibold">{tier.name}</h3>
+        <h3 className="subsection-title">{tier.name}</h3>
         {current ? <Badge>Current</Badge> : !onSale && <Badge variant="outline">Not on sale yet</Badge>}
       </div>
       {sold ? (
@@ -179,7 +179,7 @@ function PlanCard({ tier, current, included, offers, subscribed }: PlanCardProps
       )}
       <p className="text-sm text-muted-foreground">{tier.tagline}</p>
 
-      {!current && !onSale && <p className="-mb-2 text-xs uppercase tracking-widest text-muted-foreground">Planned to include</p>}
+      {!current && !onSale && <p className="-mb-2 section-label">Planned to include</p>}
       <ul className="flex flex-col gap-1.5 text-sm">
         {tier.features.map((feature) => (
           <li className="flex items-start gap-2" key={feature}>

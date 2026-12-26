@@ -83,9 +83,9 @@ export function PrivacySettings() {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="export-heading" className="card-base p-6 space-y-4">
+      <section aria-labelledby="export-heading" className="card-base space-y-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground" id="export-heading">
+          <h2 className="section-title" id="export-heading">
             {t("Export your data")}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -98,9 +98,9 @@ export function PrivacySettings() {
         </Button>
       </section>
 
-      <section aria-labelledby="delete-heading" className="card-base p-6 space-y-4 border-destructive/30">
+      <section aria-labelledby="delete-heading" className="card-base space-y-4 border-destructive/30">
         <div>
-          <h2 className="text-lg font-semibold text-foreground" id="delete-heading">
+          <h2 className="section-title" id="delete-heading">
             {t("Delete your account")}
           </h2>
           <p className="text-sm text-muted-foreground">

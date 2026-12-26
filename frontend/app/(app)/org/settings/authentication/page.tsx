@@ -37,7 +37,7 @@ export default async function AuthenticationPage() {
   return (
     <div className="space-y-6">
       <OrgChangeRequests kinds={["auth_config"]} orgId={orgId} />
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Configure how your organization members sign in."
           icon={Shield}
@@ -47,7 +47,7 @@ export default async function AuthenticationPage() {
         <AuthConfigForm config={config} orgId={orgId} />
       </div>
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Connect Okta, Microsoft Entra ID, Google Workspace or any other OpenID Connect or SAML 2.0 provider."
           icon={KeyRound}
@@ -56,7 +56,7 @@ export default async function AuthenticationPage() {
         <SSOForm initial={sso} orgId={orgId} saml={config.sso_provider === "saml"} />
       </div>
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Require MFA, limit how long sessions last and restrict sign-in to your networks. Changes apply immediately and are recorded in the audit log."
           icon={ShieldCheck}
@@ -65,7 +65,7 @@ export default async function AuthenticationPage() {
         <SecurityPolicyForm orgId={orgId} policy={policy} />
       </div>
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Let your identity provider (Okta, Microsoft Entra ID) create, update and suspend members and groups automatically. Deprovisioned members are suspended, never deleted."
           icon={Users}

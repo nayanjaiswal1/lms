@@ -43,13 +43,13 @@ export function ProgressRing({ pct, completed, total }: ProgressRingProps) {
               />
             </g>
             <text
-              className="fill-foreground text-[9px] font-semibold"
+              className="fill-foreground text-xs font-semibold"
               dominantBaseline="central"
               textAnchor="middle"
               x="18"
               y="18"
             >
-              {value}%
+              {value}
             </text>
           </svg>
         </button>

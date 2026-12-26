@@ -26,13 +26,13 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
   const pct = tracked ? percentOf(solvedCount, path.item_count) : 0;
   const summary = path.goal_description ?? path.description;
   const titleLink = (
-    <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
+    <Link className="text-foreground after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
       {path.name}
     </Link>
   );
 
   return (
-    <LastOpenedItem as="li" className="group/card card-interactive relative flex min-w-0 rounded-lg flex-col gap-2 p-4" id={path.id} scope={LAST_OPENED_SCOPE.PATHS}>
+    <LastOpenedItem as="li" className="group/card card-interactive relative flex min-w-0 flex-col gap-2 p-4" id={path.id} scope={LAST_OPENED_SCOPE.PATHS}>
       {menu && <div className="absolute end-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex-center size-14 shrink-0 rounded-lg bg-primary/10">

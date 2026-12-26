@@ -42,7 +42,7 @@ export default async function AuditLogPage({
 
   return (
     <div className="space-y-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <div className="flex-between mb-6">
           <div>
             <h2 className="subsection-title text-foreground">Audit Log</h2>

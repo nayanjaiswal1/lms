@@ -17,7 +17,7 @@ export function OutputPracticeDialog({ courseTitle, courseSlug, questions }: Out
   const [open, setOpen] = useQueryState("practice", parseAsBoolean.withDefault(false));
 
   return (
-    <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
+    <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1">
         <h2 className="section-title">Predict the output</h2>
         <p className="text-sm text-muted-foreground">{questions.length} snippets. Type what each prints, then check them all.</p>

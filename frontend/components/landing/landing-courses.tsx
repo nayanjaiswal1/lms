@@ -61,7 +61,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                       />
                     </span>
                   </div>
-                  <h3 className="mt-4 text-lg font-bold leading-tight tracking-tight">{course.title}</h3>
+                  <h3 className="subsection-title mt-4 text-foreground">{course.title}</h3>
                   {course.description && (
                     <p className="mt-2 line-clamp-3 text-pretty text-sm text-muted-foreground">{course.description}</p>
                   )}

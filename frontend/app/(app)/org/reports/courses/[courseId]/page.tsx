@@ -47,7 +47,7 @@ export default async function CourseFunnelPage({ params }: { params: Promise<{ c
           <p className="text-sm text-muted-foreground">No learners in your organization are enrolled yet.</p>
         </div>
       ) : (
-        <ol className="card-base flex flex-col gap-4 p-5">
+        <ol className="card-base flex flex-col gap-4">
           {stages.map((s) => {
             const pct = funnelPercent(s.count, funnel.enrolled);
             return (

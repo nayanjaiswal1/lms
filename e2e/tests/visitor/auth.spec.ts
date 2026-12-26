@@ -13,11 +13,10 @@ test.describe('V6 sign in', () => {
     expect(page.frames().filter((frame) => isTurnstile(frame.url()) && testKey.test(frame.url()))).toHaveLength(0);
   });
 
-  test('explains a disabled GitHub button', issue(610), async ({ login }) => {
+  test('never shows a GitHub button that cannot be used', issue(610), async ({ login }) => {
     await login.goto();
-    await expect(login.github).toBeVisible();
-    const usable = login.github.and(login.page.locator(':not([aria-disabled="true"]):not([disabled])'));
-    await expect(usable.or(login.socialNotice).first()).toBeVisible();
+    await expect(login.submit).toBeVisible();
+    await expect(login.github.and(login.page.locator('[aria-disabled="true"], [disabled]'))).toHaveCount(0);
   });
 
   test('keeps the email after a wrong password', issue(610), async ({ app, login }) => {
@@ -48,10 +47,10 @@ test.describe('V7 sign up', () => {
     for (const box of await boxes.all()) await expect(box).toHaveAccessibleName(/\S/);
   });
 
-  test('says why the social sign-up buttons are disabled', issue(595), async ({ login }) => {
-    await expect(login.github).toBeVisible();
-    const usable = login.github.and(login.page.locator(':not([aria-disabled="true"]):not([disabled])'));
-    await expect(usable.or(login.socialNotice).first()).toBeVisible();
+  test('says why the social sign-up buttons are disabled', issue(595), async ({ page, login }) => {
+    await expect(page.getByRole('checkbox').first()).toBeVisible();
+    const locked = page.getByRole('link', { name: /^(google|github|linkedin)$/i }).and(page.locator('[aria-disabled="true"]'));
+    if (await locked.count()) await expect(login.socialNotice).toBeVisible();
   });
 
   test('creates an account with email', { tag: '@writes' }, async ({ page }) => {

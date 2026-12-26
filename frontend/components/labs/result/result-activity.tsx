@@ -28,7 +28,7 @@ export function ResultActivity({ summary }: ResultActivityProps) {
         </dl>
         {summary.files_opened.length > 0 && (
           <div className="flex flex-col gap-1">
-            <h3 className="text-xs text-muted-foreground">Files opened</h3>
+            <h3 className="subsection-title">Files opened</h3>
             <ul className="flex flex-wrap gap-1.5">
               {summary.files_opened.map((file) => (
                 <li

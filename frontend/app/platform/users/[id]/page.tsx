@@ -50,7 +50,7 @@ export default async function PlatformUserPage({ params }: { params: Promise<{ i
         </Link>
       </PageHeader>
 
-      <section className="card-base mt-6 grid gap-3 p-5 sm:grid-cols-2">
+      <section className="card-base mt-6 grid gap-3 sm:grid-cols-2">
         <p className="text-sm">
           <span className="text-muted-foreground">Email: </span>
           {user.email_verified ? "verified" : "not verified"}

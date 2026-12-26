@@ -6,14 +6,14 @@ interface EisenhowerMatrixProps {
   selectedTaskId: string;
 }
 
-const AXIS_LABEL = "absolute text-xs font-bold uppercase tracking-wide text-foreground whitespace-nowrap";
+const AXIS_LABEL = "absolute section-label text-foreground whitespace-nowrap";
 
 export function EisenhowerMatrix({ quadrants, selectedTaskId }: EisenhowerMatrixProps) {
   return (
     <section aria-label="Eisenhower matrix" className="order-1 space-y-3 sm:space-y-0 xl:order-none">
       <div className="flex-between px-0.5 sm:hidden">
         <div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Eisenhower Matrix</h2>
+          <h2 className="section-label">Eisenhower Matrix</h2>
           <p className="text-xs text-muted-foreground">Tap any quadrant or task to view details</p>
         </div>
         <span className="rounded-full border border-(--ae-brand-200) bg-(--ae-brand-soft) px-2 py-0.5 text-xs font-semibold text-primary">

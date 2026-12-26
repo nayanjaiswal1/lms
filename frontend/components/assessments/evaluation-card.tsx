@@ -17,7 +17,7 @@ export function EvaluationCard({ evaluation }: EvaluationCardProps) {
 
       {per_question.length > 0 && (
         <div className="flex flex-col gap-4">
-          <h3 className="text-lg font-semibold">Per-question feedback</h3>
+          <h3 className="subsection-title">Per-question feedback</h3>
           {per_question.map((row, i) => (
             <QuestionPanel index={i} key={row.id} row={row} />
           ))}
@@ -32,7 +32,7 @@ function OverallPanel({ row }: { row: EvaluationRow }) {
   const composite = row.composite_score ?? 0;
 
   return (
-    <div className="card-raised flex flex-col gap-5 p-6">
+    <div className="card-raised flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">Overall readiness</p>
@@ -72,9 +72,9 @@ function QuestionPanel({ row, index }: { row: EvaluationRow; index: number }) {
   ];
 
   return (
-    <article className="card-base flex flex-col gap-4 p-5">
+    <article className="card-base flex flex-col gap-4">
       <div className="flex-between gap-3">
-        <h4 className="font-semibold">Question {index + 1}</h4>
+        <h4>Question {index + 1}</h4>
         {row.composite_score !== null && (
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <TrendingUp aria-hidden className="h-4 w-4" />

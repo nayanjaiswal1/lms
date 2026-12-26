@@ -54,7 +54,7 @@ export function CommentsPanel({ workspaceId, subjectType, subjectId, initialPage
 
   return (
     <section aria-label="Comments" className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium text-muted-foreground">
+      <h3 className="subsection-title">
         Comments{comments.length > 0 && ` (${comments.length})`}
       </h3>
 

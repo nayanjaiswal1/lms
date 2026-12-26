@@ -103,7 +103,7 @@ export function EnhancedQuickCreate({ defaultStart, defaultEnd, onCreate, onCanc
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-sm font-semibold">{isTask ? "New task" : "New event"}</h2>
+      <h2 className="subsection-title">{isTask ? "New task" : "New event"}</h2>
       <div className="space-y-2">
         <div className="text-xs font-medium text-muted-foreground">Type</div>
         <SegmentedControl

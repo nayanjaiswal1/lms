@@ -56,7 +56,7 @@ export default async function OrgIntegrationsPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <OrgChangeRequests kinds={["ai_connector_config"]} orgId={orgId} />
-      <div className="card-base p-6">
+      <div className="card-base">
         <h2 className="subsection-title text-foreground mb-4">AI Connector</h2>
         <AIConnectorToggleForm config={aiConnectorConfig} orgId={orgId} />
       </div>

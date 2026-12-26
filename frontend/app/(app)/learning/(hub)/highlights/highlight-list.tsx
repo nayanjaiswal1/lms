@@ -62,7 +62,7 @@ function HighlightCard({ highlight }: { highlight: Highlight }) {
   const sourceLabel = SOURCE_LABEL[highlight.source_type] ?? highlight.source_type
 
   return (
-    <article className="card-base p-5 flex flex-col gap-4">
+    <article className="card-base flex flex-col gap-4">
       <ContextBlock highlight={highlight} />
 
       {highlight.note && (

@@ -26,7 +26,7 @@ export function CourseRevenueSharesForm({ courseId, initial, people }: CourseRev
       else toast.success("Revenue split saved");
     });
   return (
-    <section className="card-base mt-6 flex flex-col gap-4 p-6">
+    <section className="card-base mt-6 flex flex-col gap-4">
       <div>
         <h2 className="subsection-title">Revenue split</h2>
         <p className="text-sm text-muted-foreground">Who gets a part of each sale. When it is empty, the course author gets the share from your organization settings.</p>

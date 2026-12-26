@@ -60,7 +60,7 @@ export function ReleaseNotesButton({ workspaceId, releaseId }: ReleaseNotesButto
                 {notes.items.map((it) => (
                   <div className="flex items-center justify-between border-b border-border py-1.5 text-sm last:border-0" key={it.item.id}>
                     <span className="truncate">
-                      <span className="text-xs uppercase text-muted-foreground">{it.item.type}</span> {it.item.title}
+                      <span className="section-label">{it.item.type}</span> {it.item.title}
                     </span>
                     {it.doc_version !== null && <span className="text-xs text-muted-foreground">doc v{it.doc_version}</span>}
                   </div>

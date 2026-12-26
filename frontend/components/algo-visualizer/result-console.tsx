@@ -125,7 +125,7 @@ export function ResultConsole({
         </dl>
         {sample && (
           <>
-            <span className="shrink-0 rounded-pill border border-terminal-border bg-terminal-chrome px-2 py-0.5 font-semibold uppercase tracking-wide text-terminal-foreground">
+            <span className="shrink-0 rounded-pill border border-terminal-border bg-terminal-chrome px-2 py-0.5 font-semibold uppercase tracking-wider text-terminal-foreground">
               {sample.tag}
             </span>
             <p

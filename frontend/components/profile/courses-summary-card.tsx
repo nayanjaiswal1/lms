@@ -8,8 +8,8 @@ interface Props {
 export async function CoursesSummaryCard({ stats }: Props) {
   const { t } = await getI18n()
   return (
-    <section aria-label={t("Courses completed")} className="card-base p-6 flex-1">
-      <h2 className="text-sm font-semibold text-foreground mb-2">{t("Courses")}</h2>
+    <section aria-label={t("Courses completed")} className="card-base flex-1">
+      <h2 className="subsection-title mb-2">{t("Courses")}</h2>
       <p className="text-2xl font-bold text-foreground tabular-nums">
         {stats?.courses_completed ?? 0}
       </p>

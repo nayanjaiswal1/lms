@@ -41,7 +41,7 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
             <p className="divider-label -mb-1 mt-2 text-sm font-semibold text-muted-foreground">{group.eyebrow}</p>
           )}
           <AccordionItem
-            className="card-base scroll-mt-24 overflow-hidden rounded-lg border-b-0 p-0"
+            className="card-base scroll-mt-24 overflow-hidden border-b-0 p-0"
             id={groupAnchorId(i)}
             value={group.label}
           >

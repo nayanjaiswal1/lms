@@ -66,7 +66,7 @@ export async function StudentAssessmentsView({ children }: { children?: ReactNod
                   </Button>
                 )}
               </div>
-              <dl className="mt-4 grid grid-cols-2 gap-y-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-4">
+              <dl className="card-base mt-4 grid grid-cols-2 gap-y-4 sm:grid-cols-4">
                 <Figure label="Attempts marked" value={String(analytics.completed)} />
                 <Figure label="Attempts passed" value={String(analytics.passed)} />
                 <Figure label="Average score" value={`${Math.round(analytics.avg_percentage)}%`} />

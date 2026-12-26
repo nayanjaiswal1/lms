@@ -9,7 +9,7 @@ interface StatTileProps {
 
 export function StatTile({ icon: Icon, label, value, highlight }: StatTileProps) {
   return (
-    <div className="card-base flex flex-col gap-1 p-5">
+    <div className="card-base flex flex-col gap-1">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Icon aria-hidden className="h-4 w-4" />
         {label}

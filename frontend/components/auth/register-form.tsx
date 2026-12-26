@@ -10,7 +10,7 @@ import { Loader2 } from "lucide-react";
 
 import { registerAction, type RegisterState } from "@/app/register/actions";
 import { AuthFormError } from "@/components/auth/auth-form-error";
-import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
+import { HAS_SOCIAL_LOGIN, SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import {
   TurnstileWidget,
   takeCaptchaToken,
@@ -71,7 +71,7 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
           serverError={state.fieldErrors?.ageDeclared && text(state.fieldErrors?.ageDeclared)}
         />
         <SocialLoginButtons ageDeclared={ageDeclared} disabled={isPending} />
-        <div className="divider-label">{t("or sign up with email")}</div>
+        {HAS_SOCIAL_LOGIN && <div className="divider-label">{t("or sign up with email")}</div>}
 
         <form noValidate className="form-stack" onSubmit={onSubmit}>
           <AuthFormError message={state.error} />
@@ -125,7 +125,7 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
             control={form.control}
             disabled={isPending}
             label={
-              <>
+              <span className="leading-normal">
                 {rich("I agree to the {terms} and {privacy}.", {
                   terms: (
                     <Link className="font-medium" href={ROUTES.LEGAL_TERMS} key="terms" target="_blank">
@@ -138,7 +138,7 @@ export function RegisterForm({ captchaSiteKey }: { captchaSiteKey: string }) {
                     </Link>
                   ),
                 })}
-              </>
+              </span>
             }
             name="acceptTerms"
             serverError={state.fieldErrors?.acceptTerms && text(state.fieldErrors?.acceptTerms)}

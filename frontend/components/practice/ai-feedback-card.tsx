@@ -21,7 +21,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
 
       {feedback.strengths.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+          <h4 className="flex items-center gap-1.5">
             <CheckCircle2 aria-hidden className="h-4 w-4 text-primary" />
             Strengths
           </h4>
@@ -35,7 +35,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
 
       {feedback.gaps.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+          <h4 className="flex items-center gap-1.5">
             <AlertCircle aria-hidden className="h-4 w-4 text-muted-foreground" />
             Areas to improve
           </h4>
@@ -49,7 +49,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
 
       {feedback.suggested_answer && (
         <section className="flex flex-col gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+          <h4 className="flex items-center gap-1.5">
             <Lightbulb aria-hidden className="h-4 w-4 text-ai" />
             Suggested answer
           </h4>
@@ -59,7 +59,7 @@ export function AIFeedbackCard({ feedback }: AIFeedbackCardProps) {
 
       {feedback.follow_up_resources.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+          <h4 className="flex items-center gap-1.5">
             <BookOpen aria-hidden className="h-4 w-4 text-muted-foreground" />
             Further reading
           </h4>

@@ -20,7 +20,7 @@ export function MeetingProvidersCard({ providers, result }: MeetingProvidersCard
   const usesManualLinks = providers?.every((p) => !p.is_default);
 
   return (
-    <section aria-labelledby="meeting-providers-heading" className="card-base space-y-4 p-6">
+    <section aria-labelledby="meeting-providers-heading" className="card-base space-y-4">
       <div>
         <h2 className="subsection-title text-foreground" id="meeting-providers-heading">Meeting links</h2>
         <p className="mt-1 text-sm text-muted-foreground">

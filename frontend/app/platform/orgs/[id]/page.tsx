@@ -54,7 +54,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
       </PageHeader>
 
       {blocked && (
-        <section className="card-base mt-6 border-destructive/40 p-5">
+        <section className="card-base mt-6 border-destructive/40">
           <p className="text-sm font-medium">
             {pendingDeletion
               ? `Deleted. Restorable until ${org.delete_after ? formatDate(org.delete_after) : "the deadline"}.`
@@ -66,7 +66,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
         </section>
       )}
 
-      <section className="card-base mt-6 grid gap-3 p-5 sm:grid-cols-2">
+      <section className="card-base mt-6 grid gap-3 sm:grid-cols-2">
         <p className="text-sm"><span className="text-muted-foreground">Plan: </span>{org.tier_name}</p>
         <p className="text-sm"><span className="text-muted-foreground">Created: </span>{when(org.created_at)}</p>
         <p className="min-w-0 break-words text-sm">

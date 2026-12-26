@@ -1513,6 +1513,11 @@ A failure is an empty list: the panel is an extra, never a blocker.
 
 ## tasks.ts
 
+### `getDayPlanAction`, `getBoardAction`
+
+Each is its page's main read, so a redirect from `apiGet` (signed out, or no permission) is rethrown and the
+user lands on the sign-in or "not available" page. Swallowing it showed a `NEXT_REDIRECT` toast.
+
 ### `type PlanTaskStatus = "inbox" | "planned" | "active" | "paused" | "done" | "decayed";`
 
 ─────────────────────────────────────────────

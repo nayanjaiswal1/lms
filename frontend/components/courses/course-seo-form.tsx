@@ -44,7 +44,7 @@ export function CourseSEOForm({ courseId, initial }: { courseId: string; initial
   });
 
   return (
-    <section aria-labelledby="seo-heading" className="card-base mt-8 p-5">
+    <section aria-labelledby="seo-heading" className="card-base mt-8">
       <h2 className="section-title" id="seo-heading">Search engines</h2>
       <p className="mb-4 text-sm text-muted-foreground">How this course shows up in search results and shared links. Leave a field empty to use the course title and description.</p>
       <Form {...form}>

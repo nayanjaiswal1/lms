@@ -30,9 +30,9 @@ export function TutorMemoryCard({ memory }: TutorMemoryCardProps) {
   }
 
   return (
-    <section aria-labelledby="tutor-memory-heading" className="card-base p-6 space-y-4">
+    <section aria-labelledby="tutor-memory-heading" className="card-base space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="tutor-memory-heading">
+        <h2 className="section-title" id="tutor-memory-heading">
           {t("AI tutor memory")}
         </h2>
         <p className="text-sm text-muted-foreground">

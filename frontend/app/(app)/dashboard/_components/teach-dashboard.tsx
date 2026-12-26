@@ -50,7 +50,7 @@ async function CourseSummaries({ mine }: { mine: boolean }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {summaries.courses.map((c) => (
-        <Link className="card-base card-interactive flex min-w-0 flex-col gap-2 p-6" href={ROUTES.courseEditAnalytics(c.slug)} key={c.course_id}>
+        <Link className="card-base card-interactive flex min-w-0 flex-col gap-2" href={ROUTES.courseEditAnalytics(c.slug)} key={c.course_id}>
           <span className="truncate font-medium">{c.title}</span>
           <span className="text-sm text-muted-foreground">
             {c.enrolled} enrolled · {c.completed} completed · {Math.round(c.avg_progress_pct)}% avg progress
@@ -65,7 +65,7 @@ async function TrendCard() {
   const points = await getOrgEnrollmentTrend(TREND_DAYS).catch(() => null);
   if (!points) return null;
   return (
-    <section aria-labelledby="teach-trend" className="card-base p-6">
+    <section aria-labelledby="teach-trend" className="card-base">
       <h2 className="section-title mb-4" id="teach-trend">Enrollments, last {TREND_DAYS} days</h2>
       <EnrollmentTrendChart points={points} />
     </section>

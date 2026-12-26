@@ -15,7 +15,7 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     title: "Product",
     links: [
-      { label: "Log in", href: ROUTES.LOGIN },
+      { label: "Sign in", href: ROUTES.LOGIN },
       { label: "Start free", href: ROUTES.REGISTER },
       { label: "For organizations", href: ROUTES.ORG_LANDING },
     ],
@@ -55,7 +55,7 @@ export async function LandingFooter() {
           <nav aria-label={t("Footer")} className="grid gap-x-6 gap-y-8 md:grid-cols-3">
             {FOOTER_COLUMNS.map(({ title, links }) => (
               <div key={title}>
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground">{text(title)}</h2>
+                <h2 className="section-label">{text(title)}</h2>
                 <ul className="mt-3 flex flex-col">
                   {links.map(({ label, href }) => (
                     <li key={label}>
@@ -74,7 +74,7 @@ export async function LandingFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground">
-          <p className="max-w-3xl">{text(SERVICE_NOTE)}</p>
+          <p className="max-w-3xl text-muted-foreground">{text(SERVICE_NOTE)}</p>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p>© MindForge</p>
             <LanguageSelect />

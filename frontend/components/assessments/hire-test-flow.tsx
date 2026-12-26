@@ -173,9 +173,9 @@ function TestRunner({
           })}
         </div>
 
-        <div className="card-base p-6">
+        <div className="card-base">
           <div className="mb-1 flex-between gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="section-label">
               Question {index + 1} of {questions.length}
             </span>
             <span className="text-xs text-muted-foreground">{q.points} pt{q.points !== 1 ? "s" : ""}</span>

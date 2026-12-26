@@ -25,8 +25,8 @@ export function DiscoverList({ page }: DiscoverListProps) {
     <>
       <div className="card-grid">
         {workspaces.map((w) => (
-          <article className="card-base flex flex-col gap-3 p-6" key={w.id}>
-            <h2 className="text-base font-semibold">{w.title}</h2>
+          <article className="card-base flex flex-col gap-3" key={w.id}>
+            <h2 className="section-title">{w.title}</h2>
             <p className="line-clamp-3 text-sm text-muted-foreground">
               {w.summary}
             </p>

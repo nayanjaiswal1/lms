@@ -52,11 +52,11 @@ export function McpAuthorizeConsent({ clientName, redirectHost, scopes, reapprov
 
   return (
     <div className="page-container-sm">
-      <div className="card-base p-6 space-y-6">
+      <div className="card-base space-y-6">
         <div className="flex items-center gap-3">
           <Bot aria-hidden className="h-10 w-10 text-ai" />
           <div>
-            <h1 className="text-lg font-semibold text-foreground">Connect {clientName}?</h1>
+            <h1 className="page-title">Connect {clientName}?</h1>
             <p className="text-sm text-muted-foreground">This will let {clientName} access your MindForge account.</p>
           </div>
         </div>

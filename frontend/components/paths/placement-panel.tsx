@@ -54,7 +54,7 @@ export function PlacementPanel({ pathId, status }: PlacementPanelProps) {
     <section aria-labelledby="placement-heading" className="card-base flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-medium" id="placement-heading">
+          <h2 className="section-title" id="placement-heading">
             {status.level ? <>Your level: <span className="capitalize">{status.level}</span> ({Math.round(status.percentage ?? 0)}%)</> : "Find your starting point"}
           </h2>
           <p className="text-sm text-muted-foreground">

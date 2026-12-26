@@ -42,7 +42,7 @@ export function CreateGroupForm() {
 
   return (
     <Form {...form}>
-      <form noValidate className="card-base form-stack p-5" onSubmit={form.handleSubmit(create)}>
+      <form noValidate className="card-base form-stack" onSubmit={form.handleSubmit(create)}>
         <div className="grid-responsive-2">
           <FormInputField control={form.control} label="Name" name="name" placeholder="Beta testers" />
           <FormInputField control={form.control} label="ID" name="slug" placeholder="beta" spellCheck={false} />

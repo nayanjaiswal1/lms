@@ -10,7 +10,7 @@ export function RegionalPricingTable({ countries, enabled }: RegionalPricingTabl
   const discounted = countries.filter((c) => c.discount_pct > 0).sort((a, b) => b.discount_pct - a.discount_pct);
 
   return (
-    <section className="card-base space-y-4 p-5">
+    <section className="card-base space-y-4">
       <div>
         <h2 className="section-title">Discounted countries</h2>
         <p className="text-sm text-muted-foreground">
