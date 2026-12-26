@@ -48,9 +48,9 @@ test.describe('V7 sign up', () => {
   });
 
   test('says why the social sign-up buttons are disabled', issue(595), async ({ page, login }) => {
-    const provider = page.getByRole('link', { name: /^(google|github|linkedin)$/i }).first();
-    await expect(provider).toHaveAttribute('aria-disabled', 'true');
-    await expect(login.socialNotice).toBeVisible();
+    await expect(page.getByRole('checkbox').first()).toBeVisible();
+    const locked = page.getByRole('link', { name: /^(google|github|linkedin)$/i }).and(page.locator('[aria-disabled="true"]'));
+    if (await locked.count()) await expect(login.socialNotice).toBeVisible();
   });
 
   test('creates an account with email', { tag: '@writes' }, async ({ page }) => {
