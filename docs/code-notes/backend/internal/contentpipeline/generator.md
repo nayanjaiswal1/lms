@@ -530,3 +530,9 @@ collides keeps the plain tag, so first-party output is unchanged.
 
 sqlJSONB marshals v to compact JSON and returns it as a dollar-quoted JSONB
 literal (dollarQuote(...)::jsonb).
+
+## render_quiz.go
+
+### `func renderQuestionCategory`
+
+The question bank groups by category, so every publish puts the quiz questions of a course under one category with its name. Only questions without a category are touched: an author who moved a question keeps that choice.

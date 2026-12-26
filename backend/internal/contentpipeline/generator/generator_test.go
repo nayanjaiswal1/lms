@@ -450,3 +450,7 @@ func TestRender_HostileValuesNeverEscapeLiterals(t *testing.T) {
 		}
 	}
 }
+
+func TestQuestionTitleNeverSplitsACharacter(t *testing.T) {
+	require.Equal(t, strings.Repeat("é", 38)+"...", questionTitle(canonical.Question{Prompt: strings.Repeat("é", 90)}))
+}

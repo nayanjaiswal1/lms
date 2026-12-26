@@ -57,7 +57,7 @@ func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, qui
 		fmt.Fprintf(out,
 			"INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)\nVALUES (%s, %s, %s, %s, %s, %s, %s, %d, %s)\nON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, current_version=GREATEST(questions.current_version, EXCLUDED.current_version), updated_at=now();\n\n",
 			sqlString(questionID), sqlString(o.OrgID), sqlString(q.Type),
-			sqlString(questionTitle(quiz, q)), sqlString(nonEmpty(q.Difficulty, "intermediate")),
+			sqlString(questionTitle(q)), sqlString(nonEmpty(q.Difficulty, "intermediate")),
 			sqlInt(q.Points), sqlStringArray(courseTags), version, sqlString(o.CreatorID),
 		)
 
@@ -173,11 +173,22 @@ func mapTestCases(cases []canonical.QuizTestCase) []codingTestCaseJSON {
 	return out
 }
 
-func questionTitle(quiz *canonical.Quiz, q canonical.Question) string {
+func questionTitle(q canonical.Question) string {
 	if len(q.Prompt) <= 80 {
 		return q.Prompt
 	}
-	return q.Prompt[:77] + "..."
+	return strings.ToValidUTF8(q.Prompt[:77], "") + "..."
+}
+
+func renderQuestionCategory(out *strings.Builder, o Options, courseID, slug, title string) {
+	fmt.Fprintf(out,
+		"INSERT INTO question_categories (org_id, name, slug)\nVALUES (%s, %s, %s)\nON CONFLICT (org_id, slug) DO NOTHING;\n",
+		sqlString(o.OrgID), sqlString(title), sqlString(slug),
+	)
+	fmt.Fprintf(out,
+		"UPDATE questions SET category_id = (SELECT id FROM question_categories WHERE org_id = %s AND slug = %s)\nWHERE org_id = %s AND category_id IS NULL AND id IN (SELECT aq.question_id FROM assessment_questions aq JOIN course_modules m ON m.assessment_id = aq.assessment_id WHERE m.course_id = %s);\n\n",
+		sqlString(o.OrgID), sqlString(slug), sqlString(o.OrgID), sqlString(courseID),
+	)
 }
 
 func assessmentSlug(quiz *canonical.Quiz) string {

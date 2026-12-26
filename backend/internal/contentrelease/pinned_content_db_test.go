@@ -174,3 +174,24 @@ func TestYankBlocksConcurrentSessionStart(t *testing.T) {
 	wg.Wait()
 	require.ErrorContains(t, <-done, "not verified")
 }
+
+func TestPublishGroupsQuestionsUnderTheCourseAndKeepsOtherChoices(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	ctx := context.Background()
+	category := func(key string) string {
+		var slug string
+		require.NoError(t, e.pool.QueryRow(ctx, `SELECT c.slug FROM questions q JOIN question_categories c ON c.id=q.category_id
+			WHERE q.org_id=$1 AND q.title=$2`, e.orgA, "Q "+key).Scan(&slug))
+		return slug
+	}
+	e.ingestLive(t, e.orgA, quizArchive(t, map[string]string{"q1": "a", "q2": "a"}, "q1", "q2"))
+	require.Equal(t, "demo", category("q1"))
+
+	_, err := e.pool.Exec(ctx, `WITH c AS (INSERT INTO question_categories (org_id, name, slug) VALUES ($1, 'Mine', 'mine') RETURNING id)
+		UPDATE questions SET category_id=(SELECT id FROM c) WHERE org_id=$1 AND title='Q q1'`, e.orgA)
+	require.NoError(t, err)
+	e.ingestLive(t, e.orgA, quizArchive(t, map[string]string{"q1": "b", "q2": "a", "q3": "a"}, "q1", "q2", "q3"))
+	require.Equal(t, "mine", category("q1"))
+	require.Equal(t, "demo", category("q3"))
+}
