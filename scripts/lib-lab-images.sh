@@ -91,6 +91,7 @@ lab_image_remember() { # <build|served> <name:tag> <inputs> <id>
   mkdir -p "$LAB_IMAGE_STATE_DIR" && printf '%s %s\n' "$3" "$4" >"$f.tmp" && mv "$f.tmp" "$f"
 }
 
+# LAB_BUILD_CGROUP (optional): cgroup the build steps run in, so they only get CPU nobody else wants (docs/release.md).
 # lab_image_resolve <name:tag>: tags <name:tag> with the image for its current inputs and prints that image's id. The
 # recorded build is reused (pulled back from the registry if local docker lost it); only new inputs are built.
 lab_image_resolve() {
@@ -113,7 +114,7 @@ lab_image_resolve() {
   spec="$(lab_image_spec "$name")" || return 1
   IFS='|' read -r dockerfile _ context <<<"$spec"
   echo "lab images: building $name" >&2
-  id="$(docker build -q -t "$name" -f "$dockerfile" "$context")" || return 1
+  id="$(docker build -q ${LAB_BUILD_CGROUP:+--cgroup-parent "$LAB_BUILD_CGROUP"} -t "$name" -f "$dockerfile" "$context")" || return 1
   lab_image_remember build "$name" "$inputs" "$id" || return 1
   echo "$id"
 }
