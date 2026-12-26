@@ -31,7 +31,7 @@ RUN --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /bin/mf ./cmd/mf
 
 # ─── Stage 2: Minimal runtime ────────────────────────────────────────────────
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # Take Alpine's OpenSSL fixes (CVE-2026-124709) the day they ship; the base image tag can lag by days and
 # the image-scan job fails the build on fixable HIGH CVEs.
