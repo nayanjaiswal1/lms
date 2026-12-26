@@ -1662,9 +1662,9 @@ Other ways looked at, for the pinned image (Piston 3.1.1, Isolate `af6db68`):
 
 With `sysbox` the namespace also moves from the `privileged` to the `baseline` Pod Security level, so a privileged Pod there is refused.
 
-**Not yet proven.** Isolate mounts `/proc` with an extra option (`hidepid=2`) and binds folders as an unprivileged user; sysbox
-handles those mounts itself, and only a real run shows that it accepts them. Prove it on staging, which also may run beside the
-live Piston because it no longer shares the host's cgroup tree:
+The live site runs with `sysbox` (`values-ideapad.yaml`). All 15 checks below passed on 26 December 2026 with the languages
+copied from the live volume, before and after a restart. Run them again after a change to the Piston image, sysbox or k3s. The staging copy may
+run beside the live Piston because it does not share the host's cgroup tree:
 
 ```bash
 export KUBECONFIG=$HOME/.kube/config
@@ -1678,8 +1678,8 @@ bash scripts/staging.sh down
 ```
 
 `piston-check.py` runs every language, then tries an endless loop, a memory hog, a fork bomb, the network, other processes and
-writing outside its folder. When both runs pass, set `piston.sandbox: sysbox` in `values-ideapad.yaml` and deploy. The installed
-languages stay. To go back, set `privileged` and deploy.
+writing outside its folder. The language downloads can take over ten minutes when the network is slow. To go back, set
+`piston.sandbox: privileged` in `values-ideapad.yaml` and deploy; the installed languages stay.
 
 If it fails, read `kubectl -n mindforge-stage-piston logs deploy/piston -c piston`. `Cannot find /sys/fs/cgroup` or `Read-only
 file system` is the cgroup tree; `Cannot mount` or `Cannot re-mount proc` is a sysbox mount rule.

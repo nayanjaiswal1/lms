@@ -19,6 +19,7 @@ rustfs:
   enabled: true
   image: localhost:5000/mindforge/rustfs:69bd3c4d8d79
 piston:
+  sandbox: sysbox
   image: localhost:5000/mindforge/piston:2f66b7456189
 
 labs:
@@ -41,10 +42,9 @@ preview:
 postgres:
   inCluster: true
 
-# docs/server-hardening.md: step 1 of 3. plaintext goes to false once the Secret uses the encrypted URLs.
 datastoreTLS:
   enabled: true
-  plaintext: true
+  plaintext: false
 
 networkPolicy:
   defaultDeny:
