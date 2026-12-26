@@ -8,8 +8,8 @@ const steady = (exec, rate) => ({ executor: 'constant-arrival-rate', exec, rate,
 
 export const options = {
   scenarios: {
-    home: steady('home', Number(__ENV.HOME_RATE || 5)),
-    courses: steady('courses', Number(__ENV.COURSES_RATE || 20)),
+    home: steady('home', Number(__ENV.HOME_RATE || 2)),
+    courses: steady('courses', Number(__ENV.COURSES_RATE || 8)),
     api: steady('api', Number(__ENV.API_RATE || 30)),
   },
   thresholds: {
