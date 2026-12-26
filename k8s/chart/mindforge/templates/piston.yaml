@@ -77,6 +77,9 @@ spec:
           env:
             - { name: PISTON_RUN_MEMORY_LIMIT, value: "512000000" }
             - { name: PISTON_COMPILE_MEMORY_LIMIT, value: "1000000000" }
+            # Java compiles inside the run step and needs over 2 s of CPU: Piston's own 3 s kills it on a busy node.
+            - { name: PISTON_RUN_TIMEOUT, value: "8000" }
+            - { name: PISTON_RUN_CPU_TIME, value: "8000" }
           ports:
             - containerPort: 2000
           volumeMounts:

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
@@ -11,10 +10,6 @@ import { StatusAction } from "@/app/(app)/assessments/[id]/edit/status-action";
 import { HeaderStats } from "@/app/(app)/assessments/[id]/edit/header-stats";
 import { getAssessment } from "@/lib/assessments/server";
 import { PageHeader } from "@nayanjaiswal1/kit/ui/page-header";
-
-export const metadata: Metadata = {
-  title: "Edit Assessment",
-};
 
 interface LayoutProps {
   params: Promise<{ id: string }>;

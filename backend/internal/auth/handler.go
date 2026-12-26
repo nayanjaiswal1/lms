@@ -218,7 +218,7 @@ const (
 	StatusDeactivated = "deactivated"
 )
 
-const registrationLegalVersion = "2026-10-28"
+const LegalVersion = "2026-12-26"
 
 func accountLockedMessage(status string) string {
 	if status == StatusActive {
@@ -399,7 +399,7 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	if _, err := tx.Exec(r.Context(),
 		`INSERT INTO legal_acceptances (user_id, doc_type, version, ip)
 		 VALUES ($1, 'terms', $2, $3), ($1, 'privacy', $2, $3)`,
-		userID, registrationLegalVersion, authevents.TruncateIP(r.RemoteAddr),
+		userID, LegalVersion, authevents.TruncateIP(r.RemoteAddr),
 	); err != nil {
 		slog.Error("auth: register insert legal_acceptances", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LegalPage } from "@/components/legal/legal-page";
-import { dpaContactEmail, SUBPROCESSORS } from "@/lib/legal-constants";
+import { BREACH_NOTICE_HOURS, dpaContactEmail, SUBPROCESSOR_NOTICE_DAYS, SUBPROCESSORS } from "@/lib/legal-constants";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -43,6 +43,18 @@ export default function DpaPage() {
           </li>
         ))}
       </ul>
+
+      <p>
+        We update this list at least {SUBPROCESSOR_NOTICE_DAYS} days before a new sub-processor starts
+        handling members&apos; data, and email the owners of affected organizations, who may object.
+      </p>
+
+      <h2>Personal Data Breaches</h2>
+      <p>
+        If a personal data breach affects an organization&apos;s members, we notify the organization
+        without undue delay and within {BREACH_NOTICE_HOURS} hours of becoming aware of it: what
+        happened, whose data is affected, and what we are doing about it.
+      </p>
 
       <h2>Security and Deletion</h2>
       <p>

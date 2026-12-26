@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getAssessment } from "@/lib/assessments/server";
 import { EditAssessmentSettingsForm } from "@/app/(app)/assessments/[id]/edit/edit-assessment-settings-form";
 
+export const metadata = { title: "Assessment settings" };
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }

@@ -20,6 +20,7 @@ describe("hasOwnPage", () => {
   it("skips path prefixes that have no page", () => {
     expect(hasOwnPage("/assessments/result")).toBe(false);
     expect(hasOwnPage("/u")).toBe(false);
+    expect(hasOwnPage("/admin/labs")).toBe(false);
     expect(hasOwnPage("/assessments")).toBe(true);
     expect(hasOwnPage("/assessments/result/abc")).toBe(true);
   });

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { LegalPage } from "@/components/legal/legal-page";
-import { securityContactEmail } from "@/lib/legal-constants";
+import { SECURITY_REPLY_DAYS, securityContactEmail } from "@/lib/legal-constants";
 
 export const metadata: Metadata = {
   title: "Security",
@@ -36,8 +36,8 @@ export default function SecurityPage() {
       {email ? (
         <p>
           Email <a href={`mailto:${email}`}>{email}</a> with a description and steps to reproduce.
-          Please do not access data that is not yours, and give us reasonable time to fix the issue
-          before disclosing it.
+          We reply within {SECURITY_REPLY_DAYS} working days and tell you when the issue is fixed.
+          Please give us reasonable time to fix it before disclosing it.
         </p>
       ) : (
         <p>
@@ -45,6 +45,21 @@ export default function SecurityPage() {
           the in-app support ticket system.
         </p>
       )}
+
+      <h2>What Is in Scope</h2>
+      <p>
+        This website, its API, the AI Connector and the lab sandboxes. Out of scope: denial of
+        service, load testing, spam, social engineering, physical attacks, and the services of other
+        companies.
+      </p>
+
+      <h2>Safe Harbour</h2>
+      <p>
+        We will not take legal action against you, or suspend your account, for security research
+        done in good faith: you use only accounts you own, do not read, change or delete other
+        people&apos;s data beyond the minimum needed to show the problem, do not disrupt the service,
+        and report what you find to us without delay.
+      </p>
     </LegalPage>
   );
 }

@@ -135,10 +135,10 @@ func (h *DigestNightlyHandler) enqueue(ctx context.Context, u features.EntitledU
 
 	idemKey := fmt.Sprintf("revision_digest:%s:%s", localDate, u.UserID)
 	tag, err := h.pool.Exec(ctx,
-		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key)
-		 VALUES ($1, 'queued', $2, $3, $4)
+		`INSERT INTO jobs (handler, status, priority, payload, idempotency_key, org_id)
+		 VALUES ($1, 'queued', $2, $3, $4, $5)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
-		HandlerDigestUser, jobs.PriorityNormal, payload, idemKey,
+		HandlerDigestUser, jobs.PriorityNormal, payload, idemKey, u.OrgID,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("insert digest.user job for user %s: %w", u.UserID, err)

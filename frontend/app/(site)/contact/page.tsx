@@ -4,7 +4,10 @@ import Link from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
 import {
   dpaContactEmail,
+  GRIEVANCE_ACK_HOURS,
+  GRIEVANCE_RESOLVE_DAYS,
   grievanceContact,
+  SECURITY_REPLY_DAYS,
   securityContactEmail,
   SERVICE_NOTE,
   supportContactEmail,
@@ -39,7 +42,8 @@ export default function ContactPage() {
           <h2>Report a security issue</h2>
           <p>
             Email <a href={`mailto:${security}`}>{security}</a>. See the{" "}
-            <Link href={ROUTES.LEGAL_SECURITY}>Security</Link> page for what to include.
+            <Link href={ROUTES.LEGAL_SECURITY}>Security</Link> page for what to include. We reply within{" "}
+            {SECURITY_REPLY_DAYS} working days.
           </p>
         </>
       )}
@@ -49,7 +53,8 @@ export default function ContactPage() {
           <h2>Privacy requests and grievances</h2>
           <p>
             Grievance Officer: {grievance.name}, <a href={`mailto:${grievance.email}`}>{grievance.email}</a>. See
-            the <Link href={ROUTES.LEGAL_GRIEVANCE}>Grievance</Link> page for how complaints are handled.
+            the <Link href={ROUTES.LEGAL_GRIEVANCE}>Grievance</Link> page for how complaints are handled. We acknowledge within {GRIEVANCE_ACK_HOURS} hours and
+            resolve within {GRIEVANCE_RESOLVE_DAYS} days.
           </p>
         </>
       )}

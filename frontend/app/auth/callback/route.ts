@@ -34,12 +34,7 @@ export async function GET(req: NextRequest) {
   let res: Response;
   let body: unknown;
   try {
-    const forwarded = req.headers.get("x-forwarded-for");
-    const result = await authFetchWithCookies(
-      "/api/auth/social/exchange",
-      { token, nonce },
-      forwarded ? { headers: { "X-Forwarded-For": forwarded } } : undefined,
-    );
+    const result = await authFetchWithCookies("/api/auth/social/exchange", { token, nonce });
     res = result.response;
     body = result.body;
   } catch {

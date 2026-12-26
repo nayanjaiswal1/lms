@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getAssessment, getQuestions, getQuestionTags } from "@/lib/assessments/server";
 import { QuestionsPanel } from "@/app/(app)/assessments/[id]/edit/questions-panel";
 
+export const metadata = { title: "Edit assessment" };
+
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ test_q?: string; bank_q?: string; type?: string; difficulty?: string; tag?: string }>;

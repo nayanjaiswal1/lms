@@ -35,13 +35,22 @@ export default function AcceptableUsePage() {
       <h2>Reporting Content</h2>
       <p>
         Organization members can report wiki pages and course modules. Reports go to the
-        organization&apos;s moderators, who can remove the content.
+        organization&apos;s moderators, who can remove the content. Anyone else, with or without an
+        account, can report content to the{" "}
+        <Link href={ROUTES.LEGAL_GRIEVANCE}>Grievance Officer</Link>.
       </p>
 
       <h2>Enforcement</h2>
       <p>
         We may remove content, suspend or deactivate accounts, or suspend an organization that
         breaks this policy.
+      </p>
+
+      <h2>Appeals</h2>
+      <p>
+        If you think we removed your content or restricted your account by mistake, write to the{" "}
+        <Link href={ROUTES.LEGAL_GRIEVANCE}>Grievance Officer</Link>. Someone looks at the decision
+        again, within the times given on that page.
       </p>
     </LegalPage>
   );

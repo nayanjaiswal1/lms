@@ -1,6 +1,10 @@
 package legal
 
-import "time"
+import (
+	"time"
+
+	"github.com/mindforge/backend/internal/auth"
+)
 
 const (
 	DocTerms   = "terms"
@@ -18,14 +22,10 @@ func IsValidDocType(docType string) bool {
 }
 
 func CurrentVersion(docType string) string {
-	switch docType {
-	case DocTerms:
-		return "2026-10-28"
-	case DocPrivacy:
-		return "2026-10-28"
-	default:
+	if !IsValidDocType(docType) {
 		return ""
 	}
+	return auth.LegalVersion
 }
 
 var AllDocTypes = []string{DocTerms, DocPrivacy}

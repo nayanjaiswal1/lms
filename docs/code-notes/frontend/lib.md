@@ -1699,3 +1699,7 @@ Keeps the last 256 KB of each terminal so switching shows it again. Terminals ar
 ### `function createLiveResource`
 
 Refetches on `lab_share` events and every 15 seconds. The poll matters: the learner must see who is watching even if the event stream is down.
+
+## legal-constants.ts
+
+`GRIEVANCE_*`, `BREACH_NOTICE_HOURS`, `SECURITY_REPLY_DAYS` and `SUBPROCESSOR_NOTICE_DAYS` are public promises. The 7 day limit is the law since February 2026 (IT Rules 2021, rule 3(2)), so it can go down but not up. After a change to the Terms or the Privacy Policy, also raise `LegalVersion` in `backend/internal/auth/handler.go`: everyone is then asked to accept again.

@@ -1,6 +1,6 @@
 import { expect, test } from '../../src/fixtures';
 import { ENROLMENT_TABS, GATED_FEATURES, NAMED_ADMIN_PAGES } from '../../src/data';
-import { details, issue, stillOpen } from '../../src/issues';
+import { details, issue } from '../../src/issues';
 
 test.describe('O5 people directory', () => {
   test.beforeEach(async ({ page }) => {
@@ -21,7 +21,7 @@ test.describe('O5 people directory', () => {
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
   });
 
-  test('a user\'s audit trail shows the real sign-in address', stillOpen(794, 'sign-in IP is the cluster address'), async ({ page }) => {
+  test('a user\'s audit trail shows the real sign-in address', issue(794), async ({ page }) => {
     await page.getByRole('searchbox', { name: 'Search by name or email' }).fill('qa.learner');
     await page.getByRole('main').getByRole('row').getByRole('link').first().click();
     await page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Audit Log' }).click();
@@ -51,7 +51,7 @@ test.describe('O7 course editor', () => {
     await expect(app.crash).toBeHidden();
   });
 
-  test('course settings open', stillOpen(794, 'course settings crash'), async ({ app }) => {
+  test('course settings open', issue(794), async ({ app }) => {
     await app.expectPageAt('/courses/docker/edit/settings');
   });
 });
@@ -107,7 +107,7 @@ test.describe('O10 organization setup and settings', () => {
     await expect(page.getByRole('main')).not.toContainText(/"to(_name)?":\s*"(?!\[redacted\])/);
   });
 
-  test('the settings menu links to members and invites', stillOpen(794, 'members and invites missing from settings menu'), async ({ page }) => {
+  test('the settings menu links to members and invites', issue(794), async ({ page }) => {
     await page.goto('/org/settings');
     const menu = page.getByRole('navigation', { name: 'Settings sections' });
     await expect(menu.getByRole('link', { name: /members/i })).toBeVisible();
@@ -156,11 +156,11 @@ test.describe('O12 lists and tools', () => {
     }
   });
 
-  test('the question bank opens', stillOpen(794, 'question bank crash'), async ({ app }) => {
+  test('the question bank opens', issue(794), async ({ app }) => {
     await app.expectPageAt('/question-bank');
   });
 
-  test('the lab usage breadcrumb leads somewhere', stillOpen(794, 'admin labs breadcrumb 404'), async ({ app, page }) => {
+  test('the lab usage breadcrumb leads somewhere', issue(794), async ({ app, page }) => {
     await page.goto('/admin/labs/usage');
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Labs' }).click();
     await expect(app.notFound).toBeHidden();

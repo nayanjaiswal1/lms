@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Monitor } from "lucide-react";
 import { ipNetwork } from "@/lib/ip-network";
+import { deviceName } from "@/lib/settings/device-name";
 import { Badge } from "@nayanjaiswal1/kit/ui/badge";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import {
@@ -66,7 +67,7 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
               <Monitor aria-hidden className="h-5 w-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">
-                  {s.device_hint ?? t("Unknown device")}
+                  {deviceName(s.device_hint) ?? t("Unknown device")}
                   {s.current && <Badge className="ms-2" variant="secondary">{t("This device")}</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">

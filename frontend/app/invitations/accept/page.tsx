@@ -39,11 +39,14 @@ export default async function GroupInvitationPage({ searchParams }: GroupInvitat
       <div className="card-base flex w-full max-w-sm flex-col gap-4 p-8">
         <GraduationCap aria-hidden className="mx-auto h-12 w-12 text-muted-foreground" />
         {!token || !invitation ? (
-          <p className="text-center text-muted-foreground">
-            {!token || preview?.status === 404
-              ? "This invitation link is not valid. Open it again from your email."
-              : (preview?.error ?? "Could not load this invitation.")}
-          </p>
+          <div className="text-center">
+            <h1 className="page-title">Group invitation</h1>
+            <p className="mt-2 text-muted-foreground">
+              {!token || preview?.status === 404
+                ? "This invitation link is not valid. Open it again from your email."
+                : (preview?.error ?? "Could not load this invitation.")}
+            </p>
+          </div>
         ) : (
           <>
             <div className="text-center">

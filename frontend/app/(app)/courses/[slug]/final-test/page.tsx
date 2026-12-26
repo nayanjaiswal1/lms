@@ -13,7 +13,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  return { title: `Final Test — ${slug}` };
+  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  return { title: `Final Test · ${course?.title ?? slug}` };
 }
 
 export default async function FinalTestPage({ params }: Props) {

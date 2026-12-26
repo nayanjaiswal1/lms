@@ -54,6 +54,8 @@ type publishIn struct {
 	Catalog       *catalogMeta
 }
 
+var sameCategory = map[string]string{"perf": "performance", "service-comm": "service-calls"}
+
 type catalogMeta struct {
 	Stack, Category, Difficulty string
 	Skills                      []string
@@ -257,6 +259,9 @@ func catalogOf(r *labblock.Recipe, difficulty string) *catalogMeta {
 	}
 	if c.Category == "" {
 		c.Category = "general"
+	}
+	if same, ok := sameCategory[c.Category]; ok {
+		c.Category = same
 	}
 	for sk := range skills {
 		c.Skills = append(c.Skills, sk)

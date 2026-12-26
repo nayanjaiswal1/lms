@@ -543,7 +543,7 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 	if _, err = tx.Exec(ctx,
 		`INSERT INTO legal_acceptances (user_id, doc_type, version)
 		 VALUES ($1, 'terms', $2), ($1, 'privacy', $2)`,
-		userID, registrationLegalVersion,
+		userID, LegalVersion,
 	); err != nil {
 		return "", false, fmt.Errorf("insert legal_acceptances: %w", err)
 	}

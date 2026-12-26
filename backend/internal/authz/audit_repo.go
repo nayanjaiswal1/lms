@@ -90,6 +90,8 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 	if params.Action != "" {
 		args = append(args, params.Action)
 		where += fmt.Sprintf(" AND action = $%d", len(args))
+	} else {
+		where += " AND NOT (source = 'mcp' AND before_state IS NULL AND after_state IS NULL)"
 	}
 	if params.ActorID != "" {
 		args = append(args, params.ActorID)
