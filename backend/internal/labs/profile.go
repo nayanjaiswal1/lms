@@ -35,6 +35,8 @@ const ImageProfileNestedDocker = "nested-docker"
 
 const ImageProfileDebugIDE = "debug-ide"
 
+const ImageProfileCPUBurst = "cpu-burst"
+
 func DebugIDEProfile() ImageProfile {
 	return ImageProfile{
 		Name:     ImageProfileDebugIDE,

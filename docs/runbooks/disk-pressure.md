@@ -11,7 +11,7 @@ images that the next restart needs.
 | `mindforge-docker-prune.timer` | weekly, Sun 04:30 | anonymous volumes, build cache above 30 GB, dangling images |
 | `mindforge-docker-prune-disk.timer` | every 15 min | same prune when `/` is above 80%, build cache capped at 10 GB |
 | `scripts/prune-host.sh --apply` | cron, daily 04:10, installed copy `~/bin/mindforge-prune-host.sh` | images older than 72 h except lab images, build cache above 30 GB, old tool-cache files except verify caches and the Go toolchain |
-| `10-kubelet-gc.yaml` | `/etc/rancher/k3s/config.yaml.d/` | image GC from 75% down to 60%; soft eviction at 85%, hard at 92% |
+| `10-kubelet-gc.yaml` | `/etc/rancher/k3s/config.yaml.d/` | image GC from 75% down to 60% (above 75% it removes every idle lab image not in `labs.prepullImages`, see docs/labs.md "Where the start time goes"); soft eviction at 85%, hard at 92% |
 | `mindforge-sync-registry.timer` | every 30 min | every image a pod uses is copied to `localhost:5000` |
 | `registries.yaml` mirrors | `/etc/rancher/k3s/` | containerd pulls docker.io, quay.io, ghcr.io, registry.k8s.io images from `localhost:5000` first |
 | `NodeDiskUsageHigh` / `Critical` / `NodeDiskPressure` | Prometheus (`k8s/local-cluster-setup/monitoring/disk-alerts.yaml`) | `/` above 80% / 90%, DiskPressure condition or taint |

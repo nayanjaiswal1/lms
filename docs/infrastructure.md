@@ -72,8 +72,9 @@ LABS_WARM_POOL_GLOBAL_MAX=20         # total warm containers allowed across all 
 LABS_WARM_POOL_OVERRIDES=
 # LABS_IMAGE_PROFILES maps a lab environment image to a named ImageProfile
 # (see internal/labs/profile.go) from the small in-code catalog built in
-# cmd/server/main.go — today just "nested-docker" (Docker-in-Docker labs,
-# see docs/labs.md "Nested Docker labs"). Comma-separated image:profileName
+# internal/labs/profile_catalog.go: "nested-docker" (Docker-in-Docker labs,
+# see docs/labs.md "Nested Docker labs"), "debug-ide" (2 CPU, 2048 MB) and
+# "cpu-burst" (2 CPU, default memory). Comma-separated image:profileName
 # pairs; the image itself may contain its own ":" tag — only the LAST colon
 # in each entry separates the profile name. Empty/unset = no image is
 # classified, every lab runs the platform's normal unelevated container.

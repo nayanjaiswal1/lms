@@ -9,6 +9,7 @@ func ResolveImageProfiles(names map[string]string, nestedRuntime, nestedRuntimeC
 	}
 	catalog := map[string]ImageProfile{
 		ImageProfileDebugIDE: DebugIDEProfile(),
+		ImageProfileCPUBurst: {Name: ImageProfileCPUBurst, CPU: CPUBurstContainerCPU},
 		ImageProfileNestedDocker: {
 			Name:                 ImageProfileNestedDocker,
 			Elevated:             true,
