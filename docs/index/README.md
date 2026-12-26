@@ -125,7 +125,8 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | subscriptions | 7 | 15 | audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments +3 |
 | systemdesign | 5 | 7 | system_design_attempts, system_design_chat_messages |
 | tasks | 5 | 21 | task_links, task_templates, tasks, user_profiles |
-| testdb | 1 | 0 |  |
+| tenant | 1 | 0 |  |
+| testdb | 2 | 0 |  |
 | testdomain | 1 | 0 |  |
 | tickets | 5 | 8 | conversations, courses, jobs, messages, users |
 | timeline | 2 | 1 | concept_attempts, concept_sections, srs_items |

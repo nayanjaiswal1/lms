@@ -2504,9 +2504,14 @@ Tables: task_links, task_templates, tasks, user_profiles
 - `routes.go`: New, RegisterRoutes
 - `service.go`: Service, ParsedCapture, NewService, ParseCapture, PickNow, GetNow, GetInbox, CaptureTask, PatchTask, StuckTask, ProposeBreakdown, ConfirmBreakdown, GetPlanToday, GetDayPlan, PostPlanToday, GetDecayed, GetWeeklyRecap, PutEnergy, GetBoard, CreateLink, DeleteTask, DeleteLink, ListTemplates, CreateTemplate, InstantiateTemplate
 
+### tenant
+
+- `tenant.go`: WithOrg, AllOrgs, AllOrgsHandler, BindConn
+
 ### testdb
 
 - `testdb.go`: New
+- `testdb_restricted.go`: NewRestricted
 
 ### testdomain
 

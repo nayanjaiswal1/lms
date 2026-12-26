@@ -45,7 +45,8 @@ Expect only `mindforge_app` and `labproxy`, both with `ssl = t`.
 | `labproxy` | the lab relay | reads four lab tables, updates one timestamp |
 
 A new table is covered by itself: the owner's default privileges give `mindforge_app` its rights. A migration that must hide a
-table from the app revokes them in the same file. `mindforge_app` cannot run migrations, so the deploy's migration step uses
+table from the app revokes them in the same file. For this user the database also hides other organizations' rows on some
+tables: [tenant-row-security.md](tenant-row-security.md). `mindforge_app` cannot run migrations, so the deploy's migration step uses
 `MIGRATE_DATABASE_URL`; the kit lets the app start when nothing is pending.
 
 ## Undo

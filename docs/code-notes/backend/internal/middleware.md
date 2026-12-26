@@ -251,7 +251,8 @@ Org resolution order:
  2. X-Org-Id header.
  3. OrgID embedded in the JWT claims.
 
-Resolve the target org ID.
+Resolve the target org ID. It also becomes the database scope, since it may differ from the token's org
+([tenant-row-security.md](../../../tenant-row-security.md)).
 
 ### `func orgBlockedMessage`
 
@@ -397,7 +398,7 @@ RequirePlatformRole(pool, PlatformRoleSuperAdmin) for owner-only routes.
 RequirePlatformRole returns middleware that allows the request only if the
 authenticated user's platform_role (stored in the users table) is one of the
 permitted roles. It must be chained after RequireAuth. Because platform_role
-is not embedded in the JWT, this middleware performs a single DB lookup.
+is not embedded in the JWT, this middleware performs a single DB lookup. Allowed requests see every org's rows.
 
 ## trustedip.go
 
