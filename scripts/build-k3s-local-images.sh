@@ -43,6 +43,13 @@ IMAGES=()
 # `source` links the ghcr package to this repo, which GITHUB_TOKEN needs to manage it.
 LABELS=(--label "org.opencontainers.image.source=https://github.com/nayanjaiswal1/lms" --label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
 
+# On the live box a build must not slow the site down: its steps run in a cgroup that only gets CPU nobody else wants.
+BUILD_CGROUP=()
+if [[ -d /run/systemd/system ]] && sudo -n systemctl set-property --runtime mindforge-build.slice CPUWeight=idle 2>/dev/null \
+  && [[ "$(docker info -f '{{.CgroupDriver}}' 2>/dev/null)" == systemd ]]; then
+  BUILD_CGROUP=(--cgroup-parent mindforge-build.slice)
+fi
+
 # build <image> <source dir> <docker build args...>: with REUSE_IMAGES=1 an image already built from the same source
 # tree, host settings and build script is kept (the frontend would otherwise rebuild for its version stamp alone).
 build() {
@@ -53,7 +60,7 @@ build() {
     info "Reusing $image:local (inputs unchanged)"
     return
   fi
-  docker build "${LABELS[@]}" --label "mindforge.inputs=$key" "${KIT_DOCKER_SECRET[@]}" -t "$image:local" "$@" "$dir/"
+  docker build ${BUILD_CGROUP[@]+"${BUILD_CGROUP[@]}"} "${LABELS[@]}" --label "mindforge.inputs=$key" "${KIT_DOCKER_SECRET[@]}" -t "$image:local" "$@" "$dir/"
 }
 
 if [[ "$TARGET" != frontend ]]; then

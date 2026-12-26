@@ -62,8 +62,9 @@ bash scripts/deploy-by-hand.sh        # optional argument: the public host (defa
 1. `scripts/backup-db.sh`: dump to `~/mindforge-db-backups`, newest 7 kept.
 2. `scripts/ensure-infra-images.sh`: object storage and Piston images in the local registry.
 3. `scripts/build-k3s-local-images.sh all`: build on the box with the domain baked in, import into k3s.
-4. `scripts/deploy-k8s.sh ideapad`: Secret, migration Job, `helm upgrade --atomic`.
-5. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
+4. `scripts/staging.sh check`: the same images on a throwaway copy ([staging.md](staging.md)). If it fails, the live site is not touched. `SKIP_STAGING=1` skips it for an urgent fix.
+5. `scripts/deploy-k8s.sh ideapad`: Secret, then `helm upgrade --atomic`.
+6. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
 
 ### Checks no automation runs
 
@@ -146,8 +147,8 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 ## 4. Database migrations
 
 - `backend/db/migrations/*.sql` are applied in name order by `db.RunMigrations`, each in a transaction.
-- **Pre-upgrade Job** (`k8s/chart/mindforge/templates/migrate-job.yaml`): runs `server migrate` with the new image before the new backend pods roll out. If it fails, the upgrade aborts and the old version keeps serving. First install has no database yet, so the backend migrates on boot (idempotent).
-- **Advisory lock** (`pg_advisory_lock`) serialises concurrent runners (the Job and booting replicas).
+- **Migration step** (`migrate` init container in `k8s/chart/mindforge/templates/backend.yaml`): runs `server migrate` with the new image, as the schema owner, before the new backend starts. If it fails, the new pod never becomes ready, `helm --atomic` rolls back and the old version keeps serving.
+- **Advisory lock** (`pg_advisory_lock`) serialises concurrent runners (several replicas starting at once).
 - **Expand then contract.** A release must work against the schema of the release before it, so a rollback is safe:
   1. Release N: add the new column/table (nullable or defaulted); code writes both old and new.
   2. Release N+1: switch reads to the new shape, backfill.
@@ -159,7 +160,7 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 
 | Situation | Action |
 |---|---|
-| Upgrade fails (migration Job, pods not ready) | Nothing: `helm upgrade --atomic` rolls back to the previous revision by itself. Old version keeps serving. |
+| Upgrade fails (migration, pods not ready) | Nothing: `helm upgrade --atomic` rolls back to the previous revision by itself. Old version keeps serving. |
 | Bug found in a deployed build | Fastest: `helm rollback mindforge -n mindforge` (previous revision, previous image tag). Then fix forward with a `fix:` PR and a new release. A rolled-back build's migrations stay applied, which is why they must be backward compatible (section 4). |
 | Bad data or destructive migration | Restore the backup taken at the start of the deploy: `scripts/restore-prod.sh` (backups from `scripts/backup-db.sh`, run by every deploy script). |
 | Urgent fix | Same path: `fix:` PR, merge, deploy by hand. There is no separate hotfix branch because `master` always builds and tests. |
@@ -171,17 +172,12 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 - [x] Squash-merge only, branches auto-deleted after merge (done 2026-10-29).
 - [ ] Branch protection on `master` (require a PR and the checks `backend`, `frontend`, `deploy-config`, `secrets`, `conventional-title`): GitHub refuses it on a private repo on the free plan (HTTP 403). Needs GitHub Pro or a public repo; until then the discipline is PR-only by habit.
 - [x] Deployed DB is separate from dev: checked 2026-10-29, the live `DATABASE_URL` is the in-cluster `postgres:5432` (a direct connection, so the advisory lock works), while `backend/.env` points at Neon. Re-check if `k8s/secrets.ideapad.env` is ever changed.
-- [ ] Optional later: a real staging environment (own namespace/cluster, own database, own domain) that auto-deploys every `master` commit before the release PR is merged; the `values-stage.yaml` file is the starting point. `scripts/deploy-k8s.sh stage` installs into its own namespaces (`mindforge-stage*`), so it can share a cluster with production without touching it. Still to decide and build:
-  - where it runs: beside production on the ideapad (4 cores shared) or on a paid host;
-  - its secrets file, database, DNS name and Turnstile key;
-  - a second frontend image, because the domain is baked in at build time (section 7), so "the same image in both" holds only for the backend and labproxy;
-  - the gate: staging deploy and smoke test before production, and who approves. `scripts/verify-public.sh` and `scripts/backup-db.sh` read the `mindforge` namespace today.
+- [x] Staging: a throwaway copy beside the live site, started by every hand deploy ([staging.md](staging.md)).
 
 ## 7. Known trade-offs
 
-- **No staging yet.** CI plus the release PR is the gate. Risky changes should be tried on a throwaway database first.
+- **Staging is a throwaway copy with demo data**, not a permanent site ([staging.md](staging.md)). Risky migrations should still be tried on a restored backup first.
 - **Frontend bakes `NEXT_PUBLIC_*` at build time** (domain, Turnstile key), so the frontend image is tied to one environment. Fine with a single deployed environment; a second one needs its own frontend build.
-- **Straight to production.** There is no test environment between a merged PR and sadhaklab.in, so rely on CI, migrations that are backward compatible, and `helm rollback`.
 - **Advisory locks** need a direct Postgres connection; a transaction-pooling endpoint (pgbouncer / Neon pooled URL) does not hold session locks. The deployed database is a direct in-cluster connection, so this holds.
 
 ## 8. Files
