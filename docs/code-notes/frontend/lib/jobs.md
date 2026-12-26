@@ -20,3 +20,10 @@ Puts a jobs envelope in the standard Page shape (lib/pagination.ts).
 ### `export async function apiActionJobsPage(path: string): Promise<ActionResult<Page<Job>>> {`
 
 Server-action page fetch for a jobs list (lib/use-infinite-page.ts): never throws.
+
+## types.ts
+
+### `payload: Record<string, unknown> | null;`
+
+Scheduled (cron) jobs are enqueued without a payload, which the API returns as `null`. Reading a field off it
+crashed the whole Platform Jobs page.

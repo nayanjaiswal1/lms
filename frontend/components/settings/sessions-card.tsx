@@ -74,7 +74,7 @@ export function SessionsCard({ sessions }: SessionsCardProps) {
                 </p>
               </div>
             </div>
-            <Button className="touch-target" size="sm" variant="outline" onClick={() => setTarget(s)}>
+            <Button className="touch-target shrink-0" size="sm" variant="outline" onClick={() => setTarget(s)}>
               {t("Sign out")}
             </Button>
           </li>

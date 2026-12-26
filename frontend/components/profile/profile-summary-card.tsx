@@ -35,7 +35,7 @@ export async function ProfileSummaryCard({ profile, overview, rewardProfile, ran
         <ProfileAvatar avatarUrl={profile.avatar_url} name={profile.name} size="md" />
 
         <div className="min-w-0 w-full">
-          <h1 className="page-title truncate">{profile.name}</h1>
+          <h2 className="page-title truncate">{profile.name}</h2>
           {profile.display_name && (
             <p className="text-sm text-muted-foreground truncate">@{profile.display_name}</p>
           )}

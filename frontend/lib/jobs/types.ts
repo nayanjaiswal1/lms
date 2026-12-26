@@ -16,7 +16,7 @@ export interface Job {
   handler: string;
   status: JobStatus;
   priority: JobPriority;
-  payload: Record<string, unknown>;
+  payload: Record<string, unknown> | null;
   job_type: JobType;
   schedule: string | null;
   run_at: string;

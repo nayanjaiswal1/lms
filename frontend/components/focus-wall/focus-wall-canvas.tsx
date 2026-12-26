@@ -152,7 +152,7 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
         </div>
       </div>
 
-      <div className="absolute inset-x-0 top-16 z-sticky flex justify-center px-4 sm:top-20">
+      <div className="absolute inset-x-0 top-20 z-sticky flex justify-center px-4">
         <CategoryTabs
           activeCategory={category}
           categories={categories}

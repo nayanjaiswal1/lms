@@ -136,7 +136,7 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                     >
                       {job.handler}
                     </Link>
-                    {typeof job.payload.task === "string" && (
+                    {typeof job.payload?.task === "string" && (
                       <span className="ms-2 text-xs text-muted-foreground">{job.payload.task}</span>
                     )}
                     {(job.status === "failed" || job.status === "dead") && job.last_error && (
