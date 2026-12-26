@@ -54,6 +54,10 @@ export async function updatePrivacyAction(
     show_activity: toBool(formData.get('show_activity')),
   })
   if (!result.success) return { error: result.error ?? 'Could not save visibility.' }
+  const prefs = await apiAction('POST', '/api/user/onboarding', {
+    ui_prefs: { leaderboard_name: toBool(formData.get('leaderboard_name')) ? 'on' : 'off' },
+  })
+  if (!prefs.ok) return { error: prefs.error ?? 'Could not save visibility.' }
   revalidatePath('/settings/profile')
   revalidatePath('/settings/privacy')
   return { success: true }

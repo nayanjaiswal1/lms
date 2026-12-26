@@ -34,7 +34,7 @@ Labs are optional per module — instructor decides whether a module has one. Wh
 **`sandbox` labs** (migration 009) share the container infrastructure but replace the
 task-checklist workspace with a VS Code-like IDE: file tree + editor, up to 4 terminal
 tabs (each its own WS → ttyd connection — ttyd spawns a bash per client), a Ports bar
-fed by `GET /sessions/:id/ports` (parses `/proc/net/tcp{,6}` in-container every 5s,
+fed by `GET /sessions/:id/ports` (parses `/proc/net/tcp{,6}` in-container every 15s,
 client-side visibility-gated so background tabs don't defeat idle-pause), and a
 multi-port preview (`/preview/{token}/{port}/{path}` on labproxy; port validated
 1–65535 and ≠7681; `mf_preview_port` cookie routes absolute-path assets — one active

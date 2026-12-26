@@ -101,6 +101,13 @@ type LeaderboardEntry struct {
 	TotalXP   int     `json:"total_xp"`
 	Level     int     `json:"level"`
 	LevelName string  `json:"level_name"`
+
+	ProfileSlug string `json:"profile_slug,omitempty"`
+}
+
+type namedLearner struct {
+	Name string
+	Slug string
 }
 
 type AwardResult struct {

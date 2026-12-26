@@ -4,8 +4,10 @@ import { Switch } from '@nayanjaiswal1/kit/ui/switch'
 import { updatePrivacyAction } from '@/app/(app)/settings/profile/actions'
 import { SaveActionForm } from '@/components/profile/save-action-form'
 import { getI18n } from "@/lib/server/i18n"
+import { getLeaderboardNameShown } from "@/lib/server/ui-prefs"
+
 export async function ProfileVisibilityForm({ profile }: { profile: Profile }) {
-  const { t } = await getI18n()
+  const [{ t }, leaderboardName] = await Promise.all([getI18n(), getLeaderboardNameShown()])
   const TOGGLES: { name: string; label: string; description: string; checked: boolean }[] = [
     {
       name: 'public_enabled',
@@ -36,6 +38,12 @@ export async function ProfileVisibilityForm({ profile }: { profile: Profile }) {
       label: t("Show activity"),
       description: t("Display your learning activity publicly."),
       checked: profile.show_activity,
+    },
+    {
+      name: 'leaderboard_name',
+      label: t("Show my name on the global leaderboard"),
+      description: t("Learners outside your organization see your name, picture and XP. When off, they see “Learner”."),
+      checked: leaderboardName,
     },
   ]
 

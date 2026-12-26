@@ -1054,6 +1054,8 @@ export const hi: Messages = {
   "Display your earned certificates publicly.": "मिले हुए सर्टिफ़िकेट सबको दिखाएँ।",
   "Show activity": "गतिविधि दिखाएँ",
   "Display your learning activity publicly.": "अपनी सीखने की गतिविधि सबको दिखाएँ।",
+  "Show my name on the global leaderboard": "ग्लोबल लीडरबोर्ड पर मेरा नाम दिखाएँ",
+  "Learners outside your organization see your name, picture and XP. When off, they see “Learner”.": "आपके संगठन के बाहर के लर्नर आपका नाम, फ़ोटो और XP देख सकेंगे। बंद होने पर उन्हें सिर्फ़ “Learner” दिखेगा।",
   "Profile visibility": "प्रोफ़ाइल कौन देख सकता है",
   "Visibility saved.": "विज़िबिलिटी सेव हो गई।",
   "Save visibility": "विज़िबिलिटी सेव करें",
