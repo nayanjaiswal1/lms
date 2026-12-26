@@ -89,6 +89,6 @@ Shared state already lives in Postgres and Redis, so a second replica needs no c
 | Part | Add a replica when | Limit |
 |---|---|---|
 | Backend | p95 latency (`HighP95Latency`) fires for a day while pod CPU is above 70%, or a restart must cause no downtime | replicas x `pool_max_conns` + 10 must stay below `max_connections` |
-| Frontend | pod CPU above 70% at peak for a week | memory on the node |
+| Frontend | pod CPU above 0.7 of a core at peak for a week (one Node process renders on about one core, so it never gets near its 2-core limit) | memory on the node; set `replicas.frontend: 2` in `values-ideapad.yaml` |
 | Job workers | `JobQueueStalled` fires with no failing handler | raise worker concurrency before adding a backend replica |
 | Node | requested memory above 80% of the node with every limit already measured | add a second k3s node, then turn on `autoscaling` in the chart |
