@@ -59,12 +59,13 @@ bash scripts/deploy-by-hand.sh        # optional argument: the public host (defa
 
 `k8s/secrets.ideapad.env` must be in the checkout (git-ignored). The script refuses a dirty checkout, because images are tagged with the commit, then runs in order:
 
-1. `scripts/backup-db.sh`: dump to `~/mindforge-db-backups`, newest 7 kept.
-2. `scripts/ensure-infra-images.sh`: object storage and Piston images in the local registry.
-3. `scripts/build-k3s-local-images.sh all`: build on the box with the domain baked in, import into k3s.
-4. `scripts/staging.sh check`: the same images on a throwaway copy ([staging.md](staging.md)). If it fails, the live site is not touched. `SKIP_STAGING=1` skips it for an urgent fix.
-5. `scripts/deploy-k8s.sh ideapad`: Secret, then `helm upgrade --atomic`.
-6. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
+1. `scripts/disk-guard.sh`: above 85% disk it trims unused Docker volumes and build cache, or stops.
+2. `scripts/backup-db.sh`: dump to `~/mindforge-db-backups`, newest 7 kept.
+3. `scripts/ensure-infra-images.sh`: object storage and Piston images in the local registry.
+4. `scripts/build-k3s-local-images.sh all`: build on the box with the domain baked in, import into k3s.
+5. `scripts/staging.sh check`: the same images on a throwaway copy ([staging.md](staging.md)). If it fails, the live site is not touched. `SKIP_STAGING=1` skips it for an urgent fix.
+6. `scripts/deploy-k8s.sh ideapad`: Secret, then `helm upgrade --atomic`.
+7. `scripts/verify-public.sh sadhaklab.in`: what a visitor and a student hit. A failure here does not roll back; the script prints the `helm rollback` command.
 
 ### Checks no automation runs
 
@@ -76,7 +77,6 @@ A build server used to run these around every deploy. Now they run only when som
 | Publishing content, lab images and platform labs | same | the deployed app keeps serving the old courses and labs |
 | Content drift | `kubectl -n mindforge exec deploy/backend -- /app/mf drift --db` | hand edits of course rows go unnoticed |
 | Cluster check | `bash scripts/verify-k3s-local.sh` | a dead API server address or a broken nested-docker lab goes unnoticed |
-| Disk guard | `bash scripts/disk-guard.sh` before the deploy | above 85% disk the kubelet may refuse the new pods |
 | Migration lint of commits pushed straight to master | `bash scripts/lint-migrations.sh <last deployed commit>` | CI lints migrations on pull requests only |
 | Cluster and monitoring setup | `bash scripts/setup-k3s-local.sh`, `bash scripts/setup-sysbox-local.sh`, `bash scripts/setup-monitoring.sh` | changes to those files never reach the box |
 | Failure alert | none; `scripts/ci-notify.sh` is sent only by `deploy-ideapad.sh` | you see a failed hand deploy only in the terminal |
@@ -116,6 +116,23 @@ rm -rf labset lab-cache-new bundle-verify
 ```
 
 Stop at the first command that fails. Set `MF_BLOCKS_VERIFIED=1` only after the `--assemble-only` step passed. `labset`, `lab-cache-new` and the verify cache hold graders: never share them.
+
+**What makes a lab run again.** A pass is stored under the lab's own content, the id of its image, the runtime class and the id
+of the checker. An image is built only when its inputs change: its Dockerfile and the files it copies in
+(`scripts/lib-lab-images.sh`). So an untouched image is neither rebuilt nor verified again, as long as the two folders that
+remember it survive: `~/.cache/mindforge-lab-image-state` and `~/.cache/mindforge-bundle-verify`. They belong to the user who runs
+the commands. If they are missing, all images are built and all labs verified once.
+
+**What is pinned in `lms-content`.** Base images by digest, every downloaded file by sha256, Python packages by a
+`constraints.txt` per image, the React scaffold by its lockfile. To bump a tool, change its version and checksum together. Not pinned:
+
+- `apt` and `apk` packages. The distribution signs them, and an image is kept once built. Alpine deletes old versions, so an
+  exact pin would break later builds. Ubuntu's snapshot service could pin them if two builds ever have to match exactly.
+- The Trivy vulnerability database in `lab-sec`: only the newest one can be downloaded.
+- The two editor extensions in `lab-debug`: fixed versions, but no checksum.
+
+Dependabot opens one pull request a month there with new base digests. Merging it changes the images, so the next publish
+verifies every lab again. Merge it when the server can spare a night.
 
 `scripts/content-release.sh` publishes content on its own only when it is enabled (`docs/content-repo.md`) and the running version equals the checkout's tag, so it skips after a hand deploy.
 
@@ -191,7 +208,6 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | `.github/workflows/deploy.yml`, `scripts/deploy-ideapad.sh` | Build and push release images; deploy a release from those images |
 | `scripts/promote-release-images.sh` | `:<sha>` → `:vX.Y.Z` without rebuilding |
 | `scripts/deploy-k8s.sh` | Refuses unpinned tags; `--atomic` on upgrades |
-| `k8s/chart/mindforge/templates/migrate-job.yaml` | Pre-upgrade migration Job |
 | `backend/db/migrate.go` | Migrations with an advisory lock |
 | `backend/cmd/server/main.go` | `server migrate` subcommand |
 | `GET /api/version` | Running version, commit and build number |

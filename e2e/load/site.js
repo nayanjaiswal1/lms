@@ -4,7 +4,7 @@ import { check } from 'k6';
 const SITE = __ENV.SITE_URL || 'http://127.0.0.1';
 const API = __ENV.API_URL;
 const headers = __ENV.SITE_HOST ? { Host: __ENV.SITE_HOST } : {};
-const steady = (exec, rate) => ({ executor: 'constant-arrival-rate', exec, rate, timeUnit: '1s', duration: __ENV.DURATION || '60s', preAllocatedVUs: 20, maxVUs: 60 });
+const steady = (exec, rate) => ({ executor: 'constant-arrival-rate', exec, rate, timeUnit: '1s', duration: __ENV.DURATION || '60s', preAllocatedVUs: 60, maxVUs: 60 });
 
 export const options = {
   scenarios: {

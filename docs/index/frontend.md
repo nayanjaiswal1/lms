@@ -1424,6 +1424,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `breadcrumb.tsx`: BreadcrumbItem, Breadcrumb
 - `build-version.tsx`: BuildVersion
 - `code-order-question.tsx`: CodeOrderQuestion
+- `detail-skeleton.tsx`: DetailSkeleton, SectionSkeleton
 - `duration-chip.tsx`: DurationChip
 - `email-text.tsx`: EmailText
 - `error-panel.tsx`: ErrorPanel
@@ -2309,7 +2310,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `subscriptions.ts`: getPublicPlanOffers, getSubscription, getSubscriptionAdmin, getSubscriptionReport
 - `tasks.ts`: PlanTask, DayPlan, PlanToday, getDayPlanAction, getPlanInboxAction, SchedulePatch, scheduleTaskAction, reorderBacklogAction, LinkTargetType, TaskKind, BoardTask, TemplateFieldKind, TaskTemplate, getBoardAction, patchBoardTaskAction, captureBoardTaskAction, createLinkAction, deleteLinkAction, listTemplatesAction, createTemplateAction, instantiateTemplateAction
 - `tickets.ts`: Ticket, TicketMessage, TicketDetail, getMyTicketsPage, getMyTickets, getTicketQueuePage, getTicketQueue, queuePath, getTicket
-- `ui-prefs.ts`: getAccountLocale, getKnowledgeChecksHidden, getUiPreferences
+- `ui-prefs.ts`: getAccountLocale, getKnowledgeChecksHidden, getLeaderboardNameShown, getUiPreferences
 - `unavailable.ts`: getUnavailableNotice
 - `weekly-recap.ts`: RecapStat, RecapStreak, WeeklyRecap, getWeeklyRecap, getMonthlyRecap
 - `whats-new.ts`: getAdminWhatsNewEntries

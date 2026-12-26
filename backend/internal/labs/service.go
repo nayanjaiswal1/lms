@@ -362,6 +362,7 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 	defer release()
 	provisionCtx, cancel := context.WithTimeout(ctx, ProvisionTimeoutSeconds*time.Second)
 	defer cancel()
+	steps := &startSteps{last: time.Now()}
 
 	fail := func(stage string, err error) {
 		slog.Error("labs.Service.provisionContainer: "+stage, "session_id", session.ID, "error", err)
@@ -386,8 +387,9 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 		fail("load lab files", err)
 		return
 	}
+	steps.done("files")
 
-	containerID, containerHost, err := s.acquireSandbox(provisionCtx, session, lab)
+	containerID, containerHost, err := s.acquireSandbox(provisionCtx, session, lab, steps)
 	if err != nil {
 		fail("acquire sandbox", err)
 		return
@@ -398,6 +400,7 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 		fail("prepare lab environment", err)
 		return
 	}
+	steps.done("setup")
 
 	if err := s.repo.UpdateSessionRunning(ctx, session.ID, containerID, containerHost); err != nil {
 		if errors.Is(err, ErrSessionTerminal) {
@@ -408,10 +411,24 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 		}
 		slog.Error("labs.Service.provisionContainer: update running", "session_id", session.ID, "error", err)
 	}
+	slog.Info(startStepsMessage, append([]any{"lab_type", lab.LabType, "image", lab.Environment}, steps.attrs...)...)
 	s.runRepoClone(ctx, session, containerID)
 	if err := s.rdb.Publish(ctx, "lab:events:"+session.ID, "ready").Err(); err != nil {
 		slog.Error("labs.Service.provisionContainer: publish ready", "session_id", session.ID, "error", err)
 	}
+}
+
+const startStepsMessage = "labs: sandbox started"
+
+type startSteps struct {
+	last  time.Time
+	attrs []any
+}
+
+func (t *startSteps) done(step string) {
+	now := time.Now()
+	t.attrs = append(t.attrs, step+"_ms", now.Sub(t.last).Milliseconds())
+	t.last = now
 }
 
 func provisionFailure(err error) (endReason, detail string) {
@@ -424,7 +441,7 @@ func provisionFailure(err error) (endReason, detail string) {
 	return EndReasonProvisionFailed, ProvisionFailedMessage
 }
 
-func (s *Service) acquireSandbox(ctx context.Context, session *LabSession, lab *LabDefinition) (containerID, containerHost string, err error) {
+func (s *Service) acquireSandbox(ctx context.Context, session *LabSession, lab *LabDefinition, steps *startSteps) (containerID, containerHost string, err error) {
 	if session.ResetCount == 0 && !s.container.Classify(lab.Environment).SkipPreWarm {
 		warm, claimErr := s.repo.ClaimWarmContainer(ctx, lab.Environment, session.ID)
 		if claimErr != nil {
@@ -439,6 +456,7 @@ func (s *Service) acquireSandbox(ctx context.Context, session *LabSession, lab *
 					}
 					_ = s.container.Kill(ctx, warm.ContainerID)
 				} else {
+					steps.done("warm_claim")
 					return warm.ContainerID, warm.ContainerHost, nil
 				}
 			} else {
@@ -456,15 +474,18 @@ func (s *Service) acquireSandbox(ctx context.Context, session *LabSession, lab *
 	if err != nil {
 		return "", "", fmt.Errorf("labs.Service.acquireSandbox: start container: %w", err)
 	}
+	steps.done("pod")
 
 	if credErr := writeContainerCredentials(ctx, s.container, containerID, session.ID, s.labJWTSecret); credErr != nil {
 		_ = s.container.Kill(context.Background(), containerID)
 		return "", "", fmt.Errorf("labs.Service.acquireSandbox: write ttyd credential: %w", credErr)
 	}
+	steps.done("credentials")
 	if _, err := WaitContainerReady(ctx, s.container, containerID); err != nil {
 		_ = s.container.Kill(context.Background(), containerID)
 		return "", "", fmt.Errorf("labs.Service.acquireSandbox: %w", err)
 	}
+	steps.done("services")
 	return containerID, containerHost, nil
 }
 

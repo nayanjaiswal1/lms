@@ -76,14 +76,16 @@ func (h *Handler) GetLeaderboard(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
 		return
 	}
-	if scope == "global" {
-		entries = anonymiseGlobal(entries, claims.UserID)
-	}
-
 	rank, xp, err := h.svc.GetUserRank(r.Context(), key, claims.UserID)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
 		return
+	}
+	if scope == "global" {
+		if entries, err = h.svc.HideIdentities(r.Context(), entries, claims.UserID); err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
+			return
+		}
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
@@ -111,7 +113,10 @@ func (h *Handler) periodLeaderboard(w http.ResponseWriter, r *http.Request, clai
 		return
 	}
 	if scope == "global" {
-		entries = anonymiseGlobal(entries, claims.UserID)
+		if entries, err = h.svc.HideIdentities(r.Context(), entries, claims.UserID); err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Could not load leaderboard.")
+			return
+		}
 	}
 	rank, xp, err := h.svc.PeriodUserRank(r.Context(), orgID, since, claims.UserID)
 	if err != nil {
@@ -177,12 +182,18 @@ func (h *Handler) resolveLBKey(w http.ResponseWriter, r *http.Request, scope, sc
 	return key, true
 }
 
-func anonymiseGlobal(entries []LeaderboardEntry, callerID string) []LeaderboardEntry {
+func anonymiseGlobal(entries []LeaderboardEntry, callerID string, named map[string]namedLearner) []LeaderboardEntry {
 	for i := range entries {
 		if entries[i].UserID == callerID {
 			continue
 		}
+		learner, shown := named[entries[i].UserID]
 		entries[i].UserID = "anon-" + strconv.Itoa(entries[i].Rank)
+		if shown {
+			entries[i].Name = learner.Name
+			entries[i].ProfileSlug = learner.Slug
+			continue
+		}
 		entries[i].Name = "Learner"
 		entries[i].AvatarURL = nil
 	}

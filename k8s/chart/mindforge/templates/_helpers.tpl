@@ -42,6 +42,17 @@ checksum/secret: {{ .Values.secret.checksum | quote }}
 - { name: SSL_CERT_DIR, value: /etc/mindforge-ca }
 {{- end -}}
 
+{{/* For official images whose entrypoint starts as root, fixes the owner of the data directory and then switches to an
+unprivileged user (postgres, redis): only the capabilities that takes, and none are left after the switch. */}}
+{{- define "mindforge.dropsRootSecurityContext" -}}
+allowPrivilegeEscalation: false
+capabilities:
+  drop: ["ALL"]
+  add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
+seccompProfile:
+  type: RuntimeDefault
+{{- end -}}
+
 {{- define "mindforge.previewDomain" -}}
 labs.{{ include "mindforge.domain" . }}
 {{- end -}}

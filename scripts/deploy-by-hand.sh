@@ -17,6 +17,7 @@ KUBECONFIG="$HOME/.kube/config"
 IMAGE_TAG="$(git rev-parse --short=8 HEAD)"
 export KUBECONFIG IMAGE_TAG DOMAIN="$HOST" GOOGLE_OAUTH_ENABLED=true
 
+bash scripts/disk-guard.sh
 bash scripts/backup-db.sh
 bash scripts/ensure-infra-images.sh
 bash scripts/build-k3s-local-images.sh all

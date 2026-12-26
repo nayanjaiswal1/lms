@@ -319,6 +319,7 @@ per user (CAPTURE_STORAGE_QUOTA_BYTES); dismissing a capture frees its share.
 
 LabsStorageQuotaEnabled adds --storage-opt size to direct-Docker lab
 containers (LABS_STORAGE_QUOTA_ENABLED); needs overlay2 on XFS pquota.
+On by default so a host is never left without a disk cap by accident; local dev on Docker Desktop turns it off.
 Off by default here (local dev); the lab agent defaults it on.
 
 LabsAgentURL, when set, routes the Docker runtime through the lab agent

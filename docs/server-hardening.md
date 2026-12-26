@@ -70,3 +70,32 @@ open connections but cannot open new ones, so do it at a quiet time.
 - Inside the Postgres pod `127.0.0.1` needs no password, as in the official image. That covers backups and
   `kubectl port-forward`, and whoever can do those already controls the cluster.
 - Files in `k8s/` whose name matches `secrets.*.env` are never committed.
+
+## What each pod may do
+
+Every container the chart starts has CPU and memory limits. The rest:
+
+| Pod | Runs as | Rights | Cluster token |
+|---|---|---|---|
+| backend, its migration step | non-root, read-only files | none | yes: it starts lab pods |
+| frontend | non-root (1001) | none | no |
+| labproxy | non-root (10001), read-only files | none | no |
+| postgres, redis | start as root, fix the owner of the data folder, then switch to their own user | the five needed for that step; the server itself has none | no |
+| piston | see [labs.md](labs.md), "Piston sandbox" | host root by default | no |
+| piston's language installer | non-root, read-only files | none | no |
+| object store | root | the container defaults | yes |
+
+"None" means all capabilities dropped, no way to gain rights, and the runtime's default system-call filter. Redis used to run
+as root because the chart skipped the image's own start script; its files change owner by themselves on the next start, and an
+older release can still read them.
+
+Still open, because each needs a test first:
+
+- **Frontend with read-only files.** Next.js writes `.next/cache` and temporary files, so it needs writable folders there.
+- **Frontend gets the whole Secret**, including the database address and signing keys. It should get only the keys it reads, as
+  labproxy does.
+- **Postgres without the root start.** Works for an existing database. A new volume belongs to root, and Postgres refuses it.
+- **Object store:** same settings as Postgres, once its replacement is in.
+
+Check on staging: `bash scripts/staging.sh up`, `bash scripts/staging.sh test`, then
+`kubectl -n mindforge-stage exec deploy/redis -- stat -c %U /proc/1` must print `redis`, and the same for `postgres-0` `postgres`.

@@ -244,6 +244,8 @@ var uiPrefSpecs = map[string]struct {
 
 	"locale": {oneOf("en", "hi"), "en, hi"},
 
+	"leaderboard_name": {oneOf("on", "off"), "on, off"},
+
 	"diary_view": {oneOf("diary", "journal"), "diary, journal"},
 
 	"practice_layout":        {oneOf("default", "leet"), "default, leet"},
