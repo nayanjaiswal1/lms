@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.11.0](https://github.com/nayanjaiswal1/lms/compare/v0.10.0...v0.11.0) (2026-12-26)
+
+
+### Features
+
+* **assessments:** results grouped by course, path or group ([#818](https://github.com/nayanjaiswal1/lms/issues/818)) ([eead745](https://github.com/nayanjaiswal1/lms/commit/eead7453cc74bc7870d4ea71a891e40473d75610))
+* **courses:** predict-the-output practice in the Revision tab ([#792](https://github.com/nayanjaiswal1/lms/issues/792)) ([64caab3](https://github.com/nayanjaiswal1/lms/commit/64caab387f1eb6241b9f8ccef3482bc1129b4b9f))
+* **db:** drop the pre-merge topic tables and notes columns (paths-notebook merge phase 5) ([#791](https://github.com/nayanjaiswal1/lms/issues/791)) ([41daaa7](https://github.com/nayanjaiswal1/lms/commit/41daaa78a087f82762b34b87e9a90937fc20ea4b))
+* **learning:** VS Code-style notebook shell, one search, editor tabs ([#790](https://github.com/nayanjaiswal1/lms/issues/790)) ([2754b89](https://github.com/nayanjaiswal1/lms/commit/2754b8989401cfd20cf8f0c1d6fac7220bf9bc67))
+* merge paths and notebook into one topic model ([#789](https://github.com/nayanjaiswal1/lms/issues/789)) ([fafe94f](https://github.com/nayanjaiswal1/lms/commit/fafe94f912ccd6660140a180d950961fab478498))
+* open feature tickets in one branch ([#820](https://github.com/nayanjaiswal1/lms/issues/820)) ([07e2cb7](https://github.com/nayanjaiswal1/lms/commit/07e2cb74a4fdf6483712b1d2fef131abfa8842b1))
+* **ops:** refuse unencrypted database and cache connections on the live site ([#835](https://github.com/nayanjaiswal1/lms/issues/835)) ([a0e4b65](https://github.com/nayanjaiswal1/lms/commit/a0e4b65953c500a6d7fe2102ad3a7f9b2b82ffe6))
+* **ops:** serve uploaded files from RustFS on the live site ([#833](https://github.com/nayanjaiswal1/lms/issues/833)) ([e9a4eee](https://github.com/nayanjaiswal1/lms/commit/e9a4eee0c055019109ac22642759074bc73842e8))
+* **ops:** staging copy, encrypted data stores, organization data lock, faster lab starts ([#831](https://github.com/nayanjaiswal1/lms/issues/831)) ([76d2023](https://github.com/nayanjaiswal1/lms/commit/76d2023c35f4c2a04e70172a83f0eef9f02eb34c))
+* private teacher mode, subscriptions, lab sharing, videos, meeting links and Hindi ([#827](https://github.com/nayanjaiswal1/lms/issues/827)) ([a07a2c4](https://github.com/nayanjaiswal1/lms/commit/a07a2c479be7d1396b6a2f66526bf39437581e6f))
+* **rbac:** switch to acting as one of your roles (role_switch flag) ([#783](https://github.com/nayanjaiswal1/lms/issues/783)) ([f6adca1](https://github.com/nayanjaiswal1/lms/commit/f6adca16ae6259fed0f6d2bf5a2afee344e1a06a))
+* reports, visualizer panels, monitoring and hand deploy ([#821](https://github.com/nayanjaiswal1/lms/issues/821)) ([d05a102](https://github.com/nayanjaiswal1/lms/commit/d05a10266f740f94602d7461be043ba9ddf36de7))
+
+
+### Bug Fixes
+
+* **backup:** compress the database dump inside the pod ([#828](https://github.com/nayanjaiswal1/lms/issues/828)) ([fe0eb5e](https://github.com/nayanjaiswal1/lms/commit/fe0eb5edb4a35893e69c6e841c018af199185222))
+* **ci:** prune images with the built-in token ([#826](https://github.com/nayanjaiswal1/lms/issues/826)) ([e52e441](https://github.com/nayanjaiswal1/lms/commit/e52e44153e788a94dfe336e8e6b9455b112dce90))
+* **deploy:** treat the Meet and Zoom keys as optional ([#829](https://github.com/nayanjaiswal1/lms/issues/829)) ([7d1e240](https://github.com/nayanjaiswal1/lms/commit/7d1e240b2aacd3fef5c123ae36553329b456cdb2))
+* **frontend:** restore [@modal](https://github.com/modal) routes moved by mistake in [#782](https://github.com/nayanjaiswal1/lms/issues/782) ([#784](https://github.com/nayanjaiswal1/lms/issues/784)) ([f46e1cd](https://github.com/nayanjaiswal1/lms/commit/f46e1cd857d73823b84e18a971e7419dbf2551e6))
+* **frontend:** scope the [@modal](https://github.com/modal) slot to learning so auth and public pages resolve ([#788](https://github.com/nayanjaiswal1/lms/issues/788)) ([b8f8cdb](https://github.com/nayanjaiswal1/lms/commit/b8f8cdbfcc4d600926142d4427b9b1afd6ab962e))
+* **ops:** keep lab image builds and the staging check from crowding the live site ([#836](https://github.com/nayanjaiswal1/lms/issues/836)) ([febec13](https://github.com/nayanjaiswal1/lms/commit/febec13962a2d676761a6eba8d8d09ddb8ff56d6))
+* **qa-794:** close the remaining retest findings and raise the code runner's time limit ([#837](https://github.com/nayanjaiswal1/lms/issues/837)) ([0fe5c53](https://github.com/nayanjaiswal1/lms/commit/0fe5c532228993a52c30835eb30e6db5fc1db022))
+* **qa-794:** QA retest findings, all areas ([#813](https://github.com/nayanjaiswal1/lms/issues/813)) ([0aa9384](https://github.com/nayanjaiswal1/lms/commit/0aa9384a5b3f506decf6ca551020bb5f0013f909))
+* **qa-816:** every finding from the QA pass ([#817](https://github.com/nayanjaiswal1/lms/issues/817)) ([9c7e6d7](https://github.com/nayanjaiswal1/lms/commit/9c7e6d73a98a10c4714677d973bf9b934eed8eff))
+* **qa-840:** close the QA findings across courses, sessions, roles, reports and the UI ([#842](https://github.com/nayanjaiswal1/lms/issues/842)) ([364eeb8](https://github.com/nayanjaiswal1/lms/commit/364eeb88a6a80eef0f621d6490a6fc82cb2eedc1))
+* **question-bank:** group published quiz questions under their course ([#839](https://github.com/nayanjaiswal1/lms/issues/839)) ([3c10437](https://github.com/nayanjaiswal1/lms/commit/3c1043761e64b62a831dd1f084adfeec6730b302))
+* **ui:** one type scale, heading set and palette across the app ([#830](https://github.com/nayanjaiswal1/lms/issues/830)) ([085da49](https://github.com/nayanjaiswal1/lms/commit/085da49aef7d3e795558336bbd7d9258f804a2d6))
+* **ui:** use kit 0.5.2 and show the worker name on phones ([#832](https://github.com/nayanjaiswal1/lms/issues/832)) ([ee6f55c](https://github.com/nayanjaiswal1/lms/commit/ee6f55c685624aa67c1ab8e25659b819e95c65f7))
+
 ## [0.10.0](https://github.com/nayanjaiswal1/lms/compare/v0.9.0...v0.10.0) (2026-12-18)
 
 
