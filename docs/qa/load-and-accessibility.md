@@ -19,8 +19,8 @@ k6 run -e API_URL=http://localhost:8080 -e LEARNER_EMAIL=… -e AUTHOR_EMAIL=…
 ```
 
 `PACE_SECONDS` makes each visitor pause between requests. CI leaves it at 0. `scripts/staging.sh test` uses 0.5, because the copy
-runs with the live CPU limits (one CPU for the backend) and an unpaced run measures only that limit. It also allows sign-in 3 s
-(`LOGIN_P95_MS`): the password hash is slow on purpose, and two at once share that CPU.
+runs with the live CPU limits (one CPU for the backend) and an unpaced run measures only that limit. It also triples
+the time limits (`LIMIT_SCALE=3`): the copy shares four cores with the live site, and a gate that fails on noise gets skipped.
 
 **Steady visitors** (`e2e/load/site.js`): home page 5/s, course page 20/s and course API 30/s for a minute, through the same
 proxy as a real visitor. Run it with `scripts/staging.sh load`, which adds failed probes, restarts and CPU throttling

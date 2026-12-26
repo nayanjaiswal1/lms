@@ -3,6 +3,7 @@ import { check, fail, sleep } from 'k6';
 
 const API = __ENV.API_URL || 'http://localhost:8080';
 const PACE = Number(__ENV.PACE_SECONDS || 0);
+const p95 = (ms) => `p(95)<${ms * Number(__ENV.LIMIT_SCALE || 1)}`;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export const options = {
@@ -16,9 +17,9 @@ export const options = {
   thresholds: {
     checks: ['rate>0.99'],
     'checks{scenario:attempt}': ['rate>0.99'],
-    'http_req_duration{name:login}': [`p(95)<${Number(__ENV.LOGIN_P95_MS || 1000)}`],
-    'http_req_duration{name:courses}': ['p(95)<300'],
-    'http_req_duration{name:submit}': ['p(95)<500'],
+    'http_req_duration{name:login}': [p95(1000)],
+    'http_req_duration{name:courses}': [p95(300)],
+    'http_req_duration{name:submit}': [p95(500)],
     'http_reqs{name:submit}': ['count>90'],
     ...(__ENV.LAB_ID ? { 'http_req_duration{name:lab}': ['p(95)<5000'], 'checks{scenario:lab}': ['rate==1'], 'http_reqs{name:lab}': ['count>2'] } : {}),
   },

@@ -87,7 +87,7 @@ PATHS
   [[ "$got" == "open kubernetes.default:443" ]] || bad "from another namespace, want only the cluster API reachable, got: ${got:-nothing}"
 
   lab="$(psql_stage <<<"SELECT id FROM lab_definitions WHERE lab_type = 'code' AND scope = 'standalone' AND is_published ORDER BY created_at, id LIMIT 1")"
-  run_k6 smoke.js -e PACE_SECONDS=0.5 -e LOGIN_P95_MS=3000 ${lab:+-e "LAB_ID=$lab"} || bad "the API smoke run missed its limits"
+  run_k6 smoke.js -e PACE_SECONDS=0.5 -e LIMIT_SCALE=3 ${lab:+-e "LAB_ID=$lab"} || bad "the API smoke run missed its limits"
   if kubectl -n "$NS" logs deploy/backend --tail=-1 | grep -q 'permission denied for'; then
     kubectl -n "$NS" logs deploy/backend --tail=-1 | grep -m3 'permission denied for' >&2; bad "the app's database user lacks a right"
   fi
