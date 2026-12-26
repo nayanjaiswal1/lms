@@ -33,7 +33,7 @@ export function PracticeProblemList({ problems, index, solvedIds, bookmarkedIds,
           {problems.map((p, i) => (
             <li key={p.id}>
               <Button aria-current={i === index ? "true" : undefined}
-                className={cn("h-auto w-full justify-start gap-3 whitespace-normal py-2.5 text-left", i === index && "bg-muted")}
+                className={cn("h-auto w-full justify-start gap-3 whitespace-normal py-2.5 text-start", i === index && "bg-muted")}
                 type="button"
                 variant="ghost"
                 onClick={() => {

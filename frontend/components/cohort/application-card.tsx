@@ -48,7 +48,7 @@ export function ApplicationCard({ groupId, application: a }: ApplicationCardProp
       <summary className="flex cursor-pointer flex-wrap items-center gap-2">
         <span className="font-medium">{a.name}</span>
         <span className="text-sm text-muted-foreground">{a.email} · applied {formatDate(a.applied_at)}</span>
-        <span className="ml-auto flex gap-2">
+        <span className="ms-auto flex gap-2">
           {a.score !== null && <Badge variant="outline">{a.score}%</Badge>}
           {a.suggested && <Badge variant="outline">Suggested: {a.suggested === "accepted" ? "accept" : "waiting list"}</Badge>}
           <Badge variant="secondary">{APPLICATION_LABELS[a.status]}</Badge>

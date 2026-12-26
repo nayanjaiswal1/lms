@@ -4,6 +4,7 @@ import { ADD_ACCOUNT_PARAM } from "@/lib/accounts";
 import type { MouseEvent } from "react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 interface SocialLoginButtonsProps {
   disabled?: boolean;
@@ -63,6 +64,7 @@ function GoogleIcon() {
 }
 
 export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSelect }: SocialLoginButtonsProps) {
+  const { t } = useI18n();
   const query = new URLSearchParams();
   if (ageDeclared) query.set("age_declared", "1");
   if (adding) query.set(ADD_ACCOUNT_PARAM, "1");
@@ -77,9 +79,13 @@ export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSe
   ].filter(Boolean);
   const hint =
     ageDeclared === false
-      ? `Tick the age confirmation above to sign up with Google${linkedinEnabled ? ", GitHub or LinkedIn" : " or GitHub"}.`
+      ? linkedinEnabled
+        ? t("Tick the age confirmation above to sign up with Google, GitHub or LinkedIn.")
+        : t("Tick the age confirmation above to sign up with Google or GitHub.")
       : unconfigured.length > 0
-        ? `${unconfigured.join(" and ")} sign-in isn't available yet. Use your email instead.`
+        ? unconfigured.length > 1
+          ? t("{first} and {second} sign-in isn't available yet. Use your email instead.", { first: String(unconfigured[0]), second: String(unconfigured[1]) })
+          : t("{name} sign-in isn't available yet. Use your email instead.", { name: String(unconfigured[0]) })
         : null;
 
   function handleClick(providerDisabled: boolean) {

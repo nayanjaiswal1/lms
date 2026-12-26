@@ -81,7 +81,7 @@ export function ReviewStep({ groupId, rows, setRows, courses, orgMembers, onConf
           </p>
         </div>
         <Button disabled={rechecking} size="sm" variant="outline" onClick={recheck}>
-          <RefreshCw aria-hidden className={`mr-1.5 h-4 w-4 ${rechecking ? "animate-spin" : ""}`} />
+          <RefreshCw aria-hidden className={`me-1.5 h-4 w-4 ${rechecking ? "animate-spin" : ""}`} />
           {rechecking ? "Checking…" : "Re-check rows"}
         </Button>
       </div>
@@ -100,27 +100,27 @@ export function ReviewStep({ groupId, rows, setRows, courses, orgMembers, onConf
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-              <th className="pb-2 pr-3 font-medium">Full Name</th>
-              <th className="pb-2 pr-3 font-medium">Email</th>
-              <th className="pb-2 pr-3 font-medium">Roll Number</th>
-              <th className="pb-2 pr-3 font-medium">Status</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+              <th className="pb-2 pe-3 font-medium">Full Name</th>
+              <th className="pb-2 pe-3 font-medium">Email</th>
+              <th className="pb-2 pe-3 font-medium">Roll Number</th>
+              <th className="pb-2 pe-3 font-medium">Status</th>
               <th className="pb-2 font-medium sr-only">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((row, i) => (
               <tr className="whitespace-nowrap" key={`${row.email}-${i}`}>
-                <td className="py-2.5 pr-3 font-medium">{row.full_name}</td>
-                <td className="py-2.5 pr-3 text-muted-foreground">{row.email}</td>
-                <td className="py-2.5 pr-3 text-muted-foreground">{row.roll_number || "—"}</td>
-                <td className="py-2.5 pr-3">
+                <td className="py-2.5 pe-3 font-medium">{row.full_name}</td>
+                <td className="py-2.5 pe-3 text-muted-foreground">{row.email}</td>
+                <td className="py-2.5 pe-3 text-muted-foreground">{row.roll_number || "—"}</td>
+                <td className="py-2.5 pe-3">
                   <Badge variant={STATUS_VARIANT[row.status]}>{STATUS_LABEL[row.status]}</Badge>
                   {row.errors && row.errors.length > 0 && (
                     <p className="text-xs text-destructive mt-1">{row.errors.join(" ")}</p>
                   )}
                 </td>
-                <td className="py-2.5 text-right whitespace-nowrap">
+                <td className="py-2.5 text-end whitespace-nowrap">
                   <Button
                     aria-label={`Edit row ${i + 1}`}
                     className="touch-target"

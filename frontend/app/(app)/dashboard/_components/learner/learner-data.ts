@@ -11,6 +11,7 @@ import { weekActivity } from "@/lib/dashboard/learner-next";
 import { buildLoadItems } from "@/lib/learning-load/load";
 import type { LearningLoad } from "@/lib/learning-load/load";
 import { fetchFocusRemind } from "@/lib/learning-load/server";
+import type { Translate } from "@/lib/i18n/translate";
 import { FEATURES } from "@/lib/features";
 import { buildRoadmapTree, nextModule } from "@/lib/paths/roadmap-tree";
 import { fetchMyProfile } from "@/lib/profile/server";
@@ -24,6 +25,7 @@ import { getPathItems, getUserPaths } from "@/lib/server/paths";
 import { isGenerated } from "@/lib/paths/generated";
 import type { PathItem, UserPathSummary } from "@/lib/server/paths";
 import { getMyPermissions } from "@/lib/server/permissions";
+import { getI18n } from "@/lib/server/i18n";
 import { getDueCards, getStrugglingCards } from "@/lib/server/srs";
 import { isDone } from "@/lib/paths/status";
 
@@ -93,30 +95,30 @@ export const loadDueCards = cache(async () => getDueCards().catch(() => null));
 
 export const loadStrugglingCards = cache(getStrugglingCards);
 
-function roadmapRow(r: UserPathSummary, items: PathItem[] | null): TrackRow {
+function roadmapRow(r: UserPathSummary, items: PathItem[] | null, t: Translate["t"]): TrackRow {
   const next = items ? nextModule(buildRoadmapTree(items, r.group_meta)) : null;
   return {
     key: `r-${r.id}`,
     kind: "roadmap",
     title: r.name,
     next: next
-      ? `${next.milestone.title ? `${next.milestone.title}: ` : ""}${next.item.title}${next.item.estimated_minutes ? ` · ${next.item.estimated_minutes} min` : ""}`
+      ? `${next.milestone.title ? `${next.milestone.title}: ` : ""}${next.item.title}${next.item.estimated_minutes ? ` · ${t("{count} min", { count: next.item.estimated_minutes })}` : ""}`
       : null,
-    meta: `${r.solved_count}/${r.item_count} modules${r.is_behind ? " · behind plan" : ""}`,
+    meta: `${t("{done}/{total} modules", { done: r.solved_count, total: r.item_count })}${r.is_behind ? ` · ${t("behind plan")}` : ""}`,
     pct: Math.round(r.progress_pct ?? (r.item_count ? (r.solved_count / r.item_count) * 100 : 0)),
     href: ROUTES.learningPath(r.slug),
     continueHref: (next && resourceHref(next.item)) ?? ROUTES.learningPath(r.slug),
   };
 }
 
-function listRow(s: UserPathSummary, items: PathItem[] | null): TrackRow {
+function listRow(s: UserPathSummary, items: PathItem[] | null, { t, text }: Translate): TrackRow {
   const item = items?.find((i) => !isDone(i.status));
   return {
     key: `s-${s.id}`,
     kind: "list",
     title: s.name,
-    next: item ? `${item.title}${item.difficulty ? ` · ${item.difficulty}` : ""}` : null,
-    meta: `${s.solved_count}/${s.item_count} solved`,
+    next: item ? `${item.title}${item.difficulty ? ` · ${text(item.difficulty)}` : ""}` : null,
+    meta: t("{done}/{total} solved", { done: s.solved_count, total: s.item_count }),
     pct: s.item_count ? Math.round((s.solved_count / s.item_count) * 100) : 0,
     href: ROUTES.learningPath(s.slug),
     continueHref: item?.external_url ?? ROUTES.learningPath(s.slug),
@@ -132,7 +134,7 @@ export const loadTracks = cache(async () => {
   const enabled = orgFeatures.includes(FEATURES.PATH_TRACKER) && entitlements.includes(FEATURES.PATH_TRACKER);
   if (!enabled || !perms.includes(PERMISSIONS.CONTENT.PATHS)) return null;
 
-  const [tracked, today] = await Promise.all([loadTrackedPaths(), loadToday()]);
+  const [tracked, today, i18n] = await Promise.all([loadTrackedPaths(), loadToday(), getI18n()]);
   const relevant = tracked.filter((s) => s.status === "active");
   const scanned = relevant.slice(0, REVISION_SCAN_LIMIT);
   const itemsBySlug = new Map(
@@ -141,8 +143,8 @@ export const loadTracks = cache(async () => {
   const items = (s: UserPathSummary) => itemsBySlug.get(s.slug) ?? null;
 
   const rows = [
-    ...relevant.filter(isGenerated).slice(0, TRACK_ROWS_PER_KIND).map((r) => roadmapRow(r, items(r))),
-    ...relevant.filter((s) => !isGenerated(s) && s.solved_count < s.item_count).slice(0, TRACK_ROWS_PER_KIND).map((s) => listRow(s, items(s))),
+    ...relevant.filter(isGenerated).slice(0, TRACK_ROWS_PER_KIND).map((r) => roadmapRow(r, items(r), i18n.t)),
+    ...relevant.filter((s) => !isGenerated(s) && s.solved_count < s.item_count).slice(0, TRACK_ROWS_PER_KIND).map((s) => listRow(s, items(s), i18n)),
   ];
   const revisions: RevisionDue[] = scanned
     .map((s) => ({ slug: s.slug, name: s.name, count: revisionsDue(items(s) ?? [], today) }))

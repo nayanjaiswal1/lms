@@ -9,7 +9,7 @@ export function AllFeedbackTable({ rows }: { rows: PeerFeedbackRow[] }) {
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="whitespace-nowrap text-left text-xs text-muted-foreground">
+          <tr className="whitespace-nowrap text-start text-xs text-muted-foreground">
             <th className="pb-2">From</th>
             <th className="pb-2">To</th>
             <th className="pb-2">Rating</th>

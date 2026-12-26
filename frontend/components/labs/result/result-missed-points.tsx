@@ -11,7 +11,7 @@ export function ResultMissedPoints({ tasks, completions }: ResultMissedPointsPro
   if (missed.length === 0) return null
 
   return (
-    <section aria-labelledby="result-missed" className="card-base flex flex-col gap-3 border-l-4 border-l-primary">
+    <section aria-labelledby="result-missed" className="card-base flex flex-col gap-3 border-s-4 border-s-primary">
       <h2 className="subsection-title inline-flex items-center gap-2" id="result-missed">
         <Target aria-hidden className="h-5 w-5 text-primary" />
         Points you missed

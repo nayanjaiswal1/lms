@@ -92,8 +92,8 @@ export function RoleTable({ roles }: { roles: Role[] }) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="w-8 pb-2 pr-3">
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="w-8 pb-2 pe-3">
                 <Checkbox
                   aria-label="Select all roles"
                   checked={selection.allSelected ? true : selection.someSelected ? "indeterminate" : false}
@@ -101,10 +101,10 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                   onCheckedChange={selection.toggleAll}
                 />
               </th>
-              <th className="pb-2 pr-6 font-medium">Name</th>
-              <th className="pb-2 pr-6 font-medium hidden md:table-cell">Description</th>
-              <th className="pb-2 pr-6 font-medium">Type</th>
-              <th className="pb-2 pr-6 font-medium">Status</th>
+              <th className="pb-2 pe-6 font-medium">Name</th>
+              <th className="pb-2 pe-6 font-medium hidden md:table-cell">Description</th>
+              <th className="pb-2 pe-6 font-medium">Type</th>
+              <th className="pb-2 pe-6 font-medium">Status</th>
               <th className="pb-2 font-medium" />
             </tr>
           </thead>
@@ -120,7 +120,7 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                     className="whitespace-nowrap cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/50"
                     onClick={() => void toggleRow(role.id)}
                   >
-                    <td className="py-3 pr-3" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-3 pe-3" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         aria-label={`Select ${role.name}`}
                         checked={selection.isSelected(role.id)}
@@ -128,7 +128,7 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                         onCheckedChange={() => selection.toggle(role.id)}
                       />
                     </td>
-                    <td className="py-3 pr-6 font-medium">
+                    <td className="py-3 pe-6 font-medium">
                       <Link
                         className="inline-flex items-center gap-1.5 hover:underline"
                         href={`/admin/rbac/roles/${role.id}`}
@@ -138,18 +138,18 @@ export function RoleTable({ roles }: { roles: Role[] }) {
                         {humanizeKey(role.name)}
                       </Link>
                     </td>
-                    <td className="py-3 pr-6 text-muted-foreground hidden whitespace-normal break-words md:table-cell md:min-w-48 md:max-w-md">{role.description}</td>
-                    <td className="py-3 pr-6 text-muted-foreground">{role.is_system ? "System" : "Custom"}</td>
-                    <td className="py-3 pr-6">
+                    <td className="py-3 pe-6 text-muted-foreground hidden whitespace-normal break-words md:table-cell md:min-w-48 md:max-w-md">{role.description}</td>
+                    <td className="py-3 pe-6 text-muted-foreground">{role.is_system ? "System" : "Custom"}</td>
+                    <td className="py-3 pe-6">
                       {role.is_active ? (
                         <Badge variant="default">Active</Badge>
                       ) : (
                         <Badge variant="secondary">Disabled</Badge>
                       )}
                     </td>
-                    <td className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-3 text-end" onClick={(e) => e.stopPropagation()}>
                       {role.is_system ? (
-                        <div aria-hidden className="touch-target ml-auto" />
+                        <div aria-hidden className="touch-target ms-auto" />
                       ) : (
                         <RoleActionsMenu isActive={role.is_active} roleId={role.id} roleName={role.name} />
                       )}

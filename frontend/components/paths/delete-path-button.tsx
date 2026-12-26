@@ -38,7 +38,7 @@ export function DeletePathButton({ pathId }: { pathId: string }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <Trash2 aria-hidden className="mr-2 h-4 w-4" />
+          <Trash2 aria-hidden className="me-2 h-4 w-4" />
           Delete
         </Button>
       </AlertDialogTrigger>

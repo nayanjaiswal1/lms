@@ -32,13 +32,13 @@ export function TodayRow({ rowId, topicTag, title, context, cue, minutes, skill,
         <div className="min-w-0 flex-1">
           <p className={done ? "text-sm text-muted-foreground line-through" : "text-sm font-medium"} id={`${rowId}-title`}>
             {title}
-            {carriedOver && !done && <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">{LEARNING_COPY.carriedOver}</span>}
+            {carriedOver && !done && <span className="ms-2 rounded-sm bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">{LEARNING_COPY.carriedOver}</span>}
           </p>
           {meta && <p className="truncate text-xs text-muted-foreground">{meta}</p>}
         </div>
       </div>
       {done && line !== null && (
-        <div className="pl-7">
+        <div className="ps-7">
           <AutosaveField
             failMessage={LEARNING_COPY.noteSaveFailed}
             id={`${rowId}-note`}

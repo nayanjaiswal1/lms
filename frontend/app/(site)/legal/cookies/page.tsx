@@ -11,8 +11,8 @@ export default function CookiesPage() {
   return (
     <LegalPage title="Cookie Policy">
       <p>
-        MindForge sets only the cookies needed to sign you in and protect your session. We do not
-        set advertising cookies.
+        MindForge sets only the cookies needed to sign you in, protect your session and remember
+        your language. We do not set advertising cookies.
       </p>
 
       <h2>Cookies We Set</h2>
@@ -34,6 +34,10 @@ export default function CookiesPage() {
           accounts signed in and switch between them. It holds no credential and we store only a
           hash of it. HttpOnly, SameSite=Lax. Lasts about 400 days; removed when you sign out of
           all accounts.
+        </li>
+        <li>
+          <strong>locale</strong>: the language you chose for the interface, so pages open in it
+          before you sign in. SameSite=Lax. Lasts 1 year.
         </li>
       </ul>
 

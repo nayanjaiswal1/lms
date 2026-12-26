@@ -19,7 +19,7 @@ export function InterfacePreview({ roomy, nav }: InterfacePreviewProps) {
       <div
         className={cn(
           "flex shrink-0 gap-1.5 border-border bg-card p-2 transition-all duration-normal ease-smooth motion-reduce:transition-none",
-          top ? "h-8 items-center border-b" : "w-12 flex-col border-r",
+          top ? "h-8 items-center border-b" : "w-12 flex-col border-e",
         )}
       >
         <span className="h-3.5 w-3.5 shrink-0 rounded-sm bg-primary" />

@@ -43,7 +43,7 @@ export function BundleDeleteButton({ bundleID }: BundleDeleteButtonProps) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button className="touch-target" disabled={pending} type="button" variant="outline">
-          <Trash2 aria-hidden className="mr-2 h-4 w-4" />
+          <Trash2 aria-hidden className="me-2 h-4 w-4" />
           Delete bundle
         </Button>
       </AlertDialogTrigger>

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Clock, Star } from "lucide-react";
 import { Button } from "@nayanjaiswal1/kit/ui/button";
@@ -6,9 +8,10 @@ import { DifficultyPill } from "@/components/courses/difficulty-pill";
 import { DurationChip } from "@/components/shared/duration-chip";
 import type { Course } from "@/lib/server/courses";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 import { formatHours } from "@/lib/courses/tracker";
+import { useI18n } from "@/lib/i18n/context";
 
 const SEGMENT_CAP = 12;
 
@@ -23,14 +26,15 @@ export function CourseCardHoverPanel({
   progress,
   progressPct,
 }: CourseCardHoverPanelProps) {
+  const { t, text, plural } = useI18n();
   const pct = Math.min(Math.max(Math.round(progressPct ?? 0), 0), 100);
   const done = pct === 100;
   const ctaLabel =
     pct === 0
-      ? COPY.START_LABEL
+      ? t(COPY.START_LABEL)
       : done
-        ? COPY.REVIEW_LABEL
-        : COPY.CONTINUE_LABEL;
+        ? t(COPY.REVIEW_LABEL)
+        : t(COPY.CONTINUE_LABEL);
   const segments = progress ? Math.min(progress.total, SEGMENT_CAP) : 0;
   const filled =
     progress && progress.total <= SEGMENT_CAP
@@ -84,8 +88,8 @@ export function CourseCardHoverPanel({
             >
               {done && <CircleCheck aria-hidden className="h-3.5 w-3.5" />}
               {done
-                ? COPY.COMPLETED_LABEL
-                : COPY.progressLabel(progress.completed, progress.total)}
+                ? t(COPY.COMPLETED_LABEL)
+                : t(COPY.PROGRESS_LABEL, { done: progress.completed, total: progress.total })}
             </span>
           </div>
         )}
@@ -99,7 +103,7 @@ export function CourseCardHoverPanel({
           {course.estimated_hours && (
             <span className="flex shrink-0 items-center gap-1">
               <Clock aria-hidden className="h-3.5 w-3.5" />
-              {formatHours(course.estimated_hours)}
+              {formatHours(course.estimated_hours, t)}
             </span>
           )}
           <DurationChip days={course.duration_days} />
@@ -112,7 +116,7 @@ export function CourseCardHoverPanel({
               <span className="font-semibold text-foreground">
                 {course.avg_rating.toFixed(1)}
               </span>
-              <span aria-label={pluralize(course.review_count, "review")}>
+              <span aria-label={plural({ one: "{count} review", other: "{count} reviews" }, course.review_count)}>
                 ({course.review_count})
               </span>
             </span>
@@ -122,7 +126,9 @@ export function CourseCardHoverPanel({
         <div>
           <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
             {course.description?.trim() ||
-              COPY.basicDescription(course.difficulty, course.tags)}
+              (course.tags.length > 0
+                ? t(COPY.TOPICS_DESCRIPTION, { difficulty: text(course.difficulty), topics: course.tags.slice(0, 3).join(", ") })
+                : t(COPY.PLAIN_DESCRIPTION, { difficulty: text(course.difficulty) }))}
           </p>
         </div>
 
@@ -137,7 +143,7 @@ export function CourseCardHoverPanel({
             </Link>
           </Button>
           <Button asChild className="flex-1" size="default" variant="outline">
-            <Link href={ROUTES.course(course.slug)}>{COPY.DETAILS_LABEL}</Link>
+            <Link href={ROUTES.course(course.slug)}>{t(COPY.DETAILS_LABEL)}</Link>
           </Button>
         </div>
       </div>

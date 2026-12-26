@@ -72,6 +72,10 @@ spec:
         app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
       serviceAccountName: mindforge-backend
+      volumes:
+        # The only path the backend writes: org exports, lab sets and large uploads go through temp files.
+        - name: tmp
+          emptyDir: { sizeLimit: 4Gi }
       initContainers:
         # Applies pending schema migrations before this pod serves. RunMigrations is idempotent and
         # advisory-locked, so replicas starting together serialize and the rest find nothing to do. A failed
@@ -86,8 +90,11 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+            readOnlyRootFilesystem: true
             seccompProfile:
               type: RuntimeDefault
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
           envFrom:
             - configMapRef:
                 name: mindforge-config
@@ -104,8 +111,11 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+            readOnlyRootFilesystem: true
             seccompProfile:
               type: RuntimeDefault
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
           envFrom:
             - configMapRef:
                 name: mindforge-config

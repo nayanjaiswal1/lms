@@ -35,7 +35,7 @@ export function BugTriageQueue({ workspaceId, bugs, members }: BugTriageQueuePro
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="px-3 py-2">Key</th>
               <th className="px-3 py-2">Title</th>
               <th className="px-3 py-2">Reported</th>
@@ -52,7 +52,7 @@ export function BugTriageQueue({ workspaceId, bugs, members }: BugTriageQueuePro
                   </Link>
                 </td>
                 <td className="px-3 py-2 text-muted-foreground">{formatDate(bug.created_at)}</td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2 text-end">
                   {canTriage(bug) && (
                     <Button size="sm" variant="outline" onClick={() => setTarget(bug)}>
                       Triage

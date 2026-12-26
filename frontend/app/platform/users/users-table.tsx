@@ -80,33 +80,33 @@ export function UsersTable({ users, tiers, canOpenDetail }: UsersTableProps) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-4">
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="pb-2 pe-4">
                 <Checkbox
                   aria-label="Select all"
                   checked={allSelected}
                   onCheckedChange={(on) => setSelected(on === true ? new Set(users.map((u) => u.id)) : new Set())}
                 />
               </th>
-              <th className="pb-2 pr-6 font-medium">Name</th>
-              <th className="pb-2 pr-6 font-medium">Email</th>
-              <th className="pb-2 pr-6 font-medium">Plan</th>
-              <th className="pb-2 pr-6 font-medium">Change plan</th>
-              <th className="pb-2 pr-6 font-medium">Device limit</th>
+              <th className="pb-2 pe-6 font-medium">Name</th>
+              <th className="pb-2 pe-6 font-medium">Email</th>
+              <th className="pb-2 pe-6 font-medium">Plan</th>
+              <th className="pb-2 pe-6 font-medium">Change plan</th>
+              <th className="pb-2 pe-6 font-medium">Device limit</th>
               <th className="pb-2 font-medium">History</th>
             </tr>
           </thead>
           <tbody>
             {users.map((u) => (
               <tr className="whitespace-nowrap border-b border-border last:border-0 hover:bg-muted/50" key={u.id}>
-                <td className="py-3 pr-4">
+                <td className="py-3 pe-4">
                   <Checkbox
                     aria-label={`Select ${u.name}`}
                     checked={selected.has(u.id)}
                     onCheckedChange={(on) => toggle(u.id, on === true)}
                   />
                 </td>
-                <td className="py-3 pr-6 font-medium">
+                <td className="py-3 pe-6 font-medium">
                   {canOpenDetail ? (
                     <Link className="hover:underline" href={ROUTES.platformUser(u.id)}>
                       {u.name}
@@ -115,11 +115,11 @@ export function UsersTable({ users, tiers, canOpenDetail }: UsersTableProps) {
                     u.name
                   )}
                 </td>
-                <td className="py-3 pr-6 text-muted-foreground"><EmailText email={u.email} /></td>
-                <td className="py-3 pr-6">
+                <td className="py-3 pe-6 text-muted-foreground"><EmailText email={u.email} /></td>
+                <td className="py-3 pe-6">
                   <Badge variant="secondary">{u.tier_name}</Badge>
                 </td>
-                <td className="py-3 pr-6">
+                <td className="py-3 pe-6">
                   <TierSelector
                     ariaLabel={`Plan for ${u.name}`}
                     currentTierId={u.tier_id}
@@ -127,7 +127,7 @@ export function UsersTable({ users, tiers, canOpenDetail }: UsersTableProps) {
                     tiers={tiers}
                   />
                 </td>
-                <td className="py-3 pr-6">
+                <td className="py-3 pe-6">
                   <SessionLimitInput override={u.session_limit_override} userId={u.id} userName={u.name} />
                 </td>
                 <td className="py-3">

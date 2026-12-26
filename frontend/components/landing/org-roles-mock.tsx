@@ -8,7 +8,7 @@ import { ROLE_COLUMNS, ROLE_MATRIX } from "@/components/landing/org-landing-cont
 export function OrgRolesMock() {
   const reduce = useReducedMotion();
   return (
-    <div className="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card text-left shadow-lg">
+    <div className="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card text-start shadow-lg">
       <table className="w-full table-fixed text-sm">
         <caption className="sr-only">What each role can do</caption>
         <colgroup>
@@ -19,7 +19,7 @@ export function OrgRolesMock() {
         </colgroup>
         <thead className="border-b border-border bg-muted font-mono text-xs uppercase tracking-wider text-muted-foreground">
           <tr>
-            <th className="px-4 py-3 text-left font-normal sm:px-6" scope="col">
+            <th className="px-4 py-3 text-start font-normal sm:px-6" scope="col">
               Can they
             </th>
             {ROLE_COLUMNS.map((role) => (
@@ -32,7 +32,7 @@ export function OrgRolesMock() {
         <tbody className="divide-y divide-border">
           {ROLE_MATRIX.map(({ label, roles }, row) => (
             <tr key={label}>
-              <th className="px-4 py-3.5 text-left font-medium sm:px-6" scope="row">
+              <th className="px-4 py-3.5 text-start font-medium sm:px-6" scope="row">
                 {label}
               </th>
               {ROLE_COLUMNS.map((role) => {

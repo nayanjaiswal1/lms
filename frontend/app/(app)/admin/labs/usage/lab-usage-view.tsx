@@ -97,11 +97,11 @@ export function LabUsageView({
         <ResponsiveTable className="mt-4 card-base">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
+              <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
                 <th className="p-4 font-medium">Lab</th>
                 <th className="p-4 font-medium">Image</th>
-                <th className="p-4 font-medium text-right">Sessions</th>
-                <th className="p-4 font-medium text-right">Compute</th>
+                <th className="p-4 font-medium text-end">Sessions</th>
+                <th className="p-4 font-medium text-end">Compute</th>
               </tr>
             </thead>
             <tbody>
@@ -113,8 +113,8 @@ export function LabUsageView({
                   <td className="p-4 min-w-0 max-w-48 truncate text-muted-foreground">
                     <code className="text-xs">{row.image}</code>
                   </td>
-                  <td className="p-4 text-right tabular-nums">{row.sessions}</td>
-                  <td className="p-4 text-right tabular-nums font-semibold text-primary">
+                  <td className="p-4 text-end tabular-nums">{row.sessions}</td>
+                  <td className="p-4 text-end tabular-nums font-semibold text-primary">
                     {formatMinutes(labMinutes[i])}
                   </td>
                 </tr>
@@ -136,20 +136,20 @@ export function LabUsageView({
         <ResponsiveTable className="mt-4 card-base">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
+              <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
                 <th className="p-4 font-medium">Course</th>
-                <th className="p-4 font-medium text-right">Students</th>
-                <th className="p-4 font-medium text-right">Sessions</th>
-                <th className="p-4 font-medium text-right">Compute</th>
+                <th className="p-4 font-medium text-end">Students</th>
+                <th className="p-4 font-medium text-end">Sessions</th>
+                <th className="p-4 font-medium text-end">Compute</th>
               </tr>
             </thead>
             <tbody>
               {usage.by_course.map((row) => (
                 <tr className="border-b border-border last:border-0 whitespace-nowrap" key={row.course_id}>
                   <td className="p-4 min-w-0 max-w-64 truncate font-medium text-foreground">{row.course_title}</td>
-                  <td className="p-4 text-right tabular-nums">{row.student_count}</td>
-                  <td className="p-4 text-right tabular-nums">{row.sessions}</td>
-                  <td className="p-4 text-right tabular-nums font-semibold text-primary">
+                  <td className="p-4 text-end tabular-nums">{row.student_count}</td>
+                  <td className="p-4 text-end tabular-nums">{row.sessions}</td>
+                  <td className="p-4 text-end tabular-nums font-semibold text-primary">
                     {formatSeconds(row.container_seconds)}
                   </td>
                 </tr>
@@ -175,10 +175,10 @@ export function LabUsageView({
         <ResponsiveTable className="mt-4 card-base">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
+              <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
                 <th className="p-4 font-medium">Student</th>
-                <th className="p-4 font-medium text-right">Sessions</th>
-                <th className="p-4 font-medium text-right">Compute</th>
+                <th className="p-4 font-medium text-end">Sessions</th>
+                <th className="p-4 font-medium text-end">Compute</th>
               </tr>
             </thead>
             <tbody>
@@ -190,8 +190,8 @@ export function LabUsageView({
                     </UserLink>
                     <div className="text-xs text-muted-foreground truncate">{row.email}</div>
                   </td>
-                  <td className="p-4 text-right tabular-nums">{row.sessions}</td>
-                  <td className="p-4 text-right tabular-nums font-semibold text-primary">
+                  <td className="p-4 text-end tabular-nums">{row.sessions}</td>
+                  <td className="p-4 text-end tabular-nums font-semibold text-primary">
                     {formatSeconds(row.container_seconds)}
                   </td>
                 </tr>

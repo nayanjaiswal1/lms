@@ -81,7 +81,7 @@ export function EventBlock({
           </span>
         )}
         <Button
-          className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pr-3 text-left text-sm", dimmed)}
+          className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pe-3 text-start text-sm", dimmed)}
           type="button"
           variant="unstyled"
           onClick={handleClick}
@@ -108,7 +108,7 @@ export function EventBlock({
     return (
       <Button
         className={cn(
-          "relative flex w-full items-center overflow-hidden rounded-sm border py-0.5 pl-2 pr-1.5 text-left text-xs",
+          "relative flex w-full items-center overflow-hidden rounded-sm border py-0.5 ps-2 pe-1.5 text-start text-xs",
           meta.badgeClassName,
           dimmed,
         )}
@@ -119,7 +119,7 @@ export function EventBlock({
         onClick={handleClick}
         onDragStart={onDragStart}
       >
-        <span aria-hidden className={cn("absolute inset-y-0 left-0 w-0.5", meta.swatchClassName)} />
+        <span aria-hidden className={cn("absolute inset-y-0 start-0 w-0.5", meta.swatchClassName)} />
         <span className="truncate">
           {!event.all_day && <span className="tabular-nums opacity-80">{formatTimeLabel(start)} </span>}
           <span className="font-medium">{event.title}</span>
@@ -131,7 +131,7 @@ export function EventBlock({
   return (
     <div
       className={cn(
-        "group absolute inset-x-0.5 z-raised flex flex-col overflow-hidden rounded-md border pl-2.5 pr-1.5 text-xs shadow-raised",
+        "group absolute inset-x-0.5 z-raised flex flex-col overflow-hidden rounded-md border ps-2.5 pe-1.5 text-xs shadow-raised",
         meta.badgeClassName,
         dimmed,
       )}
@@ -139,9 +139,9 @@ export function EventBlock({
       style={style}
       onDragStart={onDragStart}
     >
-      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", meta.swatchClassName)} />
+      <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", meta.swatchClassName)} />
       <Button
-        className="flex min-h-0 flex-1 flex-col items-start overflow-hidden py-1 text-left"
+        className="flex min-h-0 flex-1 flex-col items-start overflow-hidden py-1 text-start"
         type="button"
         variant="unstyled"
         onClick={handleClick}

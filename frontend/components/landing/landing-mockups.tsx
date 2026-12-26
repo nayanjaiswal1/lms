@@ -17,7 +17,7 @@ const INTERVIEW_FEEDBACK = [
 
 export function FlashcardMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-5 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-5 text-start shadow-lg">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Card 14 of 32 · due today</p>
       <p className="mt-4 text-lg font-semibold leading-tight">What does a database index trade away to make reads faster?</p>
       <div className="mt-8 grid grid-cols-4 gap-2">
@@ -34,7 +34,7 @@ export function FlashcardMock() {
 
 export function SessionMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-5 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-5 text-start shadow-lg">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Mentor session · 45 min</p>
       <p className="mt-4 text-lg font-semibold leading-tight">Review my system design answer</p>
       <ul className="mt-6 flex flex-col gap-2">
@@ -59,7 +59,7 @@ export function SessionMock() {
 
 export function InterviewMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-start shadow-lg">
       <div className="flex items-center justify-between gap-3">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Practice question · Backend</p>
         <span className="ai-badge">AI</span>

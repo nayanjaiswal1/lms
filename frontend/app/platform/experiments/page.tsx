@@ -28,20 +28,20 @@ export default async function ExperimentsPage() {
             </div>
             <table className="w-full text-sm tabular-nums">
               <thead>
-                <tr className="border-b border-border text-left">
+                <tr className="border-b border-border text-start">
                   <th className="py-2" scope="col">Version</th>
-                  <th className="py-2 text-right" scope="col">People</th>
-                  <th className="py-2 text-right" scope="col">Enrolled</th>
-                  <th className="py-2 text-right" scope="col">Rate</th>
+                  <th className="py-2 text-end" scope="col">People</th>
+                  <th className="py-2 text-end" scope="col">Enrolled</th>
+                  <th className="py-2 text-end" scope="col">Rate</th>
                 </tr>
               </thead>
               <tbody>
                 {e.results.map((r) => (
                   <tr key={r.variant}>
-                    <th className="py-2 text-left font-normal" scope="row">{r.variant}</th>
-                    <td className="py-2 text-right">{r.users}</td>
-                    <td className="py-2 text-right">{r.converted}</td>
-                    <td className="py-2 text-right">{r.users > 0 ? `${((r.converted / r.users) * 100).toFixed(1)}%` : "0%"}</td>
+                    <th className="py-2 text-start font-normal" scope="row">{r.variant}</th>
+                    <td className="py-2 text-end">{r.users}</td>
+                    <td className="py-2 text-end">{r.converted}</td>
+                    <td className="py-2 text-end">{r.users > 0 ? `${((r.converted / r.users) * 100).toFixed(1)}%` : "0%"}</td>
                   </tr>
                 ))}
               </tbody>

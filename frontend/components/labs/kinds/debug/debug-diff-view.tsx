@@ -38,11 +38,11 @@ export function DebugDiffView({ rows, label, emptyMessage }: DebugDiffViewProps)
           className={cn("grid grid-cols-[3rem_1.25rem_minmax(0,1fr)]", ROW_CLASSES[row.kind])}
           key={i}
         >
-          <span aria-hidden className="select-none pr-2 text-right text-muted-foreground tabular-nums">
+          <span aria-hidden className="select-none pe-2 text-end text-muted-foreground tabular-nums">
             {row.lineNumber}
           </span>
           <span className={cn("select-none font-semibold", MARKER_CLASSES[row.kind])}>{MARKERS[row.kind]}</span>
-          <span className={cn("whitespace-pre-wrap break-words pr-3", row.kind === "hunk" && "italic")}>
+          <span className={cn("whitespace-pre-wrap break-words pe-3", row.kind === "hunk" && "italic")}>
             {row.kind === "hunk" ? `@@ ${row.text}`.trim() : row.text || " "}
           </span>
         </div>

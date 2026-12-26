@@ -31,7 +31,7 @@ export function SupportQueueTable({ page, status, basePath }: SupportQueueTableP
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Subject</th>
               <th className="pb-2 font-medium">Category</th>
               <th className="pb-2 font-medium">Priority</th>
@@ -42,16 +42,16 @@ export function SupportQueueTable({ page, status, basePath }: SupportQueueTableP
           <tbody className="divide-y divide-border">
             {tickets.map((t) => (
               <tr className="whitespace-nowrap" key={t.id}>
-                <td className="max-w-xs truncate whitespace-normal py-2.5 pr-4">
+                <td className="max-w-xs truncate whitespace-normal py-2.5 pe-4">
                   <Link className="font-medium text-foreground hover:text-primary" href={rowHref(t.id)}>
                     {t.subject}
                   </Link>
                 </td>
-                <td className="py-2.5 pr-4 text-muted-foreground">{categoryLabel(t.category ?? "other")}</td>
-                <td className="py-2.5 pr-4">
+                <td className="py-2.5 pe-4 text-muted-foreground">{categoryLabel(t.category ?? "other")}</td>
+                <td className="py-2.5 pe-4">
                   <Badge variant={TICKET_PRIORITY_VARIANT[t.priority ?? "normal"]}>{t.priority}</Badge>
                 </td>
-                <td className="py-2.5 pr-4">
+                <td className="py-2.5 pe-4">
                   <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{humanizeKey(t.status)}</Badge>
                 </td>
                 <td className="py-2.5 text-muted-foreground">{formatDate(t.created_at)}</td>

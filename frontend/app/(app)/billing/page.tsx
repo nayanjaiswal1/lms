@@ -7,6 +7,14 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyUsage } from "@/lib/server/entitlements";
+import { CheckoutNotice } from "@/components/subscriptions/checkout-notice";
+import { PlanIntervalToggle } from "@/components/subscriptions/plan-interval-toggle";
+import { PlanPrice } from "@/components/subscriptions/plan-price";
+import { SubscribeButton } from "@/components/subscriptions/subscribe-button";
+import { SubscriptionPanel } from "@/components/subscriptions/subscription-panel";
+import { getSubscription } from "@/lib/server/subscriptions";
+import { bestYearlySaving, CHECKOUT_DONE, hasBothIntervals, offersOf } from "@/lib/subscriptions/plans";
+import type { PlanOffer } from "@/lib/subscriptions/types";
 import { getPublicPricingTiers, type PricingTier } from "@/lib/server/pricing";
 import { FEATURE_META, INTERFACE_OPTIONS, type Feature, type LockedFeatureInfo } from "@/lib/features";
 
@@ -16,15 +24,16 @@ export const metadata: Metadata = {
 };
 
 interface BillingPageProps {
-  searchParams: Promise<{ feature?: string }>;
+  searchParams: Promise<{ feature?: string; checkout?: string }>;
 }
 
 export default async function BillingPage({ searchParams }: BillingPageProps) {
-  const { feature } = await searchParams;
-  const [{ entitlements, lockedInfo }, myUsage, tiers] = await Promise.all([
+  const { feature, checkout } = await searchParams;
+  const [{ entitlements, lockedInfo }, myUsage, tiers, { subscription, offers }] = await Promise.all([
     getFeatureConfig(),
     getMyUsage(),
     getPublicPricingTiers("individual"),
+    getSubscription("me"),
   ]);
   const highlighted = feature && feature in FEATURE_META ? (feature as Feature) : undefined;
   const planFeatures = entitlements.filter((f) => !INTERFACE_OPTIONS.has(f));
@@ -51,12 +60,30 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         </IconMessage>
       )}
 
+      {subscription && (
+        <div className="mb-6">
+          <SubscriptionPanel account="me" subscription={subscription} />
+        </div>
+      )}
+      {!subscription && checkout === CHECKOUT_DONE && (
+        <div className="mb-6">
+          <CheckoutNotice />
+        </div>
+      )}
+      {hasBothIntervals(offers) && (
+        <div className="mb-6">
+          <PlanIntervalToggle saving={bestYearlySaving(offers)} />
+        </div>
+      )}
+
       <section className="grid-responsive">
         {tiers.map((tier, i) => (
           <PlanCard
             current={tier.id === myUsage.tier_id}
             included={i < tiers.findIndex((t) => t.id === myUsage.tier_id)}
             key={tier.id}
+            offers={offersOf(offers, tier.id)}
+            subscribed={subscription !== null}
             tier={tier}
           />
         ))}
@@ -125,18 +152,31 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   );
 }
 
-function PlanCard({ tier, current, included }: { tier: PricingTier; current: boolean; included: boolean }) {
-  const onSale = !tier.cta_disabled;
+interface PlanCardProps {
+  tier: PricingTier;
+  current: boolean;
+  included: boolean;
+  offers: PlanOffer[];
+  subscribed: boolean;
+}
+
+function PlanCard({ tier, current, included, offers, subscribed }: PlanCardProps) {
+  const sold = offers.length > 0;
+  const onSale = sold || subscribed || !tier.cta_disabled;
   return (
     <article className="card-base flex flex-col gap-4 p-6">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-lg font-semibold">{tier.name}</h3>
         {current ? <Badge>Current</Badge> : !onSale && <Badge variant="outline">Not on sale yet</Badge>}
       </div>
-      <p className="flex items-baseline gap-1.5">
-        <span className="text-2xl font-bold">{tier.price}</span>
-        {tier.billing_note && <span className="text-sm text-muted-foreground">{tier.billing_note}</span>}
-      </p>
+      {sold ? (
+        <PlanPrice offers={offers} />
+      ) : (
+        <p className="flex items-baseline gap-1.5">
+          <span className="text-2xl font-bold">{tier.price}</span>
+          {tier.billing_note && <span className="text-sm text-muted-foreground">{tier.billing_note}</span>}
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">{tier.tagline}</p>
 
       {!current && !onSale && <p className="-mb-2 text-xs uppercase tracking-widest text-muted-foreground">Planned to include</p>}
@@ -157,6 +197,10 @@ function PlanCard({ tier, current, included }: { tier: PricingTier; current: boo
         <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Your current plan</p>
       ) : included ? (
         <p className="mt-auto text-center text-sm font-medium text-muted-foreground">Included in your plan</p>
+      ) : sold ? (
+        <SubscribeButton account="me" offers={offers} />
+      ) : subscribed ? (
+        <p className="mt-auto text-center text-sm text-muted-foreground">See your subscription above to change plans.</p>
       ) : onSale && tier.cta_href ? (
         <Button asChild className="mt-auto w-full">
           <Link href={tier.cta_href}>{tier.cta_label}</Link>

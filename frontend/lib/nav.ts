@@ -41,6 +41,7 @@ import {
   SlidersHorizontal,
   NotebookPen,
   Flame,
+  Eye,
   type LucideIcon,
   Sparkles,
 } from "lucide-react";
@@ -52,7 +53,7 @@ import { isPermitted } from "@/lib/auth/permission-filter";
 import { platformGroupsFor } from "@/lib/platform-nav";
 import { visibleOrgSettingsNav } from "@/lib/org-settings-nav";
 import { isPlatformStaff } from "@/lib/platform";
-import { useTerminology } from "@/lib/terminology-context";
+import { useIsTutorOrg, useTerminology } from "@/lib/terminology-context";
 import { useFeatureFlags } from "@/lib/feature-context";
 import { resolveTerminology, type Terminology } from "@/lib/terminology";
 
@@ -176,6 +177,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               Presentation,
     requiredPermission: [...ACCESS.TEACH_HUB],
   },
+  learner_labs: {
+    label:              "Learner labs",
+    description:        "Watch a learner's lab with their permission, and replay recordings",
+    href:               ROUTES.MENTOR_LABS,
+    icon:               Eye,
+    requiredPermission: PERMISSIONS.LABS.ATTACH,
+  },
   mentor_availability: {
     label:              "My availability",
     description:         "Hours learners can book with you",
@@ -189,7 +197,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     description:         "Booking policy, credit packs and grants",
     href:               ROUTES.SESSION_BOOKING_SETTINGS,
     icon:               Calendar,
-    feature:            FEATURES.SESSION_BOOKING,
     requiredPermission: PERMISSIONS.MENTORING.MANAGE_SESSION_BOOKING,
   },
   calendar: {
@@ -496,13 +503,14 @@ export function withPlatformGroups(
 }
 
 export function useVisibleNavGroups(groups: NavGroup[] = MAIN_NAV_GROUPS): NavGroup[] {
-  return filterNavGroups(groups, usePermissions(), useTerminology(), useFeatureFlags());
+  const shown = useIsTutorOrg() ? (groups === MAIN_NAV_GROUPS ? TUTOR_NAV_GROUPS : []) : groups;
+  return filterNavGroups(shown, usePermissions(), useTerminology(), useFeatureFlags());
 }
 
 const ALL_GROUPS = () => [MAIN_NAV_GROUPS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS].flat();
 
 export function useAllVisibleNavItems(): NavItem[] {
-  const visible = useVisibleNavGroups(ALL_GROUPS());
+  const visible = useVisibleNavGroups(useIsTutorOrg() ? MAIN_NAV_GROUPS : ALL_GROUPS());
   const seen = new Set<string>();
   return visible.flatMap((g) => g.items).filter((i) => !seen.has(i.href) && seen.add(i.href));
 }
@@ -579,6 +587,27 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
   },
 ];
 
+const TEACHES_PRIVATELY = PERMISSIONS.MENTORING.MANAGE_SESSION_BOOKING;
+
+export const TUTOR_NAV_GROUPS: NavGroup[] = [
+  {
+    items: [
+      { label: "My classes", description: "Book, move or cancel a class", href: ROUTES.MY_CLASSES, icon: CalendarRange, hideForPermission: TEACHES_PRIVATELY, publicReason: "every student of a private teacher sees only their own classes and payments" },
+      { label: "Students", description: "Classes, homework and payments for each student", href: ROUTES.STUDENTS, icon: Users, requiredPermission: TEACHES_PRIVATELY },
+      { label: "Homework", description: "Homework and shared links", href: ROUTES.HOMEWORK, icon: NotebookPen, publicReason: "a student sees only the homework given to them, the teacher sees all of it" },
+      { label: "Classes", description: "Booked and past classes", href: ROUTES.CALENDAR_SESSIONS, icon: CalendarRange, requiredPermission: TEACHES_PRIVATELY },
+    ],
+  },
+  {
+    label: "Setup",
+    items: [
+      { ...ALL_NAV_ITEMS.mentor_availability, label: "My times", description: "Days and hours students can book" },
+      { ...ALL_NAV_ITEMS.session_booking_settings, label: "Rates and booking", description: "Class rates, how to pay and booking rules" },
+      ALL_NAV_ITEMS.org_settings,
+    ],
+  },
+];
+
 export const MAIN_NAV_GROUPS: NavGroup[] = [
   {
     items: [
@@ -599,6 +628,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.teach_hub,
       ALL_NAV_ITEMS.groups,
+      ALL_NAV_ITEMS.learner_labs,
       ALL_NAV_ITEMS.mentor_availability,
       ALL_NAV_ITEMS.session_booking_settings,
     ],

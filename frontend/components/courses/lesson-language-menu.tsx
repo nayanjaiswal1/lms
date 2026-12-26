@@ -29,7 +29,7 @@ export function LessonLanguageMenu({ options, activeLocale }: LessonLanguageMenu
       }}
       value={active.locale ?? ORIGINAL}
     >
-      <SelectTrigger aria-label="Lesson language" className="ml-auto h-8 w-auto gap-1.5 rounded-full">
+      <SelectTrigger aria-label="Lesson language" className="ms-auto h-8 w-auto gap-1.5 rounded-full">
         <Languages aria-hidden className="h-4 w-4" />
         <SelectValue />
       </SelectTrigger>

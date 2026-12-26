@@ -262,7 +262,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
             <section className="mt-4">
               <h3 className="text-sm font-semibold mb-2">
                 Effective permissions{" "}
-                <Badge className="ml-2" variant="secondary">
+                <Badge className="ms-2" variant="secondary">
                   {data.effectivePerms.length}
                 </Badge>
               </h3>

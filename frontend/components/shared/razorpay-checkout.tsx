@@ -10,10 +10,11 @@ declare global {
 
 interface RazorpayOptions {
   key: string;
-  amount: string;
-  currency: string;
+  amount?: string;
+  currency?: string;
   name: string;
-  order_id: string;
+  order_id?: string;
+  subscription_id?: string;
   prefill?: { email?: string };
   handler: () => void;
   modal?: { ondismiss?: () => void };
@@ -33,10 +34,10 @@ export function openRazorpayCheckout(
   }
   const rzp = new window.Razorpay({
     key: params.key_id,
-    amount: params.amount,
-    currency: params.currency,
     name: params.name,
-    order_id: params.order_id,
+    ...(params.subscription_id
+      ? { subscription_id: params.subscription_id }
+      : { amount: params.amount, currency: params.currency, order_id: params.order_id }),
     prefill: params.prefill_email ? { email: params.prefill_email } : undefined,
     handler: handlers.onSuccess,
     modal: { ondismiss: handlers.onClose },

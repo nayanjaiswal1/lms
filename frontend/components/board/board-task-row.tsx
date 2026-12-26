@@ -39,7 +39,7 @@ export function BoardTaskRow({ task, allTasks, diaryEntries, projects }: BoardTa
     <li className="flex flex-col gap-2 rounded-md border border-border bg-card p-3">
       <div className="flex items-start gap-2.5">
         <Checkbox checked={isDone} className="mt-0.5" onCheckedChange={toggle} />
-        <Button className="flex flex-1 items-start gap-1.5 text-left"
+        <Button className="flex flex-1 items-start gap-1.5 text-start"
           type="button"
           variant="unstyled"
           onClick={() => setExpanded((e) => !e)}
@@ -61,12 +61,12 @@ export function BoardTaskRow({ task, allTasks, diaryEntries, projects }: BoardTa
       </div>
 
       {expanded && task.body && (
-        <p className="ml-7 whitespace-pre-line rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
+        <p className="ms-7 whitespace-pre-line rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
           {task.body}
         </p>
       )}
 
-      <div className="ml-7 flex flex-col gap-2">
+      <div className="ms-7 flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <CategoryTagEditor task={task} />
           <UrgencyImportanceMenu task={task} />

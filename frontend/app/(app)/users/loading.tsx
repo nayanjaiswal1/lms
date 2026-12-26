@@ -10,7 +10,7 @@ export default function UsersLoading() {
         <Skeleton className="h-11 w-full sm:max-w-sm" />
         <Skeleton className="h-9 w-40" />
         <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-9 w-32 sm:ml-auto" />
+        <Skeleton className="h-9 w-32 sm:ms-auto" />
       </div>
 
       <div className="mt-6 flex flex-col gap-3">

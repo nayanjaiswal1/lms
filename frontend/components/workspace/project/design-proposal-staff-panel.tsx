@@ -59,7 +59,7 @@ export function DesignProposalStaffPanel({ proposals, teamsById }: DesignProposa
                 <Badge variant="outline">{p.vote_count} vote{p.vote_count === 1 ? "" : "s"}</Badge>
                 {p.is_accepted ? (
                   <Badge>
-                    <Check aria-hidden className="mr-1 h-3 w-3" />
+                    <Check aria-hidden className="me-1 h-3 w-3" />
                     Accepted
                   </Badge>
                 ) : (

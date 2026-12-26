@@ -384,3 +384,33 @@ CreateCheckout/ParseWebhook simulate the flow without a real charge.
 
 ParseStored re-normalizes a persisted delivery for an operator replay; the
 stub has no signature, so it is the same decode as ParseWebhook.
+
+## routing.go
+
+### `func (Registry) Candidates`
+
+Returns the gateways to try, best first. Without rules the default gateway comes first and the other configured ones are its backup. A gateway asked for by name is tried first, but only if the rules allow it.
+
+### `func TryCheckout`
+
+Any error moves on to the next gateway. A gateway that timed out may still have created a checkout, but the buyer never sees it, so it cannot be paid.
+
+## stripe_subscription.go
+
+### `func (StripeProvider) ChangeSubscription`
+
+An upgrade uses `error_if_incomplete`: if the card is declined, nothing changes.
+
+### `func parseStripeInvoice`
+
+A trial starts with a paid invoice of 0, which must not count as paying. A failed invoice for a plan change must not make the running plan past due. The subscription id moved to `parent.subscription_details` in Stripe's 2025 API; webhook endpoints can still send the older shape, so both are read. The same goes for the period on the subscription.
+
+## razorpay_subscription.go
+
+### `const razorpayMonthlyCycles, razorpayYearlyCycles`
+
+Razorpay needs a fixed number of charges. Both mean 10 years.
+
+### `func (RazorpayProvider) CancelSubscription`
+
+There is no cycle to wait for during a trial, so a trial is cancelled at once.

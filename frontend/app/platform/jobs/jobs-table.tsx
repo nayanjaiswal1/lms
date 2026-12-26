@@ -117,19 +117,19 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
         <ResponsiveTable className="mt-4">
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="pb-2 pr-6 font-medium">Handler</th>
-                <th className="pb-2 pr-4 font-medium">Org</th>
-                <th className="pb-2 pr-4 font-medium">Status</th>
-                <th className="pb-2 pr-4 font-medium">Priority</th>
-                <th className="pb-2 pr-4 font-medium">Created</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="pb-2 pe-6 font-medium">Handler</th>
+                <th className="pb-2 pe-4 font-medium">Org</th>
+                <th className="pb-2 pe-4 font-medium">Status</th>
+                <th className="pb-2 pe-4 font-medium">Priority</th>
+                <th className="pb-2 pe-4 font-medium">Created</th>
                 {canManage && <th className="pb-2 font-medium">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {jobs.map((job) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0 hover:bg-muted/30 transition-colors" key={job.id}>
-                  <td className="py-3 pr-6">
+                  <td className="py-3 pe-6">
                     <Link
                       className="font-mono text-xs hover:text-primary hover:underline"
                       href={ROUTES.platformJob(job.id)}
@@ -137,7 +137,7 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                       {job.handler}
                     </Link>
                     {typeof job.payload.task === "string" && (
-                      <span className="ml-2 text-xs text-muted-foreground">{job.payload.task}</span>
+                      <span className="ms-2 text-xs text-muted-foreground">{job.payload.task}</span>
                     )}
                     {(job.status === "failed" || job.status === "dead") && job.last_error && (
                       <p className="mt-1 max-w-md truncate font-mono text-xs text-destructive" title={job.last_error}>
@@ -145,7 +145,7 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                       </p>
                     )}
                   </td>
-                  <td className="py-3 pr-4 text-muted-foreground">
+                  <td className="py-3 pe-4 text-muted-foreground">
                     {job.org_id ? (
                       <Link
                         className="hover:underline"
@@ -157,13 +157,13 @@ export function JobsTable({ page, canManage, currentParams }: Props) {
                       <span className="text-muted-foreground">—</span>
                     )}
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4">
                     <Badge variant={STATUS_VARIANT[job.status]}>{job.status}</Badge>
                   </td>
-                  <td className="py-3 pr-4 text-muted-foreground">
+                  <td className="py-3 pe-4 text-muted-foreground">
                     {PRIORITY_LABEL[job.priority] ?? job.priority}
                   </td>
-                  <td className="py-3 pr-4 text-muted-foreground">
+                  <td className="py-3 pe-4 text-muted-foreground">
                     {fmt(job.created_at)}
                   </td>
                   {canManage && (

@@ -35,7 +35,7 @@ export function MessageCompose({ groupId, parentMessage, onCancel }: MessageComp
   return (
     <form action={formAction} className="flex flex-col gap-2">
       {parentMessage && (
-        <div className="rounded-md border-l-2 border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+        <div className="rounded-md border-s-2 border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
           <span className="font-medium">{parentMessage.sender_name}:</span>{" "}
           {parentMessage.body.slice(0, 80)}
           {parentMessage.body.length > 80 && "…"}

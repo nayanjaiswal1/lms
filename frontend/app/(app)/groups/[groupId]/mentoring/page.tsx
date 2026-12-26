@@ -1,5 +1,5 @@
 import { CalendarClock } from "lucide-react";
-import { getBookingConfig, listSessions } from "@/lib/server/sessions";
+import { listSessions } from "@/lib/server/sessions";
 import { getMentors } from "@/lib/server/mentoring";
 import { BookSessionDialog } from "@/components/sessions/book-session-dialog";
 import { SessionCard } from "@/components/sessions/session-card";
@@ -11,8 +11,7 @@ interface Props {
 
 export default async function GroupMentoringPage({ params }: Props) {
   const { groupId } = await params;
-  const [config, mentors, sessions] = await Promise.all([
-    getBookingConfig().catch(() => null),
+  const [mentors, sessions] = await Promise.all([
     getMentors().catch(() => []),
     listSessions("all").catch(() => []),
   ]);
@@ -29,7 +28,6 @@ export default async function GroupMentoringPage({ params }: Props) {
         {mentors.length > 0 && (
           <BookSessionDialog
             balance={0}
-            defaultDurationMinutes={config?.config.default_duration_minutes ?? 30}
             groupId={groupId}
             mentors={mentors.map((m) => ({ value: m.user_id, label: m.name }))}
             requireCredits={false}

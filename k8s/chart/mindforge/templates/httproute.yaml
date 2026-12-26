@@ -99,6 +99,8 @@ spec:
     # this path to match.
     - matches:
         - path: { type: PathPrefix, value: /{{ .Values.config.MINIO_BUCKET }} }
+        # Lesson videos: private bucket <MINIO_BUCKET>-videos, reached only with signed URLs.
+        - path: { type: PathPrefix, value: "/{{ .Values.config.MINIO_BUCKET }}-videos" }
       backendRefs:
         - name: minio
           port: 9000

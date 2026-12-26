@@ -76,7 +76,7 @@ export function McpAuthorizeConsent({ clientName, redirectHost, scopes, reapprov
                   <span>
                     {scope.description}
                     {reapproval && scope.isNew && (
-                      <span className="ml-2 text-xs font-semibold text-warning">New</span>
+                      <span className="ms-2 text-xs font-semibold text-warning">New</span>
                     )}
                   </span>
                 </label>

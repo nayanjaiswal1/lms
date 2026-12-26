@@ -35,5 +35,9 @@ const (
 	CodeContentTooLarge            = "content_too_large"
 	CodeKindLabNotBuilt            = "lab_not_built"
 	CodeBundleStoreUnavailable     = "bundle_store_unavailable"
+	CodeAttachDeclined             = "lab_attach_declined"
+	CodeAttachNotOpen              = "lab_attach_not_open"
+	CodeRecordingFull              = "lab_recording_full"
+	CodeRecordingNotReady          = "lab_recording_not_ready"
 	CodeNoDebrief                  = "debrief_unavailable"
 )

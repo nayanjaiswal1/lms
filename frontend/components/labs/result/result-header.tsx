@@ -44,7 +44,7 @@ export function ResultHeader({
   const verdictText = `${didPass ? verdict.pass : verdict.fail}${maxScore > 0 ? ` – ${score} of ${maxScore} points` : ""}`
 
   return (
-    <header className="card-base flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+    <header className="card-base flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
       {maxScore > 0 && <ScoreRing maxScore={maxScore} score={score} />}
       <div className="flex min-w-0 flex-col items-center gap-1.5 sm:items-start">
         <p className="text-sm text-muted-foreground">{displayLabTitle(title)}</p>

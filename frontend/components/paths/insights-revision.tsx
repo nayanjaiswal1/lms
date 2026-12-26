@@ -16,7 +16,7 @@ export function InsightRevision({ buckets }: { buckets: Insights["buckets"] }) {
     <div className="flex flex-col gap-4">
       <div aria-hidden className="flex h-3 gap-0.5">
         {shown.map((b) => (
-          <span className={cn("min-w-1 first:rounded-l-full last:rounded-r-full", b.fill)} key={b.key} style={{ flexGrow: buckets[b.key] }} title={`${b.label}: ${buckets[b.key]}`} />
+          <span className={cn("min-w-1 first:rounded-s-full last:rounded-e-full", b.fill)} key={b.key} style={{ flexGrow: buckets[b.key] }} title={`${b.label}: ${buckets[b.key]}`} />
         ))}
       </div>
       <ul className="flex flex-col gap-2 text-sm">
@@ -25,7 +25,7 @@ export function InsightRevision({ buckets }: { buckets: Insights["buckets"] }) {
             <span aria-hidden className={cn("size-2.5 shrink-0 rounded-sm", b.fill)} />
             <span className="flex-1 text-muted-foreground">{b.label}</span>
             <span className="tabular-nums text-foreground">{buckets[b.key]}</span>
-            <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">{Math.round((buckets[b.key] / total) * 100)}%</span>
+            <span className="w-10 text-end text-xs tabular-nums text-muted-foreground">{Math.round((buckets[b.key] / total) * 100)}%</span>
           </li>
         ))}
       </ul>

@@ -15,6 +15,7 @@ import { useIsEntitled } from "@/lib/feature-context";
 import { FEATURES } from "@/lib/features";
 import { humanizeKey } from "@/lib/humanize";
 import { roleIcon } from "@/lib/auth/role-icons";
+import { useI18n } from "@/lib/i18n/context";
 
 const ALL_ROLES = "all";
 
@@ -64,6 +65,7 @@ export function useSwitchRole({ roles, setRoles }: MyRolesState) {
 }
 
 export function RoleSwitcher({ state }: { state: MyRolesState }) {
+  const { t } = useI18n();
   const { roles } = state;
   const { value, pending, switchTo } = useSwitchRole(state);
 
@@ -72,11 +74,11 @@ export function RoleSwitcher({ state }: { state: MyRolesState }) {
   return (
     <>
       <DropdownMenuSeparator />
-      <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Acting as</DropdownMenuLabel>
+      <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Acting as")}</DropdownMenuLabel>
       <DropdownMenuRadioGroup value={value} onValueChange={switchTo}>
         <DropdownMenuRadioItem className="touch-target justify-start gap-2" disabled={pending} value={ALL_ROLES}>
           <Layers aria-hidden className={ICON_CLASS} />
-          All my roles
+          {t("All my roles")}
         </DropdownMenuRadioItem>
         {roles.map((role) => {
           const Icon = roleIcon(role.name);

@@ -3,7 +3,9 @@ import { CalendarClock, ClipboardCheck, MessageCircleQuestion, UserRound, Video 
 import type { LucideIcon } from "lucide-react";
 
 import { Skeleton } from "@nayanjaiswal1/kit/ui/skeleton";
+import { MeetingLinkStatus } from "@/components/sessions/meeting-link-status";
 import type { MentorSession } from "@/lib/server/sessions";
+import { viewerTimeZone } from "@/lib/server/auth";
 import { formatSessionTimeSpan } from "@/lib/sessions/format";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -29,11 +31,11 @@ interface Counter {
   anchor: string;
 }
 
-function startsIn(session: MentorSession): string {
+function startsIn(session: MentorSession, timeZone: string | undefined): string {
   const minutes = Math.round((new Date(session.starts_at).getTime() - Date.now()) / MINUTE_MS);
   if (minutes <= 0) return "Happening now";
   if (minutes < 60) return `Starts in ${minutes} min`;
-  const fmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const fmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZone });
   return fmt.format(new Date(session.starts_at));
 }
 
@@ -55,20 +57,21 @@ function summary(counters: Counter[]): string {
   return `Waiting on you: ${due.map((c) => plural(c.value, c.one, c.label)).join(", ")}.`;
 }
 
-function NextSession({ session }: { session: MentorSession }) {
+async function NextSession({ session }: { session: MentorSession }) {
+  const timeZone = await viewerTimeZone();
   const soon = startsSoon(session);
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-background p-4">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <CalendarClock aria-hidden className="h-3.5 w-3.5" />
-        Next session · <span className={cn(soon && "text-primary")}>{startsIn(session)}</span>
+        Next session · <span className={cn(soon && "text-primary")}>{startsIn(session, timeZone)}</span>
       </p>
       <div className="min-w-0">
         <Link className="block truncate font-semibold hover:underline" href={ROUTES.session(session.id)}>
           {session.title}
         </Link>
         <p className="truncate text-sm text-muted-foreground">
-          {session.student_name ?? session.group_name ?? "Student"} · {formatSessionTimeSpan(session.starts_at, session.ends_at)}
+          {session.student_name ?? session.group_name ?? "Student"} · {formatSessionTimeSpan(session.starts_at, session.ends_at, timeZone)}
         </p>
       </div>
       {session.meeting_url && (
@@ -85,6 +88,7 @@ function NextSession({ session }: { session: MentorSession }) {
           Join call
         </a>
       )}
+      <MeetingLinkStatus canRetry session={session} />
     </div>
   );
 }

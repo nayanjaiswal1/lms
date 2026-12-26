@@ -25,6 +25,7 @@ import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { Textarea } from "@nayanjaiswal1/kit/ui/textarea";
 import ROUTES from "@/lib/routes";
+import { useIsTutorOrg } from "@/lib/terminology-context";
 import {
   bookGroupSessionAction,
   bookSessionAction,
@@ -43,7 +44,6 @@ interface BookSessionDialogProps {
   mentorName?: string;
   requireCredits: boolean;
   balance: number;
-  defaultDurationMinutes: number;
   studentId?: string;
   groupId?: string;
   mentors?: { value: string; label: string }[];
@@ -61,7 +61,6 @@ export function BookSessionDialog({
   mentorName,
   requireCredits,
   balance,
-  defaultDurationMinutes,
   studentId,
   groupId,
   mentors,
@@ -69,6 +68,7 @@ export function BookSessionDialog({
   className,
 }: BookSessionDialogProps) {
   const router = useRouter();
+  const tutor = useIsTutorOrg();
 
   const [open, setOpen] = React.useState(false);
   const [pick, setPick] = React.useState<Selection>({
@@ -89,7 +89,7 @@ export function BookSessionDialog({
     const slotPayload = {
       starts_at: pick.slot.starts_at,
       ends_at: pick.slot.ends_at,
-      title: data.title || undefined,
+      title: data.title || (tutor ? "Class" : undefined),
       agenda: data.agenda || undefined,
     };
     const result = groupId
@@ -127,19 +127,19 @@ export function BookSessionDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className={className} size="default">
-          <CalendarPlus aria-hidden className="mr-1.5 h-4 w-4" />
+          <CalendarPlus aria-hidden className="me-1.5 h-4 w-4" />
           {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent className="modal-responsive">
         <DialogHeader>
           <DialogTitle>
-            {groupId ? "Schedule a session for this group" : `Book a session with ${mentorName}`}
+            {groupId ? "Schedule a session for this group" : `Book a ${tutor ? "class" : "session"} with ${mentorName}`}
           </DialogTitle>
           <DialogDescription>
             {groupId
-              ? `Every member of the group is invited and the session lands on their calendar. Pick a day, then an open slot (~${defaultDurationMinutes} min each).`
-              : `Pick a day, then an open time slot (~${defaultDurationMinutes} min each).`}
+              ? "Every member of the group is invited and the session lands on their calendar. Pick a day, then an open slot."
+              : "Pick a day, then an open time slot."}
           </DialogDescription>
         </DialogHeader>
 
@@ -168,7 +168,7 @@ export function BookSessionDialog({
 
         <Form {...form}>
           <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
-            <FormInputField control={form.control} label="Title (optional)" name="title" placeholder="Mentor session" />
+            <FormInputField control={form.control} label="Title (optional)" name="title" placeholder={tutor ? "Class" : "Mentor session"} />
             <FormField
               control={form.control}
               name="agenda"

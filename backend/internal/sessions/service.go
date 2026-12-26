@@ -10,6 +10,8 @@ import (
 	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/meetings"
+	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/validate"
 )
@@ -26,6 +28,8 @@ type Service struct {
 	providers   *payments.Registry
 	currency    string
 	frontendURL string
+	links       *meetings.Service
+	notif       *notifications.Service
 }
 
 func NewService(repo *Repo, cal CalendarProjector, providers *payments.Registry, cfg *config.Config) *Service {
@@ -39,6 +43,10 @@ func NewService(repo *Repo, cal CalendarProjector, providers *payments.Registry,
 }
 
 func (s *Service) Repo() *Repo { return s.repo }
+
+func (s *Service) SetMeetings(m *meetings.Service) { s.links = m }
+
+func (s *Service) SetNotifications(n *notifications.Service) { s.notif = n }
 
 func (s *Service) SetBilling(b *billing.Service) { s.repo.billing = b }
 
@@ -58,6 +66,10 @@ func (s *Service) UpdateConfig(ctx context.Context, c Config) (Config, error) {
 		return Config{}, fmt.Errorf("%w: the upcoming-session limit must be between 1 and 100", ErrInvalid)
 	case c.DefaultDuration < 5 || c.DefaultDuration > 480:
 		return Config{}, fmt.Errorf("%w: default duration must be between 5 and 480 minutes", ErrInvalid)
+	case len(c.PaymentNote) > 1000:
+		return Config{}, fmt.Errorf("%w: keep the payment details under 1000 characters", ErrInvalid)
+	case c.MeetingURL != "" && !validMeetingURL(c.MeetingURL):
+		return Config{}, fmt.Errorf("%w: the meeting link must start with https://", ErrInvalid)
 	}
 	return s.repo.UpsertConfig(ctx, c)
 }
@@ -174,6 +186,10 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		return Session{}, fmt.Errorf("%w: title must be 200 characters or fewer", ErrInvalid)
 	}
 
+	if req.MeetingURL == "" {
+		req.MeetingURL = cfg.MeetingURL
+	}
+
 	now := time.Now()
 	if req.StartsAt.Before(now.Add(time.Duration(cfg.MinNoticeHours) * time.Hour)) {
 		return Session{}, fmt.Errorf("%w: sessions must be booked at least %d hour(s) in advance", ErrInvalid, cfg.MinNoticeHours)
@@ -250,6 +266,16 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		if txErr != nil {
 			return txErr
 		}
+		if req.MeetingURL == "" {
+			provider, txErr := s.links.RequestLinkTx(ctx, tx, req.OrgID, created.ID)
+			if txErr != nil {
+				return txErr
+			}
+			if provider != "" {
+				pending := meetings.LinkPending
+				created.MeetingProvider, created.LinkStatus = &provider, &pending
+			}
+		}
 
 		if req.StudentID != "" && cfg.RequireCredits {
 			if _, txErr := s.repo.insertLedgerTx(ctx, tx, req.OrgID, req.StudentID, -1,
@@ -262,6 +288,7 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 	if err != nil {
 		return Session{}, err
 	}
+	s.tellOther(ctx, created, req.CallerID, "booked")
 
 	eventID, err := s.projectToCalendar(ctx, created)
 	if err != nil {
@@ -388,6 +415,9 @@ func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason
 		return CancelResult{}, err
 	}
 
+	if !result.AlreadyClosed {
+		s.tellOther(ctx, result.Session, callerID, "cancelled")
+	}
 	if !result.AlreadyClosed && result.Session.CalendarEventID != nil {
 		if err := s.calendar.DeleteEvent(ctx, orgID, *result.Session.CalendarEventID, callerID, calendar.ScopeSingle, nil); err != nil {
 			slog.Error("sessions: session cancelled but calendar event remains",
@@ -395,6 +425,17 @@ func (s *Service) Cancel(ctx context.Context, orgID, sessionID, callerID, reason
 		}
 	}
 	return result, nil
+}
+
+func (s *Service) RetryLink(ctx context.Context, orgID, sessionID, callerID string) error {
+	sess, err := s.repo.GetSession(ctx, orgID, sessionID, callerID)
+	if err != nil {
+		return err
+	}
+	if sess.MentorID != callerID {
+		return ErrForbidden
+	}
+	return s.repo.RetryLink(ctx, orgID, sessionID)
 }
 
 func (s *Service) SetOutcome(ctx context.Context, orgID, sessionID, callerID, status string) (Session, error) {
@@ -554,6 +595,8 @@ func (s *Service) Reschedule(ctx context.Context, orgID, sessionID, callerID str
 		return Session{}, err
 	}
 
+	s.tellOther(ctx, moved, callerID, "moved")
+
 	if moved.CalendarEventID != nil {
 		patch := calendar.Event{
 			EventType: calendar.EventTypeMentorSession, Title: moved.Title,
@@ -601,4 +644,28 @@ func (s *Service) GrantCredits(ctx context.Context, orgID, userID string, delta 
 		return 0, fmt.Errorf("%w: that user is not a member of this organization", ErrInvalid)
 	}
 	return s.repo.GrantCredits(ctx, orgID, userID, delta, note, actorID)
+}
+
+func (s *Service) RecordPayment(ctx context.Context, orgID, userID string, credits, amountCents int, note, actorID string) (int, error) {
+	if credits == 0 || amountCents == 0 || (credits > 0) != (amountCents > 0) {
+		return 0, fmt.Errorf("%w: enter the money received and the number of classes it pays for", ErrInvalid)
+	}
+	if max(credits, -credits) > 1000 || max(amountCents, -amountCents) > 100_000_000 {
+		return 0, fmt.Errorf("%w: that payment is too large", ErrInvalid)
+	}
+	if len(note) > 500 {
+		return 0, fmt.Errorf("%w: keep the note under 500 characters", ErrInvalid)
+	}
+	member, err := s.repo.IsOrgMember(ctx, orgID, userID)
+	if err != nil {
+		return 0, err
+	}
+	if !member {
+		return 0, fmt.Errorf("%w: that user is not a member of this organization", ErrInvalid)
+	}
+	var notePtr *string
+	if note != "" {
+		notePtr = &note
+	}
+	return s.repo.RecordPayment(ctx, orgID, userID, credits, amountCents, s.currency, notePtr, actorID)
 }

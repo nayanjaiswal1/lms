@@ -75,7 +75,6 @@ export default async function MentorProfilePage({ params }: Props) {
               <BookSessionDialog
                 balance={bookingConfig?.balance ?? 0}
                 className="min-h-11"
-                defaultDurationMinutes={bookingConfig?.config.default_duration_minutes ?? 30}
                 mentorId={mentor.user_id}
                 mentorName={mentor.name}
                 requireCredits={bookingConfig?.config.require_credits ?? false}

@@ -14,6 +14,8 @@ import (
 	"github.com/mindforge/backend/internal/adaptive"
 	"github.com/mindforge/backend/internal/aidraft"
 	"github.com/mindforge/backend/internal/cohort"
+	"github.com/mindforge/backend/internal/subscriptions"
+	"github.com/mindforge/backend/internal/tutor"
 	"github.com/nayanjaiswal1/kit/captcha"
 
 	"github.com/go-chi/chi/v5"
@@ -65,6 +67,7 @@ import (
 	"github.com/mindforge/backend/internal/legal"
 	"github.com/mindforge/backend/internal/library"
 	"github.com/mindforge/backend/internal/mcpconnect"
+	"github.com/mindforge/backend/internal/meetings"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/messaging"
 	"github.com/mindforge/backend/internal/metrics"
@@ -127,7 +130,7 @@ import (
 
 const samlMaxBodyBytes = 512 << 10
 
-func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
+func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider llm.LLMProvider, embedder llm.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, videoStore courses.VideoStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
 	r.NotFound(httputil.NotFound)
 	r.MethodNotAllowed(httputil.MethodNotAllowed)
@@ -177,6 +180,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		{Prefix: "/api/profile/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/paths/discover", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/paths/catalog", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: meetings.CallbackPath, Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/gitlab/callback", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/.well-known/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 	}))
@@ -215,6 +219,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	storageLedger := orgstorage.NewLedger(pool, entitlementsRouter.Service, cfg.DefaultOrgID)
 	coursesSvc := courses.NewService(coursesRepo, store, aiProvider, cfg, rewardsSvc, storageLedger)
+	coursesSvc.SetVideoStore(videoStore)
 	coursesSvc.SetEmbeddings(embedcache.New(pool, embedder, cfg.EmbedModel, cfg.EmbedDims))
 
 	authzHandler := authz.New(pool, rdb, cache)
@@ -223,10 +228,14 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	couponsRouter := coupons.New(pool)
 
 	paymentProviders := payments.FromConfig(cfg)
+	paymentProviders.SetRouting(payments.RouteFrom(pool))
 
 	calendarRouter := calendar.New(pool, authzHandler.Service(), cfg)
 
 	sessionsRouter := sessions.New(pool, calendarRouter.Service, paymentProviders, cfg, groupsSvc)
+	meetingsSvc := meetings.NewService(pool, secretsVault, cfg)
+	meetingsHandler := meetings.NewHandler(meetingsSvc)
+	sessionsRouter.Service.SetMeetings(meetingsSvc)
 
 	ticketsRouter := tickets.New(pool, authzHandler.Service(), cfg)
 
@@ -237,6 +246,10 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	sessionsRouter.Service.SetBilling(billingSvc)
 	billingHandler := billing.NewHandler(billingSvc, authzHandler.Service(), ratelimit.New(rdb), coursesRepo.EnrollTx)
 	billingHandler.RegisterPublicRoutes(r)
+	subscriptionsSvc := subscriptions.NewService(pool, paymentProviders, cfg.PaymentsCurrency, cfg.FrontendURL, cfg.DefaultOrgID)
+	mentoringRouter.Service.SetSubscriptions(subscriptionsSvc)
+	subscriptionsHandler := subscriptions.NewHandler(subscriptionsSvc, authzHandler.Service(), ratelimit.New(rdb))
+	subscriptionsHandler.RegisterPublicRoutes(r)
 	mentoringRouter.Service.SetPricing(regionalPricing)
 	coursesSvc.SetPricing(regionalPricing)
 
@@ -264,6 +277,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry, knowledgeSvc)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
 	notificationsRouter := notifications.NewRouter(pool, jobsRegistry, notifications.DeliveryFrom(cfg))
+	sessionsRouter.Service.SetNotifications(notificationsRouter.Service)
 	pathsRouter := paths.New(pool, jobsRegistry, rewardsSvc, notificationsRouter.Service)
 
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
@@ -392,6 +406,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 	mcpconnect.NewPublic(presenceSvc, rdb).RegisterPublicRoutes(r)
 	presence.NewHandler(presenceSvc).RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
+	meetingsHandler.RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 	gitlabRouter.RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
 	certificatesRouter.RegisterPublicRoutes(r)
@@ -466,6 +481,8 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		realtime.New(events, pool, limiter).RegisterRoutes(r)
 		aidraft.New(aidraft.NewService(pool, aiProvider, assessment.NewExecutor(cfg)), authzHandler.Service(), limiter).RegisterRoutes(r)
 		billingHandler.RegisterRoutes(r)
+		subscriptionsHandler.RegisterRoutes(r)
+		subscriptionsHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))
 		experimentsHandler := experiments.NewHandler(experiments.New(pool, experiments.NewSink(cfg.PostHogAPIKey, cfg.CookieSecret)))
 		experimentsHandler.RegisterRoutes(r)
 		experimentsHandler.RegisterPlatformRoutes(r, apimiddleware.RequirePlatformRole(pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -500,6 +517,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		orgstorage.RegisterRoutes(r, storageLedger, authzHandler.Service())
 
 		webhooks.New(pool, secretsVault).RegisterRoutes(r, authzHandler.Service())
+		meetingsHandler.RegisterRoutes(r, authzHandler.Service())
 
 		orgdata.NewHandler(orgdata.NewService(pool, labsPrivateStore, jobsRegistry)).RegisterRoutes(r, authzHandler.Service())
 
@@ -643,6 +661,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 		timeline.New(pool, calendarRouter.Service, knowledgeSvc).RegisterRoutes(r)
 
 		sessionsRouter.RegisterRoutes(r, authzHandler.Service())
+		tutor.NewHandler(tutor.NewService(pool, sessionsRouter.Service)).RegisterRoutes(r, authzHandler.Service())
 
 		revisionPlanRouter.RegisterRoutes(r)
 

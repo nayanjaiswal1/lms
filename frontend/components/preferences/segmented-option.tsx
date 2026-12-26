@@ -1,4 +1,5 @@
 import { Button } from "@nayanjaiswal1/kit/ui/button"
+import { useI18n } from "@/lib/i18n/context"
 
 interface SegmentedOptionProps {
   labelId: string
@@ -9,6 +10,7 @@ interface SegmentedOptionProps {
 }
 
 export function SegmentedOption({ labelId, options, value, onChange, itemWidth = "5.5rem" }: SegmentedOptionProps) {
+  const { text } = useI18n()
   const activeIndex = options.findIndex((o) => o.value === value)
   const width = { width: itemWidth } as const
   return (
@@ -28,7 +30,7 @@ export function SegmentedOption({ labelId, options, value, onChange, itemWidth =
           variant="unstyled"
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          {text(o.label)}
         </Button>
       ))}
     </fieldset>

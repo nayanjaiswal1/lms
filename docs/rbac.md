@@ -233,13 +233,14 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.view_reports` | View Learner Reports (tenant_admin) |
 | admin | `admin.manage_assignments` | Manage Assignments: assign courses/paths with due dates and read the completion report (tenant_admin) |
 | admin | `admin.manage_org` | Manage Organisation |
-| admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
+| admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, meeting providers (`/api/org/meeting-providers`), activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |
 | payments | `payments.manage_refunds` | Issue Refunds |
 | integrity | `integrity.review` | Review Code Similarity: see and resolve code-similarity flags ([code-similarity.md](code-similarity.md); tenant_admin, instructor, migration 101) |
 | contests | `contests.manage` | Manage Contests: create, edit, publish and delete coding contests ([contests.md](contests.md); tenant_admin, instructor, migration 100) |
 | payments | `payments.manage_regional_pricing` | Manage Regional Pricing: per-country discount settings ([regional-pricing.md](regional-pricing.md); tenant_admin, migration 099) |
 | calendar | `calendar.events.manage` | Manage Calendar Events |
+| labs | `labs.attach` | Watch Learner Labs: ask to watch the running lab terminal of a learner one already mentors or teaches, and replay their recordings. Each session needs the learner's consent, and the relationship is checked as well as the code ([labs.md](labs.md) "Mentor attach and recording"; mentor, instructor, tenant_admin; migration 027) |
 | labs | `labauthor.compose` | Compose Lab Recipes (block library, recipes, validation, AI ticket drafts; instructor + tenant_admin, migration 047) |
 | labs | `labauthor.manage_blocks` | Manage Lab Text Blocks (org-owned ticket/hints/rubric/preset blocks; instructor + tenant_admin, migration 047) |
 | projects | `projects.view` | View Projects |
@@ -276,9 +277,9 @@ Learner codes = `practice.use`, `content.srs`, `content.paths`, `content.entries
 
 **member (16):** `courses.view`, `courses.enroll`, `assessments.take`, `assessments.view_assigned`, `mentoring.chat`, `content.wiki`, `content.system_design`, `projects.view`, plus all learner codes.
 
-**instructor:** all member codes, plus `courses.create/edit/publish/delete/view_analytics`, `assessments.create/edit/publish/delete/view_results/manage_questions/manage_batches`, `groups.manage`, `admin.view_members`, `mentoring.assign_tickets`, `mentoring.verify_mentors`, `mentoring.manage_session_booking`, `mentoring.view_tickets`, `labauthor.compose`, `labauthor.manage_blocks`, `projects.create`, `projects.manage`, `messaging.moderate`, `wiki.manage_spaces`, `wiki.create_spaces`.
+**instructor:** all member codes, plus `courses.create/edit/publish/delete/view_analytics`, `assessments.create/edit/publish/delete/view_results/manage_questions/manage_batches`, `groups.manage`, `admin.view_members`, `mentoring.assign_tickets`, `mentoring.verify_mentors`, `mentoring.manage_session_booking`, `mentoring.view_tickets`, `labs.attach`, `labauthor.compose`, `labauthor.manage_blocks`, `projects.create`, `projects.manage`, `messaging.moderate`, `wiki.manage_spaces`, `wiki.create_spaces`.
 
-**mentor:** all member codes, plus `assessments.view_results`, `mentoring.manage_batches`, `mentoring.view_students`, `mentoring.view_tickets`, `mentoring.claim_tickets`, `messaging.moderate`, `wiki.manage_spaces`, `admin.view_members`, `projects.create`. Does **not** include `support.manage` — see `docs/support-ticket-rbac-decision.md` (support ticket access moved to the dedicated `support_agent` role). Holds none of the assessment/group authoring codes, so assessment results routes scope a mentor to the groups they mentor (scoping is lifted only by `groups.manage`).
+**mentor:** all member codes, plus `assessments.view_results`, `mentoring.manage_batches`, `mentoring.view_students`, `mentoring.view_tickets`, `mentoring.claim_tickets`, `labs.attach`, `messaging.moderate`, `wiki.manage_spaces`, `admin.view_members`, `projects.create`. Does **not** include `support.manage` — see `docs/support-ticket-rbac-decision.md` (support ticket access moved to the dedicated `support_agent` role). Holds none of the assessment/group authoring codes, so assessment results routes scope a mentor to the groups they mentor (scoping is lifted only by `groups.manage`).
 
 **support_agent (1):** `support.manage` only — view the support ticket queue, reply, triage (category/priority/status), and receive ticket email notifications.
 
@@ -438,7 +439,7 @@ All routes require the standard `RequireAuth` + `RequireCSRF` middlewares applie
 
 | Tier | DB value | Can do |
 |---|---|---|
-| Platform owner | `super_admin` | Everything below, plus plans/tiers (entitlements), jobs, ops alerts, lab authoring/build, sign-up mode, and appointing platform admins (`/api/admin/platform/staff`) |
+| Platform owner | `super_admin` | Everything below, plus plans/tiers (entitlements), subscription prices, metrics and gateway rules (`/api/admin/platform/subscriptions`), jobs, ops alerts, lab authoring/build, sign-up mode, and appointing platform admins (`/api/admin/platform/staff`) |
 | Platform admin | `platform_admin` | Staff routes only: org picker, access requests, per-org feature flags, pricing, what's new, highlights analytics, lab economics and warm pools, and approving org change requests. MFA is mandatory |
 | Org owner | `org_members.role = 'owner'` (`org_owner` system role) | Org security (`admin.manage_security`): sign-in config, AI connector, domains, activation. Changes are queued as change requests unless the owner is also platform staff |
 | Org admin | `org_members.role = 'admin'` (`tenant_admin`) | Everything else in the org; no `admin.manage_security` |
@@ -640,6 +641,8 @@ All under route group `app/(app)/` — transparent to URL routing, so URLs are `
 | `/admin/rbac/roles/[id]` | `app/(app)/admin/rbac/roles/[id]/page.tsx` (client-gated) + a sibling `layout.tsx` doing the real server-side `notFound()` check | `admin.manage_permissions` |
 | `/users` | `app/(app)/users/page.tsx` | `admin.view_members` |
 | `/org/settings` (overview), `labs`, `jobs` | `app/org/settings/**/page.tsx` | `admin.manage_org` |
+| `/org/settings/usage` | `app/(app)/org/settings/usage/page.tsx`: usage, and the organization's subscription over `/api/org/subscription/*` | `admin.manage_org` |
+| `/billing` | `app/(app)/billing/page.tsx`: the caller's own plan over `/api/me/subscription/*` | none (own data only) |
 | `/org/settings/domains`, `authentication`, `integrations` | `app/org/settings/**/page.tsx` | `admin.manage_security` (owner only) |
 | `/org/settings/invites` | `app/org/settings/invites/page.tsx` | `admin.manage_members` |
 

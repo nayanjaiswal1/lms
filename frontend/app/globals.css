@@ -208,7 +208,7 @@
   /* State */
   --destructive:           0 72% 42%;
   --destructive-foreground:0 0% 98%;
-  --success:               142 76% 36%;  /* #16A34A */
+  --success:               142 76% 27%;
   --success-foreground:    0 0% 98%;
   --expert:                263 70% 48%;   /* the hardest difficulty level; fixed so no accent can wash it out */
   --warning:               32 95% 29%;
@@ -445,11 +445,11 @@ html.dark[data-accent="amber"] {
   hr { @apply border-border my-8; }
 
   blockquote {
-    @apply border-l-4 border-primary/40 pl-5 italic text-muted-foreground;
+    @apply border-s-4 border-primary/40 ps-5 italic text-muted-foreground;
   }
 
   table { @apply w-full text-sm border-collapse; }
-  th    { @apply text-left font-medium text-muted-foreground border-b border-border px-3 py-2; }
+  th    { @apply text-start font-medium text-muted-foreground border-b border-border px-3 py-2; }
   td    { @apply border-b border-border px-3 py-2; }
 
   /* ── Focus ─────────────────────────────────────────────────────── */
@@ -623,8 +623,8 @@ html.dark[data-accent="amber"] {
            [&>pre]:my-5 [&>pre]:block
            [&>blockquote]:my-5
            [&>ul]:my-3 [&>ol]:my-3
-           [&_ul]:list-disc [&_ul]:list-outside [&_ul]:pl-5 [&_ul]:space-y-1
-           [&_ol]:list-decimal [&_ol]:list-outside [&_ol]:pl-5 [&_ol]:space-y-1
+           [&_ul]:list-disc [&_ul]:list-outside [&_ul]:ps-5 [&_ul]:space-y-1
+           [&_ol]:list-decimal [&_ol]:list-outside [&_ol]:ps-5 [&_ol]:space-y-1
            [&_li]:leading-7
            [&>table]:my-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto
            [&_pre]:max-w-full [&_pre]:overflow-x-auto
@@ -658,10 +658,10 @@ html.dark[data-accent="amber"] {
   }
 
   .prose-content .callout {
-    @apply relative rounded-xl border border-l-4 p-5 pl-14 text-sm [&>*+*]:mt-2;
+    @apply relative rounded-xl border border-s-4 p-5 ps-14 text-sm [&>*+*]:mt-2;
   }
   .prose-content .callout::before {
-    @apply absolute left-4 top-5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold leading-none;
+    @apply absolute start-4 top-5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold leading-none;
   }
   .prose-content .callout-info    { @apply border-border bg-muted text-foreground; }
   .prose-content .callout-info::before    { content: "i"; @apply bg-foreground/10 text-foreground; }
@@ -711,7 +711,7 @@ html.dark[data-accent="amber"] {
   /* On mobile the sidebar is a drawer — see sidebar-drawer below */
   .app-sidebar {
     @apply hidden lg:flex flex-col w-56 shrink-0
-           border-r border-sidebar-border bg-sidebar
+           border-e border-sidebar-border bg-sidebar
            h-dvh sticky top-0 overflow-hidden;
   }
 
@@ -773,8 +773,8 @@ html.dark[data-accent="amber"] {
     backdrop-filter: blur(2px);
   }
   .sidebar-drawer {
-    @apply fixed inset-y-0 left-0 flex flex-col w-72
-           bg-sidebar border-r border-sidebar-border lg:hidden;
+    @apply fixed inset-y-0 start-0 flex flex-col w-72
+           bg-sidebar border-e border-sidebar-border lg:hidden;
     z-index: var(--z-index-modal);
     transition: transform var(--duration-normal) var(--ease-smooth);
     /* Landscape notch on left side — push content clear of it */
@@ -786,8 +786,8 @@ html.dark[data-accent="amber"] {
   }
   /* Right-hand drawer variant — wiki/course/journal sidebars (sidebar-drawer-right tokenized). */
   .sidebar-drawer-right {
-    @apply fixed inset-y-0 right-0 flex flex-col w-full max-w-md
-           bg-sidebar border-l border-sidebar-border;
+    @apply fixed inset-y-0 end-0 flex flex-col w-full max-w-md
+           bg-sidebar border-s border-sidebar-border;
     max-width: min(24rem, 85vw);
     z-index: var(--z-index-modal);
     transition: transform var(--duration-normal) var(--ease-smooth);
@@ -899,7 +899,7 @@ html.dark[data-accent="amber"] {
      and quote; the decorative flame is absolutely positioned behind them. */
   .auth-aside {
     @apply relative hidden lg:flex flex-col justify-between overflow-hidden
-           border-r border-sidebar-border bg-sidebar p-12;
+           border-e border-sidebar-border bg-sidebar p-12;
   }
 
   /* Form column — vertical stack with safe-area-aware gutters. */
@@ -1055,3 +1055,26 @@ html[data-motion="reduced"] .card-interactive:hover { transform: none !important
    tint strength used by the --fanout-* accent washes on the landing mocks. */
 .theme-landing { --fanout-tint-a: 0.5; }
 .dark .theme-landing { --fanout-tint-a: 0.2; }
+
+/* Right-to-left pages: mirror icons that point along the reading direction, keep code, charts and switches left to right.
+   Why each rule exists: docs/i18n.md. */
+[dir="rtl"] :is(
+  .lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right,
+  .lucide-panel-left-open, .lucide-panel-left-close, .lucide-panel-right-open, .lucide-panel-right-close, .lucide-panel-right,
+  .lucide-log-in, .lucide-log-out, .lucide-send, .lucide-undo-2, .lucide-redo-2, .lucide-list-checks
+):not([class*="rotate-90"]) {
+  scale: -1 1;
+}
+[dir="rtl"] :is(pre, code, kbd, [role="switch"], .monaco-editor, .xterm, .excalidraw, .react-flow, .recharts-wrapper) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] pre { text-align: left; }
+[dir="rtl"] .segmented-pill {
+  left: auto;
+  right: 0.125rem;
+  transform: translateX(calc(var(--i, 0) * -100%));
+}
+
+/* Devanagari joins letters, so tracked text breaks it; the Latin font's space is too narrow between Hindi words. */
+:lang(hi) { letter-spacing: normal; word-spacing: 0.1em; }

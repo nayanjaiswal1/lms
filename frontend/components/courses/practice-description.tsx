@@ -37,7 +37,7 @@ export function PracticeDescription({ number, problem, solved }: PracticeDescrip
       {content.sample_cases.map((c, i) => (
         <div className="flex flex-col gap-2" key={i}>
           <h2 className="text-base font-semibold">Example {i + 1}:</h2>
-          <div className="flex flex-col gap-1 border-l-2 border-border pl-4 font-mono text-sm text-muted-foreground">
+          <div className="flex flex-col gap-1 border-s-2 border-border ps-4 font-mono text-sm text-muted-foreground">
             <p className="whitespace-pre-wrap break-all"><strong className="text-foreground">Input: </strong>{c.stdin}</p>
             <p className="whitespace-pre-wrap break-all"><strong className="text-foreground">Output: </strong>{c.expected}</p>
           </div>

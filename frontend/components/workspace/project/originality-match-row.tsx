@@ -22,16 +22,16 @@ export function OriginalityMatchRow({ match, teamsById }: OriginalityMatchRowPro
 
   return (
     <tr className="whitespace-nowrap border-b border-border last:border-0">
-      <td className="whitespace-nowrap py-2 pr-4 align-top text-sm">
+      <td className="whitespace-nowrap py-2 pe-4 align-top text-sm">
         <span className="font-medium">{teamAName}</span>
         <span className="mx-1.5 text-muted-foreground">vs</span>
         <span className="font-medium">{teamBName}</span>
       </td>
-      <td className="py-2 pr-4 align-top font-mono text-xs text-muted-foreground">
+      <td className="py-2 pe-4 align-top font-mono text-xs text-muted-foreground">
         <div>{match.file_path_a}</div>
         <div>{match.file_path_b}</div>
       </td>
-      <td className="py-2 pr-4 align-top">
+      <td className="py-2 pe-4 align-top">
         <div className="flex w-full items-center gap-2 sm:w-40">
           <div className="progress-track">
             {/* eslint-disable-next-line no-restricted-syntax -- dynamic similarity width needs inline style */}
@@ -48,7 +48,7 @@ export function OriginalityMatchRow({ match, teamsById }: OriginalityMatchRowPro
           <Popover>
             <PopoverTrigger asChild>
               <Button size="sm" variant="ghost">
-                <Code aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                <Code aria-hidden className="me-1.5 h-3.5 w-3.5" />
                 View sample
               </Button>
             </PopoverTrigger>

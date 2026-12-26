@@ -5,6 +5,7 @@ import { AskQuestion } from "@/components/messaging/ask-question";
 import { FAQPanel } from "@/components/shared/faq-panel";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getCourseFAQs } from "@/lib/server/messaging";
+import { getI18n } from "@/lib/server/i18n";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { NotEnrolledNotice } from "../not-enrolled-notice";
 
@@ -15,7 +16,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: `FAQ · ${slug}` };
+  const { t } = await getI18n();
+  return { title: `${t("FAQ")} · ${slug}` };
 }
 
 export default async function CourseFaqPage({ params, searchParams }: Props) {

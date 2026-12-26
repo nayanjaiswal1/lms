@@ -6,32 +6,34 @@ import { VerifyEmailForm } from "@/app/verify-email/verify-form";
 import { VerifyEmailAutoSubmit } from "@/app/verify-email/auto-submit";
 import { IconMessage } from "@nayanjaiswal1/kit/ui/icon-message";
 import ROUTES from "@/lib/routes";
+import { getI18n } from "@/lib/server/i18n";
 
-export const metadata: Metadata = {
-  title: "Verify your email",
-  description: "Check your inbox and enter your 6-digit verification code.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("Verify your email"), description: t("Check your inbox and enter your 6-digit verification code.") };
+}
 
 interface VerifyEmailPageProps {
   searchParams: Promise<{ email?: string; token?: string }>;
 }
 
 export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageProps) {
+  const { t } = await getI18n();
   const params = await searchParams;
   const email = params.email ?? "";
   const token = params.token;
 
   const description = email
-    ? `We sent a 6-digit code to ${email}. Enter it below, or open the link in the email.`
-    : "Enter your email and the 6-digit code we sent you.";
+    ? t("We sent a 6-digit code to {email}. Enter it below, or open the link in the email.", { email })
+    : t("Enter your email and the 6-digit code we sent you.");
 
   return (
     <AuthPageShell
       alternateHref={ROUTES.LOGIN}
-      alternateLabel="Sign in"
-      alternatePrompt="Already verified?"
+      alternateLabel={t("Sign in")}
+      alternatePrompt={t("Already verified?")}
       description={description}
-      title="Verify your email"
+      title={t("Verify your email")}
     >
       <div className="flex flex-col gap-6">
         <IconMessage
@@ -41,7 +43,7 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
           size="md"
           variant="plain"
         >
-          Check your spam folder if you don&apos;t see the email within a minute.
+          {t("Check your spam folder if you don't see the email within a minute.")}
         </IconMessage>
 
         {token ? (

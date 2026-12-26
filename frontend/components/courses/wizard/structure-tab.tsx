@@ -166,7 +166,7 @@ function SectionCard({
             variant="outline"
             onClick={() => onAddModule("notes")}
           >
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            <Plus className="me-1.5 h-3.5 w-3.5" />
             Add lesson
           </Button>
         </div>
@@ -203,7 +203,7 @@ export function StructureTab({
           </p>
         </div>
         <Button type="button" onClick={onAddSection}>
-          <Plus className="mr-1.5 h-4 w-4" />
+          <Plus className="me-1.5 h-4 w-4" />
           Add section
         </Button>
       </div>
@@ -234,7 +234,7 @@ export function StructureTab({
 
       {sections.length > 0 && (
         <Button className="border-dashed" type="button" variant="outline" onClick={onAddSection}>
-          <Plus className="mr-1.5 h-4 w-4" />
+          <Plus className="me-1.5 h-4 w-4" />
           Add another section
         </Button>
       )}

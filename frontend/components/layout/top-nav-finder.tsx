@@ -20,6 +20,7 @@ import { NO_VISITS, type VisitLists } from "@/lib/finder/visits";
 import type { NavGroup } from "@/lib/nav";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 type Item = NavGroup["items"][number];
 
@@ -62,6 +63,7 @@ const isFinderShortcut = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
 export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumbs: showCrumbs = true }: TopNavFinderProps) {
+  const { t, text, rich } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const trailCrumbs = useBreadcrumbTrail(pathname);
@@ -90,7 +92,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
   const inside = trail.at(-1) ?? null;
   const scope = found && query.trim() ? mergeScope(loadedScope, found) : loadedScope;
   const levels = finderLevels(scope);
-  const groups = buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits });
+  const groups = buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits, text });
   const selected = picked || groups[0]?.rows[0]?.href || "";
   const selectedRow = groups.flatMap((g) => g.rows).find((r) => r.href === selected);
 
@@ -210,7 +212,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
   };
 
   const toggles = vscode && Boolean(pageSearch) && pathname === "/learning/subjects";
-  const placeholder = inside ? `Search in ${inside.label}…` : (pageSearch?.placeholder ?? PLACEHOLDER);
+  const placeholder = inside ? t("Search in {name}…", { name: inside.label }) : text(pageSearch?.placeholder ?? PLACEHOLDER);
 
   return (
     <Popover onOpenChange={onOpenChange} open={open}>
@@ -222,13 +224,13 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
       >
         <PopoverAnchor asChild>
           <div className="relative" ref={anchorRef}>
-            <Search aria-hidden className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground", vscode ? "left-3 h-4 w-4" : "left-3.5 h-5 w-5")} />
+            <Search aria-hidden className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground", vscode ? "start-3 h-4 w-4" : "start-3.5 h-5 w-5")} />
             <Input
               aria-keyshortcuts="Control+K"
               autoComplete="off"
               aria-label={placeholder}
               className={cn(
-                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border pl-10 pr-10 text-base shadow-none lg:pr-28",
+                vscode ? "h-8 cursor-pointer rounded-md border-border bg-muted/50 px-9 text-center text-sm shadow-none" : "h-11 border-border ps-10 pe-10 text-base shadow-none lg:pe-28",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
                 open ? "bg-background" : cn("bg-muted text-transparent caret-transparent", crumbs.length > 0 && "placeholder:text-transparent"),
               )}
@@ -249,11 +251,11 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
             />
             {toggles && <FindToggles pathname={pathname} />}
             {!open && crumbs.length > 0 && (
-              <div className={cn("pointer-events-none absolute inset-y-0 flex items-center overflow-hidden", vscode ? cn("left-9 justify-center text-sm", toggles ? "right-24" : "right-9") : "left-10 right-24")}>
+              <div className={cn("pointer-events-none absolute inset-y-0 flex items-center overflow-hidden", vscode ? cn("start-9 justify-center text-sm", toggles ? "end-24" : "end-9") : "start-10 end-24")}>
                 <TopNavCrumbs allItems={allItems} crumbs={crumbs} onMenuOpen={loadScope} onSearch={() => inputRef.current?.focus()} scope={scope} />
               </div>
             )}
-            <span className={cn("pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground", vscode && "hidden")}>
+            <span className={cn("pointer-events-none absolute end-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground", vscode && "hidden")}>
               {!query && (
                 <kbd aria-hidden className="kbd hidden lg:inline-flex">
                   {KEY_HINT}
@@ -262,12 +264,12 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
               <ChevronsUpDown aria-hidden className="h-4 w-4" />
             </span>
             {showTip && (
-              <div className="absolute left-0 top-full z-modal mt-2 flex w-72 items-center gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-raised" role="note">
+              <div className="absolute start-0 top-full z-modal mt-2 flex w-72 items-center gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-raised" role="note">
                 <span className="flex-1">
-                  Find any page here: click, or press <kbd className="kbd">{KEY_HINT}</kbd>.
+                  {rich("Find any page here: click, or press {key}.", { key: <kbd className="kbd" key="key">{KEY_HINT}</kbd> })}
                 </span>
                 <Button onClick={closeTip} size="sm" variant="ghost">
-                  Got it
+                  {t("Got it")}
                 </Button>
               </div>
             )}
@@ -282,8 +284,8 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {inside && (
-            <nav aria-label="Where you are in the finder" className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border p-1.5 text-sm">
-              {[ROOT_LABEL, ...trail.map((t) => t.label)].map((label, depth) => (
+            <nav aria-label={t("Where you are in the finder")} className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border p-1.5 text-sm">
+              {[text(ROOT_LABEL), ...trail.map((t) => t.label)].map((label, depth) => (
                 <Fragment key={depth}>
                   {depth > 0 && <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
                   <Button
@@ -299,12 +301,12 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
                   </Button>
                 </Fragment>
               ))}
-              {!inside.entries && <span className="ml-auto shrink-0 pr-2 text-xs text-muted-foreground">Loading…</span>}
+              {!inside.entries && <span className="ms-auto shrink-0 pe-2 text-xs text-muted-foreground">{t("Loading…")}</span>}
             </nav>
           )}
           {!inside && levels.length > 1 && (
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border p-2">
-              <fieldset aria-label="Show" className="segmented max-w-full">
+              <fieldset aria-label={t("Show")} className="segmented max-w-full">
                 <span aria-hidden className="segmented-pill" style={{ "--i": level, width: CHIP_WIDTH } as React.CSSProperties} />
                 {levels.map((label, i) => (
                   <button
@@ -316,21 +318,21 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
                     style={{ width: CHIP_WIDTH }}
                     type="button"
                   >
-                    {label}
+                    {text(label)}
                   </button>
                 ))}
               </fieldset>
             </div>
           )}
           <CommandList className="max-h-none min-h-0 flex-1 overflow-y-scroll">
-            <CommandEmpty>{inside && !inside.entries ? "Loading…" : "Nothing matches"}</CommandEmpty>
+            <CommandEmpty>{inside && !inside.entries ? t("Loading…") : t("Nothing matches")}</CommandEmpty>
             {groups.map((group, i) => (
               <CommandGroup
                 className={cn(
                   "[&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide",
                   i > 0 && "mt-1 border-t border-border pt-1",
                 )}
-                heading={group.label}
+                heading={group.label && text(group.label)}
                 key={group.label ?? i}
               >
                 {group.rows.map((row) => (
@@ -345,14 +347,14 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
                       <span className="truncate font-medium">{row.label}</span>
                       {row.description && !vscode && <span className="line-clamp-2 text-xs text-muted-foreground">{row.description}</span>}
                     </span>
-                    {row.current && <Check aria-hidden className="ml-auto h-4 w-4 shrink-0" />}
+                    {row.current && <Check aria-hidden className="ms-auto h-4 w-4 shrink-0" />}
                     {row.object && (
-                      <span className="ml-auto flex shrink-0 items-center gap-1">
+                      <span className="ms-auto flex shrink-0 items-center gap-1">
                         <kbd aria-hidden className="kbd hidden group-aria-selected:inline-flex">
                           Tab
                         </kbd>
                         <Button
-                          aria-label={`Open ${row.label}`}
+                          aria-label={t("Open {name}", { name: row.label })}
                           onClick={(e) => {
                             e.stopPropagation();
                             enter(row);

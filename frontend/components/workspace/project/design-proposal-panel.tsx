@@ -93,7 +93,7 @@ export function DesignProposalPanel({ proposals, checkpointId, workspaceId, curr
                   )}
                   {p.is_accepted && (
                     <Badge>
-                      <Check aria-hidden className="mr-1 h-3 w-3" />
+                      <Check aria-hidden className="me-1 h-3 w-3" />
                       Accepted
                     </Badge>
                   )}
@@ -106,7 +106,7 @@ export function DesignProposalPanel({ proposals, checkpointId, workspaceId, curr
                 variant={p.my_vote ? "default" : "outline"}
                 onClick={() => handleVoteToggle(p)}
               >
-                <ThumbsUp aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                <ThumbsUp aria-hidden className="me-1.5 h-3.5 w-3.5" />
                 {p.vote_count}
               </Button>
               {p.submitted_by === currentUserId && (

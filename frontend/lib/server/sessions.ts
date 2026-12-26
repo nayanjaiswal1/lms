@@ -13,7 +13,9 @@ export type LedgerReason =
   | "admin_grant"
   | "admin_revoke"
   | "booking"
-  | "cancellation_refund";
+  | "cancellation_refund"
+  | "purchase_reversal"
+  | "offline_payment";
 
 export interface BookingConfig {
   org_id: string;
@@ -24,6 +26,8 @@ export interface BookingConfig {
   booking_horizon_days: number;
   max_upcoming_per_student: number;
   default_duration_minutes: number;
+  meeting_url: string;
+  payment_note: string;
   updated_at: string;
 }
 
@@ -70,6 +74,8 @@ export interface MentorSession {
   status: SessionStatus;
   booked_by: string;
   meeting_url: string | null;
+  link_status: "pending" | "ready" | "failed" | null;
+  link_error: string;
   calendar_event_id: string | null;
   cancelled_by: string | null;
   cancelled_at: string | null;
@@ -117,13 +123,15 @@ export interface CreditPack {
   active: boolean;
 }
 
-interface LedgerEntry {
+export interface LedgerEntry {
   id: string;
   delta: number;
   reason: LedgerReason;
   session_id: string | null;
   note: string | null;
   created_at: string;
+  amount_cents: number | null;
+  currency: string | null;
 }
 
 interface CreditSummary {
@@ -228,8 +236,8 @@ export async function bookSessionAction(
 ): Promise<ActionResult<MentorSession>> {
   const result = await apiAction<MentorSession>("POST", "/api/mentor-sessions", payload);
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -240,8 +248,8 @@ export async function bookGroupSessionAction(
 ): Promise<ActionResult<MentorSession>> {
   const result = await apiAction<MentorSession>("POST", `/api/groups/${groupId}/sessions`, payload);
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -254,8 +262,8 @@ export async function cancelSessionAction(
     reason,
   });
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -270,8 +278,8 @@ export async function rescheduleSessionAction(
     ends_at: endsAt,
   });
   if (result.ok) {
-    revalidatePath(ROUTES.CALENDAR);
-    revalidatePath(ROUTES.CALENDAR);
+    revalidatePath(ROUTES.CALENDAR, "layout");
+    revalidatePath(ROUTES.MY_CLASSES);
   }
   return result;
 }
@@ -284,6 +292,12 @@ export async function setSessionOutcomeAction(
     status,
   });
   if (result.ok) revalidatePath(ROUTES.CALENDAR);
+  return result;
+}
+
+export async function retryMeetingLinkAction(id: string): Promise<ActionResult<undefined>> {
+  const result = await apiAction("POST", `/api/mentor-sessions/${id}/meeting-link/retry`);
+  if (result.ok) revalidatePath(ROUTES.session(id));
   return result;
 }
 
@@ -356,12 +370,10 @@ export async function deleteAvailabilityExceptionAction(
 
 export async function buyCreditPackAction(
   packId: string,
-  provider: string,
 ): Promise<ActionResult<PackCheckout>> {
   const result = await apiAction<PackCheckout>(
     "POST",
     `/api/session-booking/packs/${packId}/checkout`,
-    { provider },
   );
   if (result.ok) revalidatePath(ROUTES.SESSION_CREDITS);
   return result;

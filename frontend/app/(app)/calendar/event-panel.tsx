@@ -135,7 +135,7 @@ export function EventPanel({
         side={isDesktop ? "right" : "bottom"}
       >
         {!isDesktop && <span aria-hidden className="mx-auto h-1.5 w-10 shrink-0 rounded-pill bg-border" />}
-        <SheetHeader className="flex-row items-start justify-between gap-2 pr-8">
+        <SheetHeader className="flex-row items-start justify-between gap-2 pe-8">
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className={cn("inline-flex w-fit items-center gap-1.5 rounded-pill border px-2 py-0.5 text-xs font-medium", layer.badgeClassName)}>
               <span aria-hidden className={cn("h-2 w-2 rounded-full", layer.swatchClassName)} />
@@ -163,17 +163,17 @@ export function EventPanel({
                   {event.recurrence_rule ? (
                     <>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmScope("single")}>
-                        <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
+                        <Trash2 aria-hidden className="me-1.5 h-4 w-4" />
                         Cancel this event
                       </DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmScope("series")}>
-                        <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
+                        <Trash2 aria-hidden className="me-1.5 h-4 w-4" />
                         Cancel entire series
                       </DropdownMenuItem>
                     </>
                   ) : (
                     <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmScope("single")}>
-                      <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
+                      <Trash2 aria-hidden className="me-1.5 h-4 w-4" />
                       Cancel event
                     </DropdownMenuItem>
                   )}

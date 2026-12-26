@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/aiusage"
 	"github.com/mindforge/backend/internal/api"
 	"github.com/mindforge/backend/internal/assessment"
+	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/billing"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/codingpractice"
@@ -34,15 +35,18 @@ import (
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/leetcode"
+	"github.com/mindforge/backend/internal/meetings"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/metrics"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgdata"
 	"github.com/mindforge/backend/internal/paths"
+	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/realtime"
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/subscriptions"
 	"github.com/mindforge/backend/internal/webhooks"
 	"github.com/mindforge/backend/internal/workspace"
 	"github.com/nayanjaiswal1/kit/llm"
@@ -125,6 +129,11 @@ func main() {
 	}
 	slog.Info("minio private bundle storage ready")
 
+	videoStore, err := courses.NewVideoStore(ctx, cfg.Storage())
+	if err != nil {
+		fatal("minio: video client init failed", err)
+	}
+
 	aiPrices, err := aiusage.ParsePrices(cfg.LLMPrices, aiusage.Price{Input: cfg.LLMCostInputPerMTok, Output: cfg.LLMCostOutputPerMTok})
 	if err != nil {
 		fatal("ai: invalid LLM_PRICES", err)
@@ -201,8 +210,10 @@ func main() {
 	assessmentRepo := assessment.NewRepo(pool)
 
 	coursesSvcForJobs := courses.NewService(courses.NewRepo(pool), storageClient, aiProvider, cfg, rewardsSvc, nil)
+	coursesSvcForJobs.SetVideoStore(videoStore)
 
 	jobsRegistry := jobs.NewRegistry()
+	jobsRegistry.Register(courses.HandlerVideoSweep, courses.NewVideoSweep(coursesSvcForJobs))
 
 	assessmentHandlerForJobs := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvcForJobs, nil, labsRuntime)
 
@@ -250,10 +261,13 @@ func main() {
 		time.Duration(cfg.PaymentReconcileStaleMinutes)*time.Minute))
 	jobsRegistry.Register(handlers.HandlerLabExpire, handlers.NewLabExpireHandler(pool, rdb, labsRuntime, notificationsSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerLabMonitorResources, handlers.NewLabMonitorHandler(pool, rdb, labsRuntime))
+	jobsRegistry.Register(handlers.HandlerLabShareSweep, handlers.NewLabShareSweepHandler(
+		labs.NewShareService(pool, rdb, authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb)), privateStore, nil, "", "")))
 	jobsRegistry.Register(handlers.HandlerLabCleanup, handlers.NewLabCleanupHandler(pool, labsRuntime))
 	jobsRegistry.Register(orgdata.HandlerExport, orgdata.NewExportHandler(pool, privateStore))
 	jobsRegistry.SetResumable(orgdata.HandlerExport)
 	jobsRegistry.OnDead(orgdata.HandlerExport, orgdata.MarkFailedHook(pool))
+	jobsRegistry.Register(meetings.HandlerSync, meetings.NewSyncer(meetings.NewService(pool, gitlabVault, cfg)))
 	jobsRegistry.Register(webhooks.HandlerDeliver, webhooks.NewDeliverer(pool, gitlabVault))
 	jobsRegistry.Register(orgdata.HandlerHousekeeping, orgdata.NewHousekeepingHandler(pool, privateStore))
 	jobsRegistry.Register(handlers.HandlerLabBundleGC, handlers.NewLabBundleGCHandler(pool, privateStore))
@@ -296,6 +310,9 @@ func main() {
 
 	jobsRegistry.Register(experiments.HandlerCapture, experiments.NewCaptureHandler(cfg.PostHogAPIKey, cfg.PostHogHost))
 	jobsRegistry.Register(billing.HandlerPayouts, billing.NewPayoutHandler(billing.NewService(pool, gitlabVault, cfg.PaymentsCurrency, cfg.FrontendURL)))
+	subscriptionsForJobs := subscriptions.NewService(pool, payments.FromConfig(cfg), cfg.PaymentsCurrency, cfg.FrontendURL, cfg.DefaultOrgID)
+	jobsRegistry.Register(subscriptions.HandlerSweep, subscriptions.NewSweepHandler(subscriptionsForJobs))
+	jobsRegistry.Register(subscriptions.HandlerCancel, subscriptions.NewCancelHandler(subscriptionsForJobs))
 	jobsRegistry.Register(cohort.HandlerMaintenance, cohort.NewMaintenanceHandler(cohort.NewService(pool, notificationsSvcForJobs)))
 	jobsRegistry.Register(adaptive.HandlerRefresh, adaptive.NewRefreshHandler(adaptive.NewService(pool, coursesSvcForJobs)))
 	jobsRegistry.Register(handlers.HandlerMonthlyReport, handlers.NewMonthlyReportHandler(pool, cfg, jobsRegistry))
@@ -358,7 +375,7 @@ func main() {
 
 	events := realtime.NewHub(pool)
 	go events.Run(workerCtx)
-	router := api.NewRouter(events, cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, contentVerifier)
+	router := api.NewRouter(events, cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, videoStore, contentVerifier)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,
@@ -417,8 +434,10 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerPaymentReconcile, Schedule: "*/15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerLabExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 30000},
 		{Handler: handlers.HandlerLabMonitorResources, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 55000},
+		{Handler: handlers.HandlerLabShareSweep, Schedule: "* * * * *", Priority: jobs.PriorityNormal, TimeoutMS: 55000},
 		{Handler: handlers.HandlerLabCleanup, Schedule: "*/10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 
+		{Handler: meetings.HandlerSync, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 210000},
 		{Handler: webhooks.HandlerDeliver, Schedule: "* * * * *", Priority: jobs.PriorityNormal, TimeoutMS: 55000},
 		{Handler: orgdata.HandlerHousekeeping, Schedule: "45 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerLabBundleGC, Schedule: "30 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
@@ -446,10 +465,12 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerWeeklyRecap, Schedule: "0 9 * * 0", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 
 		{Handler: billing.HandlerPayouts, Schedule: "0 0 1 * *", Priority: jobs.PriorityNormal, TimeoutMS: 600000},
+		{Handler: subscriptions.HandlerSweep, Schedule: "25 * * * *", Priority: jobs.PriorityNormal, TimeoutMS: 600000},
 		{Handler: cohort.HandlerMaintenance, Schedule: "20 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		{Handler: adaptive.HandlerRefresh, Schedule: "10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerMonthlyReport, Schedule: "0 7 1 * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 
+		{Handler: courses.HandlerVideoSweep, Schedule: "25 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerWorkspacePurge, Schedule: "0 4 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 
 		{Handler: handlers.HandlerWorkspaceBriefReminder, Schedule: "15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},

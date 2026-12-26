@@ -15,7 +15,7 @@ export function PlanningSidebar({ user }: PlanningSidebarProps) {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 z-sticky hidden h-dvh w-64 shrink-0 flex-col justify-between border-r border-border/80 bg-card lg:flex">
+    <aside className="sticky top-0 z-sticky hidden h-dvh w-64 shrink-0 flex-col justify-between border-e border-border/80 bg-card lg:flex">
       <div className="p-5">
         <div className="mb-8">{user}</div>
         <nav aria-label="Planning navigation" className="space-y-1.5">

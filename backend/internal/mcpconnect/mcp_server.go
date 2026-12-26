@@ -47,6 +47,8 @@ func clientErrorText(err error) string {
 var pkgPrefix = regexp.MustCompile(`(^|: )([a-z][a-zA-Z0-9]*)(?:\.[a-zA-Z0-9]+)?: `)
 
 var internalPrefixes = map[string]bool{
+	"accounttier":      true,
+	"ending":           true,
 	"codesim":          true,
 	"embedcache":       true,
 	"geo":              true,

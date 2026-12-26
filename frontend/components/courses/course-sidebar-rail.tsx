@@ -8,6 +8,7 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { CourseSidebar } from "@/components/courses/course-sidebar";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/context";
 
 interface Props {
   course: CourseTree;
@@ -33,6 +34,7 @@ export function CourseSidebarRail({
   back = { href: ROUTES.DASHBOARD, label: "Back to dashboard" },
   anonymous = false,
 }: Props) {
+  const { t, text } = useI18n();
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const dragStart = useRef<{ x: number; width: number } | null>(null);
@@ -44,7 +46,8 @@ export function CourseSidebarRail({
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!dragStart.current) return;
-    const next = dragStart.current.width + (e.clientX - dragStart.current.x);
+    const moved = e.clientX - dragStart.current.x;
+    const next = dragStart.current.width + (getComputedStyle(e.currentTarget).direction === "rtl" ? -moved : moved);
     setWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next)));
   }
 
@@ -55,13 +58,13 @@ export function CourseSidebarRail({
 
   return (
     <aside
-      className="relative hidden shrink-0 lg:-my-8 lg:-ml-8 lg:sticky-rail lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden lg:border-r lg:border-sidebar-border lg:bg-sidebar"
+      className="relative hidden shrink-0 lg:-my-8 lg:-ms-8 lg:sticky-rail lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden lg:border-e lg:border-sidebar-border lg:bg-sidebar"
       // eslint-disable-next-line no-restricted-syntax -- resizable rail width is user-driven, not expressible as a static class
       style={{ width: collapsed ? COLLAPSED_WIDTH : width }}
     >
       {collapsed ? (
         <Button
-          aria-label="Expand course sidebar"
+          aria-label={t("Expand course sidebar")}
           className="m-1 touch-target"
           size="icon"
           variant="ghost"
@@ -73,7 +76,7 @@ export function CourseSidebarRail({
         <>
           <div className="flex shrink-0 items-center border-b border-sidebar-border">
             <Link
-              aria-label={back.label}
+              aria-label={text(back.label)}
               className="flex min-w-0 flex-1 items-center gap-2 px-5 py-5 transition-colors duration-fast hover:bg-muted"
               href={back.href}
             >
@@ -84,7 +87,7 @@ export function CourseSidebarRail({
               <BrandMark />
             </Link>
             <Button
-              aria-label="Collapse course sidebar"
+              aria-label={t("Collapse course sidebar")}
               className="mx-1 touch-target"
               size="icon"
               variant="ghost"
@@ -106,9 +109,9 @@ export function CourseSidebarRail({
 
           {/* eslint-disable jsx-a11y/prefer-tag-over-role -- drag-to-resize handle needs pointer capture and aria-orientation; native <hr> is a non-interactive separator */}
           <div
-            aria-label="Resize course sidebar"
+            aria-label={t("Resize course sidebar")}
             aria-orientation="vertical"
-            className="absolute inset-y-0 right-0 z-raised w-1.5 cursor-col-resize touch-none hover:bg-primary/40"
+            className="absolute inset-y-0 end-0 z-raised w-1.5 cursor-col-resize touch-none hover:bg-primary/40"
             role="separator"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}

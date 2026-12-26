@@ -15,7 +15,7 @@ export function KindEmbedNotice({ sessionId }: KindEmbedNoticeProps) {
       </p>
       <Button asChild>
         <Link href={ROUTES.labSession(sessionId)}>
-          <Maximize2 aria-hidden className="mr-2 h-4 w-4" />
+          <Maximize2 aria-hidden className="me-2 h-4 w-4" />
           Open lab
         </Link>
       </Button>

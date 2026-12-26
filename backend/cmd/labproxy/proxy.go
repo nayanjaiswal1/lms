@@ -46,6 +46,8 @@ type wsClaims struct {
 	SessionID string `json:"session_id"`
 	UserID    string `json:"user_id"`
 	Type      string `json:"typ"`
+
+	AttachmentID string `json:"attachment_id,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -192,6 +194,8 @@ func (h *ProxyHandler) relaySession(ctx, leaseCtx context.Context, sess labSessi
 	stopHeartbeat := h.startHeartbeat(sess.ID)
 	defer stopHeartbeat()
 	rec := newTermRecorder(h.rdb, sess.ID)
+	input := &lockedConn{Conn: container}
+	share := newTermShare(h.rdb, sess.ID, input)
 
 	_ = browser.SetReadDeadline(time.Now().Add(pongWait))
 	browser.SetPongHandler(func(string) error {
@@ -211,10 +215,12 @@ func (h *ProxyHandler) relaySession(ctx, leaseCtx context.Context, sess labSessi
 	}
 
 	pump(func() {
-		relay(browser, container, pongWait, nil, func(msg []byte) []byte { return withTTYDAuthToken(msg, authToken) })
+		relay(browser, input, pongWait, share.browserFrame, func(msg []byte) []byte { return withTTYDAuthToken(msg, authToken) })
 	})
 
-	pump(func() { relay(container, browser, 0, rec.record, nil) })
+	pump(func() {
+		relay(container, browser, 0, func(msg []byte) { rec.record(msg); share.output(msg) }, nil)
+	})
 	pump(func() { pingLoop(ctx, browser) })
 
 	select {
@@ -231,6 +237,26 @@ func (h *ProxyHandler) relaySession(ctx, leaseCtx context.Context, sess labSessi
 	_ = container.Close()
 	pumps.Wait()
 	rec.close()
+	share.close()
+}
+
+type messageWriter interface {
+	SetWriteDeadline(t time.Time) error
+	WriteMessage(messageType int, data []byte) error
+}
+
+type lockedConn struct {
+	*websocket.Conn
+	mu sync.Mutex
+}
+
+func (c *lockedConn) SetWriteDeadline(time.Time) error { return nil }
+
+func (c *lockedConn) WriteMessage(messageType int, data []byte) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_ = c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
+	return c.Conn.WriteMessage(messageType, data)
 }
 
 func pingLoop(ctx context.Context, conn *websocket.Conn) {
@@ -275,7 +301,7 @@ func (h *ProxyHandler) startHeartbeat(sessionID string) (stop func()) {
 	return func() { close(done) }
 }
 
-func relay(src, dst *websocket.Conn, readTimeout time.Duration, onMsg func([]byte), rewrite func([]byte) []byte) {
+func relay(src *websocket.Conn, dst messageWriter, readTimeout time.Duration, onMsg func([]byte), rewrite func([]byte) []byte) {
 	for {
 		if readTimeout > 0 {
 			_ = src.SetReadDeadline(time.Now().Add(readTimeout))
@@ -335,6 +361,10 @@ func wsTokenFromProtocols(r *http.Request) string {
 }
 
 func validateWSToken(tokenStr, secret, issuer string) (*wsClaims, error) {
+	return validateToken(tokenStr, secret, issuer, wsTokenType)
+}
+
+func validateToken(tokenStr, secret, issuer, tokenType string) (*wsClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &wsClaims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("labproxy: unexpected signing method: %v", t.Header["alg"])
@@ -355,9 +385,9 @@ func validateWSToken(tokenStr, secret, issuer string) (*wsClaims, error) {
 		return nil, fmt.Errorf("labproxy: issuer mismatch: got %q, want %q",
 			claims.Issuer, issuer)
 	}
-	if claims.Type != wsTokenType {
+	if claims.Type != tokenType {
 		return nil, fmt.Errorf("labproxy: unexpected token type: got %q, want %q",
-			claims.Type, wsTokenType)
+			claims.Type, tokenType)
 	}
 	return claims, nil
 }

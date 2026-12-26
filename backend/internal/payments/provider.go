@@ -35,6 +35,8 @@ const (
 	StatusFailed
 
 	StatusRefunded
+
+	StatusSubscription
 )
 
 type Event struct {
@@ -50,6 +52,12 @@ type Event struct {
 	AmountIsTotal bool
 
 	PayerCountry string
+
+	Subscription *SubscriptionEvent
+}
+
+func subscriptionEvent(id, eventType string, raw []byte, sub SubscriptionEvent) Event {
+	return Event{ID: id, Type: eventType, ProviderRef: sub.Ref, Status: StatusSubscription, Raw: raw, Subscription: &sub}
 }
 
 type Provider interface {

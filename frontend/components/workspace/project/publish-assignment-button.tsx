@@ -27,7 +27,7 @@ export function PublishAssignmentButton({ assignmentId }: PublishAssignmentButto
 
   return (
     <Button disabled={pending} onClick={handlePublish}>
-      <Rocket aria-hidden className="mr-1.5 h-4 w-4" />
+      <Rocket aria-hidden className="me-1.5 h-4 w-4" />
       {pending ? "Publishing…" : "Publish"}
     </Button>
   );

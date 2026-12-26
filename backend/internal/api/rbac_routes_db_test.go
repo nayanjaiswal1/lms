@@ -26,6 +26,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"
+	"github.com/mindforge/backend/internal/meetings"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/messaging"
 	"github.com/mindforge/backend/internal/moderation"
@@ -100,6 +101,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	library.New(pool, coursesRepo, nil, nil, nil).RegisterRoutes(r, perms)
 	gitlab.New(pool, cfg, nil, nil, nil, nil, groupsSvc).RegisterRoutes(r, perms)
 	moderation.New(pool, perms).RegisterRoutes(r)
+	meetings.NewHandler(meetings.NewService(pool, nil, cfg)).RegisterRoutes(r, perms)
 	labs.NewHandler(labs.NewRepo(pool), nil, pool, rdb, "", "", nil).RegisterAdminRoutes(r, perms)
 
 	const missing = "00000000-0000-0000-0000-00000000dead"
@@ -120,6 +122,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"org activate: admin.manage_security (owner only)", http.MethodPost, org + "/activate", "", ownerOnly},
 		{"org members: admin.manage_members|admin.view_members", http.MethodGet, org + "/members", "", staff},
 		{"org invites: admin.manage_members", http.MethodGet, org + "/invites", "", ownerAdmin},
+		{"meeting providers: admin.manage_security (owner only)", http.MethodGet, "/api/org/meeting-providers", "", ownerOnly},
 		{"gitlab installations: admin.manage_security (owner only)", http.MethodGet, "/api/gitlab/installations", "", ownerOnly},
 		{"group projects: projects.manage (mentors list their subtree)", http.MethodGet, "/api/group-projects", "", staff},
 		{"gitlab dashboard: projects.manage|mentoring.view_students", http.MethodGet, "/api/group-projects/" + missing + "/dashboard", "", staff},

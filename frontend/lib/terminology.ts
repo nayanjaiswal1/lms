@@ -44,6 +44,11 @@ const TERMINOLOGY_BY_ORG_TYPE: Record<OrgType, Terminology> = {
     class_: "Team", classPlural: "Teams",
     student: "Employee", studentPlural: "Employees",
   },
+  [ORG_TYPE.TUTOR]: {
+    teacher: "Teacher", teacherPlural: "Teachers",
+    class_: "Class", classPlural: "Classes",
+    student: "Student", studentPlural: "Students",
+  },
 };
 
 export function resolveTerminology(orgType: string | null | undefined): Terminology {

@@ -137,11 +137,11 @@ export function AttemptsTable({ page, loadMore }: Props) {
           variant={flagged ? "default" : "outline"}
           onClick={() => void setFlagged(!flagged)}
         >
-          <ShieldAlert className="mr-1.5 h-4 w-4" />
+          <ShieldAlert className="me-1.5 h-4 w-4" />
           Has violations
         </Button>
 
-        <p className="ml-auto self-end text-sm text-muted-foreground">
+        <p className="ms-auto self-end text-sm text-muted-foreground">
           {filtered.length} / {attempts.length}
         </p>
       </div>
@@ -152,14 +152,14 @@ export function AttemptsTable({ page, loadMore }: Props) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="py-3 pr-4 font-medium">Student</th>
-                <th className="py-3 pr-4 font-medium">#</th>
-                <th className="py-3 pr-4 font-medium">Status</th>
-                <th className="py-3 pr-4 font-medium">Score</th>
-                <th className="py-3 pr-4 font-medium">Result</th>
-                <th className="py-3 pr-4 font-medium">Duration</th>
-                <th className="py-3 pr-4 font-medium">Violations</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="py-3 pe-4 font-medium">Student</th>
+                <th className="py-3 pe-4 font-medium">#</th>
+                <th className="py-3 pe-4 font-medium">Status</th>
+                <th className="py-3 pe-4 font-medium">Score</th>
+                <th className="py-3 pe-4 font-medium">Result</th>
+                <th className="py-3 pe-4 font-medium">Duration</th>
+                <th className="py-3 pe-4 font-medium">Violations</th>
                 <th className="py-3 font-medium">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -168,20 +168,20 @@ export function AttemptsTable({ page, loadMore }: Props) {
             <tbody>
               {filtered.map((a) => (
                 <tr className="whitespace-nowrap border-b border-border/60" key={a.id}>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4">
                     <p className="font-medium">{a.user_name}</p>
                     <p className="text-xs text-muted-foreground">{a.user_email}</p>
                   </td>
-                  <td className="py-3 pr-4 tabular-nums text-muted-foreground">
+                  <td className="py-3 pe-4 tabular-nums text-muted-foreground">
                     {a.attempt_number}
                   </td>
-                  <td className="py-3 pr-4 capitalize text-muted-foreground">
+                  <td className="py-3 pe-4 capitalize text-muted-foreground">
                     {humanizeKey(a.status)}
                   </td>
-                  <td className="py-3 pr-4 tabular-nums font-medium">
+                  <td className="py-3 pe-4 tabular-nums font-medium">
                     {a.percentage !== null ? `${Math.round(a.percentage)}%` : "—"}
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4">
                     {a.passed === null ? (
                       <span className="text-muted-foreground">—</span>
                     ) : (
@@ -190,12 +190,12 @@ export function AttemptsTable({ page, loadMore }: Props) {
                       </Badge>
                     )}
                   </td>
-                  <td className="py-3 pr-4 tabular-nums text-muted-foreground">
+                  <td className="py-3 pe-4 tabular-nums text-muted-foreground">
                     {a.duration_sec < 60
                       ? `${a.duration_sec}s`
                       : `${Math.round(a.duration_sec / 60)}m`}
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4">
                     {a.flags > 0 ? (
                       <Badge className="gap-1" variant="destructive">
                         <ShieldAlert className="h-3 w-3" />

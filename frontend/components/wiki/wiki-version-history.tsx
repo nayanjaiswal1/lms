@@ -47,7 +47,7 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
     <Sheet onOpenChange={(open) => open && void loadVersions()}>
       <SheetTrigger asChild>
         <Button size="sm" variant="outline">
-          <History aria-hidden className="mr-2 h-4 w-4" />
+          <History aria-hidden className="me-2 h-4 w-4" />
           History
         </Button>
       </SheetTrigger>
@@ -72,7 +72,7 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
                   variant="ghost"
                   onClick={() => void handleRestore(v.version)}
                 >
-                  <RotateCcw aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                  <RotateCcw aria-hidden className="me-1.5 h-3.5 w-3.5" />
                   {restoringVersion === v.version ? "Restoring…" : "Restore"}
                 </Button>
               )}

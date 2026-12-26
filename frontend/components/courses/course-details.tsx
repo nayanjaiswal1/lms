@@ -3,13 +3,15 @@ import { MODULE_TYPE_ICON, moduleKind, moduleKindLabel } from "@/lib/courses/mod
 import { courseDurationLabel } from "@/lib/courses/tracker";
 import { formatDuration as formatDays } from "@/lib/paths/duration";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
+import { getI18n } from "@/lib/server/i18n";
 
 interface CourseIncludesProps {
   course: CourseDetailForViewer;
   showPreviews?: boolean;
 }
 
-export function CourseIncludes({ course, showPreviews = false }: CourseIncludesProps) {
+export async function CourseIncludes({ course, showPreviews = false }: CourseIncludesProps) {
+  const { t, text, plural } = await getI18n();
   const modules = course.sections.flatMap((s) => s.modules);
   const counts = modules.reduce<Record<string, number>>((acc, m) => {
     const kind = moduleKind(m.type, Boolean(m.lab_id));
@@ -21,7 +23,7 @@ export function CourseIncludes({ course, showPreviews = false }: CourseIncludesP
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm font-medium">This course includes</p>
+      <p className="text-sm font-medium">{t("This course includes")}</p>
       <ul className="flex list-none flex-col gap-2.5">
         {breakdown.map(([type, count]) => {
           const Icon = MODULE_TYPE_ICON[type] ?? FileText;
@@ -29,8 +31,7 @@ export function CourseIncludes({ course, showPreviews = false }: CourseIncludesP
             <li className="flex items-center gap-2.5 text-sm text-muted-foreground" key={type}>
               <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                {count} {moduleKindLabel(type, false)}
-                {count === 1 ? "" : "s"}
+                {plural({ one: "{count} {kind}", other: "{count} {kind}s" }, count, { kind: text(moduleKindLabel(type, false)) })}
               </span>
             </li>
           );
@@ -39,7 +40,7 @@ export function CourseIncludes({ course, showPreviews = false }: CourseIncludesP
           <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
             <Tag aria-hidden className="h-4 w-4 shrink-0 text-primary" />
             <span>
-              {previews} free preview{previews === 1 ? "" : "s"}
+              {plural({ one: "{count} free preview", other: "{count} free previews" }, previews)}
             </span>
           </li>
         )}
@@ -48,26 +49,27 @@ export function CourseIncludes({ course, showPreviews = false }: CourseIncludesP
   );
 }
 
-export function CourseDetails({ course }: { course: CourseDetailForViewer }) {
+export async function CourseDetails({ course }: { course: CourseDetailForViewer }) {
+  const { t, text, plural } = await getI18n();
   const modules = course.sections.flatMap((s) => s.modules);
   const totalMinutes = modules.reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);
   const stats: { icon: LucideIcon; label: string; value: string }[] = [
-    { icon: Layers, label: "Sections", value: String(course.sections.length) },
-    { icon: BookOpen, label: "Lessons", value: String(modules.length) },
-    { icon: Clock, label: "Content", value: courseDurationLabel(course.estimated_hours, totalMinutes) },
-    ...(course.duration_days ? [{ icon: CalendarDays, label: "Timeline", value: formatDays(course.duration_days) }] : []),
-    { icon: GraduationCap, label: "Level", value: course.difficulty },
+    { icon: Layers, label: t("Sections"), value: `${course.sections.length} ${t("Sections")}` },
+    { icon: BookOpen, label: t("Lessons"), value: `${modules.length} ${t("Lessons")}` },
+    { icon: Clock, label: t("Content"), value: courseDurationLabel(course.estimated_hours, totalMinutes, t) },
+    ...(course.duration_days ? [{ icon: CalendarDays, label: t("Timeline"), value: formatDays(course.duration_days, { plural }) }] : []),
+    { icon: GraduationCap, label: t("Level"), value: text(course.difficulty) },
   ];
 
   return (
     <div className="flex flex-col gap-5 p-5">
-      <h2 className="section-title">Course details</h2>
+      <h2 className="section-title">{t("Course details")}</h2>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         {stats.map(({ icon: Icon, label, value }) => (
           <div className="flex items-center gap-2 text-sm" key={label}>
             <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
             <dt className="sr-only">{label}</dt>
-            <dd className="truncate font-medium capitalize">{label === "Sections" || label === "Lessons" ? `${value} ${label}` : value}</dd>
+            <dd className="truncate font-medium capitalize">{value}</dd>
           </div>
         ))}
       </dl>

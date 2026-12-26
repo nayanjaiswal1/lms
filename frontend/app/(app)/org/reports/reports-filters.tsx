@@ -75,7 +75,7 @@ export function ReportsFilters({ options }: ReportsFiltersProps) {
       </div>
       <Button asChild className="touch-target" variant="outline">
         <a download href={exportHref}>
-          <Download aria-hidden className="mr-2 h-4 w-4" />
+          <Download aria-hidden className="me-2 h-4 w-4" />
           Export CSV
         </a>
       </Button>

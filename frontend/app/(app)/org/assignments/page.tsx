@@ -44,32 +44,32 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-2 pr-4 font-medium">Content</th>
-                <th className="py-2 pr-4 font-medium">Assigned to</th>
-                <th className="py-2 pr-4 font-medium">Due</th>
-                <th className="py-2 pr-4 font-medium">Completed</th>
-                <th className="py-2 pr-4 font-medium">In progress</th>
-                <th className="py-2 pr-4 font-medium">Overdue</th>
+              <tr className="text-start text-muted-foreground">
+                <th className="py-2 pe-4 font-medium">Content</th>
+                <th className="py-2 pe-4 font-medium">Assigned to</th>
+                <th className="py-2 pe-4 font-medium">Due</th>
+                <th className="py-2 pe-4 font-medium">Completed</th>
+                <th className="py-2 pe-4 font-medium">In progress</th>
+                <th className="py-2 pe-4 font-medium">Overdue</th>
                 <th className="py-2 font-medium" />
               </tr>
             </thead>
             <tbody>
               {page.items.map((a) => (
                 <tr className="border-t border-border" key={a.id}>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     <div className="font-medium text-foreground">{a.content_title}</div>
                     <div className="text-xs capitalize text-muted-foreground">{a.content_type}</div>
                   </td>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     {a.assignee_name}
                     <span className="text-xs text-muted-foreground"> · {a.recipients} {a.recipients === 1 ? "person" : "people"}</span>
                   </td>
-                  <td className="py-2 pr-4">{formatDue(a.due_at)}</td>
-                  <td className="py-2 pr-4 tabular-nums">{a.completed}/{a.recipients}</td>
-                  <td className="py-2 pr-4 tabular-nums">{a.in_progress}</td>
-                  <td className={`py-2 pr-4 tabular-nums ${a.overdue > 0 ? "text-destructive" : ""}`}>{a.overdue}</td>
-                  <td className="py-2 text-right">
+                  <td className="py-2 pe-4">{formatDue(a.due_at)}</td>
+                  <td className="py-2 pe-4 tabular-nums">{a.completed}/{a.recipients}</td>
+                  <td className="py-2 pe-4 tabular-nums">{a.in_progress}</td>
+                  <td className={`py-2 pe-4 tabular-nums ${a.overdue > 0 ? "text-destructive" : ""}`}>{a.overdue}</td>
+                  <td className="py-2 text-end">
                     <Link className="text-primary hover:underline" href={ROUTES.orgAssignment(a.id)}>Report</Link>
                   </td>
                 </tr>

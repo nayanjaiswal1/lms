@@ -721,15 +721,6 @@ The backend handles all resolution logic:
   entitlements = org_plan_features ∪ user_addons ∪ org_granted_features
 The frontend never re-derives this — it trusts the entitlements list.
 
-### `export async function requireOrgFeature(feature: Feature): Promise<void> {`
-
-─────────────────────────────────────────────
-Server-side guards — use at the top of page.tsx
-These run before any rendering, so users get a
-404 or redirect before the page shell loads.
-─────────────────────────────────────────────
-404 if the org has not enabled this feature.
-Use when the feature simply does not exist for this org.
 
 ### `export async function requireAccess(feature: Feature): Promise<void> {`
 

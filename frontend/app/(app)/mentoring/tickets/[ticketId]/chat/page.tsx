@@ -44,7 +44,6 @@ export default async function MentorTicketChatPage({ params }: Props) {
           <AccessGate feature={FEATURES.SESSION_BOOKING} mode="hide">
             <BookSessionDialog
               balance={bookingConfig?.balance ?? 0}
-              defaultDurationMinutes={bookingConfig?.config.default_duration_minutes ?? 30}
               mentorId={ticket.assigned_to}
               mentorName="you"
               requireCredits={false}

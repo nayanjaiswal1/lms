@@ -69,7 +69,7 @@ export function StepCard({ step, index }: StepCardProps) {
               <p className="mt-1 text-xs text-muted-foreground">{step.description}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 pl-6 sm:pl-0">
+          <div className="flex items-center gap-2 ps-6 sm:ps-0">
             <span className="whitespace-nowrap rounded-full border border-border bg-(--t-50) px-2 py-0.5 text-xs font-semibold text-(--t-700)">{label}</span>
             <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
               <Timer aria-hidden className="size-3" /> {step.estimate}
@@ -95,7 +95,7 @@ export function StepCard({ step, index }: StepCardProps) {
                 onClick={() => setTab(i)}
               >
                 {t.label}
-                {t.count !== undefined && <span className="ml-0.5 text-xs">{t.count}</span>}
+                {t.count !== undefined && <span className="ms-0.5 text-xs">{t.count}</span>}
               </Button>
             ))}
           </div>
@@ -122,7 +122,7 @@ export function StepCard({ step, index }: StepCardProps) {
                 return (
                   <li key={s.id}>
                     <Button aria-checked={isChecked}
-                      className="flex w-full select-none items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-left transition hover:border-border/60 hover:bg-accent"
+                      className="flex w-full select-none items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-start transition hover:border-border/60 hover:bg-accent"
                       // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- full-width check-in row built on the shadcn Button primitive (chrome, hover, meta badges); a native checkbox input can't host this layout
                       role="checkbox"
                       type="button"

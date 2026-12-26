@@ -8,6 +8,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 
 `METHOD path` → handler · file
 
+- `GET /` → `func(w http.ResponseWriter, r *http.Request) {` · `backend/internal/subscriptions/handler.go`
 - `GET /.well-known/oauth-authorization-server` → `rt.HandleAuthServerMetadata` · `backend/internal/mcpconnect/routes.go`
 - `GET /.well-known/oauth-protected-resource` → `rt.HandleProtectedResourceMetadata` · `backend/internal/mcpconnect/routes.go`
 - `GET /.well-known/oauth-protected-resource/mcp` → `rt.HandleProtectedResourceMetadata` · `backend/internal/mcpconnect/routes.go`
@@ -82,6 +83,13 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/admin/platform/staff` → `rt.list` · `backend/internal/platformstaff/staff.go`
 - `GET /api/admin/platform/staff/lookup` → `rt.lookup` · `backend/internal/platformstaff/staff.go`
 - `PUT /api/admin/platform/staff/{userID}` → `rt.setRole` · `backend/internal/platformstaff/staff.go`
+- `GET /api/admin/platform/subscriptions` → `r.Context` · `backend/internal/subscriptions/handler.go`
+- `PUT /api/admin/platform/subscriptions/plans/{tierID}/trial` → `adminWrite(func(r *http.Request, actorID string, in struct {` · `backend/internal/subscriptions/handler.go`
+- `POST /api/admin/platform/subscriptions/prices` → `adminWrite(func(r *http.Request, actorID string, in PriceInp` · `backend/internal/subscriptions/handler.go`
+- `DELETE /api/admin/platform/subscriptions/prices/{id}` → `adminWrite(func(r *http.Request, actorID string, _ struct{})` · `backend/internal/subscriptions/handler.go`
+- `GET /api/admin/platform/subscriptions/report` → `r.Context` · `backend/internal/subscriptions/handler.go`
+- `PUT /api/admin/platform/subscriptions/routing` → `payments.Routing` · `backend/internal/subscriptions/handler.go`
+- `PUT /api/admin/platform/subscriptions/settings` → `adminWrite(func(r *http.Request, actorID string, in Settings` · `backend/internal/subscriptions/handler.go`
 - `GET /api/admin/platform/tax-rates` → `h.listTaxRates` · `backend/internal/billing/handler.go`
 - `POST /api/admin/platform/tax-rates` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `PUT /api/admin/platform/tax-rates/{id}/active` → `auth.Claims` · `backend/internal/billing/handler.go`
@@ -285,6 +293,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/courses/{courseID}/analytics/lessons` → `h.CourseLessonHelpfulness` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics/questions` → `h.CourseHardQuestions` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/analytics/students` → `h.CourseStudentRisk` · `backend/internal/courses/routes.go`
+- `GET /api/courses/{courseID}/analytics/videos` → `h.CourseVideoDropOff` · `backend/internal/courses/routes.go`
 - `POST /api/courses/{courseID}/anon-progress/migrate` → `h.MigrateAnonProgress` · `backend/internal/courses/routes.go`
 - `PUT /api/courses/{courseID}/archive` → `h.ArchiveEnrollment` · `backend/internal/courses/routes.go`
 - `GET /api/courses/{courseID}/certificate-threshold` → `rt.handler` · `backend/internal/certificates/routes.go`
@@ -470,12 +479,22 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/knowledge/learner` → `s.handleLearner` · `backend/internal/knowledge/routes.go`
 - `GET /api/knowledge/patterns` → `s.handlePatterns` · `backend/internal/knowledge/routes.go`
 - `PATCH /api/knowledge/points` → `s.handleEdit` · `backend/internal/knowledge/routes.go`
+- `GET /api/labs/attach/recordings` → `pagination.Page` · `backend/internal/labs/handler_share.go`
+- `GET /api/labs/attach/sessions` → `pagination.Page` · `backend/internal/labs/handler_share.go`
+- `GET /api/labs/attachments/{attachmentID}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `POST /api/labs/attachments/{attachmentID}/decisions/{action}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `POST /api/labs/attachments/{attachmentID}/leave` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `POST /api/labs/attachments/{attachmentID}/ws-token` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `GET /api/labs/catalog` → `h.HandleCatalog` · `backend/internal/labs/routes.go`
+- `GET /api/labs/recordings` → `pagination.Page` · `backend/internal/labs/handler_share.go`
+- `DELETE /api/labs/recordings/{recordingID}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
+- `GET /api/labs/recordings/{recordingID}` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `POST /api/labs/run` → `h.HandleRunSnippet` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/active` → `h.HandleListActiveSessions` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}` → `h.HandleGetSession` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/activity` → `h.HandleGetActivity` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/activity` → `h.HandleRecordActivity` · `backend/internal/labs/routes.go`
+- `POST /api/labs/sessions/{sessionID}/attachments` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `GET /api/labs/sessions/{sessionID}/debrief` → `h.HandleDebrief` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/end` → `h.HandleEndSession` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/events` → `h.HandleSessionEvents` · `backend/internal/labs/routes.go`
@@ -488,9 +507,11 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/labs/sessions/{sessionID}/files/validate` → `h.HandleValidateFile` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/mission/start` → `h.HandleStartMission` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/ports` → `h.HandleListPorts` · `backend/internal/labs/routes.go`
+- `PUT /api/labs/sessions/{sessionID}/recording` → `h.setRecording` · `backend/internal/labs/handler_share.go`
 - `POST /api/labs/sessions/{sessionID}/reset` → `h.HandleResetSession` · `backend/internal/labs/routes.go`
 - `GET /api/labs/sessions/{sessionID}/resources` → `h.HandleGetResources` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/run` → `h.HandleRunScript` · `backend/internal/labs/routes.go`
+- `GET /api/labs/sessions/{sessionID}/sharing` → `auth.Claims` · `backend/internal/labs/handler_share.go`
 - `POST /api/labs/sessions/{sessionID}/submit` → `h.HandleSubmitAll` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/tasks/{taskID}/hint` → `h.HandleHint` · `backend/internal/labs/routes.go`
 - `POST /api/labs/sessions/{sessionID}/tasks/{taskID}/verify` → `h.HandleVerifyTask` · `backend/internal/labs/routes.go`
@@ -582,6 +603,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /api/mentor-sessions/{sessionID}/action-items` → `h.addItem` · `backend/internal/cohort/handler.go`
 - `POST /api/mentor-sessions/{sessionID}/cancel` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/mentor-sessions/{sessionID}/feedback` → `rt.handler` · `backend/internal/sessions/routes.go`
+- `POST /api/mentor-sessions/{sessionID}/meeting-link/retry` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `PUT /api/mentor-sessions/{sessionID}/notes` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/mentor-sessions/{sessionID}/outcome` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/mentor-sessions/{sessionID}/reschedule` → `rt.handler` · `backend/internal/sessions/routes.go`
@@ -633,6 +655,14 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/modules/{moduleID}/translations` → `h.ListModuleTranslations` · `backend/internal/courses/routes.go`
 - `DELETE /api/modules/{moduleID}/translations/{locale}` → `h.DeleteModuleTranslation` · `backend/internal/courses/routes.go`
 - `PUT /api/modules/{moduleID}/translations/{locale}` → `h.PutModuleTranslation` · `backend/internal/courses/routes.go`
+- `GET /api/modules/{moduleID}/video` → `h.GetLessonVideo` · `backend/internal/courses/routes.go`
+- `DELETE /api/modules/{moduleID}/video/captions/{language}` → `h.DeleteCaption` · `backend/internal/courses/routes.go`
+- `GET /api/modules/{moduleID}/video/captions/{language}` → `h.GetCaption` · `backend/internal/courses/routes.go`
+- `PUT /api/modules/{moduleID}/video/captions/{language}` → `h.PutCaption` · `backend/internal/courses/routes.go`
+- `GET /api/modules/{moduleID}/video/manage` → `h.ManageVideo` · `backend/internal/courses/routes.go`
+- `POST /api/modules/{moduleID}/video/uploads` → `h.StartVideoUpload` · `backend/internal/courses/routes.go`
+- `POST /api/modules/{moduleID}/video/uploads/{uploadID}/complete` → `h.CompleteVideoUpload` · `backend/internal/courses/routes.go`
+- `POST /api/modules/{moduleID}/watch` → `h.RecordWatch` · `backend/internal/courses/routes.go`
 - `GET /api/my/analytics` → `h.MyAnalytics` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessment-results` → `h.ListMyResults` · `backend/internal/assessment/routes.go`
 - `GET /api/my/assessments` → `h.ListMyAssessments` · `backend/internal/assessment/routes.go`
@@ -660,6 +690,10 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/org/data/exports/{id}/download` → `h.download` · `backend/internal/orgdata/handler.go`
 - `GET /api/org/data/retention` → `h.getRetention` · `backend/internal/orgdata/handler.go`
 - `PUT /api/org/data/retention` → `h.putRetention` · `backend/internal/orgdata/handler.go`
+- `GET /api/org/meeting-providers` → `h.list` · `backend/internal/meetings/handler.go`
+- `PUT /api/org/meeting-providers/default` → `h.setDefault` · `backend/internal/meetings/handler.go`
+- `DELETE /api/org/meeting-providers/{provider}` → `h.disconnect` · `backend/internal/meetings/handler.go`
+- `POST /api/org/meeting-providers/{provider}/connect` → `h.connect` · `backend/internal/meetings/handler.go`
 - `GET /api/org/payouts` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `POST /api/org/payouts/{id}/settle` → `auth.Claims` · `backend/internal/billing/handler.go`
 - `GET /api/org/placement-settings` → `h.getSettings` · `backend/internal/adaptive/handler.go`
@@ -848,6 +882,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /api/public/showcase/{orgSlug}` → `h.showcase` · `backend/internal/cohort/handler.go`
 - `GET /api/public/signup-mode` → `rt.getSignupMode` · `backend/internal/accessrequests/handler.go`
 - `GET /api/public/site-status` → `rt.getPublic` · `backend/internal/sitestatus/handler.go`
+- `GET /api/public/subscription-offers` → `func(w http.ResponseWriter, r *http.Request) {` · `backend/internal/subscriptions/handler.go`
 - `GET /api/public/workspaces/{shareToken}` → `h.GetPublicProject` · `backend/internal/workspace/routes.go`
 - `POST /api/public/workspaces/{shareToken}/interest` → `h.SubmitInterest` · `backend/internal/workspace/routes.go`
 - `GET /api/push/config` → `rt.handler` · `backend/internal/notifications/routes.go`
@@ -875,6 +910,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `PATCH /api/session-booking/config` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `GET /api/session-booking/credits` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/session-booking/credits/grant` → `rt.handler` · `backend/internal/sessions/routes.go`
+- `POST /api/session-booking/credits/payment` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `GET /api/session-booking/mentees/{studentID}` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `GET /api/session-booking/packs` → `rt.handler` · `backend/internal/sessions/routes.go`
 - `POST /api/session-booking/packs` → `rt.handler` · `backend/internal/sessions/routes.go`
@@ -918,9 +954,12 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `PATCH /api/tickets/{ticketID}/properties` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `PATCH /api/tickets/{ticketID}/status` → `rt.handler` · `backend/internal/tickets/routes.go`
 - `GET /api/timeline` → `s.handleGet` · `backend/internal/timeline/routes.go`
+- `GET /api/tutor/class` → `h.class` · `backend/internal/tutor/handler.go`
 - `DELETE /api/tutor/memory` → `s.handleClear` · `backend/internal/tutormemory/handler.go`
 - `GET /api/tutor/memory` → `s.handleGet` · `backend/internal/tutormemory/handler.go`
 - `PUT /api/tutor/memory` → `s.handleSetEnabled` · `backend/internal/tutormemory/handler.go`
+- `GET /api/tutor/students` → `h.students` · `backend/internal/tutor/handler.go`
+- `GET /api/tutor/students/{studentID}` → `h.student` · `backend/internal/tutor/handler.go`
 - `POST /api/upload` → `h.UploadAsset` · `backend/internal/courses/routes.go`
 - `POST /api/upload/course-asset` → `h.GetUploadURL` · `backend/internal/courses/routes.go`
 - `GET /api/user/onboarding` → `onboardingHandler.HandleGet` · `backend/internal/api/router.go`
@@ -1063,6 +1102,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `DELETE /api/workspaces/{workspaceID}/tracks/{trackID}/members/{userID}` → `h.LeaveTrack` · `backend/internal/workspace/routes.go`
 - `POST /api/workspaces/{workspaceID}/tracks/{trackID}/members/{userID}/approve` → `h.ApproveTrackMember` · `backend/internal/workspace/routes.go`
 - `POST /api/workspaces/{workspaceID}/transfer-owner` → `h.TransferOwner` · `backend/internal/workspace/routes.go`
+- `POST /cancel` → `context.Context` · `backend/internal/subscriptions/handler.go`
+- `POST /change` → `context.Context` · `backend/internal/subscriptions/handler.go`
+- `POST /checkout` → `context.Context` · `backend/internal/subscriptions/handler.go`
 - `GET /health` → `healthHandler` · `backend/internal/api/router.go`
 - `GET /mcp` → `rt.requireMCPAuth` · `backend/internal/mcpconnect/routes.go`
 - `POST /mcp` → `rt.HandleMCP` · `backend/internal/mcpconnect/routes.go`
@@ -1074,7 +1116,9 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `POST /oauth/register` → `rt.HandleRegister` · `backend/internal/mcpconnect/routes.go`
 - `POST /oauth/revoke` → `rt.HandleRevoke` · `backend/internal/mcpconnect/routes.go`
 - `POST /oauth/token` → `rt.HandleToken` · `backend/internal/mcpconnect/routes.go`
+- `POST /portal` → `context.Context` · `backend/internal/subscriptions/handler.go`
 - `GET /ready` → `pool.Ping` · `backend/internal/api/router.go`
+- `POST /resume` → `context.Context` · `backend/internal/subscriptions/handler.go`
 - `GET /scim/v2/Groups` → `h.listGroups` · `backend/internal/scim/handler.go`
 - `POST /scim/v2/Groups` → `h.createGroup` · `backend/internal/scim/handler.go`
 - `DELETE /scim/v2/Groups/{id}` → `h.deleteGroup` · `backend/internal/scim/handler.go`
@@ -1090,6 +1134,7 @@ Go API (`backend/`). Routes are registered in each package and mounted in `inter
 - `GET /scim/v2/Users/{id}` → `h.getUser` · `backend/internal/scim/handler.go`
 - `PATCH /scim/v2/Users/{id}` → `h.patchUser` · `backend/internal/scim/handler.go`
 - `PUT /scim/v2/Users/{id}` → `h.replaceUser` · `backend/internal/scim/handler.go`
+- `POST /undo-change` → `context.Context` · `backend/internal/subscriptions/handler.go`
 
 ## Packages
 
@@ -1336,13 +1381,13 @@ Tables: coding_problem_bookmarks, coding_problem_help, coding_problem_submission
 
 ### cohort
 
-Tables: assessment_attempts, assessments, audit_logs, content_assignments, course_modules, group_admissions, group_applications, group_grading, group_members, groups, homework, homework_submissions, mentor_sessions, module_progress, organizations, peer_reviews, project_assignments, project_checkpoints, project_team_checkpoints, project_team_members, session_action_items, session_attendance, user_active_days, users
+Tables: assessment_attempts, assessments, audit_logs, content_assignments, course_modules, group_admissions, group_applications, group_grading, group_members, groups, homework, homework_opens, homework_students, homework_submissions, mentor_sessions, module_progress, organizations, peer_reviews, project_assignments, project_checkpoints, project_team_checkpoints, project_team_members, session_action_items, session_attendance, user_active_days, users
 
 - `actionitems.go`: ActionItem, MaintenanceHandler, SessionItems, MyItems, AddItem, SetItemStatus, Maintain, NewMaintenanceHandler, Handle
 - `admissions.go`: FormQuestion, AdmissionForm, OpenAdmission, Application, Form, SaveForm, OpenAdmissions, ApplicantForm, Apply, Withdraw, Applications, ScoreText, Decide
 - `grades.go`: Grading, AttendanceRow, Mark, StudentGrade, SaveGrading, Attendance, MarkAttendance, CheckIn, Grades
 - `handler.go`: Handler, New, RegisterPublicRoutes, RegisterRoutes
-- `homework.go`: HomeworkInput, Homework, Submission, Detail, ShowcaseItem, ListHomework, SaveHomework, DeleteHomework, Submissions, Submit, Grade, RequestShowcase, ApproveShowcase, Showcase
+- `homework.go`: HomeworkInput, Homework, Recipient, Submission, Detail, ShowcaseItem, ListHomework, SaveHomework, MarkOpened, Recipients, DeleteHomework, Submissions, Submit, Grade, RequestShowcase, ApproveShowcase, Showcase
 - `peer.go`: AllocationResult, ReviewTask, ReceivedReview, AllocateReviews, Review, MarkHelpful
 - `service.go`: FieldError, Service, Error, NewService
 
@@ -1426,9 +1471,10 @@ Tables: coupon_courses, coupon_redemptions, coupons, courses
 
 ### courses
 
-Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_output_questions, course_prerequisites, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, module_progress, module_translations, org_members, purchases, question_versions, questions, user_profiles, users
+Tables: assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases, course_bundle_items, course_bundles, course_geo_rules, course_modules, course_output_questions, course_prerequisites, course_revision_content, course_sections, course_wishlist, courses, enrollments, feedback, lab_definitions, learning_annotations, lesson_captions, lesson_videos, lesson_watch, module_progress, module_translations, org_members, purchases, question_versions, questions, user_profiles, users
 
 - `access_rules.go`: CourseRef, ModuleAccess, AccessRules, SEO, LockPublicTree, GetAccessRules, SetAccessRules, PutAccessRules, GetSEO, GetPublicSEO, PutSEO
+- `captions.go`: SaveCaption, DeleteCaption, CaptionBody
 - `geo_rules.go`: GetGeoRules, SetGeoRules, CheckGeo, EnrollInBundle, PutGeoRules
 - `handler.go`: CheckoutRequest, CheckoutSession, PurchaseStatus, Receipt, CoursePurchaser, Handler, NewHandler, WriteModuleLocked, CreateCourse, GetCourse, GetCourseBySlug, ListCourses, ListPublicCourses, GetPublicCourseTree, UpdateCourse, PublishCourse, DeleteCourse, ForkCourse, CreateSection, UpdateSection, DeleteSection, ReorderSections, CreateModule, UpdateModule, UpdateModuleLabRequired, SetNotesModuleLab, DeleteModule, ReorderModules, GetUploadURL, UploadAsset
 - `handler_analytics.go`: CourseAnalytics, CourseHardQuestions, CourseStudentRisk, OrgCourseAnalytics, OrgEnrollmentTrend
@@ -1442,6 +1488,7 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `handler_revision.go`: GetRevisionContent, PutRevisionContent
 - `handler_student.go`: GetModuleContent, Enroll, StartCheckout, PurchaseStatus, GetReceipt, RefundPurchase, PreviewCoupon, MyEnrollments, ArchiveEnrollment, Unenroll, UpdateProgress, GetMyProgress, RecordCheckAttempt, GetMyCheckProgress, GetNextTopic, GetAllProgress
 - `handler_translations.go`: ListModuleTranslations, ListPublicModuleTranslations, PutModuleTranslation, DeleteModuleTranslation
+- `handler_video.go`: StartVideoUpload, CompleteVideoUpload, ManageVideo, PutCaption, DeleteCaption, GetLessonVideo, GetCaption, RecordWatch, CourseVideoDropOff
 - `handler_wishlist.go`: GetWishlist, SetWishlist
 - `knowledgecheck.go`: RedactKnowledgeChecks, MarshalJSON
 - `lesson_helpfulness.go`: LessonHelpfulness, CourseLessonHelpfulness
@@ -1456,6 +1503,9 @@ Tables: assessment_attempts, assessment_questions, assessments, attempt_answers,
 - `repo_translations.go`: ModuleTranslation, ListModuleTranslations, ListPublicModuleTranslations, UpsertModuleTranslation, DeleteModuleTranslation
 - `routes.go`: RegisterRoutes, RegisterPublicRoutes
 - `service.go`: Service, AssetQuota, SetPricing, NewService, DeleteAssetObject, CompleteModule, CompleteModuleForAssessment, GetCourseDetailForViewer, GetCourseTree, GetModuleContent, CheckModuleAccess, GetMyLessonNote, GetMyReflection, SaveLessonNote, LogUnderstanding, GetLearningContext, PresignedUploadURL, UploadAsset, CheckUploadMime, Slugify
+- `video.go`: VideoUpload, VideoUploadRequest, VideoUploadTicket, VideoCaption, LessonVideo, ManagedVideo, VideoSweep, SetVideoStore, StartVideoUpload, CompleteVideoUpload, ManageVideo, NewVideoSweep, Handle
+- `video_store.go`: VideoObject, VideoStore, NewVideoStore, Probe
+- `watch.go`: WatchBeat, WatchState, VideoDropOff, RecordWatch
 
 ### db
 
@@ -1495,8 +1545,9 @@ Tables: content_embeddings
 
 ### entitlements
 
-Tables: account_tier_changes, organizations, plan_limits, pricing_tiers, usage_counters, users
+Tables: account_tier_changes, organizations, plan_limits, platform_settings, pricing_tiers, subscription_prices, usage_counters, users
 
+- `accounttier/accounttier.go`: ReplaceTx
 - `handler.go`: Handler, GetMyUsage, AdminListPlanLimits, AdminSetPlanLimit, AdminSearchUsers, AdminBulkSetUsersTier, AdminUserTierHistory, AdminSetUserSessionLimit, AdminSetUserTier, AdminSetOrgTier
 - `models.go`: Kind, TierChange, AccountUser, PlanLimit, UnlockInfo, UnlockingTier, UsageStatus
 - `repo.go`: Repo, NewRepo, UserTier, OrgTier, TierName, TierAudience, ApplyTierChanges, TierHistory, SearchUsers, SetSessionLimitOverride, GateMap, QuotaLimit, FirstUnlockingTiers, ListPlanLimits, UpsertPlanLimit, GetMonthlySecondsUsed, AddMonthlySeconds
@@ -1710,6 +1761,7 @@ Tables: ai_usage_daily, ai_usage_events, assessment_attempts, assessment_questio
 - `handlers/knowledge_patterns.go`: KnowledgePatternsHandler, NewKnowledgePatternsHandler, Handle
 - `handlers/lab_bundle_gc.go`: LabBundleGCHandler, NewLabBundleGCHandler, Handle
 - `handlers/lab_monitor.go`: LabMonitorHandler, NewLabMonitorHandler, Handle
+- `handlers/lab_share.go`: LabShareSweepHandler, NewLabShareSweepHandler, Handle
 - `handlers/labauthor.go`
 - `handlers/labs.go`: LabExpireHandler, LabCleanupHandler, LabResumeHandler, LabWarmPoolHandler, NewLabExpireHandler, Handle, NewLabCleanupHandler, NewLabResumeHandler, NewLabWarmPoolHandler
 - `handlers/leetcode_sync.go`: LeetcodeSyncHandler, LeetcodeSyncUserPayload, LeetcodeSyncUserHandler, NewLeetcodeSyncHandler, Handle, RegisterLeetcodeSync
@@ -1846,7 +1898,7 @@ Tables: lab_sessions
 
 ### labs
 
-Tables: content_assignments, course_modules, course_sections, courses, enrollments, group_members, groups, lab_abuse_flags, lab_activity_events, lab_ai_interactions, lab_build_variants, lab_capacity_rejections, lab_catalog_meta, lab_definitions, lab_image_warmup_stats, lab_sessions, lab_task_completions, lab_task_version_items, lab_task_versions, lab_usage_events, lab_warm_containers, lab_warm_pool_decisions, org_settings, path_items, project_assignments, project_team_members, refresh_tokens, usage_counters, user_paths, users
+Tables: audit_logs, content_assignments, conversations, course_modules, course_sections, courses, enrollments, group_members, groups, lab_abuse_flags, lab_activity_events, lab_ai_interactions, lab_attachments, lab_build_variants, lab_capacity_rejections, lab_catalog_meta, lab_definitions, lab_image_warmup_stats, lab_recording_tombstones, lab_recordings, lab_sessions, lab_task_completions, lab_task_version_items, lab_task_versions, lab_usage_events, lab_warm_containers, lab_warm_pool_decisions, org_members, org_settings, path_items, project_assignments, project_team_members, refresh_tokens, usage_counters, user_paths, users
 
 - `activity_capture.go`
 - `agent_client.go`: AgentClient, AgentClientConfig, NewAgentClient, Start, StartWarm, StartValidation, Kill, Exec, ExecStdin, ExecSetup, ExecCapture, IsRunning, Pause, Unpause, CPUPercent, List, Classify
@@ -1865,6 +1917,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `handler_platform_economics.go`: LabEconomics, PlatformEconomics, RegisterPlatformRoutes
 - `handler_sandbox.go`: HandleListPorts, HandleRunScript, HandleSubmitAll
 - `handler_session.go`: BuildStudentPreview, HandleGetLab, HandleGetLabByModule, HandleStartSession, HandleListActiveSessions, HandleGetSession, HandleSessionEvents, HandleMintWSToken, HandleVerifyTask, HandleHint, HandleResetSession, HandleEndSession
+- `handler_share.go`
 - `hint.go`: HintResult, RequestHint
 - `hint_context.go`
 - `mission.go`: ActivityEventInput, ActivityEvent, ActivityFile, ActivitySummary, DebugUIFor, StartMission, RecordActivity, GetActivity, GetOrgActivity, SetDebugUI
@@ -1874,6 +1927,7 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `profile.go`: ImageProfile, DebugIDEProfile, AbuseCPUPercent
 - `profile_catalog.go`: ResolveImageProfiles
 - `provision_resume.go`: ResumeProvisioning
+- `recording.go`: RecordingControl, RecordingItem, RecordingReplay, RecordingObjectKey, SetRecording, MyRecordings, LearnerRecordings, Replay, DeleteRecording
 - `repo.go`: Repo, CreateSessionParams, VariantRecord, NewRepo, GetLab, GetLabForPlacement, GetLabForPlacementTx, GetLabByModuleID, WithVersionConfig, GetLabForSession, TaskVersionBelongsToLab, GetPublishedVersion, GetOrgConfig, CreateSession, GetSession, GetSessionByID, ListActiveSessions, GetActiveSessionForLab, UpdateSessionRunning, SwapSessionContainer, UpdateSessionRepoClone, UpdateSessionStatus, PauseSession, ResumeFromPause, UpdateSessionCompleted, CloseSessionAtDeadline, MarkRequiredPassed, SetWriteupReview, SetStudentDiff, GetSessionDebriefExtras, UpdateSessionFailed, EndSessionEarly, LockSessionStatus, OrgOwnersAndAdmins, CountRecentProvisionFailures, ResetTaskCompletions, ZeroSessionScore, GetTaskCompletions, EnsureTaskCompletion, IncrementTaskAttempts, MarkTaskPassed, MarkTaskSkipped, IncrementHintsUsed, GetAIInteractionByCacheKey, InsertAIInteraction, CountPassedNonOptionalTasks, ListVariantKeys, GetVariantRecord, TaskVersionBuildID, UpdateSessionVariantKey, ListCatalog, CountWriteupReviews, GetModuleCourseID, CanAccessLab, PlacementModuleID
 - `repo_mission.go`: StartMission, InsertActivity, ActivitySummary, SetDebugUI
 - `repo_usage.go`: OrgLabUsage, LabUsageRow, CourseLabUsageRow, StudentLabUsageRow, RecordSessionContainerUsage, RecordSessionContainerUsageBatch, GetOrgLabUsage, GetCourseLabUsage, GetStudentLabUsage, RecordValidationUsage
@@ -1890,8 +1944,14 @@ Tables: content_assignments, course_modules, course_sections, courses, enrollmen
 - `service_kind_api.go`: WriteupReviewResult, SessionKindPayload, GetDebrief, ReviewWriteup
 - `service_ports.go`: LabPort, LabPortsData, ListPorts
 - `service_sandbox.go`: RunScriptResult, SubmitTaskResult, SubmitResult, RunScript, SubmitAll
+- `share.go`: ShareService, Attachment, WatchableSession, SessionSharing, NewShareService, Request, Decide, Leave, MentorAttachment, MintToken, WatchableSessions, Sharing
+- `share_sweep.go`: Sweep
 - `warmpool.go`: WarmPoolOverride, WarmPoolPlanner, NewWarmPoolPlanner, Tick, Len, Less, Swap, Push, Pop
 - `warmpool_overrides.go`: ParseWarmPoolOverrides
+
+### labshare
+
+- `labshare.go`: Message, Recording, ViewerChannel, TerminalChannel, PresenceKey, Publish, StartRecording, StopRecording, LiveRecording, Append, RecordingFull, Buffered, DropBuffer, Forget
 
 ### learnhub
 
@@ -1969,6 +2029,17 @@ Tables: audit_logs, auth_tokens, concept_sections, content_embeddings, course_mo
 - `tools_wiki.go`
 - `toolset.go`
 
+### meetings
+
+Tables: audit_logs, auth_tokens, calendar_events, group_members, mentor_sessions, org_meeting_connections, users
+
+- `google.go`: Ensure, Remove
+- `handler.go`: Handler, NewHandler, RegisterPublicRoutes, RegisterRoutes
+- `provider.go`: Meeting, Remote, Provider, API, StatusError, Error
+- `service.go`: Service, Connection, NewService, Connections, StartConnect, CompleteConnect, Disconnect, SetDefault, RequestLinkTx
+- `sync.go`: Syncer, NewSyncer, Handle
+- `zoom.go`: Ensure, Remove
+
 ### mentoring
 
 Tables: calendar_event_attendees, calendar_events, change_requests, content_reports, conversations, coupons, feedback, messages, org_members, payment_events, purchases, user_profiles, users
@@ -1984,7 +2055,7 @@ Tables: calendar_event_attendees, calendar_events, change_requests, content_repo
 - `models.go`: Purchase, Report, ChangeRequest, MentorDirectoryEntry, MentorProfile, MentorConversation, DirectMessage, IsValidReportReason, IsValidReportResolution
 - `repo.go`: Repo, StalePendingPurchase, StuckPaymentEvent, StoredPaymentEvent, Error, IsConflict, IsClientError, NewRepo, CreatePurchase, CreatePurchaseTx, LockCouponForCheckoutTx, ExpireStaleCouponHolds, GetLivePendingPurchase, SetProviderRef, GetPurchaseByProviderRef, MarkPurchaseCompletedTx, MarkPurchaseFailed, GetPurchase, MarkPurchaseRefundedTx, MarkPurchaseRefunding, InsertPaymentEvent, MarkPaymentEventProcessedTx, MarkPaymentEventError, RecordPaymentEventFailure, GetPurchaseByPaymentRef, ListStalePendingPurchases, ListStuckPaymentEvents, MarkPaymentEventProcessed, GetLatestPurchase, HasActiveMentor, HasBeenMentoredBy, HasCompletedPurchase, ClaimTicket, AssignTicket, IsMentor, CloseTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, CreateReport, ListReports, ResolveReport, ListReportsByTicket, GetOrCreateConversation, GetConversation, ListMyConversations, CreateDirectMessage, ListDirectMessages, CreateChangeRequest, ListChangeRequests, ListChangeRequestsByTicket, GetChangeRequest, DenyChangeRequest, ApproveChangeRequest, ClaimPaymentEventForReplay, PaymentEventOutcome, MarkPurchaseCountryMismatch
 - `routes.go`: Router, New, RegisterPublicRoutes, RegisterRoutes
-- `service.go`: Service, PackConfirmer, SetBilling, SetPricing, NewService, RequestMentor, ClaimTicket, AssignTicket, CloseTicket, GetTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, GetOrCreateConversation, ListMyConversations, SendConversationMessage, ListConversationMessages, ListTicketChangeRequests, ListTicketReports, HasBeenMentoredBy, HasCompletedPurchase, ReportMentor, ListReports, ResolveReport, RequestMentorChange, ListChangeRequests, ApproveChangeRequest, DenyChangeRequest
+- `service.go`: Service, SubscriptionEvents, PackConfirmer, SetSubscriptions, SetBilling, SetPricing, NewService, RequestMentor, ClaimTicket, AssignTicket, CloseTicket, GetTicket, ListMentorDirectory, GetMentorProfile, SetMentorVerified, GetOrCreateConversation, ListMyConversations, SendConversationMessage, ListConversationMessages, ListTicketChangeRequests, ListTicketReports, HasBeenMentoredBy, HasCompletedPurchase, ReportMentor, ListReports, ResolveReport, RequestMentorChange, ListChangeRequests, ApproveChangeRequest, DenyChangeRequest
 - `service_purchase.go`: StartCheckout, PurchaseStatus, GetReceipt, Refund, HandleWebhook, ReplayEvent, ReconcilePayments
 
 ### messaging
@@ -2167,12 +2238,19 @@ Tables: completions, concept_sections, courses, jobs, lab_definitions, org_membe
 
 ### payments
 
+Tables: billing_profiles
+
 - `handler.go`: PublicConfig, RegisterPublicRoutes
 - `provider.go`: CheckoutParams, Checkout, EventStatus, Event, Provider, Replayer
 - `razorpay.go`: RazorpayProvider, NewRazorpayProvider, Name, CreateCheckout, Refund, ParseWebhook, ParseStored
+- `razorpay_subscription.go`: SelfService, Price, StartSubscription, ChangeSubscription, CancelSubscription, ResumeSubscription, PortalURL, Subscription
 - `registry.go`: Registry, NewRegistry, Get, Names, FromConfig
+- `routing.go`: RoutingRule, Routing, RouteFunc, Normalize, SetRouting, Candidates, Prefer, TryCheckout, LoadRouting, SaveRouting, RouteFrom
 - `stripe.go`: StripeProvider, NewStripeProvider, Name, CreateCheckout, ParseWebhook, ParseStored, Refund
+- `stripe_subscription.go`: SelfService, Price, StartSubscription, ChangeSubscription, CancelSubscription, ResumeSubscription, Subscription, PortalURL
 - `stub_provider.go`: StubProvider, NewStubProvider, Name, CreateCheckout, Refund, ParseWebhook, ParseStored
+- `stub_subscription.go`: SelfService, Price, StartSubscription, ChangeSubscription, CancelSubscription, ResumeSubscription, Subscription, PortalURL
+- `subscription.go`: ChangeTiming, RecurringPrice, SubscriptionParams, SubscriptionSnapshot, SubscriptionInvoice, SubscriptionEvent, SubscriptionProvider, LinksPaymentOnly, Subscriptions
 
 ### platformaudit
 
@@ -2209,7 +2287,7 @@ Tables: courses, invoices, organizations, payment_events, purchases, session_cre
 Tables: platform_settings
 
 - `platformsettings.go`: SignupMode, SignupClosed, SetSignupMode
-- `sitestatus.go`: Banner, Maintenance, SiteStatus, ActiveAt, Validate, ReadSiteStatus, MaintenanceOn, SetBanner, ClearBanner, SetMaintenance
+- `sitestatus.go`: Banner, Maintenance, SiteStatus, ActiveAt, Validate, ReadSiteStatus, MaintenanceOn, ReadJSON, SetBanner, ClearBanner, SetMaintenance, SaveJSON
 
 ### platformstaff
 
@@ -2358,15 +2436,16 @@ Tables: jti_blocklist, mcp_connections, refresh_tokens, users
 
 ### sessions
 
-Tables: feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions, org_members, org_settings, purchases, session_credit_ledger, session_credit_packs, users
+Tables: calendar_events, feedback, group_members, groups, mentor_availability_exceptions, mentor_availability_rules, mentor_sessions, org_members, org_settings, organizations, purchases, session_credit_ledger, session_credit_packs, user_profiles, users
 
 - `availability.go`: ExpandSlots
-- `handler.go`: Handler, GetConfig, UpdateConfig, GetMyAvailability, ReplaceMyAvailability, AddException, DeleteException, GetSlots, Book, BookForGroup, ListSessions, GetSession, Cancel, Reschedule, SetOutcome, SubmitFeedback, SaveNotes, GetMenteeProgress, GetCredits, ListPacks, SavePack, BuyPack, GrantCredits, RefundPack
-- `models.go`: Config, AvailabilityRule, AvailabilityException, Slot, Session, Feedback, Notes, CreditPack, LedgerEntry, PackPurchase, MenteeProgress, DefaultConfig
-- `repo.go`: Repo, ReverseOutcome, NewRepo, GetConfig, UpsertConfig, ListRules, ReplaceRules, ListExceptions, CreateException, DeleteException, BusyRanges, CreditBalance, GrantCredits, ListLedger, ListPacks, GetPack, UpsertPack, CreatePackPurchase, CreateFreePackPurchase, SetPurchaseProviderRef, GetPurchaseByProviderRef, MarkPurchaseFailed, CompletePurchase, GetPurchaseByPaymentRef, GetOrgPurchase, MarkPurchaseRefunding, ReversePurchase
-- `repo_sessions.go`: CreateSessionTx, SetCalendarEventIDTx, GetSession, ListSessions, CountUpcomingForStudent, CancelSessionTx, SetOutcome, Reschedule, UpsertFeedback, ListFeedback, UpsertNotes, GetNotes, MenteeProgress, ListGroupMemberIDs, IsMentorInOrg, HasMentoredStudent, IsOrgMember
+- `handler.go`: Handler, GetConfig, UpdateConfig, GetMyAvailability, ReplaceMyAvailability, AddException, DeleteException, GetSlots, Book, BookForGroup, ListSessions, GetSession, Cancel, Reschedule, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetMenteeProgress, GetCredits, ListPacks, SavePack, BuyPack, GrantCredits, RecordPayment, RefundPack
+- `models.go`: Config, AvailabilityRule, AvailabilityException, Slot, Session, Feedback, Notes, CreditPack, LedgerEntry, Host, PackPurchase, MenteeProgress, DefaultConfig
+- `notify.go`
+- `repo.go`: Repo, ReverseOutcome, NewRepo, GetConfig, UpsertConfig, ListRules, ReplaceRules, ListExceptions, CreateException, DeleteException, BusyRanges, CreditBalance, GrantCredits, RecordPayment, ListLedger, ListPacks, GetPack, UpsertPack, CreatePackPurchase, CreateFreePackPurchase, SetPurchaseProviderRef, GetPurchaseByProviderRef, MarkPurchaseFailed, CompletePurchase, GetPurchaseByPaymentRef, GetOrgPurchase, MarkPurchaseRefunding, ReversePurchase
+- `repo_sessions.go`: RetryLink, CreateSessionTx, SetCalendarEventIDTx, GetSession, ListSessions, CountUpcomingForStudent, CancelSessionTx, SetOutcome, Reschedule, UpsertFeedback, ListFeedback, UpsertNotes, GetNotes, MenteeProgress, ListGroupMemberIDs, ListHosts, IsMentorInOrg, HasMentoredStudent, IsOrgMember
 - `routes.go`: Router, New, RegisterRoutes
-- `service.go`: CalendarProjector, Service, BookRequest, CancelResult, SessionDetail, CreditSummary, NewService, Repo, SetBilling, GetConfig, UpdateConfig, ListAvailability, ReplaceAvailability, AddException, DeleteException, Slots, Book, Cancel, SetOutcome, SubmitFeedback, SaveNotes, GetDetail, ListSessions, MenteeProgress, Reschedule, Credits, GrantCredits
+- `service.go`: CalendarProjector, Service, BookRequest, CancelResult, SessionDetail, CreditSummary, NewService, Repo, SetMeetings, SetNotifications, SetBilling, GetConfig, UpdateConfig, ListAvailability, ReplaceAvailability, AddException, DeleteException, Slots, Book, Cancel, RetryLink, SetOutcome, SubmitFeedback, SaveNotes, GetDetail, ListSessions, MenteeProgress, Reschedule, Credits, GrantCredits, RecordPayment
 - `service_checkout.go`: CheckoutSession, StartPackCheckout, Permanent, ConfirmPackPurchase, ReversePackPurchase, RefundPack, ListPacks, SavePack
 
 ### sitestatus
@@ -2392,6 +2471,18 @@ Tables: completions, srs_items
 - `repo.go`: Repo, NewRepo, GetDueCards, GetStrugglingCards, GetDueCardsBySource, CreateCard, CreateCardTx, CreateCardsTx, DeleteUnreviewedByAnnotationTx, UpdateCardAfterReview, GetCard, MaybeCreateCard, RecentFronts, CountBySourceSince, CreateCards
 - `routes.go`: New, RegisterRoutes
 - `service.go`: SM2, ReviewCard
+
+### subscriptions
+
+Tables: audit_logs, jobs, organizations, payment_events, pricing_tiers, subscription_payments, subscription_prices, subscriptions, users
+
+- `admin.go`: FieldError, Settings, AdminPrice, Plan, AdminOverview, PriceInput, Metrics, PlanRevenue, Report, Error, SaveSettings, AddPrice, RemovePrice, SetTrialDays
+- `ending/ending.go`: AccountTx, RestoreTierTx, QueueCancelTx
+- `events.go`: SweepHandler, CancelHandler, ApplyEvent, RecordRefund, Sweep, NewSweepHandler, Handle, NewCancelHandler
+- `handler.go`: Actor, Handler, NewHandler, RegisterPublicRoutes, RegisterRoutes, RegisterPlatformRoutes
+- `service.go`: Account, Service, Offer, ChangeOption, View, Overview, Choice, CheckoutResult, NewService, Offers, Checkout, Change, UndoChange, Cancel, Resume, Portal
+- `state.go`
+- `store.go`
 
 ### systemdesign
 
@@ -2443,6 +2534,13 @@ Tables: concept_attempts, concept_sections, srs_items
 Tables: concept_links, concept_sections, learning_questions, path_items, paths, user_concept_state, user_paths
 
 - `topics.go`: DB, Valid, IsDone, IsSolved, DoneSQL, SolvedSQL, QuestionNoteFP, PathNoteSQL, SetStarred, SetState, SetSubject, SyncFromPoints, SaveNote, SaveQuestionNote, QuestionNoteSQL
+
+### tutor
+
+Tables: group_members, groups, homework, homework_opens, homework_students, homework_submissions, mentor_sessions, org_members, organizations, session_credit_ledger, users
+
+- `handler.go`: Handler, NewHandler, RegisterRoutes
+- `service.go`: Service, Student, StudentHomework, StudentDetail, NewService, EnsureClass, Students
 
 ### tutormemory
 

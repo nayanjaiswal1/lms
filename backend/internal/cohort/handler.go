@@ -42,6 +42,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.With(member).Put(hw+"/submission", with(h, h.submit))
 	r.With(member).Put(hw+"/submission/showcase", with(h, h.requestShowcase))
 	r.With(mentor).Get(hw+"/submissions", with(h, h.submissions))
+	r.With(mentor).Get(hw+"/recipients", with(h, h.recipients))
 	r.With(mentor).Put(hw+"/submissions/{submissionID}/grade", with(h, h.grade))
 	r.With(mentor).Put(hw+"/submissions/{submissionID}/showcase", with(h, h.approveShowcase))
 	r.With(mentor).Post(hw+"/peer-reviews", with(h, h.allocate))
@@ -100,7 +101,7 @@ var writeErr = httputil.DomainErrorWriter(map[error]httputil.ErrSpec{
 
 type call struct {
 	org, user, group string
-	staff            bool
+	staff, viewAs    bool
 	r                *http.Request
 }
 
@@ -127,7 +128,7 @@ func with[T any](_ *Handler, fn func(call, T) (any, error)) http.HandlerFunc {
 		if _, empty := any(in).(none); !empty && !httputil.DecodeJSON(w, r, &in) {
 			return
 		}
-		out, err := fn(call{org: claims.OrgID, user: claims.UserID, group: chi.URLParam(r, groups.URLParamGroup), staff: groups.LevelFromContext(r.Context()) >= groups.LevelMentor, r: r}, in)
+		out, err := fn(call{org: claims.OrgID, user: claims.UserID, group: chi.URLParam(r, groups.URLParamGroup), viewAs: claims.ViewAs != nil, staff: groups.LevelFromContext(r.Context()) >= groups.LevelMentor, r: r}, in)
 		if err != nil {
 			writeErr(w, err)
 			return
@@ -146,7 +147,7 @@ func (h *Handler) showcase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) listHomework(c call, _ none) (any, error) {
-	items, err := h.svc.ListHomework(c.r.Context(), c.group, c.user)
+	items, err := h.svc.ListHomework(c.r.Context(), c.group, c.user, c.staff)
 	return map[string]any{"items": items}, err
 }
 
@@ -165,7 +166,16 @@ func (h *Handler) deleteHomework(c call, _ none) (any, error) {
 }
 
 func (h *Handler) homeworkDetail(c call, _ none) (any, error) {
-	return h.svc.Detail(c.r.Context(), c.group, c.param("homeworkID"), c.user)
+	d, err := h.svc.Detail(c.r.Context(), c.group, c.param("homeworkID"), c.user, c.staff)
+	if err != nil || c.staff || c.viewAs || d.Homework.MyOpenedAt != nil {
+		return d, err
+	}
+	return d, h.svc.MarkOpened(c.r.Context(), d.Homework.ID, c.user)
+}
+
+func (h *Handler) recipients(c call, _ none) (any, error) {
+	items, err := h.svc.Recipients(c.r.Context(), c.group, c.param("homeworkID"))
+	return map[string]any{"items": items}, err
 }
 
 type submitInput struct {

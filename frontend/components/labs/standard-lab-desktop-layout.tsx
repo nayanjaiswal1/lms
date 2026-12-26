@@ -109,7 +109,7 @@ export function StandardLabDesktopLayout({
         <ResizablePanel
           className={
             orientation === "horizontal"
-              ? "border-r border-border"
+              ? "border-e border-border"
               : "border-b border-border"
           }
           defaultSize="24%"

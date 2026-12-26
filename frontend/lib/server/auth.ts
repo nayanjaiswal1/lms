@@ -34,6 +34,10 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   return me?.user ?? null;
 }
 
+export async function viewerTimeZone(): Promise<string | undefined> {
+  return (await getCurrentUser())?.timezone || undefined;
+}
+
 export async function requirePlatformStaff(): Promise<AuthUser> {
   const user = await getCurrentUser();
   if (!user || !isPlatformStaff(user)) redirect(ROUTES.DASHBOARD);

@@ -7,6 +7,7 @@ import { ActionButton } from "@/components/cohort/action-button";
 import { allocateReviewsAction, deleteHomeworkAction } from "@/lib/cohort/actions";
 import type { Homework } from "@/lib/cohort/types";
 import ROUTES from "@/lib/routes";
+import { useIsTutorOrg } from "@/lib/terminology-context";
 
 interface HomeworkStaffActionsProps {
   groupId: string;
@@ -16,6 +17,7 @@ interface HomeworkStaffActionsProps {
 export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActionsProps) {
   const [openedAt] = useState(() => Date.now());
   const router = useRouter();
+  const tutor = useIsTutorOrg();
 
   async function allocate() {
     const result = await allocateReviewsAction(groupId, homework.id);
@@ -29,7 +31,7 @@ export function HomeworkStaffActions({ groupId, homework }: HomeworkStaffActions
 
   async function remove() {
     const result = await deleteHomeworkAction(groupId, homework.id);
-    if (result.ok) router.push(ROUTES.groupTab(groupId, "homework"));
+    if (result.ok) router.push(tutor ? ROUTES.HOMEWORK : ROUTES.groupTab(groupId, "homework"));
     return result;
   }
 

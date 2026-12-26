@@ -25,6 +25,7 @@ import {
 } from "@nayanjaiswal1/kit/ui/dropdown-menu";
 import { archiveCourseAction, unenrollCourseAction } from "@/app/(app)/courses/actions";
 import { COURSE_ENROLLMENT_COPY as COPY } from "@/lib/constants";
+import { useI18n } from "@/lib/i18n/context";
 
 interface CourseActionsMenuProps {
   courseId: string;
@@ -33,6 +34,7 @@ interface CourseActionsMenuProps {
 }
 
 export function CourseActionsMenu({ courseId, archived, isFree }: CourseActionsMenuProps) {
+  const { t, text } = useI18n();
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -44,10 +46,10 @@ export function CourseActionsMenu({ courseId, archived, isFree }: CourseActionsM
       setArchivedOptimistic(next);
       const result = await archiveCourseAction(courseId, next);
       if (!result.ok) {
-        toast.error(result.error ?? COPY.ARCHIVE_ERROR);
+        toast.error(text(result.error ?? COPY.ARCHIVE_ERROR));
         return;
       }
-      toast.success(next ? COPY.ARCHIVED_TOAST : COPY.UNARCHIVED_TOAST);
+      toast.success(t(next ? COPY.ARCHIVED_TOAST : COPY.UNARCHIVED_TOAST));
     });
   }
 
@@ -55,10 +57,10 @@ export function CourseActionsMenu({ courseId, archived, isFree }: CourseActionsM
     startTransition(async () => {
       const result = await unenrollCourseAction(courseId);
       if (!result.ok) {
-        toast.error(result.error ?? COPY.UNENROLL_ERROR);
+        toast.error(text(result.error ?? COPY.UNENROLL_ERROR));
         return;
       }
-      toast.success(COPY.UNENROLLED_TOAST);
+      toast.success(t(COPY.UNENROLLED_TOAST));
       router.refresh();
     });
   }
@@ -67,28 +69,28 @@ export function CourseActionsMenu({ courseId, archived, isFree }: CourseActionsM
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button aria-label={COPY.OPTIONS_LABEL} className="touch-target shrink-0" disabled={pending} size="icon" variant="ghost">
+          <Button aria-label={t(COPY.OPTIONS_LABEL)} className="touch-target shrink-0" disabled={pending} size="icon" variant="ghost">
             <MoreVertical aria-hidden className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-w-64">
-          <DropdownMenuItem onSelect={toggleArchive}>{isArchived ? COPY.UNARCHIVE : COPY.ARCHIVE}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={toggleArchive}>{t(isArchived ? COPY.UNARCHIVE : COPY.ARCHIVE)}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!isFree} className="text-destructive focus:text-destructive" onSelect={() => setConfirmOpen(true)}>
-            {COPY.UNENROLL}
+            {t(COPY.UNENROLL)}
           </DropdownMenuItem>
-          {!isFree && <DropdownMenuLabel className="font-normal text-muted-foreground">{COPY.PAID_HINT}</DropdownMenuLabel>}
+          {!isFree && <DropdownMenuLabel className="font-normal text-muted-foreground">{t(COPY.PAID_HINT)}</DropdownMenuLabel>}
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{COPY.CONFIRM_TITLE}</AlertDialogTitle>
-            <AlertDialogDescription>{COPY.CONFIRM_BODY}</AlertDialogDescription>
+            <AlertDialogTitle>{t(COPY.CONFIRM_TITLE)}</AlertDialogTitle>
+            <AlertDialogDescription>{t(COPY.CONFIRM_BODY)}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={unenroll}>{COPY.UNENROLL}</AlertDialogAction>
+            <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={unenroll}>{t(COPY.UNENROLL)}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

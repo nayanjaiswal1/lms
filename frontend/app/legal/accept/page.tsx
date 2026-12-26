@@ -52,7 +52,7 @@ export default async function LegalAcceptPage({ searchParams }: LegalAcceptPageP
         </header>
 
         <div className="m-auto flex w-full max-w-sm flex-col gap-8">
-          <div className="flex flex-col gap-3 text-center sm:text-left">
+          <div className="flex flex-col gap-3 text-center sm:text-start">
             <span className="flex-center size-11 self-center rounded-lg bg-primary/10 text-primary sm:self-start">
               <ShieldCheck aria-hidden className="size-6" />
             </span>
@@ -65,12 +65,12 @@ export default async function LegalAcceptPage({ searchParams }: LegalAcceptPageP
 
           <AcceptLegalForm needsPrivacy={needsPrivacy} needsTerms={needsTerms} next={next} />
 
-          <p className="text-center text-xs text-muted-foreground sm:text-left">
+          <p className="text-center text-xs text-muted-foreground sm:text-start">
             Your data stays yours. Read the full documents any time from the footer.
           </p>
         </div>
 
-        <footer className="text-center text-xs text-muted-foreground sm:text-left">
+        <footer className="text-center text-xs text-muted-foreground sm:text-start">
           © {copyrightYear()} MindForge. All rights reserved.
         </footer>
       </section>

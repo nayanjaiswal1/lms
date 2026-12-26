@@ -46,7 +46,7 @@
 
 .content :global(.ProseMirror ul),
 .content :global(.ProseMirror ol) {
-  padding-left: 1.5rem;
+  padding-inline-start: 1.5rem;
 }
 
 .content :global(.ProseMirror ul:not([data-type="taskList"])) {
@@ -71,7 +71,7 @@
 
 .content :global(.ProseMirror p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
   color: hsl(var(--muted-foreground));
@@ -79,7 +79,7 @@
 
 .content :global(ul[data-type="taskList"]) {
   list-style: none;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .content :global(ul[data-type="taskList"] li) {
@@ -114,7 +114,7 @@
 .content :global(.ProseMirror th) {
   background-color: hsl(var(--muted));
   font-weight: 600;
-  text-align: left;
+  text-align: start;
 }
 
 .content :global(.ProseMirror pre) {
@@ -142,8 +142,8 @@
 }
 
 .content :global(.ProseMirror blockquote) {
-  border-left: 3px solid hsl(var(--border));
-  padding-left: 1rem;
+  border-inline-start: 3px solid hsl(var(--border));
+  padding-inline-start: 1rem;
   color: hsl(var(--muted-foreground));
 }
 

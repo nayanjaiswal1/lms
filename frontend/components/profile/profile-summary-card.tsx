@@ -7,6 +7,7 @@ import { Button } from '@nayanjaiswal1/kit/ui/button'
 import ROUTES from '@/lib/routes'
 import type { Profile, ProfileOverview } from '@/lib/profile/types'
 import type { MyRankResponse, UserRewardProfile } from '@/lib/server/rewards'
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   profile: Profile
@@ -22,13 +23,14 @@ const SKILL_LEVEL_DOT: Record<(typeof SKILL_LEVEL_ORDER)[number], string> = {
   beginner:     'bg-success',
 }
 
-export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: Props) {
+export async function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: Props) {
+  const { t, rich, intlLocale } = await getI18n()
   const orderedSkills = SKILL_LEVEL_ORDER.flatMap((level) =>
     profile.skills.filter((s) => s.skill_level === level).map((s) => ({ ...s, level })),
   )
 
   return (
-    <section aria-label="Profile summary" className="card-base p-6 space-y-5">
+    <section aria-label={t("Profile summary")} className="card-base p-6 space-y-5">
       <div className="flex flex-col items-center text-center gap-3">
         <ProfileAvatar avatarUrl={profile.avatar_url} name={profile.name} size="md" />
 
@@ -39,7 +41,7 @@ export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: P
           )}
           {rank && rank.rank > 0 && (
             <p className="text-sm text-muted-foreground mt-1">
-              Rank <span className="font-semibold text-foreground">{rank.rank.toLocaleString()}</span>
+              {rich("Rank {rank}", { rank: <span className="font-semibold text-foreground" key="rank">{rank.rank.toLocaleString(intlLocale)}</span> })}
             </p>
           )}
         </div>
@@ -47,7 +49,7 @@ export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: P
         <Button asChild className="gap-1.5 w-full" size="sm">
           <Link href={ROUTES.settingsProfileTab("edit")}>
             <Pencil aria-hidden="true" size={14} />
-            Edit Profile
+            {t("Edit Profile")}
           </Link>
         </Button>
       </div>
@@ -62,18 +64,18 @@ export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: P
         <div className="space-y-2.5 pt-4 border-t border-border">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Code2 aria-hidden="true" size={16} />
-            Test questions solved
-            <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.solved_total}</span>
+            {t("Test questions solved")}
+            <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.solved_total}</span>
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CalendarDays aria-hidden="true" size={16} />
-            Active days
-            <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.active_days}</span>
+            {t("Active days")}
+            <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.active_days}</span>
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Flame aria-hidden="true" size={16} />
-            Max streak
-            <span className="ml-auto font-semibold text-foreground tabular-nums">{overview.max_streak}</span>
+            {t("Max streak")}
+            <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.max_streak}</span>
           </p>
         </div>
       )}

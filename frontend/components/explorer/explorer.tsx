@@ -56,9 +56,9 @@ export function ExplorerPanel({ title, label = title, actions, children, classNa
   return (
     <nav
       aria-label={label}
-      className={cn("flex max-h-[60dvh] flex-col overflow-hidden rounded-lg border bg-card/40 lg:h-full lg:max-h-none lg:rounded-none lg:border-0 lg:border-r", className)}
+      className={cn("flex max-h-[60dvh] flex-col overflow-hidden rounded-lg border bg-card/40 lg:h-full lg:max-h-none lg:rounded-none lg:border-0 lg:border-e", className)}
     >
-      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b pl-3 pr-1">
+      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b ps-3 pe-1">
         <span className="flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</span>
         {actions}
       </div>
@@ -83,11 +83,11 @@ const DRAG = "application/x-explorer-item";
 // Dense on desktop, 44px touch targets below lg; a left accent bar marks the current row.
 const row = (current: boolean) =>
   cn(
-    "relative flex min-h-11 items-center gap-1.5 pr-2 text-[13px] lg:h-[26px] lg:min-h-0",
-    "before:absolute before:inset-y-0 before:left-0 before:w-0.5",
+    "relative flex min-h-11 items-center gap-1.5 pe-2 text-[13px] lg:h-[26px] lg:min-h-0",
+    "before:absolute before:inset-y-0 before:start-0 before:w-0.5",
     current ? "bg-primary/15 text-foreground before:bg-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
   );
-const BADGE = "ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 text-[10px] font-medium leading-4 tabular-nums text-primary";
+const BADGE = "ms-auto shrink-0 rounded-full bg-primary/15 px-1.5 text-[10px] font-medium leading-4 tabular-nums text-primary";
 
 export function ExplorerTree({ root, folders, empty = "Nothing here yet.", folderMenu, itemMenu, onMove }: ExplorerTreeProps) {
   const [dropOn, setDropOn] = useState<string | null>(null);
@@ -124,7 +124,7 @@ export function ExplorerTree({ root, folders, empty = "Nothing here yet.", folde
   return (
     <>
       {root && (
-        <Link aria-current={root.active ? "page" : undefined} className={cn(row(root.active), "pl-2")} href={root.href}>
+        <Link aria-current={root.active ? "page" : undefined} className={cn(row(root.active), "ps-2")} href={root.href}>
           <Layers aria-hidden className="size-4 shrink-0" />
           {root.label}
         </Link>
@@ -137,7 +137,7 @@ export function ExplorerTree({ root, folders, empty = "Nothing here yet.", folde
             className={cn(
               row(Boolean(f.active)),
               dropOn === f.id && "bg-primary/20 ring-1 ring-inset ring-primary",
-              "cursor-pointer list-none pl-1.5 font-medium capitalize text-foreground [&::-webkit-details-marker]:hidden",
+              "cursor-pointer list-none ps-1.5 font-medium capitalize text-foreground [&::-webkit-details-marker]:hidden",
             )}
           >
             <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90 motion-reduce:transition-none" />
@@ -157,12 +157,12 @@ export function ExplorerTree({ root, folders, empty = "Nothing here yet.", folde
           <details className="group relative" key={f.id} open={f.open || undefined}>
             {folderMenu ? folderMenu(f, summary) : summary}
             {/* Indent guide sits under the folder chevron, like VS Code's tree. */}
-            <ul className="relative before:absolute before:inset-y-0 before:left-[13px] before:w-px before:bg-border">
+            <ul className="relative before:absolute before:inset-y-0 before:start-[13px] before:w-px before:bg-border">
               {f.items.map((item) => {
                 const link = (
                   <Link
                     aria-current={item.active ? "page" : undefined}
-                    className={cn(row(Boolean(item.active)), "pl-7")}
+                    className={cn(row(Boolean(item.active)), "ps-7")}
                     draggable={Boolean(onMove)}
                     href={item.href}
                     onDragEnd={() => setDropOn(null)}

@@ -49,19 +49,19 @@ export default async function DebugLabBuilderPage() {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                <th className="pb-2 pr-4 font-medium">Lab</th>
-                <th className="pb-2 pr-4 font-medium">Build</th>
-                <th className="pb-2 pr-4 font-medium">Blocks</th>
-                <th className="pb-2 pr-4 font-medium">Revision</th>
-                <th className="pb-2 pr-4 font-medium">Published</th>
+              <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                <th className="pb-2 pe-4 font-medium">Lab</th>
+                <th className="pb-2 pe-4 font-medium">Build</th>
+                <th className="pb-2 pe-4 font-medium">Blocks</th>
+                <th className="pb-2 pe-4 font-medium">Revision</th>
+                <th className="pb-2 pe-4 font-medium">Published</th>
                 <th className="pb-2 font-medium">Updated</th>
               </tr>
             </thead>
             <tbody>
               {recipes.map((r) => (
                 <tr className="whitespace-nowrap border-b border-border last:border-0" key={r.id}>
-                  <td className="min-w-0 max-w-sm py-2.5 pr-4">
+                  <td className="min-w-0 max-w-sm py-2.5 pe-4">
                     <Link className="block truncate font-medium hover:text-primary hover:underline" href={ROUTES.labBuilderRecipe(r.id)}>
                       {r.title}
                     </Link>
@@ -78,10 +78,10 @@ export default async function DebugLabBuilderPage() {
                       </p>
                     )}
                   </td>
-                  <td className="py-2.5 pr-4"><BuildStatusBadge status={r.latest_build?.status ?? null} /></td>
-                  <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">{r.spec.blocks.length}</td>
-                  <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">r{r.revision}</td>
-                  <td className="py-2.5 pr-4 text-muted-foreground">{r.lab_id ? "Yes" : "No"}</td>
+                  <td className="py-2.5 pe-4"><BuildStatusBadge status={r.latest_build?.status ?? null} /></td>
+                  <td className="py-2.5 pe-4 tabular-nums text-muted-foreground">{r.spec.blocks.length}</td>
+                  <td className="py-2.5 pe-4 tabular-nums text-muted-foreground">r{r.revision}</td>
+                  <td className="py-2.5 pe-4 text-muted-foreground">{r.lab_id ? "Yes" : "No"}</td>
                   <td className="py-2.5 text-muted-foreground">{formatDate(r.updated_at)}</td>
                 </tr>
               ))}

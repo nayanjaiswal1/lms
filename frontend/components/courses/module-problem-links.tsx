@@ -14,12 +14,12 @@ interface ModuleProblemLinksProps {
   isCurrentLesson: boolean;
 }
 
-const ROW = "flex items-baseline gap-2 border-l-2 border-transparent py-1.5 pr-3 text-sm";
+const ROW = "flex items-baseline gap-2 border-s-2 border-transparent py-1.5 pe-3 text-sm";
 
 export function ModuleProblemLinks({ problems, href, onNavigate, flat = false, isCurrentLesson }: ModuleProblemLinksProps) {
   const requested = useSearchParams().get("problem");
   const openId = isCurrentLesson ? (problems.find((p) => p.id === requested) ?? problems[0])?.id : null;
-  const row = cn(ROW, flat ? "pl-4" : "pl-11");
+  const row = cn(ROW, flat ? "ps-4" : "ps-11");
 
   return (
     <ol className="flex list-none flex-col pb-1">

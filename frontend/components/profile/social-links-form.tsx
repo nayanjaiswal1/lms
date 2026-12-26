@@ -5,6 +5,7 @@ import { Label } from "@nayanjaiswal1/kit/ui/label"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { FormSaveFooter } from "@/components/profile/form-save-footer"
 import type { SocialLinks } from "@/lib/profile/types"
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   socialLinks: SocialLinks | null
@@ -34,13 +35,13 @@ function SocialField({
       <div className="relative flex items-center">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 flex items-center text-muted-foreground"
+          className="pointer-events-none absolute start-3 flex items-center text-muted-foreground"
         >
           {icon}
         </span>
         <Input
           autoComplete="url"
-          className="pl-9"
+          className="ps-9"
           defaultValue={defaultValue ?? ""}
           id={id}
           inputMode="url"
@@ -53,14 +54,15 @@ function SocialField({
   )
 }
 
-export function SocialLinksForm({ socialLinks, updateAction }: Props) {
+export async function SocialLinksForm({ socialLinks, updateAction }: Props) {
+  const { t } = await getI18n()
   return (
     <SettingsSection
-      description="Shown on your public profile. Paste full URLs, starting with https://."
+      description={t("Shown on your public profile. Paste full URLs, starting with https://.")}
       id="social-links"
-      title="Social links"
+      title={t("Social links")}
     >
-      <SaveActionForm action={updateAction} className="form-stack" successMessage="Links saved.">
+      <SaveActionForm action={updateAction} className="form-stack" successMessage={t("Links saved.")}>
         <div className="form-row">
           <SocialField
             defaultValue={socialLinks?.linkedin}
@@ -85,12 +87,12 @@ export function SocialLinksForm({ socialLinks, updateAction }: Props) {
           defaultValue={socialLinks?.portfolio}
           icon={<Globe size={16} />}
           id="portfolio-url"
-          label="Portfolio"
+          label={t("Portfolio")}
           name="portfolio"
           placeholder="https://yourwebsite.com"
         />
 
-        <FormSaveFooter hint="Clear a field to remove that link." label="Save links" />
+        <FormSaveFooter hint={t("Clear a field to remove that link.")} label={t("Save links")} />
       </SaveActionForm>
     </SettingsSection>
   )

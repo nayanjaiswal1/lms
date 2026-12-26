@@ -23,7 +23,7 @@ export function WaitlistList({ groupId, capacity, entries }: WaitlistListProps) 
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">#</th>
               <th className="pb-2 font-medium">Name</th>
               <th className="pb-2 font-medium">Email</th>
@@ -34,13 +34,13 @@ export function WaitlistList({ groupId, capacity, entries }: WaitlistListProps) 
           <tbody className="divide-y divide-border">
             {entries.map((e) => (
               <tr className="whitespace-nowrap" key={e.user_id}>
-                <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">{e.position}</td>
-                <td className="py-2.5 pr-4 font-medium">
+                <td className="py-2.5 pe-4 tabular-nums text-muted-foreground">{e.position}</td>
+                <td className="py-2.5 pe-4 font-medium">
                   <UserLink className="hover:underline" userId={e.user_id}>{e.name}</UserLink>
                 </td>
-                <td className="py-2.5 pr-4 text-muted-foreground">{e.email}</td>
-                <td className="py-2.5 pr-4 text-muted-foreground">{formatDate(e.added_at)}</td>
-                <td className="py-2.5 text-right">
+                <td className="py-2.5 pe-4 text-muted-foreground">{e.email}</td>
+                <td className="py-2.5 pe-4 text-muted-foreground">{formatDate(e.added_at)}</td>
+                <td className="py-2.5 text-end">
                   <RemoveMemberButton groupId={groupId} userId={e.user_id} userName={e.name} />
                 </td>
               </tr>

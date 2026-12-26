@@ -47,7 +47,7 @@ export function ContentTab({
                 </p>
                 {section.modules.map((mod) => (
                   <Button className={cn(
-                      "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+                      "flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors",
                       mod.localId === activeModuleId
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-foreground hover:bg-muted",
@@ -59,7 +59,7 @@ export function ContentTab({
                   >
                     <span className="line-clamp-1">{mod.title || "Untitled lesson"}</span>
                     {mod.blocks.length > 0 && (
-                      <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                      <span className="ms-auto shrink-0 text-xs text-muted-foreground">
                         {mod.blocks.length}
                       </span>
                     )}

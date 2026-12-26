@@ -2,8 +2,12 @@ import { CatalogPage } from "@/components/courses/catalog-page";
 import { GuestCatalog } from "@/components/courses/guest-catalog";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import ROUTES from "@/lib/routes";
+import { getI18n } from "@/lib/server/i18n";
 
-export const metadata = { title: "Courses" };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t("Courses") };
+}
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 

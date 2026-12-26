@@ -810,3 +810,27 @@ trims the list, and refreshes its TTL. Best-effort: history is a hint aid,
 never worth failing or slowing the terminal.
 
 Redact before storing; a secret split across two flushes is not caught.
+
+## attach.go
+
+### `func attachmentCanWrite`
+
+Read from Postgres for every input frame. A cached grant would keep working after a revoke, and people type slowly enough for one indexed read a frame. An error counts as no grant.
+
+### `func serveViewer`
+
+A viewer never holds a connection to the container. It receives what the learner's relay publishes and sends input back through it, so it only sees terminals the learner has open. Raw ttyd frames from a viewer are ignored: only the JSON input message is read. The recheck every 2 seconds is the backstop for a lost Redis message.
+
+## share.go
+
+### `type termShare`
+
+One for each learner connection. ttyd starts a shell for each connection, so output carries a random terminal id. It publishes only while a viewer's 30-second watch lease is live.
+
+### `func (termShare) browserFrame`
+
+Reads only the terminal size from learner frames. Input frames are not looked at, so key presses cannot reach a recording.
+
+### `func (termShare) output`
+
+Recorded output is grouped into 100 ms pieces and an unfinished UTF-8 character waits for its rest. Masking works on one piece at a time, so a secret split between two pieces can pass: it is best effort, and docs/labs.md says so.

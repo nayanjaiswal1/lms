@@ -28,9 +28,10 @@ interface CancelSessionDialogProps {
   sessionId: string;
   cancelCutoffHours: number;
   startsAt: string;
+  alwaysRefunds: boolean;
 }
 
-export function CancelSessionDialog({ sessionId, cancelCutoffHours, startsAt }: CancelSessionDialogProps) {
+export function CancelSessionDialog({ sessionId, cancelCutoffHours, startsAt, alwaysRefunds }: CancelSessionDialogProps) {
   const [open, setOpen] = useState(false);
   const form = useForm<CancelFormData>({
     resolver: zodResolver(CancelSchema),
@@ -39,7 +40,7 @@ export function CancelSessionDialog({ sessionId, cancelCutoffHours, startsAt }: 
 
   const [withinCutoff] = useState(() => {
     const hoursUntilStart = (new Date(startsAt).getTime() - Date.now()) / (1000 * 60 * 60);
-    return hoursUntilStart < cancelCutoffHours;
+    return !alwaysRefunds && hoursUntilStart < cancelCutoffHours;
   });
 
   async function onSubmit(data: CancelFormData) {
@@ -50,7 +51,7 @@ export function CancelSessionDialog({ sessionId, cancelCutoffHours, startsAt }: 
     }
     const cancellation = result.data;
     if (cancellation?.credit_refunded) {
-      toast.success("Session cancelled. Your credit was returned.");
+      toast.success("Session cancelled. The credit was returned.");
     } else if (cancellation?.within_cutoff && !cancellation.credit_refunded) {
       toast.success(
         `Session cancelled inside the ${cancellation.cutoff_hours}-hour window — the credit was not returned.`,

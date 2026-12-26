@@ -54,25 +54,25 @@ export default async function PlatformRevenuePage({ searchParams }: { searchPara
             <ResponsiveTable>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-6 font-medium">{by === "week" ? "Week of" : "Day"}</th>
-                    <th className="pb-2 pr-6 text-right font-medium">Sales</th>
-                    <th className="pb-2 pr-6 text-right font-medium">Gross</th>
-                    <th className="pb-2 pr-6 text-right font-medium">Refunds</th>
-                    <th className="pb-2 text-right font-medium">Net</th>
+                  <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                    <th className="pb-2 pe-6 font-medium">{by === "week" ? "Week of" : "Day"}</th>
+                    <th className="pb-2 pe-6 text-end font-medium">Sales</th>
+                    <th className="pb-2 pe-6 text-end font-medium">Gross</th>
+                    <th className="pb-2 pe-6 text-end font-medium">Refunds</th>
+                    <th className="pb-2 text-end font-medium">Net</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report.items.map((p) => (
                     <tr className="whitespace-nowrap border-b border-border last:border-0" key={`${p.bucket}-${p.currency}`}>
-                      <td className="py-3 pr-6">{formatDate(p.bucket)}</td>
-                      <td className="py-3 pr-6 text-right tabular-nums">{p.sales}</td>
-                      <td className="py-3 pr-6 text-right tabular-nums">{formatMoney(p.gross_cents, p.currency)}</td>
-                      <td className="py-3 pr-6 text-right tabular-nums">
+                      <td className="py-3 pe-6">{formatDate(p.bucket)}</td>
+                      <td className="py-3 pe-6 text-end tabular-nums">{p.sales}</td>
+                      <td className="py-3 pe-6 text-end tabular-nums">{formatMoney(p.gross_cents, p.currency)}</td>
+                      <td className="py-3 pe-6 text-end tabular-nums">
                         {formatMoney(p.refund_cents, p.currency)}
-                        {p.refunds > 0 && <span className="ml-1 text-xs text-muted-foreground">({p.refunds})</span>}
+                        {p.refunds > 0 && <span className="ms-1 text-xs text-muted-foreground">({p.refunds})</span>}
                       </td>
-                      <td className="py-3 text-right font-medium tabular-nums">{formatMoney(p.net_cents, p.currency)}</td>
+                      <td className="py-3 text-end font-medium tabular-nums">{formatMoney(p.net_cents, p.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

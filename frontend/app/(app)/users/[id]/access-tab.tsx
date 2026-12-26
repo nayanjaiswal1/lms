@@ -56,7 +56,7 @@ export function AccessTab({ roles, overrides, effectivePermissions, permissionCa
 
       <div className="card-base p-6">
         <h3 className="subsection-title text-foreground mb-2">
-          Effective permissions <Badge className="ml-2" variant="secondary">{effectivePermissions.length}</Badge>
+          Effective permissions <Badge className="ms-2" variant="secondary">{effectivePermissions.length}</Badge>
         </h3>
         {effectivePermissions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No effective permissions.</p>

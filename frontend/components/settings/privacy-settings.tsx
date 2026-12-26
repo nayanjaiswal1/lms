@@ -16,7 +16,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@nayanjaiswal1/kit/ui/alert-dialog";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import { exportMyDataAction, deleteMyAccountAction } from "@/app/(app)/settings/privacy/actions";
+import { useI18n } from "@/lib/i18n/context";
 
 type SensitiveAction = "export" | "delete";
 
@@ -29,7 +31,7 @@ interface ConfirmState {
 
 const CLOSED: ConfirmState = { action: null, password: "", code: "", pending: false };
 
-const COPY: Record<SensitiveAction, { title: string; description: string; confirm: string }> = {
+const COPY: Record<SensitiveAction, { title: MessageKey; description: MessageKey; confirm: MessageKey }> = {
   export: {
     title: "Confirm it's you",
     description: "Your export contains personal data, so confirm your identity before downloading it.",
@@ -54,6 +56,7 @@ function downloadJson(data: Record<string, unknown>) {
 }
 
 export function PrivacySettings() {
+  const { t, text } = useI18n();
   const [state, setState] = useState<ConfirmState>(CLOSED);
   const copy = state.action ? COPY[state.action] : null;
 
@@ -64,7 +67,7 @@ export function PrivacySettings() {
       const result = await exportMyDataAction(stepUp);
       if (result.error || !result.data) {
         setState((s) => ({ ...s, pending: false }));
-        toast.error(result.error ?? "Could not export your data.");
+        toast.error(text(result.error ?? "Could not export your data."));
         return;
       }
       setState(CLOSED);
@@ -74,7 +77,7 @@ export function PrivacySettings() {
     const result = await deleteMyAccountAction(stepUp);
     if (result?.error) {
       setState((s) => ({ ...s, pending: false }));
-      toast.error(result.error);
+      toast.error(text(result.error));
     }
   }
 
@@ -83,63 +86,61 @@ export function PrivacySettings() {
       <section aria-labelledby="export-heading" className="card-base p-6 space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-foreground" id="export-heading">
-            Export your data
+            {t("Export your data")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Download a copy of your profile, purchases, and activity as a JSON file.
+            {t("Download a copy of your profile, purchases, and activity as a JSON file.")}
           </p>
         </div>
         <Button size="sm" onClick={() => setState({ ...CLOSED, action: "export" })}>
           <Download aria-hidden className="h-4 w-4" />
-          Download my data
+          {t("Download my data")}
         </Button>
       </section>
 
       <section aria-labelledby="delete-heading" className="card-base p-6 space-y-4 border-destructive/30">
         <div>
           <h2 className="text-lg font-semibold text-foreground" id="delete-heading">
-            Delete your account
+            {t("Delete your account")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Permanently anonymizes your profile and signs you out of every device. This cannot be
-            undone.
+            {t("Permanently anonymizes your profile and signs you out of every device. This cannot be undone.")}
           </p>
         </div>
         <Button size="sm" variant="destructive" onClick={() => setState({ ...CLOSED, action: "delete" })}>
           <Trash2 aria-hidden className="h-4 w-4" />
-          Delete my account
+          {t("Delete my account")}
         </Button>
       </section>
 
       <AlertDialog open={state.action !== null} onOpenChange={(open) => !open && setState(CLOSED)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{copy?.title}</AlertDialogTitle>
+            <AlertDialogTitle>{copy && t(copy.title)}</AlertDialogTitle>
             <AlertDialogDescription>
-              {copy?.description} Enter your password if you sign in with one, and a code from your
-              authenticator app if two-factor authentication is on. Leave a field blank if it
-              doesn&apos;t apply to you.
+              {copy && t(copy.description)}{" "}
+              {t("Enter your password if you sign in with one, and a code from your authenticator app if two-factor authentication is on. Leave a field blank if it doesn't apply to you.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Input
-            aria-label="Current password"
+            aria-label={t("Current password")}
             autoComplete="current-password"
             disabled={state.pending}
-            placeholder="Current password (if you have one)"
+            placeholder={t("Current password (if you have one)")}
             type="password"
             value={state.password}
             onChange={(e) => setState((s) => ({ ...s, password: e.target.value }))}
           />
           <Input
-            aria-label="Two-factor code"
+            aria-label={t("Two-factor code")}
             autoComplete="one-time-code"
             disabled={state.pending}
-            placeholder="Two-factor or recovery code (if enabled)"
+            placeholder={t("Two-factor or recovery code (if enabled)")}
             value={state.code}
             onChange={(e) => setState((s) => ({ ...s, code: e.target.value }))}
           />
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={state.pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={state.pending}>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={state.pending}
               onClick={(e) => {
@@ -148,7 +149,7 @@ export function PrivacySettings() {
               }}
             >
               {state.pending ? <Loader2 aria-hidden className="animate-spin" /> : null}
-              {copy?.confirm}
+              {copy && t(copy.confirm)}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

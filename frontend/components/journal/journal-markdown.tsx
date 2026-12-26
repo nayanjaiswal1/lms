@@ -40,18 +40,18 @@ const components: Components = {
   ),
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children }) => (
-    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground first:mt-0">
+    <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed text-muted-foreground first:mt-0">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground first:mt-0">
+    <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm leading-relaxed text-muted-foreground first:mt-0">
       {children}
     </ol>
   ),
   li: ({ children }) => <li>{children}</li>,
   blockquote: ({ children }) => (
-    <blockquote className="mt-2 border-l-2 border-border pl-3 text-sm italic text-muted-foreground first:mt-0">
+    <blockquote className="mt-2 border-s-2 border-border ps-3 text-sm italic text-muted-foreground first:mt-0">
       {children}
     </blockquote>
   ),
@@ -110,7 +110,7 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border border-border px-2 py-1 text-left font-semibold text-foreground">
+    <th className="border border-border px-2 py-1 text-start font-semibold text-foreground">
       {children}
     </th>
   ),

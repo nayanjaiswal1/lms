@@ -19,11 +19,14 @@ export const ORG_STEPS: readonly LoopStep[] = [
   { label: "Prove", description: "Certificates members can verify by link." },
 ];
 
-const GROWTH_PLANNED = "Growth plan · not on sale yet";
+type SoldPlans = ReadonlySet<string>;
+
+const growthSold = (sold: SoldPlans) => sold.has("org_growth");
+const growthPlan = (sold: SoldPlans) => (growthSold(sold) ? "Growth plan" : "Growth plan · not on sale yet");
 
 export type OrgSceneId = "roles" | "batches" | "assessments" | "mentors" | "public-tests";
 
-export const ORG_SCENES: readonly {
+interface OrgScene {
   id: OrgSceneId;
   tone: SceneTone;
   eyebrow: string;
@@ -31,7 +34,9 @@ export const ORG_SCENES: readonly {
   body: string;
   bullets: readonly string[];
   plan?: string;
-}[] = [
+}
+
+export const orgScenes = (sold: SoldPlans): readonly OrgScene[] => [
   {
     id: "roles",
     tone: "light",
@@ -55,7 +60,7 @@ export const ORG_SCENES: readonly {
     headline: "Proctored tests, graded for you.",
     body: "Set fullscreen, copy and paste, tab switch and camera rules per test. Multiple choice and coding answers are graded on submit, with analytics per batch.",
     bullets: ["Fullscreen, paste, tab-switch and camera rules per test", "Multiple choice and coding graded on submit", "Analytics per batch"],
-    plan: GROWTH_PLANNED,
+    plan: growthPlan(sold),
   },
   {
     id: "mentors",
@@ -72,7 +77,7 @@ export const ORG_SCENES: readonly {
     headline: "Test anyone. No sign-up.",
     body: "Turn on a public link and anyone can take the test. Choose whether name and email are required. Anonymous and registered attempts show up side by side.",
     bullets: ["Anyone can take it from a public link", "You choose if name and email are required", "Anonymous and registered attempts side by side"],
-    plan: GROWTH_PLANNED,
+    plan: growthPlan(sold),
   },
 ];
 
@@ -89,16 +94,18 @@ export const ROLE_MATRIX: readonly { label: string; roles: readonly OrgRole[] }[
   { label: "View the audit log", roles: ["Admin"] },
 ];
 
-export const ORG_TILES: FeatureShowcaseItem[] = [
+export const orgTiles = (sold: SoldPlans): FeatureShowcaseItem[] => [
   { icon: Library, label: "Course library", description: "Instructors publish courses under your organization. Members enroll from one shared library." },
-  { icon: GitBranch, label: "GitLab integration", description: "Members connect their GitLab account, and your organization can connect its own GitLab instance.", plan: GROWTH_PLANNED },
+  { icon: GitBranch, label: "GitLab integration", description: "Members connect their GitLab account, and your organization can connect its own GitLab instance.", plan: growthPlan(sold) },
   { icon: Bot, label: "AI connector", description: "Members connect their own Claude or ChatGPT. Admins can switch the connector on or off for the organization." },
   { icon: Award, label: "Certificates", description: "Finish a course and get a certificate that anyone can verify by link." },
   { icon: MonitorPlay, label: "Interview board", description: "A shared code editor for live mock interviews." },
   { icon: ScrollText, label: "Audit log", description: "Admins can see who changed members, invites, settings and roles, with the time and IP address." },
 ];
 
-export const ORG_FAQS: FaqItem[] = [
+export const orgFaqs = (sold: SoldPlans): FaqItem[] => {
+  const notYet = growthSold(sold) ? "" : ", which is not on sale yet";
+  return [
   {
     question: "Who is this for?",
     answer: "Colleges, bootcamps and company training teams. You create an organization, invite members and give each one a role.",
@@ -117,11 +124,11 @@ export const ORG_FAQS: FaqItem[] = [
   },
   {
     question: "Can we screen candidates without sign-ups?",
-    answer: "Public tests come with the Growth plan, which is not on sale yet. On Growth, you turn on the public link for a test and anyone can attempt it. You decide whether name and email are required, and attempts are rate limited by IP.",
+    answer: `Public tests come with the Growth plan${notYet}. On Growth, you turn on the public link for a test and anyone can attempt it. You decide whether name and email are required, and attempts are rate limited by IP.`,
   },
   {
     question: "How are tests proctored?",
-    answer: "Proctored tests come with the Growth plan, which is not on sale yet. Per test you can require fullscreen, block copy and paste, cap tab switches, and ask for a camera check. A test can submit itself when a limit is hit, and each attempt keeps a log.",
+    answer: `Proctored tests come with the Growth plan${notYet}. Per test you can require fullscreen, block copy and paste, cap tab switches, and ask for a camera check. A test can submit itself when a limit is hit, and each attempt keeps a log.`,
   },
   {
     question: "How do mentor sessions and credits work?",
@@ -129,6 +136,7 @@ export const ORG_FAQS: FaqItem[] = [
   },
   {
     question: "When can we buy Growth or Enterprise?",
-    answer: "Not yet. Both are shown on the plan cards so you can see what is planned. Nothing is charged until they go on sale.",
+    answer: growthSold(sold) ? "Growth is on sale now. An organization admin can buy it under Organization settings, Usage. For Enterprise, contact us." : "Not yet. Both are shown on the plan cards so you can see what is planned. Nothing is charged until they go on sale.",
   },
-];
+  ];
+};

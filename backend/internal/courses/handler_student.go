@@ -117,6 +117,10 @@ func (h *Handler) StartCheckout(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusUnprocessableEntity, "Unknown payment provider.")
 			return
 		}
+		if errors.Is(err, payments.ErrUnsupportedRoute) {
+			httputil.WriteError(w, http.StatusUnprocessableEntity, "We can't take payments in your country and currency yet.")
+			return
+		}
 
 		if errors.Is(err, billing.ErrAddressNeeded) {
 			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"billing": "Add your billing address first."})
@@ -354,37 +358,14 @@ func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Status == ProgressCompleted {
-		if m.LabID != nil && m.LabIsRequired {
-			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-				"status": "Finish the lab to complete this module.",
-			})
+		blocked, err := h.service.completionBlock(r.Context(), claims.UserID, m)
+		if err != nil {
+			writeDomainError(w, err)
 			return
 		}
-		if !clientCompletableModuleTypes[m.Type] {
-			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-				"status": "This module completes automatically once you finish it.",
-			})
+		if blocked != "" {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"status": blocked})
 			return
-		}
-
-		if len(m.KnowledgeCheck) > 0 {
-			passed, err := h.repo.GetPassedQuestionIDs(r.Context(), claims.UserID, moduleID)
-			if err != nil {
-				writeDomainError(w, err)
-				return
-			}
-			passedSet := make(map[string]bool, len(passed))
-			for _, id := range passed {
-				passedSet[id] = true
-			}
-			for _, q := range m.KnowledgeCheck {
-				if !passedSet[q.ID] {
-					httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-						"status": "Answer the knowledge check correctly first.",
-					})
-					return
-				}
-			}
 		}
 		updated, rewardResult, err := h.service.CompleteModule(r.Context(), claims.UserID, claims.OrgID, moduleID, m.CourseID)
 		if err != nil {

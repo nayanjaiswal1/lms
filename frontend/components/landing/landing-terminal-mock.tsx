@@ -43,13 +43,13 @@ export function TerminalMock({ animated = false }: TerminalMockProps) {
   return (
     <div
       aria-hidden
-      className="overflow-hidden rounded-xl border border-terminal-border bg-terminal text-left font-mono text-sm shadow-lg"
+      className="overflow-hidden rounded-xl border border-terminal-border bg-terminal text-start font-mono text-sm shadow-lg"
     >
       <div className="flex items-center gap-2 border-b border-terminal-border bg-terminal-chrome px-4 py-3">
         <span className="h-3 w-3 rounded-full bg-fanout-clay" />
         <span className="h-3 w-3 rounded-full bg-fanout-sun" />
         <span className="h-3 w-3 rounded-full bg-fanout-olive" />
-        <span className="ml-3 text-xs text-terminal-muted-foreground">lab 03 · checkout bug · sandbox IDE</span>
+        <span className="ms-3 text-xs text-terminal-muted-foreground">lab 03 · checkout bug · sandbox IDE</span>
       </div>
       <motion.pre
         className="m-0 overflow-x-auto rounded-none border-0 bg-transparent p-5 leading-7 text-terminal-foreground"

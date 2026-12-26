@@ -9,7 +9,8 @@ import { toast } from "sonner";
 
 import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@nayanjaiswal1/kit/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@nayanjaiswal1/kit/ui/form";
+import { Label } from "@nayanjaiswal1/kit/ui/label";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import { MultiSelectDropdown } from "@nayanjaiswal1/kit/ui/multi-select-dropdown";
@@ -100,7 +101,7 @@ export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
               name="discount_type"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Discount type</FormLabel>
+                  <Label>Discount type</Label>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger aria-label="Discount type">
@@ -155,7 +156,7 @@ export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
               type="number"
             />
             <FormItem>
-              <FormLabel>Courses (optional)</FormLabel>
+              <Label>Courses (optional)</Label>
               <MultiSelectDropdown
                 options={courseOptions}
                 placeholder={courseOptions.length ? "Search courses…" : "No paid courses yet"}

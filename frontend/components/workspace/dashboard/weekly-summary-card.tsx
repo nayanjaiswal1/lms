@@ -53,7 +53,7 @@ export function WeeklySummaryCard({ workspaceId, initial }: { workspaceId: strin
       <div className="flex items-center justify-between">
         <p className="ai-badge w-fit">AI weekly summary</p>
         <Button disabled={pending} size="sm" variant="outline" onClick={summary ? regenerate : load}>
-          <Sparkles aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+          <Sparkles aria-hidden className="me-1.5 h-3.5 w-3.5" />
           {pending ? "Thinking…" : summary ? "Regenerate (max 3/day)" : "Generate"}
         </Button>
       </div>

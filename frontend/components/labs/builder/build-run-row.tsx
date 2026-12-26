@@ -21,7 +21,7 @@ export function BuildRunRow({ run }: BuildRunRowProps) {
             <span className="block text-xs text-muted-foreground">{run.description}</span>
           </span>
         </summary>
-        <div className="mt-2 flex flex-col gap-2 pl-6 text-xs">
+        <div className="mt-2 flex flex-col gap-2 ps-6 text-xs">
           {run.error && <p className="text-destructive">{run.error}</p>}
           {(run.failures ?? []).map((f) => (
             <p className="text-destructive" key={f}>{f}</p>

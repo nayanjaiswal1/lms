@@ -47,7 +47,7 @@ export default async function BlockPage({ params }: BlockPageProps) {
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
               <Link href={ROUTES.labBuilderBlockEdit(block.id)}>
-                <Pencil aria-hidden className="mr-2 h-4 w-4" />
+                <Pencil aria-hidden className="me-2 h-4 w-4" />
                 Edit
               </Link>
             </Button>
@@ -73,7 +73,7 @@ export default async function BlockPage({ params }: BlockPageProps) {
                 {v.yanked_at && <Badge className="badge-destructive" variant="outline">Yanked</Badge>}
                 <span className="text-xs text-muted-foreground">{formatDate(v.created_at)}</span>
                 {canYank && !v.yanked_at && (
-                  <span className="ml-auto">
+                  <span className="ms-auto">
                     <YankVersionButton blockId={block.id} version={v.version} versionId={v.id} />
                   </span>
                 )}

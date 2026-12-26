@@ -121,6 +121,15 @@ func (s *Service) ImportLabset(ctx context.Context, dir string, opt ImportOption
 		}
 	}
 
+	objects, err := s.store.List(ctx, labbundle.KeyPrefix)
+	if err != nil {
+		return nil, fmt.Errorf("labbuild.ImportLabset: list bundles: %w", err)
+	}
+	stored := make([]string, 0, len(objects))
+	for _, o := range objects {
+		stored = append(stored, o.Key)
+	}
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("labbuild.ImportLabset: begin: %w", err)
@@ -128,7 +137,7 @@ func (s *Service) ImportLabset(ctx context.Context, dir string, opt ImportOption
 	defer func() { _ = tx.Rollback(ctx) }()
 	out := &ImportResult{Uploaded: len(shas)}
 	for _, p := range plans {
-		buildID, reused, err := s.recordImportedBuild(ctx, tx, m.RuntimeID, p)
+		buildID, reused, err := s.recordImportedBuild(ctx, tx, m.RuntimeID, p, stored)
 		if err != nil {
 			return nil, fmt.Errorf("labbuild.ImportLabset: recipe %s: %w", p.in.RecipeID, err)
 		}
@@ -241,7 +250,7 @@ func (s *Service) planImport(ctx context.Context, m *Labset, orgID string, in La
 	return p, nil
 }
 
-func (s *Service) recordImportedBuild(ctx context.Context, tx pgx.Tx, runtimeID string, p importPlan) (string, bool, error) {
+func (s *Service) recordImportedBuild(ctx context.Context, tx pgx.Tx, runtimeID string, p importPlan, stored []string) (string, bool, error) {
 	id := canonical.ID(p.in.RecipeID, "build:"+p.in.RecipeHash+":"+runtimeID)
 	snap, err := json.Marshal(Snapshot{LabKind: p.recipe.LabKind, OrgID: p.recipe.OrgID, Spec: p.recipe.Spec})
 	if err != nil {
@@ -269,10 +278,34 @@ func (s *Service) recordImportedBuild(ctx context.Context, tx pgx.Tx, runtimeID 
 			p.in.RecipeID, p.in.RecipeHash, runtimeID).Scan(&existing); err != nil {
 			return "", false, fmt.Errorf("labbuild.recordImportedBuild: find the verified build: %w", err)
 		}
+		if err := repairVariants(ctx, tx, existing, p.rows, stored); err != nil {
+			return "", false, fmt.Errorf("labbuild.recordImportedBuild: %w", err)
+		}
 		return existing, true, nil
 	}
 	if err := insertVariants(ctx, tx, id, p.rows, p.usage); err != nil {
 		return "", false, fmt.Errorf("labbuild.recordImportedBuild: %w", err)
 	}
 	return id, false, nil
+}
+
+func repairVariants(ctx context.Context, tx pgx.Tx, buildID string, rows []VariantRow, stored []string) error {
+	for _, v := range rows {
+		tag, err := tx.Exec(ctx, `
+			UPDATE public.lab_build_variants
+			SET workspace_bundle_key = $3, workspace_bundle_sha256 = $4, grader_bundle_key = $5, grader_bundle_sha256 = $6,
+			    brief_md = $7, protected_manifest = $8::jsonb, app_ports = $9, payload = $10::jsonb
+			WHERE build_id = $1 AND variant_key = $2
+			  AND NOT (workspace_bundle_key = ANY($11::text[]) AND grader_bundle_key = ANY($11::text[])
+			           AND COALESCE(payload->>'verify_bundle_key', '') = ANY($11::text[]))`,
+			buildID, v.Key, v.WorkspaceKey, v.WorkspaceSHA, v.GraderKey, v.GraderSHA, v.BriefMD,
+			[]byte(v.ProtectedManifest), v.AppPorts, []byte(v.Payload), stored)
+		if err != nil {
+			return fmt.Errorf("labbuild.repairVariants: variant %s: %w", v.Key, err)
+		}
+		if tag.RowsAffected() > 0 {
+			slog.Warn("labbuild: replaced a variant whose bundles were gone", "build_id", buildID, "variant", v.Key)
+		}
+	}
+	return nil
 }

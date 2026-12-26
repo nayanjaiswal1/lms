@@ -27,7 +27,7 @@ export function TimeGridHeader({ days, columns, now, creatingSlot, onCreateSubmi
   return (
     // eslint-disable-next-line no-restricted-syntax -- column count varies with view (1 day vs 7-day week), not expressible as a static token
     <div className="grid border-b border-border bg-muted/40" style={{ gridTemplateColumns: columns }}>
-      <div className="border-r border-border" />
+      <div className="border-e border-border" />
       {days.map((day) => {
         const isCreatingHere = Boolean(creatingSlot && isSameDay(creatingSlot.day, day));
         const isToday = Boolean(now && isSameDay(day, now));
@@ -36,7 +36,7 @@ export function TimeGridHeader({ days, columns, now, creatingSlot, onCreateSubmi
             <PopoverAnchor asChild>
               <div
                 aria-current={isToday ? "date" : undefined}
-                className="flex min-w-0 flex-col items-center gap-0.5 border-r border-border px-0.5 py-2 last:border-r-0"
+                className="flex min-w-0 flex-col items-center gap-0.5 border-e border-border px-0.5 py-2 last:border-e-0"
               >
                 <span className={cn("text-xs font-medium uppercase", isToday ? "text-primary" : "text-muted-foreground")}>
                   {day.toLocaleDateString(undefined, { weekday: "short" })}

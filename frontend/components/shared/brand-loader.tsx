@@ -1,6 +1,9 @@
+"use client";
+
 import { BrandMark } from "@/components/shared/brand-mark";
 import { cn } from "@/lib/utils";
 import { BRAND_LOADER_COPY } from "@/lib/constants";
+import { useI18n } from "@/lib/i18n/context";
 
 type BrandLoaderSize = "sm" | "md" | "lg";
 
@@ -17,6 +20,7 @@ const SIZE_CLASS: Record<BrandLoaderSize, { wrap: string; icon: string }> = {
 };
 
 export function BrandLoader({ size = "md", label, className }: BrandLoaderProps) {
+  const { text } = useI18n();
   const { wrap, icon } = SIZE_CLASS[size];
   return (
     <output
@@ -33,7 +37,7 @@ export function BrandLoader({ size = "md", label, className }: BrandLoaderProps)
       )}
       {size === "md" && <span aria-hidden className="brand-loader-shimmer" />}
       <span className={label ? "text-sm text-muted-foreground" : "sr-only"}>
-        {label ?? BRAND_LOADER_COPY.srLabel}
+        {text(label ?? BRAND_LOADER_COPY.srLabel)}
       </span>
     </output>
   );

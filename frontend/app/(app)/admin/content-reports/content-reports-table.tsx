@@ -74,26 +74,26 @@ export function ContentReportsTable({ reports }: ContentReportsTableProps) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-4 font-medium">When</th>
-              <th className="pb-2 pr-4 font-medium">Content</th>
-              <th className="pb-2 pr-4 font-medium">Reason</th>
-              <th className="pb-2 pr-4 font-medium">Status</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="pb-2 pe-4 font-medium">When</th>
+              <th className="pb-2 pe-4 font-medium">Content</th>
+              <th className="pb-2 pe-4 font-medium">Reason</th>
+              <th className="pb-2 pe-4 font-medium">Status</th>
               <th className="pb-2 font-medium">Action</th>
             </tr>
           </thead>
           <tbody>
             {reports.map((rp) => (
               <tr className="border-b border-border last:border-0 whitespace-nowrap" key={rp.id}>
-                <td className="py-3 pr-4 text-muted-foreground">
+                <td className="py-3 pe-4 text-muted-foreground">
                   {formatDateTime(rp.created_at)}
                 </td>
-                <td className="py-3 pr-4">
+                <td className="py-3 pe-4">
                   <span className="text-muted-foreground">{rp.content_type} / </span>
                   <code className="text-xs">{rp.content_id}</code>
                 </td>
-                <td className="py-3 pr-4">{rp.reason}</td>
-                <td className="py-3 pr-4">
+                <td className="py-3 pe-4">{rp.reason}</td>
+                <td className="py-3 pe-4">
                   <Badge variant={STATUS_BADGE[rp.status] ?? "outline"}>{rp.status}</Badge>
                 </td>
                 <td className="py-3">

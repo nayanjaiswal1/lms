@@ -14,7 +14,7 @@ interface SessionsSectionProps {
 }
 
 const EMPTY = {
-  upcoming: { Icon: CalendarClock, text: "No upcoming sessions.", hint: "Book a mentor from their profile to get started." },
+  upcoming: { Icon: CalendarClock, text: "No upcoming sessions.", hint: "Booked sessions show up here." },
   past: { Icon: History, text: "No past sessions yet.", hint: "Completed and cancelled sessions show up here." },
 } as const;
 

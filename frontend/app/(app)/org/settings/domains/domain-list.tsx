@@ -72,7 +72,7 @@ function DomainCard({ domain, orgId }: DomainCardProps) {
                 ].join(" ")}
               />
             </Button>
-            <span className="text-xs text-muted-foreground ml-1">
+            <span className="text-xs text-muted-foreground ms-1">
               {domain.auto_join_enabled ? "ON" : "OFF"}
             </span>
           </form>

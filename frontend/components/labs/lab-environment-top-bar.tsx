@@ -59,7 +59,7 @@ export function LabEnvironmentTopBar({
         {maxScore > 0 && (
           <div
             aria-label={`Score: ${score} of ${maxScore} points`}
-            className="hidden sm:flex items-center gap-1 mr-2 text-xs tabular-nums text-muted-foreground"
+            className="hidden sm:flex items-center gap-1 me-2 text-xs tabular-nums text-muted-foreground"
           >
             <Trophy aria-hidden className="h-3.5 w-3.5 text-primary shrink-0" />
             <span>
@@ -90,7 +90,7 @@ export function LabEnvironmentTopBar({
           onReset={onReset}
         />
 
-        <div className="ml-2 border-l border-border pl-3">
+        <div className="ms-2 border-s border-border ps-3">
           <Button
             aria-label="End lab session"
             className="min-h-11 border-destructive/60 text-destructive hover:bg-destructive/10 hover:text-destructive"

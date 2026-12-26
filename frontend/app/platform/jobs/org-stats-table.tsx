@@ -39,33 +39,33 @@ export function OrgStatsTable({ orgs, platform, activeOrgId }: Props) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-6 font-medium">Organization</th>
-              <th className="pb-2 pr-4 font-medium">Running</th>
-              <th className="pb-2 pr-4 font-medium">Queued</th>
-              <th className="pb-2 pr-4 font-medium">Failed</th>
-              <th className="pb-2 pr-4 font-medium">Dead</th>
-              <th className="pb-2 pr-4 font-medium">Quota (concurrent / queued)</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="pb-2 pe-6 font-medium">Organization</th>
+              <th className="pb-2 pe-4 font-medium">Running</th>
+              <th className="pb-2 pe-4 font-medium">Queued</th>
+              <th className="pb-2 pe-4 font-medium">Failed</th>
+              <th className="pb-2 pe-4 font-medium">Dead</th>
+              <th className="pb-2 pe-4 font-medium">Quota (concurrent / queued)</th>
               <th className="pb-2 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
             <tr className={rowClass(activeOrgId === PLATFORM_JOBS_ORG_FILTER)}>
-              <td className="py-3 pr-6">
+              <td className="py-3 pe-6">
                 <Link className="font-medium hover:underline" href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(PLATFORM_JOBS_ORG_FILTER)}`}>
                   Platform jobs
                 </Link>
               </td>
-              <td className="py-3 pr-4"><RunningCount count={platform.running} /></td>
-              <td className="py-3 pr-4">{platform.queued}</td>
-              <td className="py-3 pr-4"><ProblemCount count={platform.failed} orgFilter={PLATFORM_JOBS_ORG_FILTER} status="failed" /></td>
-              <td className="py-3 pr-4"><ProblemCount count={platform.dead} orgFilter={PLATFORM_JOBS_ORG_FILTER} status="dead" /></td>
-              <td className="py-3 pr-4 text-muted-foreground">No quota</td>
+              <td className="py-3 pe-4"><RunningCount count={platform.running} /></td>
+              <td className="py-3 pe-4">{platform.queued}</td>
+              <td className="py-3 pe-4"><ProblemCount count={platform.failed} orgFilter={PLATFORM_JOBS_ORG_FILTER} status="failed" /></td>
+              <td className="py-3 pe-4"><ProblemCount count={platform.dead} orgFilter={PLATFORM_JOBS_ORG_FILTER} status="dead" /></td>
+              <td className="py-3 pe-4 text-muted-foreground">No quota</td>
               <td className="py-3" />
             </tr>
             {orgs.map((org) => (
               <tr className={rowClass(activeOrgId === org.org_id)} key={org.org_id}>
-                <td className="py-3 pr-6">
+                <td className="py-3 pe-6">
                   <Link
                     className="font-medium hover:underline"
                     href={`${ROUTES.PLATFORM_JOBS}?org_id=${encodeURIComponent(org.org_id)}`}
@@ -73,14 +73,14 @@ export function OrgStatsTable({ orgs, platform, activeOrgId }: Props) {
                     {org.org_name}
                   </Link>
                 </td>
-                <td className="py-3 pr-4"><RunningCount count={org.running} /></td>
-                <td className="py-3 pr-4">{org.queued}</td>
-                <td className="py-3 pr-4"><ProblemCount count={org.failed} orgFilter={org.org_id} status="failed" /></td>
-                <td className="py-3 pr-4"><ProblemCount count={org.dead} orgFilter={org.org_id} status="dead" /></td>
-                <td className="py-3 pr-4 text-muted-foreground">
+                <td className="py-3 pe-4"><RunningCount count={org.running} /></td>
+                <td className="py-3 pe-4">{org.queued}</td>
+                <td className="py-3 pe-4"><ProblemCount count={org.failed} orgFilter={org.org_id} status="failed" /></td>
+                <td className="py-3 pe-4"><ProblemCount count={org.dead} orgFilter={org.org_id} status="dead" /></td>
+                <td className="py-3 pe-4 text-muted-foreground">
                   {org.quota.max_concurrent} / {org.quota.max_queued}
                   <Link
-                    className="ml-3 text-sm text-primary hover:underline"
+                    className="ms-3 text-sm text-primary hover:underline"
                     href={ROUTES.platformOrgQuotas(org.org_id)}
                   >
                     Edit

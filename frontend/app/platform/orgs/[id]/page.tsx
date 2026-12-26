@@ -107,22 +107,22 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Member</th>
-                  <th className="pb-2 pr-6 font-medium">Role</th>
-                  <th className="pb-2 pr-6 font-medium">Status</th>
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                  <th className="pb-2 pe-6 font-medium">Member</th>
+                  <th className="pb-2 pe-6 font-medium">Role</th>
+                  <th className="pb-2 pe-6 font-medium">Status</th>
                   <th className="pb-2 font-medium">Last active</th>
                 </tr>
               </thead>
               <tbody>
                 {org.members.map((m) => (
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={m.user_id}>
-                    <td className="min-w-0 py-3 pr-6">
+                    <td className="min-w-0 py-3 pe-6">
                       <Link className="font-medium hover:underline" href={ROUTES.platformUser(m.user_id)}>{m.name}</Link>
-                      <span className="ml-2 break-all text-xs text-muted-foreground"><EmailText email={m.email} /></span>
+                      <span className="ms-2 break-all text-xs text-muted-foreground"><EmailText email={m.email} /></span>
                     </td>
-                    <td className="py-3 pr-6 capitalize">{m.role}</td>
-                    <td className="py-3 pr-6 capitalize">{m.status}</td>
+                    <td className="py-3 pe-6 capitalize">{m.role}</td>
+                    <td className="py-3 pe-6 capitalize">{m.status}</td>
                     <td className="py-3 text-muted-foreground">{when(m.last_active_at)}</td>
                   </tr>
                 ))}
@@ -153,7 +153,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
             <ReasonActionButton
               action={suspendOrgAction.bind(null, org.id)}
               askReason
-              description={`Members of ${org.name} cannot use it until it is restored. Nothing is deleted.`}
+              description={`Members of ${org.name} cannot use it until it is restored. Nothing is deleted, and any paid subscription keeps renewing.`}
               destructive
               label="Suspend organization"
               successMessage="Organization suspended."
@@ -164,7 +164,7 @@ export default async function PlatformOrgPage({ params }: { params: Promise<{ id
             <ReasonActionButton
               action={deleteOrgAction.bind(null, org.id)}
               askReason
-              description={`${org.name} is blocked now and can be restored for ${ORG_DELETION_GRACE_DAYS} days. Nothing is erased in that time.`}
+              description={`${org.name} is blocked now and can be restored for ${ORG_DELETION_GRACE_DAYS} days. Nothing is erased in that time. Any paid subscription is cancelled now, and restoring does not bring it back.`}
               destructive
               label="Delete organization"
               successMessage="Organization scheduled for deletion."

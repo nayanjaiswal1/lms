@@ -7,6 +7,7 @@ import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getCours
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { getFeatureConfig } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
+import { LessonVideoManager } from "@/components/courses/lesson-video-manager";
 import { ModuleEditor } from "@/components/courses/module-editor";
 import { ModuleLabAttach } from "@/components/courses/module-lab-attach";
 import { ModuleLabRequiredToggle } from "@/components/courses/module-lab-required-toggle";
@@ -120,6 +121,9 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
                             {String(mi + 1).padStart(2, "0")}
                           </span>
                           <span className="min-w-0 flex-1 truncate">{mod.title}</span>
+                          {mod.type === "video" && (
+                            <LessonVideoManager hasVideo={Boolean(mod.storage_key)} moduleId={mod.id} moduleTitle={mod.title} />
+                          )}
                           {mod.type === "lab" && mod.lab_id && (
                             <Badge className="shrink-0" variant="secondary">Linked</Badge>
                           )}
@@ -145,7 +149,7 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
                           <span className="rounded-full border border-border px-2.5 py-0.5 text-xs capitalize text-muted-foreground">
                             {mod.type}
                           </span>
-                          <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
+                          <span className="w-10 shrink-0 text-end text-xs text-muted-foreground">
                             {mod.estimated_minutes ? `${mod.estimated_minutes}m` : "—"}
                           </span>
                         </li>

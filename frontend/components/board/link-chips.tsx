@@ -46,7 +46,7 @@ export function LinkChips({ task, allTasks, diaryEntries, projects }: LinkChipsP
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {(task.links ?? []).map((link) => (
-        <Badge className="gap-1 pr-1" key={link.id} variant="outline">
+        <Badge className="gap-1 pe-1" key={link.id} variant="outline">
           {TARGET_LABEL[link.target_type]}: {link.target_label}
           <Button aria-label={`Remove link to ${link.target_label}`}
             className="rounded-full hover:bg-foreground/10"

@@ -71,7 +71,7 @@ function AssignCourseForm({ groupId, courses, assignedCourseIds, onClose }: Assi
                 <span className="text-xs capitalize text-muted-foreground">{c.difficulty}</span>
               </span>
               <Button disabled={submitting} size="sm" variant="outline" onClick={() => assign(c.id, c.title)}>
-                <Plus aria-hidden className="mr-1 h-3.5 w-3.5" />
+                <Plus aria-hidden className="me-1 h-3.5 w-3.5" />
                 Assign
               </Button>
             </li>
@@ -95,7 +95,7 @@ export function AssignCoursePanel({ groupId, courses, assignedCourseIds }: Assig
   if (!open) {
     return (
       <Button size="sm" onClick={() => setOpen(true)}>
-        <BookOpen aria-hidden className="mr-1.5 h-4 w-4" />
+        <BookOpen aria-hidden className="me-1.5 h-4 w-4" />
         Assign course
       </Button>
     );

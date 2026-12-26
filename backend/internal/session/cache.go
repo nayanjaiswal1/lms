@@ -32,12 +32,15 @@ func NewCache(rdb *redis.Client, pool *pgxpool.Pool) *Cache {
 	return &Cache{rdb: rdb, pool: pool}
 }
 
-func (c *Cache) BlockJTI(ctx context.Context, jti string, tokenExpiry time.Time) {
+func (c *Cache) BlockJTI(ctx context.Context, jti string, tokenExpiry time.Time) error {
 	ttl := time.Until(tokenExpiry)
 	if ttl <= 0 {
-		return
+		return nil
 	}
-	_ = c.rdb.Set(ctx, jtiPrefix+jti, "1", ttl).Err()
+	if err := c.rdb.Set(ctx, jtiPrefix+jti, "1", ttl).Err(); err != nil {
+		return fmt.Errorf("block jti: %w", err)
+	}
+	return nil
 }
 
 func (c *Cache) RevokeJTI(ctx context.Context, jti, userID string, tokenExpiry time.Time, reason string) error {
@@ -49,8 +52,7 @@ func (c *Cache) RevokeJTI(ctx context.Context, jti, userID string, tokenExpiry t
 	); err != nil {
 		return fmt.Errorf("insert jti_blocklist: %w", err)
 	}
-	c.BlockJTI(ctx, jti, tokenExpiry)
-	return nil
+	return c.BlockJTI(ctx, jti, tokenExpiry)
 }
 
 func (c *Cache) CheckSession(ctx context.Context, jti, userID, familyID string, claimVersion int) error {

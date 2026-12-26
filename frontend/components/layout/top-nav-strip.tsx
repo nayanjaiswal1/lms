@@ -17,10 +17,12 @@ import { isPlatformStaff } from "@/lib/platform";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 type Item = NavGroup["items"][number];
 
 export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser | null; children?: ReactNode; vscode?: boolean }) {
+  const { t, text } = useI18n();
   const pathname = usePathname();
   const main = useVisibleNavGroups();
   const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
@@ -39,7 +41,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
         className={cn(NAV_PILL, onPath(item) ? NAV_PILL_SELECTED : NAV_PILL_IDLE)}
         href={item.href}
       >
-        {item.label}
+        {text(item.label)}
       </HoverPrefetchLink>
     </li>
   );
@@ -49,10 +51,10 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
       <div className={cn("flex min-w-0 items-center gap-4", vscode && "justify-center")}>
       <Link className="shrink-0" href={ROUTES.DASHBOARD}>
         <BrandMark showName={!vscode} />
-        <span className="sr-only">Go to dashboard</span>
+        <span className="sr-only">{t("Go to dashboard")}</span>
       </Link>
       {!vscode && (
-      <nav aria-label="Main navigation" className="shrink-0">
+      <nav aria-label={t("Main navigation")} className="shrink-0">
         <ul className="flex items-center gap-1">
           {/* The logo opens the dashboard, so it needs no pill. */}
           {pinned.filter((i) => i.href !== ROUTES.DASHBOARD).map(pill)}
@@ -67,7 +69,7 @@ export function TopNavStrip({ user, children, vscode = false }: { user: AuthUser
       )}
       </div>
       {vscode && (
-        <nav aria-label="Main navigation" className="flex items-center">
+        <nav aria-label={t("Main navigation")} className="flex items-center">
           <TopNavDropdown current={false} label="Menu" onPath={onPath} sections={[{ label: "Go to", items: [...pinned, ...links] }, ...menus.flatMap((m) => m.sections)]} />
         </nav>
       )}

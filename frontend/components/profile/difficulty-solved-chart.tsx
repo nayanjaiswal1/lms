@@ -1,4 +1,6 @@
+import type { MessageKey } from '@/lib/i18n/messages/en'
 import type { DifficultyCount } from '@/lib/profile/types'
+import { getI18n } from "@/lib/server/i18n"
 
 interface Props {
   difficulty: DifficultyCount[]
@@ -13,7 +15,7 @@ const RING_COLOR: Record<DifficultyCount['difficulty'], string> = {
   expert:       'text-primary',
 }
 
-const LABEL: Record<DifficultyCount['difficulty'], string> = {
+const LABEL: Record<DifficultyCount['difficulty'], MessageKey> = {
   beginner:     'Beginner',
   intermediate: 'Intermediate',
   advanced:     'Advanced',
@@ -23,7 +25,8 @@ const LABEL: Record<DifficultyCount['difficulty'], string> = {
 const RADIUS = 40
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: Props) {
+export async function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: Props) {
+  const { t } = await getI18n()
   const totalAvailable = difficulty.reduce((sum, d) => sum + d.total, 0)
   const segments = difficulty
     .filter((d) => d.solved > 0 && solvedTotal > 0)
@@ -34,7 +37,7 @@ export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: P
     }))
 
   return (
-    <section aria-label="Test questions solved by difficulty" className="card-base p-6 flex-1">
+    <section aria-label={t("Test questions solved by difficulty")} className="card-base p-6 flex-1">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
         <div className="relative w-full max-w-24 shrink-0">
           <svg className="w-full h-auto -rotate-90" viewBox="0 0 100 100">
@@ -63,7 +66,7 @@ export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: P
                   strokeLinecap="round"
                   strokeWidth="10"
                 >
-                  <title>{`${LABEL[d.difficulty]}: ${d.solved}/${d.total} solved`}</title>
+                  <title>{`${t(LABEL[d.difficulty])}: ${t("{done}/{total} solved", { done: d.solved, total: d.total })}`}</title>
                 </circle>
               )
             })}
@@ -80,7 +83,7 @@ export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: P
             <div className="flex-between gap-3 py-1.5" key={d.difficulty}>
               <span className="flex items-center gap-2 text-xs font-medium text-foreground">
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full shrink-0 ${RING_COLOR[d.difficulty]} bg-current`} />
-                {LABEL[d.difficulty]}
+                {t(LABEL[d.difficulty])}
               </span>
               <span className="text-xs font-semibold tabular-nums text-muted-foreground">{d.solved}/{d.total}</span>
             </div>
@@ -88,7 +91,7 @@ export function DifficultySolvedChart({ difficulty, solvedTotal, attempting }: P
 
           <p className="flex items-center gap-2 pt-1.5 text-xs text-muted-foreground">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full shrink-0 bg-ai" />
-            {attempting} Attempting
+            {t("{count} Attempting", { count: attempting })}
           </p>
         </div>
       </div>

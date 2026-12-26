@@ -3,9 +3,11 @@ import { CourseHeader } from "@/components/courses/course-header";
 import { CourseTabs, type CourseTab } from "@/components/courses/course-tabs";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import ROUTES from "@/lib/routes";
+import { getI18n } from "@/lib/server/i18n";
 
-const TAB_LABEL: Record<CourseTab, string> = { content: "Content", revision: "Revision", faq: "FAQ", discussions: "Discussions", reviews: "Reviews" };
+const TAB_LABEL: Record<CourseTab, MessageKey> = { content: "Content", revision: "Revision", faq: "FAQ", discussions: "Discussions", reviews: "Reviews" };
 
 interface CourseTabPageProps {
   course: CourseDetailForViewer;
@@ -15,10 +17,11 @@ interface CourseTabPageProps {
   children: ReactNode;
 }
 
-export function CourseTabPage({ course, currency, active, groupId, children }: CourseTabPageProps) {
+export async function CourseTabPage({ course, currency, active, groupId, children }: CourseTabPageProps) {
+  const { t } = await getI18n();
   return (
     <div className="page-container">
-      <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title, href: ROUTES.course(course.slug) }, { label: TAB_LABEL[active] }]} />
+      <Breadcrumb items={[{ label: t("Courses"), href: ROUTES.COURSES }, { label: course.title, href: ROUTES.course(course.slug) }, { label: t(TAB_LABEL[active]) }]} />
       <div className="flex max-w-3xl flex-col gap-2">
         <CourseHeader course={course} currency={currency} />
       </div>

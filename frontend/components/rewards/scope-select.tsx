@@ -4,6 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nayanjaiswal1/kit/ui/select";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ScopeOption {
   scope: LeaderboardScope;
@@ -20,6 +21,7 @@ interface ScopeSelectProps {
 const keyOf = (o: { scope: string; scopeId?: string }) => `${o.scope}:${o.scopeId ?? ""}`;
 
 export function ScopeSelect({ options, activeScope, activeScopeId }: ScopeSelectProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -33,7 +35,7 @@ export function ScopeSelect({ options, activeScope, activeScopeId }: ScopeSelect
 
   return (
     <Select value={keyOf({ scope: activeScope, scopeId: activeScopeId })} onValueChange={handleChange}>
-      <SelectTrigger aria-label="Leaderboard scope" className="h-9 rounded-lg border-0 bg-muted/50 px-3 font-medium hover:bg-muted">
+      <SelectTrigger aria-label={t("Leaderboard scope")} className="h-9 rounded-lg border-0 bg-muted/50 px-3 font-medium hover:bg-muted">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

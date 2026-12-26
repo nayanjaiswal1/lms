@@ -29,7 +29,17 @@ type Service struct {
 	currency    string
 	pricing     *ppp.Service
 	billing     *billing.Service
+
+	subscriptions SubscriptionEvents
 }
+
+type SubscriptionEvents interface {
+	ApplyEvent(ctx context.Context, provider string, ev payments.SubscriptionEvent, eventRowID string) error
+
+	RecordRefund(ctx context.Context, provider string, ev payments.Event) (matched bool, err error)
+}
+
+func (s *Service) SetSubscriptions(e SubscriptionEvents) { s.subscriptions = e }
 
 func (s *Service) SetBilling(b *billing.Service) { s.billing = b }
 

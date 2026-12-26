@@ -4,6 +4,7 @@ import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
 import { useActionState, startTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { Loader2, MailCheck } from "lucide-react";
 
 import { forgotPasswordAction, type ForgotPasswordState } from "@/app/forgot-password/actions";
@@ -14,14 +15,16 @@ import { Button } from "@nayanjaiswal1/kit/ui/button";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import { forgotPasswordSchema, type ForgotPasswordInput, AUTH_COPY } from "@/lib/validation/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 const INITIAL_STATE: ForgotPasswordState = {};
 
 export function ForgotPasswordForm({ captchaSiteKey }: { captchaSiteKey: string }) {
+  const { t, text } = useI18n();
   const [state, formAction, isPending] = useActionState(forgotPasswordAction, INITIAL_STATE);
 
   const form = useForm<ForgotPasswordInput>({
-    resolver: zodResolver(forgotPasswordSchema),
+    resolver: withLocalizedErrors(zodResolver(forgotPasswordSchema), text),
     defaultValues: { email: "" },
     mode: "onTouched",
   });
@@ -39,7 +42,7 @@ export function ForgotPasswordForm({ captchaSiteKey }: { captchaSiteKey: string 
         className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4"
       >
         <MailCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-        <p className="text-sm text-muted-foreground">{AUTH_COPY.resetLinkSent}</p>
+        <p className="text-sm text-muted-foreground">{t(AUTH_COPY.resetLinkSent)}</p>
       </output>
     );
   }
@@ -54,10 +57,10 @@ export function ForgotPasswordForm({ captchaSiteKey }: { captchaSiteKey: string 
           control={form.control}
           disabled={isPending}
           inputMode="email"
-          label="Email"
+          label={t("Email")}
           name="email"
           placeholder={`you@${PLACEHOLDER_DOMAIN}`}
-          serverError={state.fieldErrors?.email}
+          serverError={state.fieldErrors?.email && text(state.fieldErrors?.email)}
           type="email"
         />
 
@@ -67,10 +70,10 @@ export function ForgotPasswordForm({ captchaSiteKey }: { captchaSiteKey: string 
           {isPending ? (
             <>
               <Loader2 aria-hidden className="animate-spin" />
-              Sending…
+              {t("Sending…")}
             </>
           ) : (
-            "Send reset link"
+            t("Send reset link")
           )}
         </Button>
       </form>

@@ -20,6 +20,7 @@ import { getWikiSpaces } from "@/lib/server/wiki";
 import { getCourseFAQs } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
 import { PublicOverview } from "./public-overview";
+import { getI18n } from "@/lib/server/i18n";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const signedIn = Boolean((await cookies()).get("access_token")?.value);
   const course = signedIn ? await getCourseDetailBySlug(slug).catch(() => null) : await getPublicCourseTree(slug).catch(() => null);
-  if (!course) return { title: "Page not found" };
+  if (!course) return { title: (await getI18n()).t("Page not found") };
   const seo = await getPublicCourseSEO(slug);
   const title = seo?.meta_title || course.title;
   const description = seo?.meta_description || plainSummary(course.description) || undefined;
@@ -44,6 +45,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {
+  const { t } = await getI18n();
   const { slug } = await params;
   const { groupId } = await searchParams;
 
@@ -55,7 +57,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     return (
       <div className="page-container">
         <JsonLd data={courseJsonLd(tree, currency)} />
-        <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: tree.title }]} />
+        <Breadcrumb items={[{ label: t("Courses"), href: ROUTES.COURSES }, { label: tree.title }]} />
         <PublicOverview guest course={guestCourse} currency={currency} faqs={[]} />
       </div>
     );
@@ -77,7 +79,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     isEnrolled ? Promise.resolve([]) : getWishlistIds(),
   ]);
 
-  const breadcrumb = <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title }]} />;
+  const breadcrumb = <Breadcrumb items={[{ label: t("Courses"), href: ROUTES.COURSES }, { label: course.title }]} />;
 
   if (!isEnrolled) {
     return (

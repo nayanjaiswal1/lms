@@ -28,7 +28,7 @@ export function SectionSidebar({ sections, currentType, onJump }: SectionSidebar
 
   if (collapsed) {
     return (
-      <aside className="hidden lg:flex w-10 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-card/50 py-3">
+      <aside className="hidden lg:flex w-10 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-card/50 py-3">
         <Button
           aria-label="Show section navigator"
           className="touch-target h-8 w-8"
@@ -63,7 +63,7 @@ export function SectionSidebar({ sections, currentType, onJump }: SectionSidebar
   }
 
   return (
-    <aside className="hidden lg:flex w-44 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-card/50 p-3">
+    <aside className="hidden lg:flex w-44 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border bg-card/50 p-3">
       <div className="mb-1 flex-between px-1">
         <span className="text-xs font-medium text-muted-foreground">Sections</span>
         <Button

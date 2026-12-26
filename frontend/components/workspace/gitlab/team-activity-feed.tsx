@@ -40,7 +40,7 @@ export function TeamActivityFeed({ teamId, teamName, activity }: TeamActivityFee
     <Sheet open={isOpen} onOpenChange={(next) => void setOpenTeamId(next ? teamId : null)}>
       <SheetTrigger asChild>
         <Button size="sm" variant="outline">
-          <GitCommitHorizontal aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+          <GitCommitHorizontal aria-hidden className="me-1.5 h-3.5 w-3.5" />
           Activity
         </Button>
       </SheetTrigger>

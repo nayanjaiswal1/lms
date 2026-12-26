@@ -4,6 +4,7 @@ import { Clock, User, Video } from "lucide-react";
 
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { SessionFollowUp } from "@/components/cohort/session-follow-up";
+import { MeetingLinkStatus } from "@/components/sessions/meeting-link-status";
 import { SessionStatusBadge } from "@/components/sessions/session-status-badge";
 import { CancelSessionDialog } from "@/components/sessions/cancel-session-dialog";
 import { RescheduleSessionDialog } from "@/components/sessions/reschedule-session-dialog";
@@ -42,7 +43,8 @@ export default async function SessionDetailPage({ params }: Props) {
     ? (session.student_name ?? session.group_name ?? terms.student)
     : (session.mentor_name ?? terms.teacher);
 
-  const tile = formatSessionDateTile(session.starts_at);
+  const timeZone = currentUser?.timezone || undefined;
+  const tile = formatSessionDateTile(session.starts_at, timeZone);
   const canJoin = session.status === "scheduled" && session.meeting_url;
 
   return (
@@ -60,7 +62,7 @@ export default async function SessionDetailPage({ params }: Props) {
             <h1 className="page-title min-w-0 break-words">{session.title}</h1>
             <SessionStatusBadge status={session.status} />
           </div>
-          <p className="text-sm text-muted-foreground">{formatSessionRange(session.starts_at, session.ends_at, "full")}</p>
+          <p className="text-sm text-muted-foreground">{formatSessionRange(session.starts_at, session.ends_at, "full", timeZone)}</p>
         </div>
       </header>
 
@@ -110,7 +112,7 @@ export default async function SessionDetailPage({ params }: Props) {
                 <Clock aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">Time</dt>
-                  <dd className="font-medium text-foreground">{formatSessionTimeSpan(session.starts_at, session.ends_at)}</dd>
+                  <dd className="font-medium text-foreground">{formatSessionTimeSpan(session.starts_at, session.ends_at, timeZone)}</dd>
                 </div>
               </div>
             </dl>
@@ -126,6 +128,7 @@ export default async function SessionDetailPage({ params }: Props) {
                 Join meeting
               </a>
             )}
+            <MeetingLinkStatus canRetry={viewerIsMentor} session={session} />
 
             {(session.status === "scheduled" || viewerIsMentor) && (
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
@@ -137,6 +140,7 @@ export default async function SessionDetailPage({ params }: Props) {
                       sessionId={session.id}
                     />
                     <CancelSessionDialog
+                      alwaysRefunds={viewerIsMentor}
                       cancelCutoffHours={config.cancel_cutoff_hours}
                       sessionId={session.id}
                       startsAt={session.starts_at}

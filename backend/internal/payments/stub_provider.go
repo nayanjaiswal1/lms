@@ -29,6 +29,8 @@ type stubWebhookBody struct {
 	AmountCents int    `json:"amount_cents"`
 	Currency    string `json:"currency"`
 	Country     string `json:"payer_country"`
+
+	Subscription *SubscriptionEvent `json:"subscription"`
 }
 
 func (p *StubProvider) Refund(ctx context.Context, paymentRef string, amountCents int) error {
@@ -43,6 +45,9 @@ func (p *StubProvider) ParseStored(rawBody []byte, _ string) (Event, error) {
 	var body stubWebhookBody
 	if err := json.Unmarshal(rawBody, &body); err != nil {
 		return Event{}, fmt.Errorf("payments: stub decode webhook body: %w", err)
+	}
+	if body.EventID != "" && body.Subscription != nil {
+		return subscriptionEvent(body.EventID, "stub.subscription", rawBody, *body.Subscription), nil
 	}
 	if body.EventID == "" || body.ProviderRef == "" {
 		return Event{}, ErrInvalidSignature

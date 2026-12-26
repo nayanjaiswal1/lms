@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Coins } from "lucide-react";
 import { requireAccess } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
-import { getBookingConfig, getCredits, listPacks, type LedgerReason } from "@/lib/server/sessions";
+import { redirect } from "next/navigation";
+import ROUTES from "@/lib/routes";
+import { LEDGER_REASON_LABEL } from "@/lib/sessions/ledger";
+import { isTutorOrg } from "@/lib/tutor/server";
+import { getBookingConfig, getCredits, listPacks } from "@/lib/server/sessions";
 import { CreditPackCard } from "@/components/sessions/credit-pack-card";
 import { cn } from "@/lib/utils";
 import { ResponsiveTable } from "@nayanjaiswal1/kit/ui/responsive-table";
@@ -13,15 +17,8 @@ export const metadata: Metadata = {
   description: "Buy session credits and review your credit history.",
 };
 
-const REASON_LABEL: Record<LedgerReason, string> = {
-  purchase: "Purchased",
-  admin_grant: "Granted by admin",
-  admin_revoke: "Revoked",
-  booking: "Session booked",
-  cancellation_refund: "Cancellation refund",
-};
-
 export default async function SessionCreditsPage() {
+  if (await isTutorOrg()) redirect(ROUTES.MY_CLASSES);
   await requireAccess(FEATURES.SESSION_BOOKING);
 
   const [{ balance, entries }, packs, { config }] = await Promise.all([
@@ -77,25 +74,25 @@ export default async function SessionCreditsPage() {
           <ResponsiveTable>
             <table className="w-full text-sm">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Date</th>
-                  <th className="pb-2 pr-6 font-medium">Reason</th>
-                  <th className="pb-2 pr-6 font-medium">Change</th>
+                <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+                  <th className="pb-2 pe-6 font-medium">Date</th>
+                  <th className="pb-2 pe-6 font-medium">Reason</th>
+                  <th className="pb-2 pe-6 font-medium">Change</th>
                   <th className="pb-2 font-medium">Note</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map((entry) => (
                   <tr className="whitespace-nowrap border-b border-border last:border-0" key={entry.id}>
-                    <td className="py-3 pr-6 text-muted-foreground">
+                    <td className="py-3 pe-6 text-muted-foreground">
                       {new Date(entry.created_at).toLocaleDateString(undefined, {
                         year: "numeric",
                         month: "short",
                         day: "numeric",
                       })}
                     </td>
-                    <td className="py-3 pr-6">{REASON_LABEL[entry.reason]}</td>
-                    <td className={cn("py-3 pr-6 font-medium", entry.delta >= 0 ? "text-success" : "text-destructive")}>
+                    <td className="py-3 pe-6">{LEDGER_REASON_LABEL[entry.reason]}</td>
+                    <td className={cn("py-3 pe-6 font-medium", entry.delta >= 0 ? "text-success" : "text-destructive")}>
                       {entry.delta >= 0 ? `+${entry.delta}` : entry.delta}
                     </td>
                     <td className="min-w-0 max-w-64 whitespace-normal py-3 text-muted-foreground">

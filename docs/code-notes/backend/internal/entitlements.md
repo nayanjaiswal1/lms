@@ -152,11 +152,6 @@ TierAudience returns the pricing_tiers.audience for tierID, or
 pgx.ErrNoRows if tierID doesn't exist — the caller's guard before pointing
 a user or org at a tier of the wrong audience.
 
-### `var tierTables`
-
-tierTables maps an account kind to the table holding its tier_id. Values are
-constants, never user input, so interpolating them into SQL is safe.
-
 ### `func (Repo) ApplyTierChanges`
 
 ApplyTierChanges moves every account in ids (of kind) to tierID and records
@@ -402,3 +397,14 @@ Bulk with an unknown id changes nothing.
 Bulk dedupes and skips accounts already on the tier.
 
 An org tier is rejected for a user.
+
+## accounttier/accounttier.go
+
+### `var Tables`
+
+Maps an account kind to the table holding its tier_id. Values are constants,
+never user input, so interpolating them into SQL is safe.
+
+### `func ReplaceTx`
+
+Changes the plan only if the account still has the expected one, so a plan set by an admin in the meantime stays. It is its own package so that `privacy` and `subscriptions/ending` can use it without importing `entitlements`, which would be a cycle.

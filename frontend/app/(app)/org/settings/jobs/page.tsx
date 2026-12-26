@@ -68,7 +68,7 @@ export default async function JobsPage({
           <span className="text-muted-foreground">
             Dead: <span className="font-semibold text-destructive">{stats.dead}</span>
           </span>
-          <div className="ml-auto w-full sm:w-48">
+          <div className="ms-auto w-full sm:w-48">
             <div className="progress-track">
               <div
                 className="progress-fill"

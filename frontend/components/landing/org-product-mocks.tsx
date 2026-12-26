@@ -11,7 +11,7 @@ const CHAT = [
 
 export function BatchChatMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-start shadow-lg">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Batch · Backend 7 · 24 students</p>
       <Stagger className="mt-5 flex flex-col gap-3">
         {CHAT.map(({ who, text, mine }) => (
@@ -36,7 +36,7 @@ const ATTEMPTS = [
 
 export function PublicTestMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-start shadow-lg">
       <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
         <Link2 className="h-4 w-4 shrink-0" />
         <span className="font-medium">Public link on · no account needed</span>

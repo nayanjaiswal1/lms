@@ -39,6 +39,7 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Get("/api/mentor-sessions/{sessionID}", rt.handler.GetSession)
 	r.Post("/api/mentor-sessions/{sessionID}/cancel", rt.handler.Cancel)
 	r.Post("/api/mentor-sessions/{sessionID}/reschedule", rt.handler.Reschedule)
+	r.Post("/api/mentor-sessions/{sessionID}/meeting-link/retry", rt.handler.RetryLink)
 	r.Post("/api/mentor-sessions/{sessionID}/outcome", rt.handler.SetOutcome)
 	r.Post("/api/mentor-sessions/{sessionID}/feedback", rt.handler.SubmitFeedback)
 	r.Put("/api/mentor-sessions/{sessionID}/notes", rt.handler.SaveNotes)
@@ -58,6 +59,7 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/session-booking/packs", rt.handler.SavePack)
 		r.Patch("/api/session-booking/packs/{packID}", rt.handler.SavePack)
 		r.Post("/api/session-booking/credits/grant", rt.handler.GrantCredits)
+		r.Post("/api/session-booking/credits/payment", rt.handler.RecordPayment)
 		r.With(rt.groups.RequireAccess(groups.LevelMentor)).Post("/api/groups/{groupID}/sessions", rt.handler.BookForGroup)
 	})
 }

@@ -253,3 +253,7 @@ blank payload means "clear the nominee".
 ### retained tables
 
 earnings and payouts are financial records and stay after account erasure. session_attendance, homework_submissions and peer_reviews belong to the group's record; the author is anonymised with the user row.
+
+### lab recordings and attachments
+
+`lab_recordings` and `lab_attachments` cascade from `users`, so the export lists their rows and erasure removes them without a list here. The export holds the recording's details (when, length, size), not the terminal output: the learner replays that in the app. The stored object goes through `lab_recording_tombstones`, filled by the delete trigger, so erasure does not depend on object storage being up.

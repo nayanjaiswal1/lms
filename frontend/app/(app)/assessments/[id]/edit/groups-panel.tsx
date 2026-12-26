@@ -46,10 +46,10 @@ export function GroupsPanel({ assessment, groups }: GroupsPanelProps) {
               >
                 <Checkbox
                   checked={isSelected}
-                  className="absolute right-4 top-4"
+                  className="absolute end-4 top-4"
                   onCheckedChange={(c) => toggleGroup(b.id, Boolean(c))}
                 />
-                <span className="pr-8 text-base font-semibold leading-tight text-foreground">{b.name}</span>
+                <span className="pe-8 text-base font-semibold leading-tight text-foreground">{b.name}</span>
                 <p className="line-clamp-2 text-sm text-muted-foreground">
                   {b.description || "No description."}
                 </p>
@@ -88,7 +88,7 @@ function PublicLinkCard({ shortCode, published }: { shortCode: string; published
 
   return (
     <section className="flex flex-col gap-3">
-      <Button className="flex items-center gap-2 text-left"
+      <Button className="flex items-center gap-2 text-start"
         type="button"
         variant="unstyled"
         onClick={() => setOpen(false)}

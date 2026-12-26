@@ -67,7 +67,7 @@ export function DismissibleNotice({ notice, account, guestStorageKey: guestKey, 
       {children}
       <Button
         aria-label="Dismiss"
-        className="absolute -right-2 -top-2 h-6 w-6 rounded-full border border-border bg-background shadow-sm"
+        className="absolute -end-2 -top-2 h-6 w-6 rounded-full border border-border bg-background shadow-sm"
         size="icon"
         variant="ghost"
         onClick={dismiss}

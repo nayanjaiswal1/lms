@@ -87,14 +87,14 @@ export function WarmPoolTable({ images }: { images: WarmPoolRowData[] }) {
       <ResponsiveTable className="mt-8 card-base">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
+            <tr className="border-b border-border text-start text-muted-foreground whitespace-nowrap">
               <th className="p-4 font-medium">Image</th>
               <th className="p-4 font-medium">Mode</th>
-              <th className="p-4 font-medium text-right">Ready</th>
-              <th className="p-4 font-medium text-right">Warming</th>
-              <th className="p-4 font-medium text-right">Claimed</th>
-              <th className="p-4 font-medium text-right">Target</th>
-              <th className="p-4 font-medium text-right">Start time</th>
+              <th className="p-4 font-medium text-end">Ready</th>
+              <th className="p-4 font-medium text-end">Warming</th>
+              <th className="p-4 font-medium text-end">Claimed</th>
+              <th className="p-4 font-medium text-end">Target</th>
+              <th className="p-4 font-medium text-end">Start time</th>
               <th className="p-4 font-medium">Why</th>
               <th className="p-4 font-medium">Decided</th>
             </tr>
@@ -114,11 +114,11 @@ export function WarmPoolTable({ images }: { images: WarmPoolRowData[] }) {
                     </div>
                   </td>
                   <td className="p-4"><ModeBadge mode={img.mode} /></td>
-                  <td className="p-4 text-right"><PoolCell tone="success" value={img.ready} /></td>
-                  <td className="p-4 text-right"><PoolCell tone="warning" value={img.warming} /></td>
-                  <td className="p-4 text-right text-muted-foreground tabular-nums">{img.claimed}</td>
-                  <td className="p-4 text-right font-semibold text-primary tabular-nums">{img.target}</td>
-                  <td className="p-4 text-right">
+                  <td className="p-4 text-end"><PoolCell tone="success" value={img.ready} /></td>
+                  <td className="p-4 text-end"><PoolCell tone="warning" value={img.warming} /></td>
+                  <td className="p-4 text-end text-muted-foreground tabular-nums">{img.claimed}</td>
+                  <td className="p-4 text-end font-semibold text-primary tabular-nums">{img.target}</td>
+                  <td className="p-4 text-end">
                     <WarmupCell img={img} />
                   </td>
                   <td className="p-4 text-xs text-muted-foreground whitespace-normal min-w-64">

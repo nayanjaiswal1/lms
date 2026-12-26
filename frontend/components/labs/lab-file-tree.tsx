@@ -251,7 +251,7 @@ export function LabFileTree({
 
   function renderGuides(depth: number) {
     return Array.from({ length: depth }, (_, i) => (
-      <span aria-hidden className="w-2.5 shrink-0 self-stretch border-l border-border/60" key={i} />
+      <span aria-hidden className="w-2.5 shrink-0 self-stretch border-s border-border/60" key={i} />
     ));
   }
 
@@ -260,7 +260,7 @@ export function LabFileTree({
     const isFolder = draft.mode === "new-folder";
     const Icon = getFileIcon(draft.value || "file", isFolder ? "dir" : "file");
     return (
-      <div className="flex items-center gap-1 py-0.5 pl-2 pr-2">
+      <div className="flex items-center gap-1 py-0.5 ps-2 pe-2">
         {renderGuides(depth)}
         <span aria-hidden className="w-4 shrink-0" />
         <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -309,7 +309,7 @@ export function LabFileTree({
         aria-expanded={isDir ? isOpenDir : undefined}
         aria-selected={isFocused || isSelected}
         className={cn(
-          "group flex items-center gap-1 py-0.5 pl-2 pr-2 text-sm cursor-pointer select-none",
+          "group flex items-center gap-1 py-0.5 ps-2 pe-2 text-sm cursor-pointer select-none",
           isSelected ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted/70",
           isFocused && !isSelected && "bg-muted",
           isDropTarget && "bg-primary/10 ring-1 ring-inset ring-primary/50",
@@ -375,12 +375,12 @@ export function LabFileTree({
             <ContextMenuItem onSelect={() => startRename(node)}>
               <Pencil aria-hidden className="h-3.5 w-3.5" />
               Rename
-              <span className="ml-auto text-xs text-muted-foreground">F2</span>
+              <span className="ms-auto text-xs text-muted-foreground">F2</span>
             </ContextMenuItem>
             <ContextMenuItem variant="destructive" onSelect={() => requestDelete(node)}>
               <Trash2 aria-hidden className="h-3.5 w-3.5" />
               Delete
-              <span className="ml-auto text-xs text-muted-foreground">Del</span>
+              <span className="ms-auto text-xs text-muted-foreground">Del</span>
             </ContextMenuItem>
           </ContextMenuContent>
         </ContextMenu>

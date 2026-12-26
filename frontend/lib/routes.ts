@@ -74,6 +74,9 @@ const ROUTES = {
 
   MENTORS:             "/mentors",
 
+  STUDENTS:                 "/students",
+  HOMEWORK:                 "/homework",
+  MY_CLASSES:               "/my-classes",
   SESSION_CREDITS:          "/sessions/credits",
   SESSION_AVAILABILITY:     "/mentoring/availability",
   SESSION_BOOKING_SETTINGS: "/settings/session-booking",
@@ -175,6 +178,7 @@ const ROUTES = {
   PLATFORM_PAYMENTS_WEBHOOKS: "/platform/payments/webhooks",
   PLATFORM_PAYMENTS_TAXES: "/platform/payments/taxes",
   PLATFORM_PAYMENTS_REVENUE: "/platform/payments/revenue",
+  PLATFORM_PAYMENTS_SUBSCRIPTIONS: "/platform/payments/subscriptions",
   PLATFORM_AI_USAGE: "/platform/ai-usage",
   PLATFORM_AI_USAGE_ORGS: "/platform/ai-usage/orgs",
   PLATFORM_EMAIL: "/platform/email",
@@ -252,6 +256,8 @@ const ROUTES = {
   mentoringTicketChat:      (id: string)                        => `/mentoring/tickets/${id}/chat`,
   mentor:                   (id: string)                        => `/mentors/${id}`,
   session:                  (id: string)                        => `/sessions/${id}`,
+  student:                  (id: string)                        => `/students/${id}`,
+  homework:                 (id: string)                        => `/homework/${id}`,
   menteeProgress:           (studentId: string)                 => `/mentoring/mentees/${studentId}`,
   mentorConversation:       (id: string)                        => `/mentoring/conversations/${id}/chat`,
   platformFeatureGroup:     (slug: string)                      => `/platform/feature-groups/${slug}`,
@@ -293,6 +299,11 @@ const ROUTES = {
   labSessionResult:         (sessionId: string)                 => `/labs/sessions/${sessionId}/result`,
 
   AI_DRAFTS:                "/teach/ai-drafts",
+  LAB_RECORDINGS:           "/labs/recordings",
+  labRecording:             (id: string)                        => `/labs/recordings/${id}`,
+  MENTOR_LABS:              "/mentoring/labs",
+  MENTOR_LAB_RECORDINGS:    "/mentoring/labs/recordings",
+  mentorLabWatch:           (attachmentId: string)              => `/mentoring/labs/watch/${attachmentId}`,
   LAB_BUILDER:              "/teach/labs",
   LAB_BUILDER_BLOCKS:       "/teach/labs/blocks",
   labBuilderNew:            (courseId?: string, sectionId?: string) =>

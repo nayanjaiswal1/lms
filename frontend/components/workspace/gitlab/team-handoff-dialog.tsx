@@ -72,7 +72,7 @@ export function TeamHandoffDialog({ workspaceId, title, memberCount }: TeamHando
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <ArrowRightLeft aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+          <ArrowRightLeft aria-hidden className="me-1.5 h-3.5 w-3.5" />
           Hand off
         </Button>
       </DialogTrigger>

@@ -49,7 +49,7 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 ps-6">
         {item.difficulty && <DifficultyBadge difficulty={item.difficulty} />}
         {item.category && (
           <span className={CHIP}>

@@ -26,7 +26,7 @@ export function LessonFloatingPanel({
     /* eslint-disable jsx-a11y/prefer-tag-over-role -- inline floating panel positioned over the lesson; <dialog> would add UA chrome/margins and change dismissal semantics */
     <div
       aria-label={ariaLabel}
-      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:left-auto sm:w-full sm:max-w-sm z-modal animate-in slide-in-from-bottom-4 fade-in duration-normal ease-smooth"
+      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:end-4 sm:start-auto sm:w-full sm:max-w-sm z-modal animate-in slide-in-from-bottom-4 fade-in duration-normal ease-smooth"
       role="dialog"
     >
       <div className="bg-background border border-ai/20 rounded-xl shadow-raised overflow-hidden flex flex-col max-h-[calc(100dvh-2rem)]">

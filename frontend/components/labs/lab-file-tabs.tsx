@@ -40,7 +40,7 @@ export function LabFileTabs({ openFiles, activePath, onSelect, onClose }: LabFil
           <div
             aria-selected={isActive}
             className={cn(
-              "group flex max-w-48 shrink-0 items-center gap-1.5 border-r border-border px-3 py-1.5 text-xs cursor-pointer",
+              "group flex max-w-48 shrink-0 items-center gap-1.5 border-e border-border px-3 py-1.5 text-xs cursor-pointer",
               isActive
                 ? "bg-background text-foreground border-t-2 border-t-primary -mt-px"
                 : "text-muted-foreground hover:bg-muted/60",

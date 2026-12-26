@@ -2,12 +2,15 @@ package sessions
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/billing"
+	"github.com/mindforge/backend/internal/payments"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -25,6 +28,9 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrFreePackClaimed:       {Status: http.StatusConflict, Message: "You have already claimed this free pack."},
 	billing.ErrAddressNeeded: {Status: http.StatusUnprocessableEntity, Message: "Add your billing address on the Invoices page in settings first."},
 	ErrInvalid:               {Status: http.StatusUnprocessableEntity},
+
+	payments.ErrUnknownProvider:  {Status: http.StatusUnprocessableEntity, Message: "Unknown payment provider."},
+	payments.ErrUnsupportedRoute: {Status: http.StatusUnprocessableEntity, Message: "We can't take payments in your country and currency yet."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
@@ -298,6 +304,18 @@ func (h *Handler) Reschedule(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, session)
 }
 
+func (h *Handler) RetryLink(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	if err := h.service.RetryLink(r.Context(), claims.OrgID, chi.URLParam(r, "sessionID"), claims.UserID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
+}
+
 func (h *Handler) SetOutcome(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -449,6 +467,32 @@ func (h *Handler) GrantCredits(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	balance, err := h.service.GrantCredits(r.Context(), claims.OrgID, req.UserID, req.Delta, req.Note, claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"balance": balance})
+}
+
+func (h *Handler) RecordPayment(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		UserID      string `json:"user_id"`
+		Credits     int    `json:"credits"`
+		AmountCents int    `json:"amount_cents"`
+		Note        string `json:"note"`
+	}
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if uuid.Validate(req.UserID) != nil {
+		writeDomainError(w, ErrNotFound)
+		return
+	}
+	balance, err := h.service.RecordPayment(r.Context(), claims.OrgID, req.UserID, req.Credits, req.AmountCents, strings.TrimSpace(req.Note), claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return

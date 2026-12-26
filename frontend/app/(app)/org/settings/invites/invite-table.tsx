@@ -157,19 +157,19 @@ export function InviteTable({
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 pr-3 w-8">
+              <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
+                <th className="pb-2 pe-3 w-8">
                   <Checkbox
                     aria-label="Select all pending invites"
                     checked={allSelected ? true : someSelected ? "indeterminate" : false}
                     onCheckedChange={toggleSelectAll}
                   />
                 </th>
-                <th className="pb-2 pr-4 font-medium">Email</th>
-                <th className="pb-2 pr-4 font-medium hidden sm:table-cell">Role</th>
-                <th className="pb-2 pr-4 font-medium">Status</th>
-                <th className="pb-2 pr-4 font-medium hidden md:table-cell">Sent</th>
-                <th className="pb-2 pr-4 font-medium hidden md:table-cell">Expires</th>
+                <th className="pb-2 pe-4 font-medium">Email</th>
+                <th className="pb-2 pe-4 font-medium hidden sm:table-cell">Role</th>
+                <th className="pb-2 pe-4 font-medium">Status</th>
+                <th className="pb-2 pe-4 font-medium hidden md:table-cell">Sent</th>
+                <th className="pb-2 pe-4 font-medium hidden md:table-cell">Expires</th>
                 <th className="pb-2 font-medium sr-only">Actions</th>
               </tr>
             </thead>
@@ -182,7 +182,7 @@ export function InviteTable({
                     className="whitespace-nowrap hover:bg-muted/30 transition-colors duration-fast"
                     key={invite.id}
                   >
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pe-3">
                       <Checkbox
                         aria-label={`Select ${invite.email}`}
                         checked={selected.has(invite.id)}
@@ -190,19 +190,19 @@ export function InviteTable({
                         onCheckedChange={() => toggleOne(invite.id)}
                       />
                     </td>
-                    <td className="py-3 pr-4 font-medium">{invite.email}</td>
-                    <td className="py-3 pr-4 hidden sm:table-cell">
+                    <td className="py-3 pe-4 font-medium">{invite.email}</td>
+                    <td className="py-3 pe-4 hidden sm:table-cell">
                       <Badge className="capitalize" variant="outline">
                         {invite.role}
                       </Badge>
                     </td>
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pe-4">
                       <Badge className="capitalize" variant={resolveStatusVariant(status)}>
                         {status}
                       </Badge>
                       {isPending && invite.email_status === "failed" && (
                         <Badge
-                          className="ml-2"
+                          className="ms-2"
                           title={invite.email_error ?? undefined}
                           variant="destructive"
                         >
@@ -210,13 +210,13 @@ export function InviteTable({
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3 pr-4 text-muted-foreground hidden md:table-cell">
+                    <td className="py-3 pe-4 text-muted-foreground hidden md:table-cell">
                       {formatRelative(invite.created_at)}
                     </td>
-                    <td className="py-3 pr-4 text-muted-foreground hidden md:table-cell">
+                    <td className="py-3 pe-4 text-muted-foreground hidden md:table-cell">
                       {formatExpiry(invite.expires_at, status)}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="py-3 text-end">
                       {isPending && invite.email_status === "failed" && (
                         <Button
                           className="h-7 px-2"

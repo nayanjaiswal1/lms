@@ -161,9 +161,9 @@ func (r *Repo) GetLivePendingPurchase(ctx context.Context, userID, courseID, pro
 	return p, nil
 }
 
-func (r *Repo) SetProviderRef(ctx context.Context, id, providerRef string) error {
+func (r *Repo) SetProviderRef(ctx context.Context, id, provider, providerRef string) error {
 	_, err := r.pool.Exec(ctx,
-		`UPDATE purchases SET provider_ref = $2, updated_at = now() WHERE id = $1`, id, providerRef)
+		`UPDATE purchases SET provider = $2, provider_ref = $3, updated_at = now() WHERE id = $1`, id, provider, providerRef)
 	if err != nil {
 		return fmt.Errorf("mentoring: set provider ref: %w", err)
 	}

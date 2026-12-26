@@ -6,6 +6,9 @@ export const APP_TOP_SEGMENTS: ReadonlySet<string> = new Set([
   "learn", "learning", "legal", "library", "llms.txt", "login", "mentoring", "mentors", "now", "onboarding", "org",
   "org-select", "orgs", "paths", "plan", "platform", "practice", "question-bank", "r", "redeem", "register", "reset-password",
   "sessions", "settings", "showcase", "support", "teach", "tickets", "u", "unavailable", "users", "verify-email", "wiki",
+  "homework",
+  "my-classes",
+  "students",
   "workspaces",
 ]);
 

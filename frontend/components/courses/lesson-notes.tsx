@@ -104,7 +104,7 @@ export function LessonNotes({ moduleId, initialContent, className }: LessonNotes
             <div className="flex items-center justify-end gap-2">
             {(saved || content.trim() !== "") && (
               <Button disabled={isPending} size="sm" variant="ghost" onClick={remove}>
-                <Trash2 aria-hidden className="mr-1 h-3.5 w-3.5" />
+                <Trash2 aria-hidden className="me-1 h-3.5 w-3.5" />
                 Delete note
               </Button>
             )}
@@ -113,7 +113,7 @@ export function LessonNotes({ moduleId, initialContent, className }: LessonNotes
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               ) : saved ? (
                 <>
-                  <CheckCircle2 aria-hidden className="mr-1 h-3.5 w-3.5" />
+                  <CheckCircle2 aria-hidden className="me-1 h-3.5 w-3.5" />
                   Saved — edit anytime
                 </>
               ) : (

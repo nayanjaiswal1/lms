@@ -10,6 +10,7 @@ import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card"
 import { computeCompletion } from "@/lib/courses/progress";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getOutputQuestions } from "@/lib/server/output-questions";
+import { getI18n } from "@/lib/server/i18n";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getRevisionContent } from "@/lib/server/revision-content";
 import { getRevisionPlan } from "@/lib/server/revision-plan";
@@ -22,10 +23,12 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return { title: `Revision · ${slug}` };
+  const { t } = await getI18n();
+  return { title: `${t("Revision")} · ${slug}` };
 }
 
 export default async function CourseRevisionPage({ params }: Props) {
+  const { t } = await getI18n();
   const { slug } = await params;
   const course = await getCourseDetailBySlug(slug).catch(nullIfMissing);
   if (!course) notFound();
@@ -56,15 +59,15 @@ export default async function CourseRevisionPage({ params }: Props) {
       )}
       <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
         <div className="space-y-1">
-          <h2 className="section-title">Study with your AI</h2>
+          <h2 className="section-title">{t("Study with your AI")}</h2>
           <p className="text-sm text-muted-foreground">
-            Download a tutor skill (.zip) with this course, your completion dates, quiz results, notes, mistakes and weak topics. Upload it in Claude under Settings, Capabilities, Skills, then ask it to teach, revise or test you.
+            {t("Download a tutor skill (.zip) with this course, your completion dates, quiz results, notes, mistakes and weak topics. Upload it in Claude under Settings, Capabilities, Skills, then ask it to teach, revise or test you.")}
           </p>
         </div>
         <Button asChild size="sm" variant="outline">
           <a download href={`/api/courses/${course.id}/revision-skill`}>
             <Download aria-hidden className="h-4 w-4" />
-            Download skill
+            {t("Download skill")}
           </a>
         </Button>
       </div>
@@ -74,13 +77,12 @@ export default async function CourseRevisionPage({ params }: Props) {
       ) : (
         <div className="card-base flex flex-col items-start gap-3 p-6">
           <ListChecks aria-hidden className="h-5 w-5 text-muted-foreground" />
-          <h2 className="section-title">Your revision plan unlocks at the end</h2>
+          <h2 className="section-title">{t("Your revision plan unlocks at the end")}</h2>
           <p className="text-sm text-muted-foreground">
-            Finish every lesson and we build a plan from your knowledge checks and notes: the topics to revisit first.
-            You have done {completed} of {total} so far.
+            {t("Finish every lesson and we build a plan from your knowledge checks and notes: the topics to revisit first. You have done {done} of {total} so far.", { done: completed, total })}
           </p>
           <Button asChild size="sm">
-            <Link href={ROUTES.course(slug)}>Back to the lessons</Link>
+            <Link href={ROUTES.course(slug)}>{t("Back to the lessons")}</Link>
           </Button>
         </div>
       )}

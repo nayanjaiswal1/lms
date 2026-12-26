@@ -74,7 +74,7 @@ export function PeopleList({ groupId, people, canManage, actions }: Props) {
         <ResponsiveTable>
           <table className="w-full text-sm">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+              <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
                 <th className="pb-2 font-medium">Name</th>
                 <th className="pb-2 font-medium">Email</th>
                 <th className="pb-2 font-medium">Role</th>
@@ -84,18 +84,18 @@ export function PeopleList({ groupId, people, canManage, actions }: Props) {
             <tbody className="divide-y divide-border">
               {filtered.map((p) => (
                 <tr className="whitespace-nowrap" key={`${p.role}-${p.user_id}`}>
-                  <td className="py-2.5 pr-4 font-medium">
+                  <td className="py-2.5 pe-4 font-medium">
                     <UserLink className="hover:underline" userId={p.user_id}>
                       {p.name}
                     </UserLink>
                   </td>
-                  <td className="py-2.5 pr-4 text-muted-foreground">{p.email}</td>
-                  <td className="py-2.5 pr-4">
+                  <td className="py-2.5 pe-4 text-muted-foreground">{p.email}</td>
+                  <td className="py-2.5 pe-4">
                     <Badge variant={p.role === "mentor" ? "default" : "secondary"}>
                       {p.role === "mentor" ? "Mentor" : "Member"}
                     </Badge>
                   </td>
-                  <td className="py-2.5 pr-4 text-muted-foreground">
+                  <td className="py-2.5 pe-4 text-muted-foreground">
                     {formatDate(p.added_at)}
                   </td>
                 </tr>

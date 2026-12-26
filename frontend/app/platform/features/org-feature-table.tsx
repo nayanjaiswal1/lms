@@ -33,21 +33,21 @@ export function OrgFeatureTable({ page, search }: OrgFeatureTableProps) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-              <th className="pb-2 pr-6 font-medium">Organization</th>
-              <th className="pb-2 pr-4 font-medium">Slug</th>
+            <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+              <th className="pb-2 pe-6 font-medium">Organization</th>
+              <th className="pb-2 pe-4 font-medium">Slug</th>
               <th className="pb-2 font-medium">Status</th>
             </tr>
           </thead>
           <tbody>
             {orgs.map((org) => (
               <tr className="border-b border-border last:border-0 hover:bg-muted/50 whitespace-nowrap" key={org.id}>
-                <td className="py-3 pr-6">
+                <td className="py-3 pe-6">
                   <Link className="font-medium hover:underline" href={ROUTES.platformOrgFeatures(org.id)}>
                     {org.name}
                   </Link>
                 </td>
-                <td className="py-3 pr-4 font-mono text-xs text-muted-foreground">{org.slug}</td>
+                <td className="py-3 pe-4 font-mono text-xs text-muted-foreground">{org.slug}</td>
                 <td className="py-3">
                   <Badge variant={statusVariant(org.status)}>{org.status}</Badge>
                 </td>

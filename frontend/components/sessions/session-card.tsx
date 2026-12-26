@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Clock, User, Video } from "lucide-react";
+import { MeetingLinkStatus } from "@/components/sessions/meeting-link-status";
 import { SessionStatusBadge } from "@/components/sessions/session-status-badge";
+import { viewerTimeZone } from "@/lib/server/auth";
 import type { MentorSession } from "@/lib/server/sessions";
 import { formatSessionDateTile, formatSessionTimeSpan } from "@/lib/sessions/format";
 import ROUTES from "@/lib/routes";
@@ -10,11 +12,12 @@ interface SessionCardProps {
   viewerIsMentor: boolean;
 }
 
-export function SessionCard({ session, viewerIsMentor }: SessionCardProps) {
+export async function SessionCard({ session, viewerIsMentor }: SessionCardProps) {
   const counterpart = viewerIsMentor
     ? (session.student_name ?? session.group_name ?? "Student")
     : (session.mentor_name ?? "Mentor");
-  const tile = formatSessionDateTile(session.starts_at);
+  const timeZone = await viewerTimeZone();
+  const tile = formatSessionDateTile(session.starts_at, timeZone);
   const canJoin = session.status === "scheduled" && session.meeting_url;
 
   return (
@@ -38,8 +41,9 @@ export function SessionCard({ session, viewerIsMentor }: SessionCardProps) {
         </p>
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Clock aria-hidden className="h-4 w-4 shrink-0" />
-          <span>{formatSessionTimeSpan(session.starts_at, session.ends_at)}</span>
+          <span>{formatSessionTimeSpan(session.starts_at, session.ends_at, timeZone)}</span>
         </p>
+        <MeetingLinkStatus session={session} />
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-2">

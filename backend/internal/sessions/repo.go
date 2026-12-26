@@ -84,13 +84,15 @@ func (r *Repo) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	}
 
 	type sessionBookingJSON struct {
-		Enabled               *bool `json:"enabled"`
-		RequireCredits        *bool `json:"require_credits"`
-		CancelCutoffHours     *int  `json:"cancel_cutoff_hours"`
-		MinNoticeHours        *int  `json:"min_notice_hours"`
-		BookingHorizonDays    *int  `json:"booking_horizon_days"`
-		MaxUpcomingPerStudent *int  `json:"max_upcoming_per_student"`
-		DefaultDuration       *int  `json:"default_duration_minutes"`
+		Enabled               *bool  `json:"enabled"`
+		RequireCredits        *bool  `json:"require_credits"`
+		CancelCutoffHours     *int   `json:"cancel_cutoff_hours"`
+		MinNoticeHours        *int   `json:"min_notice_hours"`
+		BookingHorizonDays    *int   `json:"booking_horizon_days"`
+		MaxUpcomingPerStudent *int   `json:"max_upcoming_per_student"`
+		DefaultDuration       *int   `json:"default_duration_minutes"`
+		MeetingURL            string `json:"meeting_url"`
+		PaymentNote           string `json:"payment_note"`
 	}
 
 	var parsed sessionBookingJSON
@@ -121,6 +123,7 @@ func (r *Repo) GetConfig(ctx context.Context, orgID string) (Config, error) {
 	if parsed.DefaultDuration != nil {
 		cfg.DefaultDuration = *parsed.DefaultDuration
 	}
+	cfg.MeetingURL, cfg.PaymentNote = parsed.MeetingURL, parsed.PaymentNote
 
 	return cfg, nil
 }
@@ -134,6 +137,8 @@ func (r *Repo) UpsertConfig(ctx context.Context, c Config) (Config, error) {
 		"booking_horizon_days":     c.BookingHorizonDays,
 		"max_upcoming_per_student": c.MaxUpcomingPerStudent,
 		"default_duration_minutes": c.DefaultDuration,
+		"meeting_url":              c.MeetingURL,
+		"payment_note":             c.PaymentNote,
 	})
 	if err != nil {
 		return Config{}, fmt.Errorf("sessions: marshal config: %w", err)
@@ -366,9 +371,43 @@ func (r *Repo) GrantCredits(ctx context.Context, orgID, userID string, delta int
 	return balance, err
 }
 
+func (r *Repo) RecordPayment(ctx context.Context, orgID, userID string, credits, amountCents int, currency string, note *string, actorID string) (int, error) {
+	var balance int
+	err := r.tx(ctx, func(tx pgx.Tx) error {
+		if err := r.lockUserCredits(ctx, tx, orgID, userID); err != nil {
+			return err
+		}
+		current, err := r.creditBalanceTx(ctx, tx, orgID, userID)
+		if err != nil {
+			return err
+		}
+		var paid int
+		if err := tx.QueryRow(ctx,
+			`SELECT COALESCE(SUM(amount_cents), 0) FROM session_credit_ledger WHERE org_id = $1 AND user_id = $2 AND currency = $3`,
+			orgID, userID, currency).Scan(&paid); err != nil {
+			return fmt.Errorf("sessions: total paid: %w", err)
+		}
+		if current+credits < 0 {
+			return fmt.Errorf("%w: this student has only %d classes left to take back", ErrInvalid, current)
+		}
+		if paid+amountCents < 0 {
+			return fmt.Errorf("%w: that is more than this student has paid", ErrInvalid)
+		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO session_credit_ledger (org_id, user_id, delta, reason, amount_cents, currency, note, created_by)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			orgID, userID, credits, ReasonOfflinePayment, amountCents, currency, note, actorID); err != nil {
+			return fmt.Errorf("sessions: record payment: %w", err)
+		}
+		balance = current + credits
+		return nil
+	})
+	return balance, err
+}
+
 func (r *Repo) ListLedger(ctx context.Context, orgID, userID string, limit int) ([]LedgerEntry, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, delta, reason, session_id, note, created_at
+		`SELECT id, delta, reason, session_id, note, created_at, amount_cents, currency
 		   FROM session_credit_ledger
 		  WHERE org_id = $1 AND user_id = $2
 		  ORDER BY created_at DESC
@@ -383,7 +422,7 @@ func (r *Repo) ListLedger(ctx context.Context, orgID, userID string, limit int) 
 	out := []LedgerEntry{}
 	for rows.Next() {
 		var e LedgerEntry
-		if err := rows.Scan(&e.ID, &e.Delta, &e.Reason, &e.SessionID, &e.Note, &e.CreatedAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.Delta, &e.Reason, &e.SessionID, &e.Note, &e.CreatedAt, &e.AmountCents, &e.Currency); err != nil {
 			return nil, fmt.Errorf("sessions: scan ledger entry: %w", err)
 		}
 		out = append(out, e)
@@ -509,10 +548,10 @@ func (r *Repo) CreateFreePackPurchase(ctx context.Context, p PackPurchase) (Pack
 	return p, nil
 }
 
-func (r *Repo) SetPurchaseProviderRef(ctx context.Context, purchaseID, providerRef string) error {
+func (r *Repo) SetPurchaseProviderRef(ctx context.Context, purchaseID, provider, providerRef string) error {
 	if _, err := r.pool.Exec(ctx,
-		`UPDATE purchases SET provider_ref = $2 WHERE id = $1 AND product_type = 'session_pack'`,
-		purchaseID, providerRef,
+		`UPDATE purchases SET provider = $2, provider_ref = $3 WHERE id = $1 AND product_type = 'session_pack'`,
+		purchaseID, provider, providerRef,
 	); err != nil {
 		return fmt.Errorf("sessions: set provider ref: %w", err)
 	}

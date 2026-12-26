@@ -42,13 +42,13 @@ async function TicketQueueContent() {
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+          <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
             <th className="pb-2 font-medium">Student</th>
             <th className="pb-2 font-medium">Course</th>
             <th className="pb-2 font-medium">Status</th>
             <th className="pb-2 font-medium">Mentor</th>
             <th className="pb-2 font-medium">Opened</th>
-            <th className="pb-2 text-right font-medium">Actions</th>
+            <th className="pb-2 text-end font-medium">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -57,15 +57,15 @@ async function TicketQueueContent() {
 
             return (
               <tr className="whitespace-nowrap" key={ticket.id}>
-                <td className="py-2.5 pr-4 text-foreground">
+                <td className="py-2.5 pe-4 text-foreground">
                   <UserLink className="hover:underline" userId={ticket.requester_id}>
                     {ticket.requester_name ?? "Unknown student"}
                   </UserLink>
                 </td>
-                <td className="py-2.5 pr-4 text-muted-foreground">
+                <td className="py-2.5 pe-4 text-muted-foreground">
                   {ticket.course_title ?? "—"}
                 </td>
-                <td className="py-2.5 pr-4">
+                <td className="py-2.5 pe-4">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={TICKET_STATUS_VARIANT[ticket.status] ?? "outline"}>{ticket.status}</Badge>
                     {ticket.status === "open" && ticket.escalation_level > 0 && (
@@ -73,7 +73,7 @@ async function TicketQueueContent() {
                     )}
                   </div>
                 </td>
-                <td className="py-2.5 pr-4 text-muted-foreground">
+                <td className="py-2.5 pe-4 text-muted-foreground">
                   {ticket.assigned_to ? (
                     <UserLink className="hover:text-foreground hover:underline" userId={ticket.assigned_to}>
                       {ticket.assignee_name ?? "Unknown mentor"}
@@ -82,7 +82,7 @@ async function TicketQueueContent() {
                     "—"
                   )}
                 </td>
-                <td className="py-2.5 pr-4 text-muted-foreground">
+                <td className="py-2.5 pe-4 text-muted-foreground">
                   {formatDate(ticket.created_at)}
                 </td>
                 <td className="py-2.5">
@@ -136,7 +136,7 @@ async function ChangeRequestsContent() {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Student</th>
               <th className="pb-2 font-medium">Reason</th>
               <th className="pb-2 font-medium">Requested</th>
@@ -146,13 +146,13 @@ async function ChangeRequestsContent() {
           <tbody className="divide-y divide-border">
             {requests.map((req) => (
               <tr className="whitespace-nowrap" key={req.id}>
-                <td className="py-2.5 pr-4 text-foreground">
+                <td className="py-2.5 pe-4 text-foreground">
                   <UserLink className="hover:underline" userId={req.student_id}>
                     {req.student_name ?? "Unknown student"}
                   </UserLink>
                 </td>
-                <td className="max-w-xs py-2.5 pr-4 text-foreground">{req.reason}</td>
-                <td className="py-2.5 pr-4 text-muted-foreground">
+                <td className="max-w-xs py-2.5 pe-4 text-foreground">{req.reason}</td>
+                <td className="py-2.5 pe-4 text-muted-foreground">
                   {formatDate(req.created_at)}
                 </td>
                 <td className="py-2.5">

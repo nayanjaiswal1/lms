@@ -56,11 +56,26 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		t.Fatalf("seed audit: %v", err)
 	}
 
+	if _, err := pool.Exec(ctx, `
+		WITH l AS (INSERT INTO lab_definitions (org_id, title, lab_type, environment, created_by, scope)
+		           VALUES ($1, 'Lab', 'terminal', 'img:1', $2, 'standalone') RETURNING id),
+		     v AS (INSERT INTO lab_task_versions (lab_id, version, tasks, published_by) SELECT id, 1, '[]', $2 FROM l RETURNING id, lab_id),
+		     s AS (INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at) SELECT lab_id, id, $2, $1, now() FROM v RETURNING id)
+		INSERT INTO lab_recordings (org_id, session_id, user_id) SELECT $1, id, $2 FROM s`, orgID, userID); err != nil {
+		t.Fatalf("seed recording: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, `WITH p AS (INSERT INTO subscription_prices (tier_id, billing_interval, currency, amount_cents, provider, provider_price_ref)
+		VALUES ('individual_pro', 'month', 'INR', 100, 'stub', 'month_100_inr') RETURNING id)
+		INSERT INTO subscriptions (user_id, price_id, provider, provider_ref, status) SELECT $1, id, 'stub', 'sub_erase', 'active' FROM p`, userID); err != nil {
+		t.Fatalf("seed subscription: %v", err)
+	}
+
 	exported, err := repo.ExportData(ctx, userID)
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	for _, section := range []string{"entries", "captures", "user_concept_state", "concept_attempts"} {
+	for _, section := range []string{"entries", "captures", "user_concept_state", "concept_attempts", "lab_recordings"} {
 		if rows, _ := exported[section].([]map[string]any); len(rows) != 1 {
 			t.Fatalf("export is missing section %q: %v", section, exported[section])
 		}
@@ -88,11 +103,24 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 			t.Errorf("%s rows survived erasure: %d", table, n)
 		}
 	}
+	if n := count(`SELECT count(*) FROM lab_recordings WHERE user_id = $1`); n != 0 {
+		t.Errorf("lab recordings survived erasure: %d", n)
+	}
+	var queued int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM lab_recording_tombstones`).Scan(&queued); err != nil || queued != 1 {
+		t.Errorf("stored recording not queued for deletion: %d, %v", queued, err)
+	}
 	if n := count(`SELECT count(*) FROM audit_logs WHERE source = 'mcp' AND actor_user_id = $1`); n != 0 {
 		t.Errorf("mcp action log survived erasure: %d", n)
 	}
 	if n := count(`SELECT count(*) FROM legal_acceptances WHERE user_id = $1`); n != 1 {
 		t.Errorf("retained consent record was deleted: %d", n)
+	}
+	if n := count(`SELECT count(*) FROM subscriptions WHERE user_id = $1 AND status = 'canceled'`); n != 1 {
+		t.Errorf("subscription not kept and ended: %d", n)
+	}
+	if n := count(`SELECT count(*) FROM jobs WHERE handler = 'subscriptions.cancel' AND payload ->> 'ref' = 'sub_erase' AND $1::uuid IS NOT NULL`); n != 1 {
+		t.Errorf("gateway cancel not queued: %d", n)
 	}
 	if len(store.deleted) != 1 || store.deleted[0] != "captures/u/abc.png" {
 		t.Errorf("capture blob not deleted: %v", store.deleted)

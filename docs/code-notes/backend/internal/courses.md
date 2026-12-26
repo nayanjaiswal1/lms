@@ -1939,3 +1939,59 @@ changed (rule 4: cached first). Any failure logs and returns nil so the caller r
 ### `if uuid.Validate(courseID) != nil`
 
 `/api/courses/{x}` accepts a slug as well as an id: QA #816 hit it with a slug and got a 500.
+
+## video_store.go
+
+### `func NewVideoStore`
+
+Two signing clients on the same private bucket: one for the browser-facing endpoint, one for the internal endpoint so
+`Probe` does not leave the cluster. `EnsureBucket` of the kit's public client must never run on this bucket: it sets a
+public-read policy. A bucket that cannot be created is logged, not fatal: the rest of the platform must still start.
+
+### `func probeURL`
+
+A ranged GET instead of an S3 HEAD: one request gives size, type and the first bytes, and the kit has no `Stat`.
+Transport errors are replaced by a plain message because Go puts the full signed URL in them.
+`ponytail:` belongs in the kit's storage client once it grows a `Stat`.
+
+## video.go
+
+### `func isVideoKey`
+
+`orgs/<org>/videos/...` says which bucket holds the object. Clients can never set such a key (`CreateModule` and
+`UpdateModule` refuse it), and `UpdateModule` keeps the current one because the editor does not send it.
+
+### `func looksLikeVideo`
+
+The object's Content-Type is whatever the uploader claimed, so the first bytes decide. QuickTime (`qt  `) has the MP4
+layout but most browsers do not play it. `ponytail:` container check only; codecs are checked by the author's browser,
+which must read the duration before the upload starts.
+
+### `const videoFailedRetention`
+
+A failed object is deleted at once and again a day later: the presigned POST stays valid for 30 minutes, so a late or
+repeated upload could put it back.
+
+### `func (Repo) settleVideoUpload`
+
+Only the row still in `uploading` can settle, under a row lock, so the browser's call and the sweep cannot both attach.
+Starting a new upload marks older unfinished ones failed; otherwise the sweep could attach an old file over a new one.
+
+## watch.go
+
+### `const watchCompleteWatched`
+
+45%: at 2x speed a full viewing takes 50% of the length in real seconds; the rest is slack for lost heartbeats.
+Reaching 90% alone is not enough, because dragging the slider does that.
+
+### `func (Repo) recordWatch`
+
+Watched time is capped by the time since the last heartbeat (60 s for the first), so retries are harmless.
+A completed lesson keeps its status when it is watched again; only the position moves.
+Free-preview viewers who are not enrolled are not recorded.
+
+## captions.go
+
+### `func (Service) CaptionBody`
+
+Editors who are not enrolled can read captions so the preview on the edit page shows them.

@@ -58,7 +58,7 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
     >
       <header className="flex items-center gap-1">
         <h3 className="min-w-0 flex-1 text-sm font-semibold" id={`oq-${q.id}`}>
-          <span className="mr-2 font-mono text-xs text-muted-foreground">{index + 1}.</span>
+          <span className="me-2 font-mono text-xs text-muted-foreground">{index + 1}.</span>
           {q.prompt}
         </h3>
         <Button aria-label="Show options" aria-pressed={open.options} size="icon" type="button" variant="ghost" onClick={() => toggle("options")}>
@@ -77,7 +77,7 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
       <pre aria-label={`${language} code`} className="overflow-x-auto rounded-md border border-terminal-border bg-terminal px-3 py-2 font-mono text-xs leading-relaxed text-terminal-foreground">
         {q.code.replace(/\n+$/, "").split("\n").map((line, i) => (
           <span className="block" key={i}>
-            <span aria-hidden className="mr-3 inline-block w-4 select-none text-right text-terminal-muted-foreground">{i + 1}</span>
+            <span aria-hidden className="me-3 inline-block w-4 select-none text-end text-terminal-muted-foreground">{i + 1}</span>
             {line}
           </span>
         ))}
@@ -110,7 +110,7 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
               <li key={o}>
                 <Button
                   aria-pressed={chosen}
-                  className={cn("h-auto min-h-9 whitespace-pre px-2.5 py-1.5 text-left font-mono text-xs", chosen && "border-primary")}
+                  className={cn("h-auto min-h-9 whitespace-pre px-2.5 py-1.5 text-start font-mono text-xs", chosen && "border-primary")}
                   size="sm"
                   type="button"
                   variant="outline"

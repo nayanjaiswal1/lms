@@ -199,12 +199,28 @@ The LinkedIn button is hidden, not grayed out, while its flag is off. LinkedIn n
 `ANTHROPIC_API_KEY` — server-side only, used for resume parsing (never
 exposed to the browser).
 
+## Meeting links (Google Meet / Zoom)
+
+All four are optional. A provider without both values is not offered in
+Organization settings → Integrations, and mentors add links by hand.
+
+| Variable | Where it comes from |
+|---|---|
+| `GOOGLE_MEET_CLIENT_ID`, `GOOGLE_MEET_CLIENT_SECRET` | Google Cloud OAuth client (type "Web application") with the Google Calendar API enabled. Scope: `https://www.googleapis.com/auth/calendar.events` |
+| `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` | Zoom Marketplace app with user-managed OAuth. Scopes: `meeting:write:meeting`, `meeting:read:meeting`, `meeting:read:list_meetings`, `meeting:update:meeting`, `meeting:delete:meeting` |
+
+The redirect URL is the same for both: `<FRONTEND_URL>/api/meetings/callback`.
+A Google app in "Testing" mode loses its refresh token after 7 days: publish it.
+How it works: [docs/session-booking.md](docs/session-booking.md#meeting-links-google-meet-zoom).
+
 ## Payments (Stripe / Razorpay)
 
 Each gateway is independently optional — `payments.Registry.FromConfig`
 registers whichever has a secret key set. `PAYMENTS_DEFAULT_PROVIDER` picks
 which one `StartCheckout` uses when a request doesn't name one explicitly
-(empty = whichever registered first). When neither gateway is configured,
+(empty = whichever registered first). Gateway rules by country and currency, and
+the switch for selling subscriptions, are platform settings, not env vars: see
+[docs/billing.md](docs/billing.md#subscriptions). When neither gateway is configured,
 checkout falls back to a local stub provider — **never in production**. A
 gateway's webhook secret (`STRIPE_WEBHOOK_SECRET` / `RAZORPAY_WEBHOOK_SECRET`)
 is **required the moment its secret key is set** — startup fails otherwise,
@@ -234,6 +250,10 @@ presigned URL signatures (signed against `MINIO_PUBLIC_ENDPOINT`) stay valid.
 `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`. `MINIO_PUBLIC_ENDPOINT` must match
 `DOMAIN` (no scheme, no port). `MINIO_BUCKET` must match the bucket path in
 the Caddyfile.
+
+Lesson videos use a second, private bucket named `<MINIO_BUCKET>-videos`; the backend creates it at startup, so the
+access key must be allowed to. `VIDEO_MAX_UPLOAD_MB` (default 2048) is the largest video an author can upload. Set it
+below any body limit in front of the object store: Cloudflare's Free and Pro plans stop at 100 MB.
 
 Dev's `backend/.env` MinIO block: `MINIO_ENDPOINT` is the Docker-network
 hostname the backend container uses to reach MinIO; `MINIO_PUBLIC_ENDPOINT`

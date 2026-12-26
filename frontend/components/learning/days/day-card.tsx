@@ -46,7 +46,7 @@ function ItemRow({ item }: { item: DayItem }) {
           <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
           <span className="min-w-0 truncate">{item.title.replace(LEADING_DATE, "") || item.title}</span>
         </summary>
-        <div className="flex flex-col gap-2 px-3 pb-3 pl-9 text-sm">
+        <div className="flex flex-col gap-2 px-3 pb-3 ps-9 text-sm">
           {item.detail ? (
             <div className="max-h-48 overflow-hidden">
               <JournalMarkdown content={item.detail} />
@@ -75,7 +75,7 @@ export function DayCard({ day }: DayCardProps) {
           · {total} {total === 1 ? "item" : "items"}
         </p>
       </header>
-      <div className="flex min-w-0 flex-col gap-5 border-l border-border pl-4">
+      <div className="flex min-w-0 flex-col gap-5 border-s border-border ps-4">
         {groupBy(day.items, (i) => `${i.type}|${i.context}`).map((group) => {
           const { label, icon: Icon } = TYPE[group[0].type];
           const subgroups = groupBy(group, (i) => i.sub);
@@ -95,7 +95,7 @@ export function DayCard({ day }: DayCardProps) {
                 <span className="shrink-0 text-xs font-normal text-muted-foreground">{group.length}</span>
               </h3>
               {subgroups.map((subgroup) => (
-                <div className="flex min-w-0 flex-col border-l border-border pl-3" key={subgroup[0].sub}>
+                <div className="flex min-w-0 flex-col border-s border-border ps-3" key={subgroup[0].sub}>
                   {subgroup[0].sub && !inline ? (
                     <h4 className="flex min-w-0 items-baseline gap-1.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
                       <span className="min-w-0 truncate">{subgroup[0].sub}</span>

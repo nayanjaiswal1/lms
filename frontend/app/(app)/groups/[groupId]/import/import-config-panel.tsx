@@ -122,7 +122,7 @@ export function ImportConfigPanel({ groupId, rows, courses, orgMembers, blocking
           </p>
         )}
         <Button
-          className="px-5 py-2.5 ml-auto"
+          className="px-5 py-2.5 ms-auto"
           disabled={submitting || blockingCount > 0 || rows.length === 0}
           onClick={confirm}
         >

@@ -33,12 +33,12 @@ export function truncateId(id: string): string {
   return `${id.slice(0, 8)}…`;
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
+export function formatDate(iso: string, locale?: string, timeZone?: string): string {
+  return new Date(iso).toLocaleDateString(locale, { dateStyle: "medium", timeZone });
 }
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+export function formatDateTime(iso: string, locale?: string, timeZone?: string): string {
+  return new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
 }
 
 export function supportStatus(raw: string | undefined): TicketStatus | undefined {

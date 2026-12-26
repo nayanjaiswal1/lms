@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, startTransition, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { withLocalizedErrors } from "@/lib/i18n/resolver";
 import { Loader2 } from "lucide-react";
 
 import { loginAction, type LoginState } from "@/app/login/actions";
@@ -19,6 +20,7 @@ import { Checkbox } from "@nayanjaiswal1/kit/ui/checkbox";
 import { Form } from "@nayanjaiswal1/kit/ui/form";
 import { FormInputField } from "@nayanjaiswal1/kit/ui/form-input-field";
 import ROUTES from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/context";
 
 const INITIAL_STATE: LoginState = {};
 
@@ -50,6 +52,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFormProps) {
+  const { t, text, rich } = useI18n();
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
   const [socialPending, setSocialPending] = useState(false);
   const locked = isPending || socialPending;
@@ -57,7 +60,7 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
   const [ageDeclared, setAgeDeclared] = useState(false);
 
   const form = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
+    resolver: withLocalizedErrors(zodResolver(loginSchema), text),
     defaultValues: { email: "", password: "" },
     values: state.email === undefined ? undefined : { email: state.email, password: "" },
     mode: "onTouched",
@@ -89,15 +92,18 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
             onCheckedChange={(checked) => setAgeDeclared(checked === true)}
           />
           <label className="text-sm leading-relaxed text-muted-foreground" htmlFor="login-age-declared">
-            I confirm that I am 18 years of age or older and agree to the{" "}
-            <Link className="font-medium" href={ROUTES.LEGAL_TERMS} target="_blank">
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link className="font-medium" href={ROUTES.LEGAL_PRIVACY} target="_blank">
-              Privacy Policy
-            </Link>
-            .
+            {rich("I confirm that I am 18 years of age or older and agree to the {terms} and {privacy}.", {
+              terms: (
+                <Link className="font-medium" href={ROUTES.LEGAL_TERMS} key="terms" target="_blank">
+                  {t("Terms of Service")}
+                </Link>
+              ),
+              privacy: (
+                <Link className="font-medium" href={ROUTES.LEGAL_PRIVACY} key="privacy" target="_blank">
+                  {t("Privacy Policy")}
+                </Link>
+              ),
+            })}
           </label>
         </div>
       )}
@@ -109,10 +115,10 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
       />
 
       <Button asChild variant="outline">
-        <Link href={ROUTES.LOGIN_SSO}>Sign in with SSO</Link>
+        <Link href={ROUTES.LOGIN_SSO}>{t("Sign in with SSO")}</Link>
       </Button>
 
-      <div className="divider-label">or continue with email</div>
+      <div className="divider-label">{t("or continue with email")}</div>
 
       <Form {...form}>
         <form noValidate className="form-stack" onSubmit={onSubmit}>
@@ -123,10 +129,10 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
             control={form.control}
             disabled={locked}
             inputMode="email"
-            label="Email"
+            label={t("Email")}
             name="email"
             placeholder={`you@${PLACEHOLDER_DOMAIN}`}
-            serverError={state.fieldErrors?.email}
+            serverError={state.fieldErrors?.email && text(state.fieldErrors?.email)}
             type="email"
           />
 
@@ -134,10 +140,10 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
             autoComplete="current-password"
             control={form.control}
             disabled={locked}
-            label="Password"
+            label={t("Password")}
             name="password"
-            placeholder="Enter your password"
-            serverError={state.fieldErrors?.password}
+            placeholder={t("Enter your password")}
+            serverError={state.fieldErrors?.password && text(state.fieldErrors?.password)}
             type="password"
           />
 
@@ -147,17 +153,17 @@ export function LoginForm({ oauthError, next, adding, captchaSiteKey }: LoginFor
             className="-mt-2 self-end text-xs font-medium"
             href={ROUTES.FORGOT_PASSWORD}
           >
-            Forgot password?
+            {t("Forgot password?")}
           </Link>
 
           <Button className="mt-1 w-full" disabled={locked} size="lg" type="submit">
             {isPending ? (
               <>
                 <Loader2 aria-hidden className="animate-spin" />
-                Signing in…
+                {t("Signing in…")}
               </>
             ) : (
-              "Sign in"
+              t("Sign in")
             )}
           </Button>
         </form>

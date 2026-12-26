@@ -12,7 +12,7 @@ export default function MentorsLoading() {
       </div>
 
       <div className="flex flex-col gap-10">
-        <div className="card-base flex items-center gap-3 border-l-4 border-l-primary">
+        <div className="card-base flex items-center gap-3 border-s-4 border-s-primary">
           <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-40" />

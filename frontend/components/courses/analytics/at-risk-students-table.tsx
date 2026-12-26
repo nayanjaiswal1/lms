@@ -24,7 +24,7 @@ export function AtRiskStudentsTable({ data }: { data: CourseStudents }) {
       <ResponsiveTable>
         <table className="w-full text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
+            <tr className="whitespace-nowrap border-b border-border text-start text-xs text-muted-foreground">
               <th className="pb-2 font-medium">Student</th>
               <th className="pb-2 font-medium">Progress</th>
               <th className="pb-2 font-medium">Last active</th>
@@ -34,13 +34,13 @@ export function AtRiskStudentsTable({ data }: { data: CourseStudents }) {
           <tbody className="divide-y divide-border">
             {data.students.map((s) => (
               <tr className="whitespace-nowrap" key={s.user_id}>
-                <td className="max-w-xs py-3 pr-4">
+                <td className="max-w-xs py-3 pe-4">
                   <div className="flex min-w-0 flex-col">
                     <UserLink className="truncate font-medium hover:underline" userId={s.user_id}>{s.name}</UserLink>
                     <span className="truncate text-xs text-muted-foreground">{s.email}</span>
                   </div>
                 </td>
-                <td className="py-3 pr-4">
+                <td className="py-3 pe-4">
                   <div className="flex items-center gap-2">
                     <div className="progress-track w-24">
                       <div className="progress-fill" style={{ "--progress": `${s.progress_pct}%` } as React.CSSProperties} />
@@ -48,7 +48,7 @@ export function AtRiskStudentsTable({ data }: { data: CourseStudents }) {
                     <span className="text-xs text-muted-foreground">{s.completed_modules}/{s.total_modules}</span>
                   </div>
                 </td>
-                <td className="py-3 pr-4 text-muted-foreground">
+                <td className="py-3 pe-4 text-muted-foreground">
                   {s.last_active_at ? `${formatDate(s.last_active_at)} (${s.days_inactive ?? 0}d ago)` : "Never"}
                 </td>
                 <td className="py-3">

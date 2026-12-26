@@ -138,7 +138,7 @@ export function AssigneePicker({ workspaceId, item, members, currentUserId }: As
             {rows.map((a) => {
               const canRemove = canManageAssignees || a.user_id === currentUserId;
               return (
-                <Badge className="w-fit gap-1.5 pr-1" key={`${a.user_id}-${a.role}`} variant="secondary">
+                <Badge className="w-fit gap-1.5 pe-1" key={`${a.user_id}-${a.role}`} variant="secondary">
                   {a.name}
                   {canRemove && (
                     <Button aria-label={`Remove ${a.name}`} className="rounded-full hover:bg-foreground/10" disabled={pending} type="button" variant="unstyled" onClick={() => remove(a)}>

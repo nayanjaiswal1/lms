@@ -238,24 +238,24 @@ function QuestionTable({ questions }: { questions: Question[] }) {
     <ResponsiveTable>
       <table className="w-full text-sm">
         <thead>
-          <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-            <th className="py-3 pr-4 font-medium">Title</th>
-            <th className="py-3 pr-4 font-medium">Type</th>
-            <th className="py-3 pr-4 font-medium">Difficulty</th>
-            <th className="py-3 pr-4 font-medium">Points</th>
-            <th className="py-3 pr-4 font-medium">Tags</th>
+          <tr className="whitespace-nowrap border-b border-border text-start text-muted-foreground">
+            <th className="py-3 pe-4 font-medium">Title</th>
+            <th className="py-3 pe-4 font-medium">Type</th>
+            <th className="py-3 pe-4 font-medium">Difficulty</th>
+            <th className="py-3 pe-4 font-medium">Points</th>
+            <th className="py-3 pe-4 font-medium">Tags</th>
           </tr>
         </thead>
         <tbody>
           {questions.map((q) => (
             <tr className="whitespace-nowrap border-b border-border/60" key={q.id}>
-              <td className="max-w-md truncate py-3 pr-4 font-medium" title={questionTitle(q)}>{questionTitle(q)}</td>
-              <td className="py-3 pr-4">
+              <td className="max-w-md truncate py-3 pe-4 font-medium" title={questionTitle(q)}>{questionTitle(q)}</td>
+              <td className="py-3 pe-4">
                 <Badge variant="secondary">{q.type}</Badge>
               </td>
-              <td className="py-3 pr-4 capitalize text-muted-foreground">{q.difficulty}</td>
-              <td className="py-3 pr-4 tabular-nums">{q.default_points}</td>
-              <td className="py-3 pr-4 text-muted-foreground" title={q.tags.join(", ") || undefined}>{tagSummary(q.tags)}</td>
+              <td className="py-3 pe-4 capitalize text-muted-foreground">{q.difficulty}</td>
+              <td className="py-3 pe-4 tabular-nums">{q.default_points}</td>
+              <td className="py-3 pe-4 text-muted-foreground" title={q.tags.join(", ") || undefined}>{tagSummary(q.tags)}</td>
             </tr>
           ))}
         </tbody>

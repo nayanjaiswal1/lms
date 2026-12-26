@@ -55,7 +55,7 @@ export function CreateTeamWorkspaceDialog({ projectId, availableStudents }: Crea
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <Plus aria-hidden className="mr-1.5 h-4 w-4" />
+          <Plus aria-hidden className="me-1.5 h-4 w-4" />
           Create team workspace
         </Button>
       </DialogTrigger>

@@ -17,7 +17,7 @@ export function TopicStatusSelect({ item }: TopicStatusSelectProps) {
   const { tracked } = usePathCaps();
   if (!tracked) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 pl-6">
+    <div className="flex flex-wrap items-center gap-2 ps-6">
       <Select
         value={item.status}
         onValueChange={(status) => queue.enqueue(item.topic_tag, { type: "status", status: status as ProgressStatus })}

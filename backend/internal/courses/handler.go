@@ -125,6 +125,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:             {Status: http.StatusNotFound, Message: "Not found."},
 	ErrForbidden:            {Status: http.StatusForbidden, Message: "Access denied."},
 	ErrConflict:             {Status: http.StatusConflict, Message: "Conflict."},
+	ErrVideoStorage:         {Status: http.StatusServiceUnavailable, Code: "video_storage_unavailable", Message: "Video storage is not available right now. Try again in a few minutes."},
 	servable.ErrNotServable: {Status: http.StatusConflict, Code: "course_not_servable", Message: "This course is temporarily unavailable."},
 	geo.ErrNotAllowed:       {Status: http.StatusForbidden, Code: "geo_not_allowed", Message: "This course is not available in your country."},
 	geo.ErrBlocked:          {Status: http.StatusForbidden, Code: "geo_blocked", Message: "This course is blocked in your country."},
@@ -593,6 +594,9 @@ func (h *Handler) CreateModule(w http.ResponseWriter, r *http.Request) {
 		fields["type"] = "Type must be video, pdf, notes, or assessment."
 	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
+	if req.StorageKey != nil && isVideoKey(*req.StorageKey) {
+		fields["storage_key"] = "Create the lesson first, then upload its video."
+	}
 	if err := h.checkModuleRefs(r.Context(), claims.OrgID, req, fields); err != nil {
 		writeDomainError(w, err)
 		return

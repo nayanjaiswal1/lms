@@ -112,7 +112,7 @@ export function GroupTreeNode({ node, depth, allGroups, mode, selectedId, onSele
         draggable={mode === "manage"}
         ref={rowRef}
         // eslint-disable-next-line no-restricted-syntax -- tree indent depth is unbounded/dynamic, can't be a fixed Tailwind class
-        style={{ paddingLeft: `${depth * 14 + 4}px` }}
+        style={{ paddingInlineStart: `${depth * 14 + 4}px` }}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
@@ -132,7 +132,7 @@ export function GroupTreeNode({ node, depth, allGroups, mode, selectedId, onSele
         </Button>
 
         {mode === "picker" ? (
-          <Button className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left" type="button" variant="unstyled" onClick={() => onSelect?.(node.id)}>
+          <Button className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-start" type="button" variant="unstyled" onClick={() => onSelect?.(node.id)}>
             {label}
           </Button>
         ) : (

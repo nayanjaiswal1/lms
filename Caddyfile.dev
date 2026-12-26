@@ -31,7 +31,8 @@
 	}
 
 	# Uploads are user-controlled: never render them on the app origin.
-	handle /mindforge/* {
+	@storage path /mindforge/* /mindforge-videos/*
+	handle @storage {
 		header {
 			X-Content-Type-Options "nosniff"
 			Content-Disposition "attachment"

@@ -124,13 +124,13 @@ export function SubmissionRow({ submission, teamName, checkpoint, requiredApprov
       {submission.status === "graded" && (
         <p className="text-sm">
           <span className="font-semibold text-primary">{submission.score}/100</span>
-          {submission.feedback && <span className="ml-2 text-muted-foreground">{submission.feedback}</span>}
+          {submission.feedback && <span className="ms-2 text-muted-foreground">{submission.feedback}</span>}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={pending !== null || blockedReason !== null} size="sm" title={blockedReason ?? undefined} onClick={() => void handleMerge()}>
-          <GitMerge aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+          <GitMerge aria-hidden className="me-1.5 h-3.5 w-3.5" />
           {pending === "merge" ? "Merging…" : "Merge"}
         </Button>
         {blockedReason && <span className="text-xs text-muted-foreground">{blockedReason}</span>}
@@ -172,7 +172,7 @@ export function SubmissionRow({ submission, teamName, checkpoint, requiredApprov
         <Popover>
           <PopoverTrigger asChild>
             <Button size="sm" variant="ghost">
-              <MessageSquare aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+              <MessageSquare aria-hidden className="me-1.5 h-3.5 w-3.5" />
               Comment
             </Button>
           </PopoverTrigger>

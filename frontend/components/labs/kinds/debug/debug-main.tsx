@@ -62,7 +62,7 @@ export function DebugMain({
             {mission ? "Live preview" : "App"}
           </TabsTrigger>
         </TabsList>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <Button
             aria-label="Reload IDE"
             className="touch-target-dense text-muted-foreground hover:text-foreground"
@@ -84,7 +84,7 @@ export function DebugMain({
             </Button>
           )}
           {trailing && (
-            <div className="ml-1 flex items-center gap-2 border-l border-border pl-2">{trailing}</div>
+            <div className="ms-1 flex items-center gap-2 border-s border-border ps-2">{trailing}</div>
           )}
         </div>
       </div>
