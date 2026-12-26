@@ -31,7 +31,7 @@ RegisterRoutes mounts GET /api/org/usage for org admins.
 ### `package`
 
 Package orgstorage enforces the per-org course-file storage quota. Every
-stored upload is a course_assets row with its size, and the running total
+stored upload (course files, lesson videos, group images) is a course_assets row with its size, and the running total
 lives in usage_counters under entitlements.StorageQuotaKey, so a check +
 reserve is one atomic UPDATE and a release gives back exactly what the
 upload reserved.

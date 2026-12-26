@@ -4,6 +4,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/mindforge/backend/internal/tenant"
 )
 
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
@@ -31,6 +33,6 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/mcp-connections", rt.ListMyConnections)
 	r.Post("/api/mcp-connections/revoke", rt.RevokeConnections)
 
-	r.Get("/api/mcp-action-log", rt.ListMyActionLog)
-	r.Post("/api/mcp-action-log/{entryID}/revert", rt.RevertActionLogEntry)
+	r.With(tenant.AllOrgsHandler).Get("/api/mcp-action-log", rt.ListMyActionLog)
+	r.With(tenant.AllOrgsHandler).Post("/api/mcp-action-log/{entryID}/revert", rt.RevertActionLogEntry)
 }

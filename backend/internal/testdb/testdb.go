@@ -1,6 +1,7 @@
 package testdb
 
 import (
+	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,4 +17,11 @@ var template = &dbtest.Template{
 	Migrate:   migrate.RunMigrations,
 }
 
-func New(t *testing.T) *pgxpool.Pool { return template.New(t) }
+func New(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	owner := template.New(t)
+	if os.Getenv(envRestricted) != "" {
+		return restrict(t, owner)
+	}
+	return owner
+}

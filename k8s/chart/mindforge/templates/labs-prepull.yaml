@@ -1,4 +1,6 @@
 {{- with .Values.labs.prepullImages }}
+# workingDir is / because these run as 65534, which cannot enter an image's
+# WORKDIR /home/labuser (mode 0750).
 # The init and hold commands need `sh` in each listed image (lab images ship one).
 # Keeps the listed lab images on every node so a student's first lab start does
 # not wait for a pull and unpack (#594). Each image runs once as an init
@@ -48,6 +50,7 @@ spec:
           image: {{ if $.Values.config.LABS_IMAGE_REGISTRY }}{{ $.Values.config.LABS_IMAGE_REGISTRY }}/{{ end }}{{ $img }}
           imagePullPolicy: Always
           command: ["sh", "-c", "exit 0"]
+          workingDir: /
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -67,6 +70,7 @@ spec:
           image: {{ if $.Values.config.LABS_IMAGE_REGISTRY }}{{ $.Values.config.LABS_IMAGE_REGISTRY }}/{{ end }}{{ first . }}
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c", "trap 'exit 0' TERM; while :; do sleep 3600 & wait $!; done"]
+          workingDir: /
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

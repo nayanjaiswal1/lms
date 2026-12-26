@@ -9,11 +9,25 @@ image:
 replicas: { backend: 1, frontend: 1, labproxy: 1 }
 
 # Third-party images come from the local registry, never a public pull at deploy time: MinIO is built from source and
-# Piston mirrored by scripts/ensure-infra-images.sh (the tag is the first 12 hex of the digest in values.yaml).
+# Piston and RustFS mirrored by scripts/ensure-infra-images.sh (the tag is the first 12 hex of the digest in values.yaml).
 minio:
   image: localhost:5000/mindforge/minio:RELEASE.2024-11-07T00-52-20Z
+# Runs beside MinIO, not used by the app yet: step 1 of docs/object-storage.md.
+rustfs:
+  enabled: true
+  image: localhost:5000/mindforge/rustfs:69bd3c4d8d79
 piston:
   image: localhost:5000/mindforge/piston:2f66b7456189
+
+labs:
+  # Disk on this box sits above the kubelet's 75% image GC line, so every idle lab image is removed within minutes and
+  # the next start pulls it again (97 s for lab-debug, #594). These three back most labs and nearly every real start;
+  # the DaemonSet keeps them on the node. Cost: 8 MiB of reserved memory (one sleeping shell) and about 3.6 GB of
+  # disk, which image GC can no longer free. See docs/labs.md, "Where the start time goes".
+  prepullImages:
+    - mindforge/lab-debug:1
+    - mindforge/lab-k8s:1.31
+    - mindforge/lab-linux:24.04
 
 gateway:
   httpPort: 8000   # Traefik's Gateway provider requires listener port == entryPoint port
@@ -24,6 +38,15 @@ preview:
 
 postgres:
   inCluster: true
+
+# docs/server-hardening.md: step 1 of 3. plaintext goes to false once the Secret uses the encrypted URLs.
+datastoreTLS:
+  enabled: true
+  plaintext: true
+
+networkPolicy:
+  defaultDeny:
+    enabled: true
 
 config:
   ENV: production
@@ -44,9 +67,16 @@ config:
   # 100 MB on its Free and Pro plans, so the editor refuses larger files up front (docs/courses.md, "Video lessons").
   VIDEO_MAX_UPLOAD_MB: "95"
   LABS_IMAGE_REGISTRY: localhost:5000
-  # 4 cores: reserve a quarter of each lab's CPU limit so a 2-CPU nested-docker lab fits beside other
-  # labs (CPU is compressible; memory stays fully reserved).
-  LABS_SESSION_CPU_REQUEST_PCT: "25"
+  # Both images boot servers (Postgres and an IDE; etcd and a kube-apiserver) before the lab opens, so they may use 2
+  # cores instead of 1. Memory is unchanged: 512 MiB per lab.
+  LABS_IMAGE_PROFILES: mindforge/lab-debug:1:cpu-burst,mindforge/lab-k8s:1.31:cpu-burst
+  # 4 cores: reserve an eighth of each lab's CPU limit, so a 2-CPU lab still reserves about 250m and as many labs
+  # fit as before (CPU is compressible; memory stays fully reserved). The same for clean-room grading Pods.
+  LABS_SESSION_CPU_REQUEST_PCT: "12"
+  LABS_VALIDATION_CPU_REQUEST_PCT: "12"
+  # Warm labs reserve 512 MiB each while idle. The default cap of 20 could reserve 10 GB on this 11.7 GB node; 2 caps
+  # it at 1 GiB. With a few starts a day the planner keeps 0 warm.
+  LABS_WARM_POOL_GLOBAL_MAX: "2"
   # Fixed single node, no autoscaler: a lab that cannot be scheduled fails in seconds with a clear message
   # instead of waiting out the 3-minute provisioning deadline.
   LABS_SESSION_UNSCHEDULABLE_GRACE: 15s

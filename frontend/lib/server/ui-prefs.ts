@@ -26,6 +26,7 @@ interface SavedUiPrefs {
   nav?: string;
   knowledge_checks?: string;
   locale?: string;
+  leaderboard_name?: string;
 }
 
 interface ProfileResponse {
@@ -48,6 +49,10 @@ export async function getAccountLocale(): Promise<string | null> {
 
 export async function getKnowledgeChecksHidden(): Promise<boolean> {
   return (await fetchSavedUiPrefs())?.knowledge_checks === "off";
+}
+
+export async function getLeaderboardNameShown(): Promise<boolean> {
+  return (await fetchSavedUiPrefs())?.leaderboard_name === "on";
 }
 
 const pick = <T extends { value: string }>(options: readonly T[], value: string | undefined, fallback: T["value"]): T["value"] =>

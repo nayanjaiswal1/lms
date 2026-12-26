@@ -1,0 +1,51 @@
+{{- if .Values.datastoreTLS.enabled }}
+# Private CA and one server certificate shared by the in-cluster Postgres and Redis (docs/server-hardening.md).
+# Clients verify it through SSL_CERT_DIR, which Go adds to the system roots, so no code knows about it.
+# Ten years on purpose: neither server reloads a renewed certificate without a restart.
+{{- $ns := .Release.Namespace }}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: datastore-selfsigned
+  namespace: {{ $ns }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: datastore-ca
+  namespace: {{ $ns }}
+spec:
+  isCA: true
+  commonName: mindforge-datastore-ca
+  secretName: datastore-ca
+  duration: 87600h
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Never }
+  issuerRef: { name: datastore-selfsigned, kind: Issuer }
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: datastore-ca
+  namespace: {{ $ns }}
+spec:
+  ca: { secretName: datastore-ca }
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: datastore
+  namespace: {{ $ns }}
+spec:
+  secretName: datastore-tls
+  duration: 87600h
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Never }
+  dnsNames:
+    {{- range $host := list "postgres" "redis" }}
+    - {{ $host }}
+    - {{ $host }}.{{ $ns }}.svc
+    - {{ $host }}.{{ $ns }}.svc.cluster.local
+    {{- end }}
+  issuerRef: { name: datastore-ca, kind: Issuer }
+{{- end }}

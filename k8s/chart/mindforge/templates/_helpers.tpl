@@ -28,6 +28,31 @@ config checksum (which embeds the build version/commit) restarted postgres, redi
 checksum/secret: {{ .Values.secret.checksum | quote }}
 {{- end -}}
 
+{{/* Lets a Go client verify the in-cluster Postgres and Redis (templates/datastore-tls.yaml). */}}
+{{- define "mindforge.datastoreCAVolume" -}}
+- name: datastore-ca
+  secret:
+    secretName: datastore-ca
+    items: [{ key: ca.crt, path: ca.crt }]
+{{- end -}}
+{{- define "mindforge.datastoreCAMount" -}}
+- { name: datastore-ca, mountPath: /etc/mindforge-ca, readOnly: true }
+{{- end -}}
+{{- define "mindforge.datastoreCAEnv" -}}
+- { name: SSL_CERT_DIR, value: /etc/mindforge-ca }
+{{- end -}}
+
+{{/* For official images whose entrypoint starts as root, fixes the owner of the data directory and then switches to an
+unprivileged user (postgres, redis): only the capabilities that takes, and none are left after the switch. */}}
+{{- define "mindforge.dropsRootSecurityContext" -}}
+allowPrivilegeEscalation: false
+capabilities:
+  drop: ["ALL"]
+  add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
+seccompProfile:
+  type: RuntimeDefault
+{{- end -}}
+
 {{- define "mindforge.previewDomain" -}}
 labs.{{ include "mindforge.domain" . }}
 {{- end -}}

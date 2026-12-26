@@ -58,6 +58,13 @@ networkPolicy:
     monitoringNamespace: monitoring
     extraIngressNamespaces: []
 
+# TLS for the in-cluster Postgres and Redis (needs cert-manager). plaintext keeps the unencrypted ports open beside it:
+# turn TLS on first, move the URLs in the Secret, then set plaintext to false. Doing all at once would leave a rolled
+# back release unable to connect (docs/server-hardening.md).
+datastoreTLS:
+  enabled: false
+  plaintext: true
+
 secret:
   name: mindforge-secrets
   # Pass sha256 of the secrets file on deploy so pods roll when secrets change:
@@ -86,12 +93,27 @@ redis:
     enabled: true
     size: 1Gi
 
+# Object storage. Two engines can run side by side while files move from one to the other; `engine` decides which one
+# answers on the Service `minio`, the only name the app and the HTTPRoute know (docs/object-storage.md).
+objectStore:
+  engine: minio      # minio | rustfs
+
 minio:
+  # false stops the pod and keeps its volume claim (data-minio-0).
+  enabled: true
   image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+  storage: 20Gi
+
+rustfs:
+  enabled: false
+  image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c   # 1.0.7, as in .github/workflows/e2e.yml
   storage: 20Gi
 
 piston:
   enabled: true      # false when PISTON_URL points at an external instance
+  # privileged = host root, what upstream documents. sysbox = no privileged container (needs the sysbox-runc runtime on
+  # the node). Prove it on staging before switching the live site: docs/labs.md "Piston sandbox".
+  sandbox: privileged
   image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
   storage: 10Gi
   # The image ships with no language runtimes. The installer sidecar adds any missing one

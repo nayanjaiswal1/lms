@@ -41,6 +41,8 @@ Add PgBouncer, in transaction pooling mode, in front of Postgres when either of 
 pgx with PgBouncer in transaction mode needs `default_query_exec_mode=cache_describe` (or `exec`) on the URL,
 because prepared statements do not survive across pooled server connections. Advisory locks taken at session
 level (the migration runner) must keep a direct connection: run migrations against Postgres, not PgBouncer.
+Transaction mode also breaks [tenant row security](tenant-row-security.md), which keeps the organization on the
+connection: disable those policies, or set the value per transaction, before adding PgBouncer.
 
 ## When to add a read replica
 

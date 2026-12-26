@@ -50,7 +50,7 @@ Handler serves the core group API: tree, members, mentors, cover image.
 
 ### `func NewHandler`
 
-NewHandler builds the core group handler. store backs cover-image uploads.
+NewHandler builds the core group handler. store backs cover-image uploads, quota counts them against the org's plan.
 
 ### `func (groupRequest) validate`
 
@@ -126,11 +126,17 @@ register PNG decoder
 
 UploadImage handles POST /api/groups/{groupID}/image — a square-cropped,
 resized cover image replacing the generated initials avatar on the frontend.
+The image is reserved against the org's storage limit (`orgstorage`) before it is stored.
 
 ### `func (Handler) DeleteImage`
 
 DeleteImage handles DELETE /api/groups/{groupID}/image — reverts the
 group to its generated initials avatar.
+
+### `func (Handler) deleteImage`
+
+Gives the bytes back only after the object is gone. Images uploaded before they were counted have no ledger row,
+and releasing those is a no-op.
 
 ### `func extractMinioKey`
 

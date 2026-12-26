@@ -76,6 +76,9 @@ spec:
         # The only path the backend writes: org exports, lab sets and large uploads go through temp files.
         - name: tmp
           emptyDir: { sizeLimit: 4Gi }
+        {{- if .Values.datastoreTLS.enabled }}
+        {{- include "mindforge.datastoreCAVolume" . | nindent 8 }}
+        {{- end }}
       initContainers:
         # Applies pending schema migrations before this pod serves. RunMigrations is idempotent and
         # advisory-locked, so replicas starting together serialize and the rest find nothing to do. A failed
@@ -95,11 +98,26 @@ spec:
               type: RuntimeDefault
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            {{- if .Values.datastoreTLS.enabled }}
+            {{- include "mindforge.datastoreCAMount" . | nindent 12 }}
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: mindforge-config
             - secretRef:
                 name: {{ .Values.secret.name }}
+          env:
+            # The schema owner, when the app itself runs as a role that cannot change the schema (scripts/harden-datastores.sh).
+            # Without the key the pod falls back to the Secret's DATABASE_URL.
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.secret.name }}, key: MIGRATE_DATABASE_URL, optional: true }
+            {{- if .Values.datastoreTLS.enabled }}
+            {{- include "mindforge.datastoreCAEnv" . | nindent 12 }}
+            {{- end }}
+          resources:
+            requests: { cpu: "250m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "1Gi" }
       containers:
         - name: backend
           image: {{ include "mindforge.image" (dict "root" . "name" "backend") }}
@@ -116,13 +134,21 @@ spec:
               type: RuntimeDefault
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            {{- if .Values.datastoreTLS.enabled }}
+            {{- include "mindforge.datastoreCAMount" . | nindent 12 }}
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: mindforge-config
             - secretRef:
                 name: {{ .Values.secret.name }}
-{{- if .Values.public.host }}
+{{- if or .Values.public.host .Values.datastoreTLS.enabled }}
           env:
+            {{- if .Values.datastoreTLS.enabled }}
+            {{- include "mindforge.datastoreCAEnv" . | nindent 12 }}
+            {{- end }}
+{{- end }}
+{{- if .Values.public.host }}
             # OAuth redirect URIs and the MCP URL must be browser-reachable. The shared
             # ConfigMap's BACKEND_URL stays cluster-internal for the frontend's server-side proxying.
             - name: BACKEND_URL

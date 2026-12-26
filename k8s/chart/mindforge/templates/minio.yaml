@@ -1,3 +1,4 @@
+# The app, the HTTPRoute and MINIO_ENDPOINT always use this Service; objectStore.engine decides which store answers.
 apiVersion: v1
 kind: Service
 metadata:
@@ -6,7 +7,7 @@ metadata:
 spec:
   clusterIP: None
   selector:
-    app: minio
+    app: {{ .Values.objectStore.engine }}
   ports:
     - name: s3
       port: 9000
@@ -14,6 +15,7 @@ spec:
     - name: console
       port: 9001
       targetPort: 9001
+{{- if .Values.minio.enabled }}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -74,3 +76,4 @@ spec:
         resources:
           requests:
             storage: {{ .Values.minio.storage }}
+{{- end }}

@@ -255,7 +255,7 @@ func NewRouter(events *realtime.Hub, cfg *config.Config, pool *pgxpool.Pool, cac
 
 	coursesRouter := courses.NewHandler(coursesRepo, coursesSvc, mentoringRouter.Service, couponsRouter.Service, rdb, cfg, authzHandler.Service())
 
-	groupsHandler := groups.NewHandler(groupsSvc, store)
+	groupsHandler := groups.NewHandler(groupsSvc, store, storageLedger)
 	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, groupsSvc, labsRuntime)
 	rewardsHandler := rewards.New(pool, rdb)
 	limiter := ratelimit.New(rdb)

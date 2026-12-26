@@ -54,6 +54,7 @@ export interface LeaderboardEntry {
   total_xp: number;
   level: number;
   level_name: string;
+  profile_slug?: string;
 }
 
 interface LeaderboardResponse {

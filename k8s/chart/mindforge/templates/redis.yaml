@@ -1,3 +1,9 @@
+{{- $tls := .Values.datastoreTLS.enabled }}
+{{- $plain := or (not $tls) .Values.datastoreTLS.plaintext }}
+{{- $tlsArgs := list }}
+{{- if $tls }}
+{{- $tlsArgs = list "--port" (ternary "6379" "0" $plain) "--tls-port" "6380" "--tls-cert-file" "/tls/tls.crt" "--tls-key-file" "/tls/tls.key" "--tls-ca-cert-file" "/tls/ca.crt" "--tls-auth-clients" "no" }}
+{{- end }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -7,8 +13,12 @@ spec:
   selector:
     app: redis
   ports:
-    - port: 6379
-      targetPort: 6379
+    {{- if $plain }}
+    - { name: redis, port: 6379, targetPort: 6379 }
+    {{- end }}
+    {{- if $tls }}
+    - { name: rediss, port: 6380, targetPort: 6380 }
+    {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -29,23 +39,37 @@ spec:
       labels:
         app: redis
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: redis
           image: redis:7-alpine
           imagePullPolicy: IfNotPresent
-          command: ["redis-server"]
+          securityContext:
+            {{- include "mindforge.dropsRootSecurityContext" . | nindent 12 }}
+          # No `command`: the image's entrypoint gives /data to the redis user and runs the server as that user.
           # Container.args (unlike probe exec.command) does support $(VAR)
           # substitution from the container's own env.
 {{- if .Values.redis.persistence.enabled }}
-          args: ["--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction", "--requirepass", "$(REDIS_PASSWORD)"]
-          volumeMounts:
-            - name: data
-              mountPath: /data
+          args: {{ toJson (concat (list "redis-server" "--appendonly" "yes" "--appendfsync" "everysec" "--maxmemory-policy" "noeviction" "--requirepass" "$(REDIS_PASSWORD)") $tlsArgs) }}
 {{- else }}
-          args: ["--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction", "--requirepass", "$(REDIS_PASSWORD)"]
+          args: {{ toJson (concat (list "redis-server" "--save" "" "--appendonly" "no" "--maxmemory-policy" "noeviction" "--requirepass" "$(REDIS_PASSWORD)") $tlsArgs) }}
+{{- end }}
+{{- if or $tls .Values.redis.persistence.enabled }}
+          volumeMounts:
+            {{- if .Values.redis.persistence.enabled }}
+            - { name: data, mountPath: /data }
+            {{- end }}
+            {{- if $tls }}
+            - { name: tls, mountPath: /tls, readOnly: true }
+            {{- end }}
 {{- end }}
           ports:
+            {{- if $plain }}
             - containerPort: 6379
+            {{- end }}
+            {{- if $tls }}
+            - containerPort: 6380
+            {{- end }}
           env:
             - name: REDIS_PASSWORD
               valueFrom:
@@ -54,14 +78,14 @@ spec:
                   key: REDIS_PASSWORD
           readinessProbe:
             exec:
-              command: ["sh", "-c", "redis-cli -a \"$REDIS_PASSWORD\" ping"]
+              command: ["sh", "-c", "redis-cli {{ if $tls }}--tls --insecure -p 6380 {{ end }}-a \"$REDIS_PASSWORD\" ping"]
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 10
           livenessProbe:
             exec:
-              command: ["sh", "-c", "redis-cli -a \"$REDIS_PASSWORD\" ping"]
+              command: ["sh", "-c", "redis-cli {{ if $tls }}--tls --insecure -p 6380 {{ end }}-a \"$REDIS_PASSWORD\" ping"]
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -69,11 +93,19 @@ spec:
           resources:
             requests: { cpu: "100m", memory: "128Mi" }
             limits: { cpu: "500m", memory: "512Mi" }
-{{- if .Values.redis.persistence.enabled }}
+{{- if or $tls .Values.redis.persistence.enabled }}
       volumes:
+        {{- if .Values.redis.persistence.enabled }}
         - name: data
           persistentVolumeClaim:
             claimName: data-redis
+        {{- end }}
+        {{- if $tls }}
+        - name: tls
+          secret: { secretName: datastore-tls }
+        {{- end }}
+{{- end }}
+{{- if .Values.redis.persistence.enabled }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

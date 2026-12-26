@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/tenant"
 	"github.com/nayanjaiswal1/kit/httputil"
 )
 
@@ -98,7 +99,7 @@ func RequireOrgMember(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				MemberID:   memberID,
 				CallerRole: callerRole,
 			})
-			next.ServeHTTP(w, r.WithContext(ctx))
+			next.ServeHTTP(w, r.WithContext(tenant.WithOrg(ctx, resolvedOrgID)))
 		})
 	}
 }

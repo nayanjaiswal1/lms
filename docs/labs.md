@@ -34,7 +34,7 @@ Labs are optional per module — instructor decides whether a module has one. Wh
 **`sandbox` labs** (migration 009) share the container infrastructure but replace the
 task-checklist workspace with a VS Code-like IDE: file tree + editor, up to 4 terminal
 tabs (each its own WS → ttyd connection — ttyd spawns a bash per client), a Ports bar
-fed by `GET /sessions/:id/ports` (parses `/proc/net/tcp{,6}` in-container every 5s,
+fed by `GET /sessions/:id/ports` (parses `/proc/net/tcp{,6}` in-container every 15s,
 client-side visibility-gated so background tabs don't defeat idle-pause), and a
 multi-port preview (`/preview/{token}/{port}/{path}` on labproxy; port validated
 1–65535 and ≠7681; `mf_preview_port` cookie routes absolute-path assets — one active
@@ -1388,6 +1388,43 @@ were linked to it and landed on "Not available").
 `cleanup_dead_containers` reaps any `mindforge-warm-*` container older than 2 minutes
 with no `lab_warm_containers` row (see Background Jobs).
 
+#### Where the start time goes (#594)
+
+Measured on the live box in December 2026:
+
+| Part | Time | Evidence |
+|---|---|---|
+| Pulling the image | 96.8 s of a 97.6 s Pod start for `lab-debug` (608 MB compressed, 1.8 GB unpacked) | kubelet `pod_startup_latency_tracker`, 24 Dec. The next Pod of the same image, two minutes later: 1.3 s, 0.08 s of it pulling |
+| Services inside the image | about 6 to 10 s for `lab-debug` (Postgres, Redis), 12 to 15 s for `lab-k8s` (keys, etcd, kube-apiserver) | starts with the image already on the node |
+| The lab's own setup | brings debug labs to 18 to 29 s | `.mf/setup.sh` runs after the services are up |
+| Scheduling, credentials, polling | under 2 s | `lab-linux`, which has no services: 1.1 to 1.8 s |
+
+The image was pulled again for almost every start because the disk (79% used) sits above the kubelet's 75% image GC
+line. GC then runs every five minutes, removes every image no container uses, and still fails to get down to its 60%
+target (docs/runbooks/disk-pressure.md). A lab image survived only minutes after its last sandbox ended.
+
+Settings, with what `values-ideapad.yaml` uses:
+
+| Setting | Live value | Effect | Cost |
+|---|---|---|---|
+| `labs.prepullImages` | `lab-debug`, `lab-k8s`, `lab-linux` | GC cannot remove these images, so their starts skip the pull | 8 MiB reserved memory, about 3.6 GB of disk |
+| `LABS_IMAGE_PROFILES` | `cpu-burst` for `lab-debug` and `lab-k8s` | 2 CPUs instead of 1 while the services boot | no memory; a busy lab can use half the node's CPU |
+| `LABS_SESSION_CPU_REQUEST_PCT`, `LABS_VALIDATION_CPU_REQUEST_PCT` | `12` | a 2-CPU sandbox still reserves about 250m, so as many fit as before | none; less guaranteed CPU for 1-CPU labs |
+| `LABS_WARM_POOL_GLOBAL_MAX` | `2` | at most 2 idle sandboxes | up to 1 GiB, only while the planner sees demand |
+
+- The warm pool is on but has never warmed anything here: with a few starts a day the expected arrivals stay far below
+  its threshold. That is right for this box; one permanently warm sandbox would hold 512 MiB per image.
+- `debug-ide` (2 CPU, 2048 MB) is the roomier profile for `lab-debug`. It reserves 2 GB per open lab, so about two fit on
+  the live node. Use it only on a bigger node.
+- Images not in `labs.prepullImages` still pay a pull on their first start. Add one only if the disk stays below the
+  85% soft eviction line.
+- Freeing disk below 75% stops the GC loop for every image.
+
+**Report.** On the k3s node, run `bash scripts/lab-start-report.sh 30` before a change and again after some starts. It
+prints starts, median, p95, maximum and failures per lab type and image. It then prints the median time per step and the slowest
+step, read from the backend's `labs: sandbox started` log lines. Loki keeps those for 7 days. Steps: `files` (bundle
+download), `warm_claim` or `pod` + `credentials` + `services`, then `setup`. A `pod` step over a few seconds is an image pull.
+
 **Strategy — Layer 4: Checkpoint/restore (Phase 5)**
 - Use CRIU (Checkpoint/Restore In Userspace) to snapshot a freshly initialized container to disk
 - Restore from checkpoint instead of cold-starting: 300–500ms vs 5–8s for heavy images
@@ -1573,17 +1610,79 @@ falls through to a cold start rather than being served a broken sandbox.
 
 ### Egress Control
 
-Containers have no internet by default. A lab that genuinely needs network access (e.g.
-`apt install`, pulling a Helm chart) sets `lab_org_config.egress_proxy_enabled = true` for the
-org and declares destinations in `lab_egress_rules`. Enforcement is layered:
+A lab cannot reach the internet. Everything it needs is baked into its image: packages, provider mirrors, base images for
+nested Docker, scanner databases. On Kubernetes `templates/networkpolicy-labs.yaml` allows name lookups and nothing else.
 
-1. The container's only route off its isolated bridge is the egress proxy (HTTP CONNECT).
-2. The proxy permits a request only if `(host, port, protocol)` matches a `lab_egress_rules` row
-   for that lab AND the host is NOT in the global SSRF denylist (`docs/infrastructure.md`:
-   `169.254.0.0/16`, RFC1918, etc.). Denylist wins over allowlist, always.
-3. Everything else gets a 403 from the proxy; the container cannot open arbitrary sockets.
+There is one switch for a future lab that does need it: `ImageProfile.K8sInternetEgress` puts the label
+`mindforge.io/egress=internet` on the Pod. **No profile sets it today**, so no running lab has internet access. A labelled Pod
+may open:
 
-This closes the data-exfiltration / SSRF path that "just give the container internet" would open.
+| Destination | Ports | Why |
+|---|---|---|
+| public addresses | TCP 443 | package indexes, git over https, container registries |
+| public addresses | TCP 80 | Ubuntu and Debian mirrors, whose packages are signed |
+| private ranges, link-local (cloud metadata), Tailscale | none | the cluster, the host and the home network stay closed |
+
+Mail (25, 465, 587), SSH, outside DNS servers and all UDP are closed, so a lab cannot send spam, log in to other machines or
+join a UDP flood. Git over `ssh://` does not work; use `https://`.
+
+**What this does not do.** A labelled lab can still reach any website on 80 and 443. k3s enforces network rules by address and
+port; it knows nothing about names, and the addresses of GitHub, PyPI and Docker Hub sit behind shared CDNs that change. Limiting
+by name needs a proxy that every lab sends its traffic through. We decided against one: no lab uses the internet, so it would
+cost memory on a 12 GB machine and one more thing to keep running, and protect nothing. Build it (a small CONNECT proxy with a
+list of names, and no direct 80/443 for labs) together with the first profile that sets the switch. Name lookups can also carry
+a little data out; closing that needs the same work.
+
+`lab_org_config.egress_proxy_enabled` and `lab_egress_rules` were designed for such a proxy. Nothing enforces them.
+
+On the Docker runtime use `LABS_NETWORK_INTERNAL` and `scripts/labhost-egress.sh` instead.
+
+### Piston sandbox
+
+Piston runs the code of code labs, lesson snippets and quiz questions. Each run is locked in a jail by
+[Isolate](https://www.ucw.cz/moe/isolate.1.html), and Isolate needs rights an ordinary container lacks: mounting, new
+namespaces, and writing cgroups. `piston.sandbox` in the chart says where those rights come from.
+
+| `piston.sandbox` | How | If code escapes the jail |
+|---|---|---|
+| `privileged` (default) | what Piston documents (`docker run --privileged`) | it is root on the server |
+| `sysbox` | `runtimeClassName: sysbox-runc` and `hostUsers: false`, as nested-Docker labs already run | it is an unprivileged user on the server, with the Pod's limits |
+
+The privileged mode has a second problem, seen on the live box: Isolate moves itself into the **host's** cgroup tree, so the
+Pod's memory and CPU limits do not apply to student code. Piston has no memory limit of its own either, so one snippet could
+fill the server's memory. The chart now sets 512 MB per run and 1 GB per compile in both modes. Many runs at once can still add
+up to more than the Pod's 2 GB in privileged mode; only `sysbox` closes that.
+
+Other ways looked at, for the pinned image (Piston 3.1.1, Isolate `af6db68`):
+
+- **Single capabilities instead of `privileged`:** Kubernetes mounts the cgroup tree read-only in such a container, and Isolate
+  refuses to start. It would also need `SYS_ADMIN`, which is close to host root anyway.
+- **A user namespace alone (`hostUsers: false` with the normal runtime):** same read-only cgroup tree. containerd can make it
+  writable only by changing its configuration on the server for every Pod.
+
+With `sysbox` the namespace also moves from the `privileged` to the `baseline` Pod Security level, so a privileged Pod there is refused.
+
+**Not yet proven.** Isolate mounts `/proc` with an extra option (`hidepid=2`) and binds folders as an unprivileged user; sysbox
+handles those mounts itself, and only a real run shows that it accepts them. Prove it on staging, which also may run beside the
+live Piston because it no longer shares the host's cgroup tree:
+
+```bash
+export KUBECONFIG=$HOME/.kube/config
+bash scripts/staging.sh up --set piston.enabled=true --set piston.sandbox=sysbox \
+  --set piston.image=localhost:5000/mindforge/piston:2f66b7456189
+python3 scripts/piston-check.py mindforge-stage-piston    # first run waits for the language downloads
+kubectl -n mindforge-stage-piston rollout restart deploy/piston    # it must also survive a restart
+kubectl -n mindforge-stage-piston rollout status deploy/piston --timeout=5m
+python3 scripts/piston-check.py mindforge-stage-piston
+bash scripts/staging.sh down
+```
+
+`piston-check.py` runs every language, then tries an endless loop, a memory hog, a fork bomb, the network, other processes and
+writing outside its folder. When both runs pass, set `piston.sandbox: sysbox` in `values-ideapad.yaml` and deploy. The installed
+languages stay. To go back, set `privileged` and deploy.
+
+If it fails, read `kubectl -n mindforge-stage-piston logs deploy/piston -c piston`. `Cannot find /sys/fs/cgroup` or `Read-only
+file system` is the cgroup tree; `Cannot mount` or `Cannot re-mount proc` is a sysbox mount rule.
 
 ---
 

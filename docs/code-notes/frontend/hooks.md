@@ -284,10 +284,13 @@ hook-library equivalent exists for either browser API.
 
 ### `export function useLabPorts(sessionId: string, enabled: boolean): UseLabPortsReturn {`
 
-Polls the listening TCP ports inside the session container every 5s while
+Polls the listening TCP ports inside the session container every 15s while
 `enabled` and the tab is visible. The visibility gate matters beyond
 politeness: the backend resumes a paused container on every poll, so a
 backgrounded tab polling forever would defeat idle-pause entirely.
+
+ponytail: each poll is one exec in the sandbox, so a new port can take up to 15 s to show. A push from the image would remove both
+the delay and the exec.
 
 ## use-lab-preview.ts
 

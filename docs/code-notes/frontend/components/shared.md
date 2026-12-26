@@ -489,3 +489,15 @@ localStorage can be read fresh on every render.
 Search box for one list page. Writes the text to the URL param the page's backend query reads (debounced 300 ms,
 `refresh` re-renders the server page; `refresh={false}` when the list is fully loaded and filtered on the client,
 like a group's people) and drops `page` so a new search starts at page 1.
+
+## detail-skeleton.tsx
+
+### `export function DetailSkeleton({ narrow = false, side }: DetailSkeletonProps) {`
+
+Placeholder for a page about one thing (a contest, a ticket, a user). Without its own `loading.tsx` a detail page shows the skeleton
+of the list above it and jumps when it loads. `narrow` matches `.page-container-sm`; `side` puts the side column where the page has it.
+
+### `export function SectionSkeleton() {`
+
+For a segment whose `layout.tsx` already draws the page frame, title and tabs. A `loading.tsx` inside such a layout must not use
+`.page-container` or a page title again: that indents the content twice and it jumps when the page arrives.

@@ -17,9 +17,15 @@ KUBECONFIG="$HOME/.kube/config"
 IMAGE_TAG="$(git rev-parse --short=8 HEAD)"
 export KUBECONFIG IMAGE_TAG DOMAIN="$HOST" GOOGLE_OAUTH_ENABLED=true
 
+bash scripts/disk-guard.sh
 bash scripts/backup-db.sh
 bash scripts/ensure-infra-images.sh
 bash scripts/build-k3s-local-images.sh all
+# The same images on a throwaway copy first (docs/staging.md). SKIP_STAGING=1 is for an urgent fix or a full machine.
+if [[ "${SKIP_STAGING:-}" != 1 ]]; then
+  bash scripts/staging.sh check || { echo "the release failed on staging; the live site was not touched" >&2; exit 1; }
+fi
+bash scripts/cpu-room.sh 600
 LOCAL_IMAGES=1 PUBLIC_HOST="$HOST" DOMAIN='' GIT_COMMIT="$(git rev-parse HEAD)" bash scripts/deploy-k8s.sh ideapad
 bash scripts/verify-public.sh "$HOST" || { echo "smoke test failed; the new version is live. Roll back: helm rollback mindforge -n mindforge" >&2; exit 1; }
 bash scripts/setup-monitoring.sh || echo "monitoring setup failed; the deploy stands. Run it again: bash scripts/setup-monitoring.sh" >&2
