@@ -31,6 +31,10 @@ spec:
         app: labproxy
         app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
+      {{- if .Values.datastoreTLS.enabled }}
+      volumes:
+        {{- include "mindforge.datastoreCAVolume" . | nindent 8 }}
+      {{- end }}
       containers:
         - name: labproxy
           image: {{ include "mindforge.image" (dict "root" . "name" "labproxy") }}
@@ -51,7 +55,14 @@ spec:
           envFrom:
             - configMapRef:
                 name: mindforge-config
+          {{- if .Values.datastoreTLS.enabled }}
+          volumeMounts:
+            {{- include "mindforge.datastoreCAMount" . | nindent 12 }}
+          {{- end }}
           env:
+            {{- if .Values.datastoreTLS.enabled }}
+            {{- include "mindforge.datastoreCAEnv" . | nindent 12 }}
+            {{- end }}
             - name: LABPROXY_ALLOWED_ORIGINS
               valueFrom:
                 configMapKeyRef:

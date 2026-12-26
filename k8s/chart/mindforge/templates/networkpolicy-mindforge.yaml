@@ -20,7 +20,12 @@ spec:
             matchLabels:
               app: labproxy
       ports:
+        {{- if or (not .Values.datastoreTLS.enabled) .Values.datastoreTLS.plaintext }}
         - { protocol: TCP, port: 6379 }
+        {{- end }}
+        {{- if .Values.datastoreTLS.enabled }}
+        - { protocol: TCP, port: 6380 }
+        {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

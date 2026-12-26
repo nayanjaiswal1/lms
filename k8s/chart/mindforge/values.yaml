@@ -58,6 +58,13 @@ networkPolicy:
     monitoringNamespace: monitoring
     extraIngressNamespaces: []
 
+# TLS for the in-cluster Postgres and Redis (needs cert-manager). plaintext keeps the unencrypted ports open beside it:
+# turn TLS on first, move the URLs in the Secret, then set plaintext to false. Doing all at once would leave a rolled
+# back release unable to connect (docs/server-hardening.md).
+datastoreTLS:
+  enabled: false
+  plaintext: true
+
 secret:
   name: mindforge-secrets
   # Pass sha256 of the secrets file on deploy so pods roll when secrets change:
