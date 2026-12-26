@@ -15,9 +15,9 @@ IMAGE_REGISTRY=ghcr.io/youruser IMAGE_TAG=<tag printed above> bash scripts/deplo
 
 Limitations:
 - Under k8s, lab `setup_script` runs as the image's default user, not root.
-- Piston needs a privileged Pod. If forbidden (GKE Autopilot etc.), set `piston.enabled: false` in the values file and set `config.PISTON_URL` to an external instance.
+- Piston needs a privileged Pod or, with `piston.sandbox: sysbox`, a node with sysbox ([labs.md](labs.md), "Piston sandbox"). If neither is possible (GKE Autopilot etc.), set `piston.enabled: false` in the values file and set `config.PISTON_URL` to an external instance.
 - Postgres/Redis/MinIO run in-cluster as StatefulSets. Swap for managed services via `DATABASE_URL` / `REDIS_URL` / `MINIO_*`.
-- Lab pod egress is not restricted beyond `k8s/base/networkpolicy-labs.yaml`.
+- Lab pods have no internet access; the switch for a lab that needs it is in [labs.md](labs.md), "Egress Control".
 
 ## Hardening (HPA, PDB, NetworkPolicy)
 

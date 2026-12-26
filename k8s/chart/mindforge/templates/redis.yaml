@@ -39,17 +39,20 @@ spec:
       labels:
         app: redis
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: redis
           image: redis:7-alpine
           imagePullPolicy: IfNotPresent
-          command: ["redis-server"]
+          securityContext:
+            {{- include "mindforge.dropsRootSecurityContext" . | nindent 12 }}
+          # No `command`: the image's entrypoint gives /data to the redis user and runs the server as that user.
           # Container.args (unlike probe exec.command) does support $(VAR)
           # substitution from the container's own env.
 {{- if .Values.redis.persistence.enabled }}
-          args: {{ toJson (concat (list "--appendonly" "yes" "--appendfsync" "everysec" "--maxmemory-policy" "noeviction" "--requirepass" "$(REDIS_PASSWORD)") $tlsArgs) }}
+          args: {{ toJson (concat (list "redis-server" "--appendonly" "yes" "--appendfsync" "everysec" "--maxmemory-policy" "noeviction" "--requirepass" "$(REDIS_PASSWORD)") $tlsArgs) }}
 {{- else }}
-          args: {{ toJson (concat (list "--save" "" "--appendonly" "no" "--maxmemory-policy" "noeviction" "--requirepass" "$(REDIS_PASSWORD)") $tlsArgs) }}
+          args: {{ toJson (concat (list "redis-server" "--save" "" "--appendonly" "no" "--maxmemory-policy" "noeviction" "--requirepass" "$(REDIS_PASSWORD)") $tlsArgs) }}
 {{- end }}
 {{- if or $tls .Values.redis.persistence.enabled }}
           volumeMounts:

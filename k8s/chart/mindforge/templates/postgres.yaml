@@ -30,6 +30,7 @@ spec:
       labels:
         app: postgres
     spec:
+      automountServiceAccountToken: false
       {{- if .Values.datastoreTLS.enabled }}
       # Postgres refuses a key other users can read, and an fsGroup would also change the data directory's mode, which
       # it refuses too. So the certificate is copied with the right owner instead of being mounted directly.
@@ -37,6 +38,11 @@ spec:
         - name: tls
           image: {{ .Values.postgres.image }}
           imagePullPolicy: IfNotPresent
+          securityContext:
+            {{- include "mindforge.dropsRootSecurityContext" . | nindent 12 }}
+          resources:
+            requests: { cpu: "10m", memory: "16Mi" }
+            limits: { cpu: "250m", memory: "64Mi" }
           command:
             - sh
             - -ec
@@ -62,6 +68,8 @@ spec:
         - name: postgres
           image: {{ .Values.postgres.image }}
           imagePullPolicy: IfNotPresent
+          securityContext:
+            {{- include "mindforge.dropsRootSecurityContext" . | nindent 12 }}
           {{- $tls := list "-c" "ssl=on" "-c" "ssl_cert_file=/tls/tls.crt" "-c" "ssl_key_file=/tls/tls.key" "-c" "hba_file=/tls/pg_hba.conf" }}
           {{- with concat .Values.postgres.args (ternary $tls list .Values.datastoreTLS.enabled) }}
           args: {{ toJson . }}

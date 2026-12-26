@@ -31,6 +31,7 @@ spec:
         app: labproxy
         app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
+      automountServiceAccountToken: false
       {{- if .Values.datastoreTLS.enabled }}
       volumes:
         {{- include "mindforge.datastoreCAVolume" . | nindent 8 }}
