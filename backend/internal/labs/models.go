@@ -74,6 +74,8 @@ const (
 
 	SetupScriptTimeoutSeconds = 120
 
+	CPUBurstContainerCPU = "2.0"
+
 	DebugIDEContainerCPU      = "2.0"
 	DebugIDEContainerMemoryMB = 2048
 

@@ -1388,6 +1388,43 @@ were linked to it and landed on "Not available").
 `cleanup_dead_containers` reaps any `mindforge-warm-*` container older than 2 minutes
 with no `lab_warm_containers` row (see Background Jobs).
 
+#### Where the start time goes (#594)
+
+Measured on the live box in December 2026:
+
+| Part | Time | Evidence |
+|---|---|---|
+| Pulling the image | 96.8 s of a 97.6 s Pod start for `lab-debug` (608 MB compressed, 1.8 GB unpacked) | kubelet `pod_startup_latency_tracker`, 24 Dec. The next Pod of the same image, two minutes later: 1.3 s, 0.08 s of it pulling |
+| Services inside the image | about 6 to 10 s for `lab-debug` (Postgres, Redis), 12 to 15 s for `lab-k8s` (keys, etcd, kube-apiserver) | starts with the image already on the node |
+| The lab's own setup | brings debug labs to 18 to 29 s | `.mf/setup.sh` runs after the services are up |
+| Scheduling, credentials, polling | under 2 s | `lab-linux`, which has no services: 1.1 to 1.8 s |
+
+The image was pulled again for almost every start because the disk (79% used) sits above the kubelet's 75% image GC
+line. GC then runs every five minutes, removes every image no container uses, and still fails to get down to its 60%
+target (docs/runbooks/disk-pressure.md). A lab image survived only minutes after its last sandbox ended.
+
+Settings, with what `values-ideapad.yaml` uses:
+
+| Setting | Live value | Effect | Cost |
+|---|---|---|---|
+| `labs.prepullImages` | `lab-debug`, `lab-k8s`, `lab-linux` | GC cannot remove these images, so their starts skip the pull | 8 MiB reserved memory, about 3.6 GB of disk |
+| `LABS_IMAGE_PROFILES` | `cpu-burst` for `lab-debug` and `lab-k8s` | 2 CPUs instead of 1 while the services boot | no memory; a busy lab can use half the node's CPU |
+| `LABS_SESSION_CPU_REQUEST_PCT`, `LABS_VALIDATION_CPU_REQUEST_PCT` | `12` | a 2-CPU sandbox still reserves about 250m, so as many fit as before | none; less guaranteed CPU for 1-CPU labs |
+| `LABS_WARM_POOL_GLOBAL_MAX` | `2` | at most 2 idle sandboxes | up to 1 GiB, only while the planner sees demand |
+
+- The warm pool is on but has never warmed anything here: with a few starts a day the expected arrivals stay far below
+  its threshold. That is right for this box; one permanently warm sandbox would hold 512 MiB per image.
+- `debug-ide` (2 CPU, 2048 MB) is the roomier profile for `lab-debug`. It reserves 2 GB per open lab, so about two fit on
+  the live node. Use it only on a bigger node.
+- Images not in `labs.prepullImages` still pay a pull on their first start. Add one only if the disk stays below the
+  85% soft eviction line.
+- Freeing disk below 75% stops the GC loop for every image.
+
+**Report.** On the k3s node, run `bash scripts/lab-start-report.sh 30` before a change and again after some starts. It
+prints starts, median, p95, maximum and failures per lab type and image. It then prints the median time per step and the slowest
+step, read from the backend's `labs: sandbox started` log lines. Loki keeps those for 7 days. Steps: `files` (bundle
+download), `warm_claim` or `pod` + `credentials` + `services`, then `setup`. A `pod` step over a few seconds is an image pull.
+
 **Strategy — Layer 4: Checkpoint/restore (Phase 5)**
 - Use CRIU (Checkpoint/Restore In Userspace) to snapshot a freshly initialized container to disk
 - Restore from checkpoint instead of cold-starting: 300–500ms vs 5–8s for heavy images
