@@ -102,7 +102,12 @@ PATHS
 }
 
 # The limited database users and verified TLS of the live site (docs/server-hardening.md); needs a running copy, applies with the next up.
-strict() { bash scripts/harden-datastores.sh stage users; bash scripts/harden-datastores.sh stage tls; }
+strict() {
+  bash scripts/harden-datastores.sh stage users; bash scripts/harden-datastores.sh stage tls
+  # The next up starts these again. Old and new pods side by side do not fit next to the live site's CPU requests, and
+  # Postgres would stay Pending.
+  kubectl -n "$NS" scale deploy --all --replicas=0
+}
 
 # cpu.stat counters of one pod: periods, throttled periods
 cpu_stat() { kubectl -n "$NS" exec "deploy/$1" -- cat /sys/fs/cgroup/cpu.stat 2>/dev/null | awk '/^nr_periods/ {p=$2} /^nr_throttled/ {t=$2} END {print p+0, t+0}'; }

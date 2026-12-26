@@ -92,6 +92,9 @@ export KUBECONFIG=$HOME/.kube/config
 export VERIFIED_IMAGES_FILE=$HOME/.cache/mindforge-verified-lab-images
 export LAB_VERIFY_CACHE=$HOME/.cache/mindforge-lab-verify LAB_CACHE_DIR=$HOME/.cache/mindforge-lab-verify
 bash scripts/content-sync.sh
+# image builds only get CPU the live site does not want
+sudo systemctl set-property --runtime mindforgebuild.slice CPUWeight=idle && sudo systemctl start mindforgebuild.slice
+export LAB_BUILD_CGROUP=mindforgebuild.slice
 
 # 1. Verify, before the deploy
 bash scripts/ci-lab-runtime.sh                                   # prints layers=, bundles_stale=, labs_missing=
