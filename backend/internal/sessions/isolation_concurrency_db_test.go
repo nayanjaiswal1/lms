@@ -212,16 +212,13 @@ func TestBook_LedgerFailureRollsBackSession(t *testing.T) {
 	if _, err := f.repo.GrantCredits(ctx, f.orgID, student, 2, "seed", student); err != nil {
 		t.Fatalf("grant: %v", err)
 	}
-	for _, stmt := range []string{
-		`CREATE FUNCTION fail_booking_ledger() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+	if _, err := f.repo.pool.Exec(ctx, `SET LOCAL ROLE NONE;
+		CREATE FUNCTION fail_booking_ledger() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
 		   IF NEW.reason = 'booking' THEN RAISE EXCEPTION 'forced ledger failure'; END IF;
-		   RETURN NEW; END $$`,
-		`CREATE TRIGGER fail_booking_ledger BEFORE INSERT ON session_credit_ledger
-		   FOR EACH ROW EXECUTE FUNCTION fail_booking_ledger()`,
-	} {
-		if _, err := f.repo.pool.Exec(ctx, stmt); err != nil {
-			t.Fatalf("install failure trigger: %v", err)
-		}
+		   RETURN NEW; END $$;
+		CREATE TRIGGER fail_booking_ledger BEFORE INSERT ON session_credit_ledger
+		   FOR EACH ROW EXECUTE FUNCTION fail_booking_ledger()`); err != nil {
+		t.Fatalf("install failure trigger: %v", err)
 	}
 
 	if _, err := f.book(student, time.Now().Add(48*time.Hour)); err == nil {

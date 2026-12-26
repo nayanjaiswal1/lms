@@ -21,6 +21,7 @@ its default package parallelism.
 ### `func New`
 
 With `TESTDB_RESTRICTED=1` every test runs as a role with the grants of `mindforge_app`, so row security applies.
+A test that changes the schema starts that statement with `SET LOCAL ROLE NONE;`, which returns to the owner for it.
 
 ## testdb_restricted.go
 
