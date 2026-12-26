@@ -43,7 +43,7 @@ export default async function CertificateVerifyPage({ params }: PageProps) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Certificate of Completion</p>
+          <p className="section-label">Certificate of Completion</p>
           <h1 className="page-title">{cert.course_title}</h1>
           <p className="text-lg text-muted-foreground">Awarded to {cert.learner_name}</p>
         </div>

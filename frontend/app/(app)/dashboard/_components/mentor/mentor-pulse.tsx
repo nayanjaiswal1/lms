@@ -98,7 +98,7 @@ export async function MentorPulse({ canList, canResults }: { canList: boolean; c
       {stuck.length > 0 && (
         <section aria-labelledby="mentor-stuck">
           <DashboardSectionHeader id="mentor-stuck" title="Where students get stuck" />
-          <ol className="card-base flex flex-col gap-4 p-5">
+          <ol className="card-base flex flex-col gap-4">
             {stuck.map((c) => (
               <li key={`${c.group.id}-${c.section_id}`}>
                 <Link className="group flex flex-col gap-1.5" href={ROUTES.groupTab(c.group.id, "analytics")}>

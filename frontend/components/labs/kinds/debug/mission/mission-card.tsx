@@ -20,8 +20,8 @@ export function MissionCard({ label, aside, tone = "default", children }: Missio
       <header className="flex items-center justify-between gap-2">
         <h2
           className={cn(
-            "font-mono text-xs font-medium uppercase tracking-wider",
-            tone === "alert" ? "text-destructive" : "text-muted-foreground",
+            "section-label font-mono",
+            tone === "alert" && "text-destructive",
           )}
         >
           {label}

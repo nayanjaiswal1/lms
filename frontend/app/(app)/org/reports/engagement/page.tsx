@@ -27,7 +27,7 @@ function ActiveChart({ days }: { days: DayStat[] }) {
   const last = days.at(-1);
   if (!first || !last) return null;
   return (
-    <figure className="card-base space-y-2 p-5">
+    <figure className="card-base space-y-2">
       <figcaption className="text-sm font-medium">Active learners by day (highest {peak})</figcaption>
       <svg aria-label={`Active learners from ${dayLabel.format(new Date(first.day))} to ${dayLabel.format(new Date(last.day))}`} className="h-32 w-full text-primary" preserveAspectRatio="none" role="img" viewBox={`0 0 ${days.length} 100`}>
         {days.map((d, i) => {

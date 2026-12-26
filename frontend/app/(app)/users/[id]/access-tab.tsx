@@ -14,7 +14,7 @@ interface Props {
 export function AccessTab({ roles, overrides, effectivePermissions, permissionCatalog }: Props) {
   return (
     <div className="space-y-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <h3 className="subsection-title text-foreground mb-2">RBAC roles</h3>
         {roles.length === 0 ? (
           <p className="text-sm text-muted-foreground">No RBAC roles assigned.</p>
@@ -39,7 +39,7 @@ export function AccessTab({ roles, overrides, effectivePermissions, permissionCa
       </div>
 
       {overrides.length > 0 && (
-        <div className="card-base p-6">
+        <div className="card-base">
           <h3 className="subsection-title text-foreground mb-2">Direct permission grants</h3>
           <p className="text-sm text-muted-foreground mb-3">
             Granted individually, bypassing roles entirely.
@@ -54,7 +54,7 @@ export function AccessTab({ roles, overrides, effectivePermissions, permissionCa
         </div>
       )}
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <h3 className="subsection-title text-foreground mb-2">
           Effective permissions <Badge className="ms-2" variant="secondary">{effectivePermissions.length}</Badge>
         </h3>

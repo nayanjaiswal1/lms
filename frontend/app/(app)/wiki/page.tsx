@@ -38,10 +38,10 @@ export default async function WikiIndexPage() {
         <div className="card-grid">
           {spaces.map((space) => (
             <LastOpenedItem as="div" className="rounded-lg" id={space.id} key={space.id} scope={LAST_OPENED_SCOPE.WIKI}>
-            <Link className="card-base card-interactive block h-full p-6" href={ROUTES.wikiSpace(space.slug)}>
+            <Link className="card-base card-interactive block h-full" href={ROUTES.wikiSpace(space.slug)}>
               <div className="flex items-center gap-2">
                 {space.icon ? <span aria-hidden className="text-lg">{space.icon}</span> : <BookOpen aria-hidden className="h-5 w-5 text-muted-foreground" />}
-                <h2 className="font-semibold text-foreground">{space.name}</h2>
+                <h2 className="section-title">{space.name}</h2>
               </div>
               {space.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{space.description}</p>}
               {space.course_id && <span className="badge-success mt-3 inline-block rounded-full border px-2 py-0.5 text-xs">Course Docs</span>}

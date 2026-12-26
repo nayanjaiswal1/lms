@@ -23,7 +23,7 @@ export function QuizDemo() {
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-4">
         <h1>{DEMO_QUIZ.title}</h1>
-        <section className="card-base flex flex-col items-center gap-3 p-6 text-center">
+        <section className="card-base flex flex-col items-center gap-3 text-center">
           <p className="text-3xl font-bold tabular-nums">{state.score} / {total}</p>
           <p className="text-muted-foreground">{state.score === total ? "Perfect score." : "Retake to improve your score."}</p>
           <Button variant="outline" onClick={() => setState(INITIAL)}>Retake</Button>
@@ -37,7 +37,7 @@ export function QuizDemo() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <h1>{DEMO_QUIZ.title}</h1>
-      <section className="card-base flex flex-col gap-4 p-6">
+      <section className="card-base flex flex-col gap-4">
         <p className="text-xs tabular-nums text-muted-foreground">Question {state.index + 1} of {total}</p>
         <p className="font-medium">{question.prompt}</p>
         <div className="flex flex-col gap-2">

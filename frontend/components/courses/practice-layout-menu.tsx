@@ -52,7 +52,7 @@ export function PracticeLayoutMenu({ arrangement, descriptionHidden, onArrangeme
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-80 flex-col gap-3">
-        <h3 className="text-sm font-semibold">Layouts</h3>
+        <h3 className="subsection-title">Layouts</h3>
         <div className="grid grid-cols-2 gap-3">
           {LAYOUTS.map((l) => (
             <Button aria-pressed={arrangement === l.value} className="group flex h-auto flex-col items-start gap-2 p-0" key={l.value} type="button" variant="unstyled"

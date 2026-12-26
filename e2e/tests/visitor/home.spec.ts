@@ -8,7 +8,7 @@ test.describe('V1 home page', () => {
 
   test('leads to sign-up and sign-in', { tag: '@smoke' }, async ({ page }) => {
     await expect(page.getByRole('link', { name: /start free/i }).first()).toHaveAttribute('href', /\/register/);
-    await expect(page.getByRole('link', { name: /log in/i }).first()).toHaveAttribute('href', /\/login/);
+    await expect(page.getByRole('link', { name: /^sign in$/i }).first()).toHaveAttribute('href', /\/login/);
   });
 
   test('switches between individuals and organizations', async ({ page }) => {

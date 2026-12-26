@@ -17,7 +17,7 @@ export async function NotEnrolledNotice({ course, feature }: NotEnrolledNoticePr
   const { t } = await getI18n();
   const name = t(feature);
   return (
-    <div className="card-base flex flex-col items-start gap-3 p-6">
+    <div className="card-base flex flex-col items-start gap-3">
       <Lock aria-hidden className="h-5 w-5 text-muted-foreground" />
       <h2 className="section-title">{t("Enroll to open {feature}", { feature: name })}</h2>
       <p className="text-sm text-muted-foreground">

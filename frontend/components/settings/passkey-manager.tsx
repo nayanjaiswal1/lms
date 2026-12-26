@@ -128,10 +128,10 @@ export function PasskeyManager({ credentials }: PasskeyManagerProps) {
   }
 
   return (
-    <section aria-labelledby="passkeys-heading" className="card-base p-6 space-y-5">
+    <section aria-labelledby="passkeys-heading" className="card-base space-y-5">
       <div className="flex-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground" id="passkeys-heading">
+          <h2 className="section-title" id="passkeys-heading">
             {t("Passkeys")}
           </h2>
           <p className="text-sm text-muted-foreground">

@@ -167,7 +167,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           return (
             <div key={section.id}>
               {isGroupStart && (
-                <p className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <p className="px-4 pb-1 pt-3 section-label">
                   {section.group_title}
                 </p>
               )}

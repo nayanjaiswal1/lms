@@ -24,7 +24,7 @@ export function RedeemForm({ code }: { code: string }) {
       router.push(ROUTES.course(result.data.course_slug));
     });
   return (
-    <form action={submit} className="card-base form-stack mt-6 p-5">
+    <form action={submit} className="card-base form-stack mt-6">
       <Label htmlFor="gift-code">Gift code</Label>
       <Input required autoCapitalize="characters" autoComplete="off" defaultValue={code} id="gift-code" maxLength={32} name="code" spellCheck={false} />
       <Button className="self-start" disabled={pending} type="submit">{pending ? "Checking…" : "Get the course"}</Button>

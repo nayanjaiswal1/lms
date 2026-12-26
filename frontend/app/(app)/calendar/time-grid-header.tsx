@@ -38,7 +38,7 @@ export function TimeGridHeader({ days, columns, now, creatingSlot, onCreateSubmi
                 aria-current={isToday ? "date" : undefined}
                 className="flex min-w-0 flex-col items-center gap-0.5 border-e border-border px-0.5 py-2 last:border-e-0"
               >
-                <span className={cn("text-xs font-medium uppercase", isToday ? "text-primary" : "text-muted-foreground")}>
+                <span className={cn("section-label", isToday ? "text-primary" : "text-muted-foreground")}>
                   {day.toLocaleDateString(undefined, { weekday: "short" })}
                 </span>
                 <span

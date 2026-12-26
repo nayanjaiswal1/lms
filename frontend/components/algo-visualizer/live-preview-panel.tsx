@@ -90,7 +90,7 @@ export function LivePreviewPanel({
   return (
     <div className="live-preview-card flex h-full flex-col gap-3 p-4">
       <div className="flex-between">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-destructive">
+        <div className="flex items-center gap-2 section-label text-destructive">
           <span
             aria-hidden
             className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive motion-reduce:animate-none"
@@ -98,7 +98,7 @@ export function LivePreviewPanel({
           Live Preview
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-pill bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
+          <span className="rounded-pill bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary-foreground">
             {phase}
           </span>
           <span className="font-mono text-xs text-muted-foreground">

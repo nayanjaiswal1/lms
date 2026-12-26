@@ -123,8 +123,8 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
 
   return (
     <>
-      <section className="card-base p-6">
-        <h2 className="section-title mb-1 text-lg">Track, combine, or create custom</h2>
+      <section className="card-base">
+        <h2 className="section-title mb-1">Track, combine, or create custom</h2>
         <form action={formAction} className="form-stack">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="path-name">Path name</Label>

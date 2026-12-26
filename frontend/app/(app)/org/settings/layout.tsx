@@ -22,7 +22,7 @@ export default async function OrgSettingsLayout({
 
   return (
     <div className="page-container min-h-dvh">
-      <div className="py-6 lg:py-10">
+      <div className="pb-6 lg:pb-10">
         <h1 className="page-title mb-6">
           Organization Settings
         </h1>

@@ -50,7 +50,7 @@ export default async function LabSessionPage({ params }: PageProps) {
         <div className="card-raised flex flex-col items-center gap-4 p-8 text-center">
           <AlertCircle aria-hidden className="h-12 w-12 text-destructive" />
           <div className="flex flex-col gap-1">
-            <h1 className="text-xl font-bold">Lab failed to start</h1>
+            <h1 className="page-title">Lab failed to start</h1>
             <p className="text-muted-foreground text-sm">
               {session.provision_error || LAB_FAILED_MESSAGE}
             </p>

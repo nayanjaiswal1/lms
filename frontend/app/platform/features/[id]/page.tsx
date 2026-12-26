@@ -45,9 +45,9 @@ export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
         title={`Features — ${org.name}`}
       />
 
-      <section className="mt-8 card-base flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+      <section className="mt-8 card-base flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-semibold">Plan tier</h2>
+          <h2 className="section-title">Plan tier</h2>
           <p className="text-sm text-muted-foreground">
             Gates assessments and GitLab integration for this org.
           </p>
@@ -55,7 +55,7 @@ export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
         <TierSelector currentTierId={org.tier_id} tiers={orgTiers} onSelect={setOrgTierAction.bind(null, orgId)} />
       </section>
 
-      <section className="mt-6 card-base p-6">
+      <section className="mt-6 card-base">
         {flags.map((flag) => (
           <OrgFeatureFlagRow flag={flag} inPreview={inPreview.has(flag.key)} key={`${flag.key}:${flag.enabled}:${flag.default}`} orgId={orgId} />
         ))}

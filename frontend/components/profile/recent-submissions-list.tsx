@@ -51,7 +51,7 @@ export function RecentSubmissionsList({ items }: Props) {
     : items
 
   return (
-    <section aria-label={t("Recent activity")} className="card-base p-6">
+    <section aria-label={t("Recent activity")} className="card-base">
       <div
         aria-label={t("Activity filter")}
         className="flex gap-1 border-b border-border -mt-1 mb-4"

@@ -103,8 +103,8 @@ export function FinalTestClient({ courseId, courseSlug, courseTitle, finalTest }
       </div>
 
       {finalTest.questions.map((q, i) => (
-        <div className="card-base flex flex-col gap-4 p-6" key={q.id}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="card-base flex flex-col gap-4" key={q.id}>
+          <p className="section-label">
             Question {i + 1} · {q.points} pt{q.points === 1 ? "" : "s"}
           </p>
 

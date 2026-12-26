@@ -41,9 +41,9 @@ export function LeetcodeSyncCard({ account }: LeetcodeSyncCardProps) {
   }
 
   return (
-    <section aria-labelledby="leetcode-heading" className="card-base p-6 space-y-5">
+    <section aria-labelledby="leetcode-heading" className="card-base space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="leetcode-heading">
+        <h2 className="section-title" id="leetcode-heading">
           LeetCode
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">

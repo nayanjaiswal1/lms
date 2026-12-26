@@ -55,7 +55,7 @@ export function CourseAccessRulesForm({ courseId, initial, sections, courses }: 
   });
 
   return (
-    <section aria-labelledby="access-heading" className="card-base mt-8 p-5">
+    <section aria-labelledby="access-heading" className="card-base mt-8">
       <h2 className="section-title" id="access-heading">Prerequisites and schedule</h2>
       <p className="mb-4 text-sm text-muted-foreground">
         Learners can enroll at any time, but lessons stay locked until these rules are met. Free previews and course staff are never locked.

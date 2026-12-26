@@ -12,7 +12,7 @@ export default function WikiLoading() {
 
       <div className="card-grid">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div className="card-base p-6" key={i}>
+          <div className="card-base" key={i}>
             <div className="flex items-center gap-2">
               <Skeleton className="h-5 w-5 rounded-full" />
               <Skeleton className="h-4 w-32" />

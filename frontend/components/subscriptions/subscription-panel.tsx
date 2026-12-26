@@ -24,9 +24,9 @@ function statusText(s: Subscription): string {
 export function SubscriptionPanel({ account, subscription: s }: { account: SubscriptionAccount; subscription: Subscription }) {
   const end = s.period_end ? formatDate(s.period_end) : "the end of this period";
   return (
-    <section aria-label="Your subscription" className="card-base flex flex-col gap-4 p-6">
+    <section aria-label="Your subscription" className="card-base flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-semibold">{s.tier_name}</h3>
+        <h3 className="subsection-title">{s.tier_name}</h3>
         <Badge variant={s.status === "past_due" ? "destructive" : "default"}>{STATUS_LABEL[s.status]}</Badge>
       </div>
       <p className="text-sm text-muted-foreground">{statusText(s)}</p>

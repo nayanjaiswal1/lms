@@ -96,7 +96,7 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
             <CourseTitleLink slug={course.slug} title={course.title} />
 
             <div className="mb-2 flex items-start justify-between gap-3">
-              <h1 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight">{currentModule.title}</h1>
+              <h1 className="page-title min-w-0 flex-1 break-words">{currentModule.title}</h1>
             </div>
             <div className="mb-6 flex flex-wrap items-center gap-2">
               <Badge className="gap-1.5 rounded-full border-primary/20 bg-accent px-2.5 py-1 font-mono text-sm capitalize text-primary" variant="outline">

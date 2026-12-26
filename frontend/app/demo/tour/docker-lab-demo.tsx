@@ -53,7 +53,7 @@ export function DockerLabDemo() {
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <LabTaskPanel hints={LAB.hints} passed={passed} tasks={LAB.tasks} />
 
-        <section aria-label="Terminal" className="card-base flex min-w-0 flex-col gap-3 p-5">
+        <section aria-label="Terminal" className="card-base flex min-w-0 flex-col gap-3">
           <div
             aria-live="polite"
             className="min-h-64 overflow-x-auto whitespace-pre rounded-md bg-muted p-4 font-mono text-sm"

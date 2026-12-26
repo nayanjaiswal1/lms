@@ -28,7 +28,7 @@ export async function DashboardReviewWidget({ dueCount, problems, strugglingCoun
     : [t("You're all caught up")];
 
   return (
-    <section className="card-base flex items-center gap-4 p-5">
+    <section className="card-base flex items-center gap-4">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
         <Brain aria-hidden className="h-5 w-5 text-primary" />
       </span>

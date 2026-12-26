@@ -11,10 +11,10 @@ interface PricingTierCardProps {
 
 export function PricingTierCard({ tier, limits }: PricingTierCardProps) {
   return (
-    <article className="card-base flex flex-col gap-3 p-6">
+    <article className="card-base flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-lg font-semibold">{tier.name}</h3>
+          <h3 className="subsection-title">{tier.name}</h3>
           <p className="text-sm text-muted-foreground">{tier.tagline}</p>
         </div>
         {tier.highlighted && !tier.cta_disabled && <Badge>Most popular</Badge>}

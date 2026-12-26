@@ -11,7 +11,7 @@ export default function OverviewModalPage() {
       <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-6 sm:py-4">
         <LayoutDashboard aria-hidden className="size-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
-          <DialogTitle className="text-lg font-semibold leading-tight">Overview</DialogTitle>
+          <DialogTitle className="leading-tight">Overview</DialogTitle>
           <DialogDescription className="truncate text-sm text-muted-foreground">Readiness, what is due and how you learn.</DialogDescription>
         </div>
         <DialogClose asChild>

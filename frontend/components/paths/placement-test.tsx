@@ -34,7 +34,7 @@ export function PlacementTest({ pathId, questions, onClose }: PlacementTestProps
   });
 
   return (
-    <section aria-label="Placement test" className="card-base p-5">
+    <section aria-label="Placement test" className="card-base">
       <p className="mb-4 text-sm text-muted-foreground">Leave a question empty if you don&apos;t know the answer. That gives a better result than guessing.</p>
       <form className="flex flex-col gap-6" onSubmit={onSubmit}>
         {questions.map((q, i) => (

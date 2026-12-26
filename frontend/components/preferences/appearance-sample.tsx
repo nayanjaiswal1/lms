@@ -15,7 +15,7 @@ export function AppearanceSample({ nav, roomy }: AppearanceSampleProps) {
       <InterfacePreview nav={nav} roomy={roomy} />
       <div className="card-base space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">{t("Binary search, step by step")}</h3>
+          <h3 className="subsection-title">{t("Binary search, step by step")}</h3>
           <span className="rounded-sm bg-muted px-2 py-0.5 text-xs text-muted-foreground">{t("{count} min", { count: 12 })}</span>
         </div>
         <p className="text-sm text-muted-foreground">

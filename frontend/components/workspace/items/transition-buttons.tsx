@@ -58,7 +58,7 @@ export function TransitionButtons({ workspaceId, item }: TransitionButtonsProps)
 
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium text-muted-foreground">Status</h2>
+      <h2 className="subsection-title">Status</h2>
       <div className="flex flex-wrap gap-2">
         {item.legal_transitions.map((to) => (
           <Button disabled={pending} key={to} size="sm" variant="outline" onClick={() => handleClick(to)}>

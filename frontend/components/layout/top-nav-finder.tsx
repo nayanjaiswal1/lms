@@ -264,7 +264,7 @@ export function TopNavFinder({ sections, allItems, onPath, vscode = false, crumb
               <ChevronsUpDown aria-hidden className="h-4 w-4" />
             </span>
             {showTip && (
-              <div className="absolute start-0 top-full z-modal mt-2 flex w-72 items-center gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-raised" role="note">
+              <div className="absolute start-0 top-full z-modal mt-2 hidden w-72 items-center gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-raised lg:flex" role="note">
                 <span className="flex-1">
                   {rich("Find any page here: click, or press {key}.", { key: <kbd className="kbd" key="key">{KEY_HINT}</kbd> })}
                 </span>

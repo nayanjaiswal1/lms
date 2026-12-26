@@ -6,8 +6,9 @@ export const alt = `${SITE_NAME} — courses, labs and interview practice`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const INK = "#231D1A";
-const PAPER = "#FAFAF7";
+const INK = "#0F172A";
+const PAPER = "#F8FAFC";
+const PRIMARY = "#2B4BAB";
 const FLASK_TOP = "#F59E0B";
 const FLASK_BOTTOM = "#C2410C";
 
@@ -32,7 +33,7 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.1 }}>Courses, labs and interview practice in one place</div>
           <div style={{ display: "flex", fontSize: 34, opacity: 0.7 }}>{SITE_DESCRIPTION}</div>
         </div>
-        <div style={{ display: "flex", height: 12, borderRadius: 6, background: `linear-gradient(90deg, ${FLASK_TOP}, ${FLASK_BOTTOM})` }} />
+        <div style={{ display: "flex", height: 12, borderRadius: 6, background: PRIMARY }} />
       </div>
     ),
     size,

@@ -17,7 +17,7 @@ const TIER_COLORS: Record<number, string> = {
   3: "bg-primary/15 text-primary",
   4: "bg-ai/10 text-ai",
   5: "bg-ai/15 text-ai",
-  6: "bg-ai/20 text-ai",
+  6: "bg-ai/15 text-ai",
   7: "bg-ai/25 text-ai",
   8: "bg-ai/30 text-ai",
   9: "bg-ai/35 text-ai",

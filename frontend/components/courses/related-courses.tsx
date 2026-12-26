@@ -32,7 +32,7 @@ export async function RelatedCourses({ courseId }: RelatedCoursesProps) {
               <CourseCardCover course={c} />
               <div className="flex flex-1 flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="min-w-0 truncate text-base font-semibold">{c.title}</h3>
+                  <h3 className="subsection-title min-w-0 truncate">{c.title}</h3>
                   <DifficultyPill difficulty={c.difficulty} />
                 </div>
                 {c.description && <p className="line-clamp-2 text-sm text-muted-foreground">{c.description}</p>}

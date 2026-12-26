@@ -57,7 +57,7 @@ export function OutputQuestionCard({ index, question: q, verdict, onEdit }: Outp
       className="flex min-w-0 flex-col gap-2 border-b border-border py-4 last:border-b-0"
     >
       <header className="flex items-center gap-1">
-        <h3 className="min-w-0 flex-1 text-sm font-semibold" id={`oq-${q.id}`}>
+        <h3 className="subsection-title min-w-0 flex-1" id={`oq-${q.id}`}>
           <span className="me-2 font-mono text-xs text-muted-foreground">{index + 1}.</span>
           {q.prompt}
         </h3>

@@ -57,7 +57,7 @@ export function InviteSendForm({ onSend }: InviteSendFormProps) {
   }
 
   return (
-    <section className="card-base p-6">
+    <section className="card-base">
       <h2 className="section-title mb-4">Batch Invite</h2>
       <Form {...form}>
         <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>

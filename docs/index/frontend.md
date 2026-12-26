@@ -461,7 +461,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 - `passkey-autofill.tsx`: PasskeyAutofill
 - `register-form.tsx`: RegisterForm
 - `request-access-form.tsx`: RequestAccessForm
-- `social-login-buttons.tsx`: SocialLoginButtons
+- `social-login-buttons.tsx`: HAS_SOCIAL_LOGIN, SocialLoginButtons
 - `sso-start-form.tsx`: SSOStartForm
 - `turnstile-widget.tsx`: TurnstileWidget, takeCaptchaToken
 

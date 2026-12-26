@@ -20,7 +20,7 @@ export default async function WebhooksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Send enrollments, completions, certificates and payments to your CRM, Zapier or your own server as they happen. Events include the learner's name and email, and every request is signed."
           icon={Webhook}

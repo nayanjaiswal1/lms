@@ -197,7 +197,7 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
             <MarkdownSplitEditor initialValue={d.markdown} />
             <IssueSteps steps={d.steps} />
             <section aria-label="GitLab integration" className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-tight text-foreground">
+              <span className="section-label text-foreground">
                 GitLab Integration
               </span>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -224,7 +224,7 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
         {d && (tab === "overview" || tab === "discussion") && (
           <section aria-label="Discussion" className="flex flex-col gap-2">
             <div className="flex-between">
-              <span className="text-xs font-semibold uppercase tracking-tight text-foreground">
+              <span className="section-label text-foreground">
                 {tab === "overview" ? "Recent Discussion" : "Discussion"} ({d.discussion.length})
               </span>
               {tab === "overview" && (

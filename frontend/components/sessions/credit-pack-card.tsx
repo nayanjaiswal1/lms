@@ -51,7 +51,7 @@ export function CreditPackCard({ pack }: CreditPackCardProps) {
     <article className="card-base flex flex-col gap-3">
       <RazorpayScript />
       <div>
-        <h3 className="text-lg font-semibold">{pack.name}</h3>
+        <h3 className="subsection-title">{pack.name}</h3>
         {pack.description && <p className="text-sm text-muted-foreground">{pack.description}</p>}
       </div>
       <p className="text-sm text-muted-foreground">

@@ -50,7 +50,7 @@ export function HighlightPopup({
         } as React.CSSProperties
       }
     >
-      <div className="card-raised flex w-full sm:w-80 flex-col gap-2.5 rounded-xl p-2.5 animate-in fade-in slide-in-from-bottom-2 duration-fast">
+      <div className="card-raised flex w-full sm:w-80 flex-col gap-2.5 p-2.5 animate-in fade-in slide-in-from-bottom-2 duration-fast">
         {initialNote && (
           <div className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
             <FileText aria-hidden className="size-3.5 shrink-0" />

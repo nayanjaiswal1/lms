@@ -248,6 +248,20 @@ export default defineConfig({
     },
     overrides: [
       {
+        files: ["app/**/*.tsx", "components/**/*.tsx", "lib/**/*.{ts,tsx}"],
+        excludeFiles: ["**/*.test.*"],
+        rules: {
+          "design-system/heading-type": "error",
+          "design-system/tokens-only": "error",
+        },
+      },
+      {
+        files: ["components/landing/**", "components/focus-wall/focus-wall-canvas.tsx"],
+        rules: {
+          "design-system/heading-type": "off",
+        },
+      },
+      {
         files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
         rules: {
           "constructor-super": "off",
@@ -562,6 +576,10 @@ export default defineConfig({
       {
         name: "vite-plus",
         specifier: "vite-plus/oxlint-plugin",
+      },
+      {
+        name: "design-system",
+        specifier: "./eslint-rules/design-system.mjs",
       },
     ],
   },

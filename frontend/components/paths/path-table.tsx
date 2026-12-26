@@ -43,7 +43,7 @@ export function PathTable({
           {isOwner ? "No problems yet — add your first one." : "This path has no problems yet."}
         </p>
       ) : groupBy === "none" ? (
-        <ul className="card-base divide-y divide-border overflow-hidden rounded-lg p-0">
+        <ul className="card-base divide-y divide-border overflow-hidden p-0">
           <RevealRowOnLoad />
           {items.map((item) => (
             <PathTableRow

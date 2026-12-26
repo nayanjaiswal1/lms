@@ -40,7 +40,7 @@ export function MentorDirectoryCard({ mentor, chatTicketId, activeSkill }: Mento
       <div className="flex min-w-0 items-start gap-3">
         <ProfileAvatar avatarUrl={mentor.avatar_url} name={mentor.name} size="sm" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 className="truncate text-base font-semibold">
+          <h3 className="subsection-title truncate">
             <Link className="text-foreground hover:text-primary" href={ROUTES.mentor(mentor.user_id)}>
               {mentor.name}
             </Link>

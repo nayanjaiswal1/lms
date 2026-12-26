@@ -33,7 +33,7 @@ export async function ProfileCompletion({ score, breakdown }: Props) {
 
   if (remaining === 0) {
     return (
-      <section aria-label={t("Profile completion")} className="card-base flex items-center gap-3 p-6">
+      <section aria-label={t("Profile completion")} className="card-base flex items-center gap-3">
         <PartyPopper aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
         <p className="text-sm text-foreground">{t("Your profile is complete — nice work.")}</p>
       </section>

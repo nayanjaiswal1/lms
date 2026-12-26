@@ -27,7 +27,7 @@ export function DebugTicketPanel({ title, brief }: DebugTicketPanelProps) {
             </span>
           )}
         </div>
-        {!hasOwnTitle && <h2 className="text-base font-semibold leading-snug">{title}</h2>}
+        {!hasOwnTitle && <h2 className="section-title">{title}</h2>}
       </header>
       <LabMarkdown>{body}</LabMarkdown>
       <p className="border-t border-border pt-3 text-xs text-muted-foreground">

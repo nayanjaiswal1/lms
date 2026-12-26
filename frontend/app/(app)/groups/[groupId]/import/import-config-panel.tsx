@@ -62,7 +62,7 @@ export function ImportConfigPanel({ groupId, rows, courses, orgMembers, blocking
 
   return (
     <div className="border-t border-border pt-5 space-y-5">
-      <h3 className="text-sm font-semibold text-foreground">Bulk configuration</h3>
+      <h3 className="subsection-title">Bulk configuration</h3>
 
       <div className="grid-responsive-2 gap-6">
         <fieldset className="space-y-2">

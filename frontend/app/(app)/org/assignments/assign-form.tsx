@@ -95,7 +95,7 @@ export function AssignForm({ options }: { options: AssignmentOptions }) {
           {assignees.length === 0 && <li className="p-3 text-sm text-muted-foreground">None available.</li>}
           {assignees.map((o) => (
             <li key={o.id}>
-              <label className="touch-target flex cursor-pointer items-center gap-3 px-3 text-sm hover:bg-muted">
+              <label className="touch-target flex cursor-pointer items-center justify-start gap-3 px-3 text-sm hover:bg-muted">
                 <input checked={picked.includes(o.id)} onChange={() => toggle(o.id)} type="checkbox" />
                 <span className="truncate">{o.label}</span>
               </label>

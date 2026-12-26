@@ -40,7 +40,7 @@ export function HabitEntryForm({ habit, period, initialMetadata, onClose, onSave
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-2">
           <Icon aria-hidden className="size-4 text-primary" />
-          <h3 className="text-sm font-semibold uppercase tracking-widest text-primary">
+          <h3 className="section-label text-primary">
             {habit.name}
           </h3>
           <span className="text-xs text-muted-foreground">{period}</span>

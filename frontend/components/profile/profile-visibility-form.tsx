@@ -48,8 +48,8 @@ export async function ProfileVisibilityForm({ profile }: { profile: Profile }) {
   ]
 
   return (
-    <section aria-labelledby="visibility-heading" className="card-base p-6 space-y-5">
-      <h2 className="text-lg font-semibold text-foreground" id="visibility-heading">
+    <section aria-labelledby="visibility-heading" className="card-base space-y-5">
+      <h2 className="section-title" id="visibility-heading">
         {t("Profile visibility")}
       </h2>
 

@@ -201,7 +201,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
           <>
             {currentOrgRole && (
               <section>
-                <h3 className="text-sm font-semibold mb-2">Organization role</h3>
+                <h3 className="subsection-title mb-2">Organization role</h3>
                 {canManage ? (
                   <Select
                     disabled={isPending}
@@ -229,7 +229,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
             )}
 
             <section className="mt-4">
-              <h3 className="text-sm font-semibold mb-2">RBAC roles</h3>
+              <h3 className="subsection-title mb-2">RBAC roles</h3>
               <MultiSelectDropdown
                 disabled={!canManage || isPending}
                 options={data.allRoles
@@ -243,7 +243,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
 
             {canManagePermissions && (
               <section className="mt-4">
-                <h3 className="text-sm font-semibold mb-2">Custom permissions</h3>
+                <h3 className="subsection-title mb-2">Custom permissions</h3>
                 <MultiSelectDropdown
                   disabled={isPending}
                   options={data.allPermissions.map((p) => ({
@@ -260,7 +260,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, 
             )}
 
             <section className="mt-4">
-              <h3 className="text-sm font-semibold mb-2">
+              <h3 className="subsection-title mb-2">
                 Effective permissions{" "}
                 <Badge className="ms-2" variant="secondary">
                   {data.effectivePerms.length}

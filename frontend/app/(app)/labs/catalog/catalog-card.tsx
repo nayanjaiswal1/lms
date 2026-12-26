@@ -45,7 +45,7 @@ export function CatalogCard({ entry }: CatalogCardProps) {
           src={stackImage(entry.stack)}
           width={36}
         />
-        <h3 className="line-clamp-3 min-w-0 text-sm font-semibold leading-5">
+        <h3 className="subsection-title line-clamp-3 min-w-0">
           <Link
             className="text-foreground outline-none after:absolute after:inset-0 after:content-['']"
             href={ROUTES.lab(entry.lab_id)}

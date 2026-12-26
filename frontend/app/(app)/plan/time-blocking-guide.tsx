@@ -19,7 +19,7 @@ export function TimeBlockingGuide({ onDismiss }: TimeBlockingGuideProps) {
         <div className="flex-1 space-y-4">
           <div className="flex items-center gap-2">
             <Lightbulb className="h-5 w-5 text-ai" />
-            <h3 className="font-semibold">Time-Blocking Tips</h3>
+            <h3 className="subsection-title">Time-Blocking Tips</h3>
           </div>
 
           <div className="space-y-3 text-sm">

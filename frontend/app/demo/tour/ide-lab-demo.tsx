@@ -75,7 +75,7 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
 
           <div className="grid min-w-0 md:grid-cols-[12rem_1fr]">
             <aside aria-label="Explorer" className="border-b border-border bg-muted/50 p-2 md:border-b-0 md:border-e">
-              <p className="mb-1 flex items-center gap-2 px-2 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="mb-1 flex items-center gap-2 px-2 py-1 section-label">
                 <Files aria-hidden className="h-3.5 w-3.5" />
                 Explorer
               </p>
@@ -131,7 +131,7 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
 
           <div className="grid border-t border-border md:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2 p-4">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Preview</p>
+              <p className="section-label">Preview</p>
               <LivePreview
                 css={exec.files["styles.css"]}
                 harness={LAB.harness}
@@ -143,7 +143,7 @@ export function IdeLabDemo({ nonce }: IdeLabDemoProps) {
               />
             </div>
             <div className="flex min-w-0 flex-col gap-2 border-t border-border p-4 md:border-s md:border-t-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Terminal</p>
+              <p className="section-label">Terminal</p>
               <pre className="min-h-64 flex-1 overflow-x-auto whitespace-pre rounded-md bg-muted p-3 font-mono text-xs" role="log">
                 {terminal}
               </pre>

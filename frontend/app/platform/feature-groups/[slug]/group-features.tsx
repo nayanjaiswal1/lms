@@ -84,7 +84,7 @@ export function GroupFeatures({ group, available, heldElsewhere }: GroupFeatures
         <Form {...form}>
           <form
             noValidate
-            className="card-base mt-4 flex flex-col gap-3 p-5 sm:flex-row sm:items-end"
+            className="card-base mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={form.handleSubmit(({ key }) => setChange({ key, assigned: true }))}
           >
             <div className="min-w-0 flex-1">

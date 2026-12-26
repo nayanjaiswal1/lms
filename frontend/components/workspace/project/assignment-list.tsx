@@ -54,7 +54,7 @@ export function AssignmentList({ assignments }: Props) {
       ) : (
         <section className="card-grid">
           {filtered.map((a) => (
-            <Link className="card-interactive flex flex-col gap-3 p-6" href={ROUTES.projectTab(a.group_id, a.id, "teams")} key={a.id}>
+            <Link className="card-interactive flex flex-col gap-3" href={ROUTES.projectTab(a.group_id, a.id, "teams")} key={a.id}>
               <div className="flex items-start justify-between gap-2">
                 <span className="text-base font-semibold">{a.title}</span>
                 <Badge variant={STATUS_VARIANT[a.status] ?? "outline"}>{a.status}</Badge>

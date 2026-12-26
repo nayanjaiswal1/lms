@@ -124,7 +124,7 @@ export function CourseCardHoverPanel({
         </div>
 
         <div>
-          <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="line-clamp-3 text-sm text-muted-foreground">
             {course.description?.trim() ||
               (course.tags.length > 0
                 ? t(COPY.TOPICS_DESCRIPTION, { difficulty: text(course.difficulty), topics: course.tags.slice(0, 3).join(", ") })

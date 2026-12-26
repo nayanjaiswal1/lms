@@ -210,7 +210,7 @@ export function LibraryPickerDialog({ sectionId, open, onOpenChange, onAdded }: 
             {selection && (
               <>
                 <div className="flex flex-col gap-1">
-                  <h3 className="truncate text-sm font-semibold">{selection.item.title}</h3>
+                  <h3 className="subsection-title truncate">{selection.item.title}</h3>
                   {selection.item.description && (
                     <p className="text-xs text-muted-foreground">{selection.item.description}</p>
                   )}

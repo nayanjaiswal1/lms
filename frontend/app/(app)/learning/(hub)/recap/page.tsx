@@ -36,7 +36,7 @@ export default async function WeeklyRecapPage({ searchParams }: { searchParams: 
       <RecapStats period="week" stats={recap.stats} />
 
       {recap.paths.map((p) => (
-        <section className="card-base flex flex-col gap-2 p-5" key={p.path_title}>
+        <section className="card-base flex flex-col gap-2" key={p.path_title}>
           <h2 className="subsection-title">{p.path_title}</h2>
           <p className="text-sm text-muted-foreground">On this course: studied on {p.days_active} of the last 7 days.</p>
           <ul className="flex flex-col gap-1 text-sm">

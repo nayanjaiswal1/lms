@@ -103,7 +103,7 @@ export function LabTaskPanel({
         <ScrollArea className="flex-1">
           <div className="flex flex-col gap-2 px-4 py-4">
             <div className="flex-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <span className="section-label">
                 Task {selectedTask.position} of {tasks.length}
               </span>
               {selectedTask.points > 0 && (

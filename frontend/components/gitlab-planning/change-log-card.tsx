@@ -17,7 +17,7 @@ export function ChangeLogCard({ entries }: ChangeLogCardProps) {
       <div className="mb-3 flex-between">
         <div className="flex items-center gap-2">
           <History aria-hidden className="size-4 text-muted-foreground" />
-          <h3 className="text-xs font-bold text-foreground">Change Log</h3>
+          <h3 className="subsection-title">Change Log</h3>
         </div>
         <a className="text-xs font-semibold text-primary hover:underline" href="#change-log">View all</a>
       </div>

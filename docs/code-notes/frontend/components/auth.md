@@ -10,9 +10,9 @@ Update the entry when you change the code it describes.
 Marketing rail shown beside the form on lg+ screens. Static content, so it
 stays a server component. The data drives the list — no JSX duplication.
 
-### `<Flame`
+### `<BrandMark` (watermark)
 
-Decorative forge flame — sits behind the positioned content below.
+Decorative flask, icon only — sits behind the positioned content below.
 
 ## auth-page-shell.tsx
 
@@ -136,7 +136,9 @@ secret — it rides in the redirect URL — but a plain enabled/disabled flag
 avoids keeping a duplicate copy of the ID in sync between backend/.env
 and here).
 
-### `function handleClick(providerDisabled: boolean) {`
+### Locked provider links
+
+Providers that are not configured are not rendered. A shown one is locked only until the age box is ticked.
 
 <a> ignores the "disabled" attribute and the disabled: Tailwind variant
 (it only matches real form controls), so locking a provider link takes

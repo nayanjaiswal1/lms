@@ -1,4 +1,4 @@
-import { Flame, Sparkles, TerminalSquare, ShieldCheck } from "lucide-react";
+import { Sparkles, TerminalSquare, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { getI18n } from "@/lib/server/i18n";
 
@@ -24,15 +24,14 @@ export async function AuthBrandPanel() {
   const { t, text } = await getI18n();
   return (
     <aside className="relative hidden flex-col justify-between overflow-hidden border-e border-sidebar-border bg-sidebar p-12 lg:flex">
-      <Flame
-        aria-hidden
-        className="pointer-events-none absolute -bottom-16 -end-16 h-80 w-80 text-primary/5"
-      />
+      <span aria-hidden className="pointer-events-none absolute -bottom-16 -end-16 opacity-10">
+        <BrandMark iconClassName="h-80 w-80" showName={false} />
+      </span>
 
       <BrandMark className="relative" />
 
       <div className="relative flex max-w-md flex-col gap-8">
-        <h2 className="text-balance">{t("Forge knowledge that lasts.")}</h2>
+        <h2 className="page-title text-balance">{t("Forge knowledge that lasts.")}</h2>
         <ul className="flex list-none flex-col gap-5">
           {HIGHLIGHTS.map(({ icon: Icon, title, description }) => (
             <li className="flex items-start gap-3" key={title}>

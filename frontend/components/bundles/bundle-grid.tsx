@@ -35,7 +35,7 @@ export async function BundleGrid({ canManage }: BundleGridProps) {
       <h2 className="section-title mb-4" id="bundles-heading">{t("Bundles")}</h2>
       <div className="card-grid">
         {bundles.map((bundle) => (
-          <LastOpenedItem as="article" className="card-interactive relative flex flex-col gap-2 p-6" id={bundle.id} key={bundle.id} scope={LAST_OPENED_SCOPE.BUNDLES}>
+          <LastOpenedItem as="article" className="card-interactive relative flex flex-col gap-2" id={bundle.id} key={bundle.id} scope={LAST_OPENED_SCOPE.BUNDLES}>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Library aria-hidden className="h-4 w-4 text-primary" />
               <span>

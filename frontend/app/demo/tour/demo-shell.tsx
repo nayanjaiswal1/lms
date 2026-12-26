@@ -108,10 +108,10 @@ export function DemoShell({ activeTab, courseSlug, labKind, nonce }: DemoShellPr
             </p>
             <div className="flex w-full gap-2 sm:w-auto">
               <Button asChild className="flex-1 sm:flex-none" size="sm" variant="outline">
-                <Link href={ROUTES.LOGIN}>Log in</Link>
+                <Link href={ROUTES.LOGIN}>Sign in</Link>
               </Button>
               <Button asChild className="flex-1 sm:flex-none" size="sm">
-                <Link href={ROUTES.REGISTER}>Create free account</Link>
+                <Link href={ROUTES.REGISTER}>Start free</Link>
               </Button>
             </div>
           </div>

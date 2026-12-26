@@ -48,7 +48,7 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
       </div>
       <div className="flex flex-col gap-1">
         {lab.title !== pageTitle && (
-          <h3 className="text-sm font-semibold text-foreground">{lab.title}</h3>
+          <h3 className="subsection-title">{lab.title}</h3>
         )}
         {lab.description && (
           <p className="text-xs leading-relaxed text-muted-foreground">{lab.description}</p>

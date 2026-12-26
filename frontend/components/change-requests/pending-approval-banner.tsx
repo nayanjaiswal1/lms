@@ -15,7 +15,7 @@ export function PendingApprovalBanner({ orgId, requests }: PendingApprovalBanner
     <section aria-label="Awaiting platform approval" className="card-base space-y-3 p-4">
       <div className="flex items-center gap-2">
         <Hourglass aria-hidden className="size-4 text-muted-foreground" />
-        <h2 className="text-sm font-medium text-foreground">Awaiting platform approval</h2>
+        <h2 className="subsection-title">Awaiting platform approval</h2>
       </div>
       <ul className="list-stack">
         {requests.map((r) => (

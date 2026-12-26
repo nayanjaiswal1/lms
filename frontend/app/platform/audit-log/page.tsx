@@ -39,7 +39,7 @@ export default async function PlatformAuditLogPage({ searchParams }: { searchPar
         <AuditFilters actions={actions} />
       </div>
 
-      <section className="card-base mt-6 p-5">
+      <section className="card-base mt-6">
         {page.items.length === 0 ? (
           <p className="empty-state">No audit events match.</p>
         ) : (

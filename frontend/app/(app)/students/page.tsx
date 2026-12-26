@@ -53,7 +53,7 @@ export default async function StudentsPage({ searchParams }: Props) {
       </PageHeader>
 
       {setup.length > 0 && (
-        <section className="card-base flex flex-col gap-2 p-5">
+        <section className="card-base flex flex-col gap-2">
           <h2 className="subsection-title">Before students can book</h2>
           <ul className="flex flex-col gap-1">
             {setup.map((s) => (

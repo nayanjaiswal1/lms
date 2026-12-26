@@ -24,7 +24,7 @@ function statusClass(s: string): string {
 }
 
 function priorityClass(p: JobPriority): string {
-  if (p === 1) return "bg-destructive/20 text-destructive";
+  if (p === 1) return "bg-destructive/10 text-destructive";
   if (p === 2) return "bg-warning/10 text-warning";
   if (p === 4) return "bg-muted/50 text-muted-foreground";
   if (p === 5) return "bg-muted/30 text-muted-foreground";
@@ -66,7 +66,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     <div className="space-y-6">
       <Breadcrumb items={[{ href: ROUTES.ORG_SETTINGS_JOBS, label: "Jobs" }, { label: job.handler }]} />
 
-      <div className="card-base p-6 space-y-5">
+      <div className="card-base space-y-5">
         <div className="page-header">
           <div>
             <h2 className="subsection-title text-foreground font-mono break-all">{job.handler}</h2>
@@ -109,7 +109,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         </dl>
 
         <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Payload</p>
+          <p className="section-label mb-2">Payload</p>
           <pre className="bg-muted rounded-md p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap break-all">
             {payloadPreview.length > 200 ? `${payloadPreview.slice(0, 200)}…` : payloadPreview}
           </pre>
@@ -117,7 +117,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
         {job.last_error && (
           <div>
-            <p className="text-xs font-semibold text-destructive uppercase tracking-wider mb-2">Last Error</p>
+            <p className="section-label text-destructive mb-2">Last Error</p>
             <pre className="bg-destructive/5 border border-destructive/20 rounded-md p-3 text-xs font-mono text-destructive overflow-x-auto whitespace-pre-wrap break-all">
               {job.last_error}
             </pre>
@@ -125,8 +125,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         )}
       </div>
 
-      <div className="card-base p-6">
-        <h3 className="text-base font-semibold text-foreground mb-4">
+      <div className="card-base">
+        <h3 className="subsection-title mb-4">
           Run History
           {runs.length > 0 && <span className="ms-2 text-sm font-normal text-muted-foreground">({runs.length} {runs.length === 1 ? "attempt" : "attempts"})</span>}
         </h3>
@@ -139,7 +139,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               <thead>
                 <tr className="whitespace-nowrap border-b border-border">
                   {["Attempt", "Status", "Duration", "Error", "Started"].map((h) => (
-                    <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider" key={h}>{h}</th>
+                    <th className="pb-3 px-4 section-label" key={h}>{h}</th>
                   ))}
                 </tr>
               </thead>

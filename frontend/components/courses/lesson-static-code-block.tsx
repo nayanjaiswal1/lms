@@ -20,7 +20,7 @@ export function LessonStaticCodeBlock({ language, code, languageSwitcher }: Less
   const copyButton = (
     <Button
       aria-label="Copy code"
-      className="touch-target text-code-muted hover:bg-white/10 hover:text-code-foreground"
+      className="touch-target text-code-muted hover:bg-code-foreground/10 hover:text-code-foreground"
       size="icon"
       variant="ghost"
       onClick={copyCode}
@@ -31,7 +31,7 @@ export function LessonStaticCodeBlock({ language, code, languageSwitcher }: Less
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-code text-code-foreground">
-      <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1.5">
+      <div className="flex items-center gap-2 border-b border-code-foreground/10 px-3 py-1.5">
         {languageSwitcher ?? <span className="text-xs font-semibold text-code-muted">{language || "Code"}</span>}
         <div className="ms-auto">{copyButton}</div>
       </div>

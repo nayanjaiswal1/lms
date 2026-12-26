@@ -108,7 +108,7 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
                   <h2 className="section-title">
                     Section {si + 1}: {section.title}
                   </h2>
-                  <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  <span className="section-label">
                     {section.modules.length} module{section.modules.length === 1 ? "" : "s"}
                   </span>
                 </div>

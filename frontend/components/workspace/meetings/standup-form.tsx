@@ -42,7 +42,7 @@ export function StandupForm({ workspaceId, mine, onPosted }: StandupFormProps) {
 
   return (
     <div className="card-base flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-muted-foreground">{mine ? "Update today's standup" : "Post today's standup"}</h2>
+      <h2 className="subsection-title">{mine ? "Update today's standup" : "Post today's standup"}</h2>
       <div className="flex flex-col gap-1.5">
         <label className="text-sm font-medium" htmlFor="standup-yesterday">Yesterday</label>
         <Textarea disabled={pending} id="standup-yesterday" rows={2} value={yesterday} onChange={(e) => setYesterday(e.target.value)} />

@@ -54,9 +54,9 @@ export async function SubmissionActivityCalendar({ calendar, totalSubmissions, a
   const labels = monthLabels(weeks)
 
   return (
-    <section aria-label={t("Submission activity")} className="card-base p-6">
+    <section aria-label={t("Submission activity")} className="card-base">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
-        <h2 className="text-sm font-medium text-foreground">
+        <h2 className="subsection-title">
           {rich("{count} submissions in the past year", { count: <span className="font-bold" key="count">{totalSubmissions}</span> })}
         </h2>
         <div className="flex gap-4 text-xs text-muted-foreground">

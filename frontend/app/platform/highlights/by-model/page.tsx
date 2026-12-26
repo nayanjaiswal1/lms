@@ -45,7 +45,7 @@ export default async function PlatformHighlightsByModelPage() {
       ) : (
         <div className="grid-stats mt-8">
           {rows.map((row) => (
-            <div className="card-base p-6" key={row.model_used}>
+            <div className="card-base" key={row.model_used}>
               <p className="text-sm text-muted-foreground font-mono">{row.model_used}</p>
               <p className="text-2xl font-bold mt-1 text-foreground">{row.total_served}</p>
               <p className="text-xs text-muted-foreground mt-1">

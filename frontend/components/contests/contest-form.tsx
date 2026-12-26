@@ -89,7 +89,7 @@ export function ContestForm({ contest }: ContestFormProps) {
 
   return (
     <Form {...form}>
-      <form className="card-base form-stack p-5" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="card-base form-stack" onSubmit={form.handleSubmit(onSubmit)}>
         <FormInputField control={form.control} label="Title" maxLength={200} name="title" />
         <FormTextareaField control={form.control} label="Description and rules" maxLength={5000} name="description" rows={4} />
         <div className="grid-responsive-2">

@@ -28,33 +28,33 @@ export default async function JDAnalysisPage({ params }: { params: Promise<{ id:
   return (
     <JDShell active={a.id} ai={access.ai} analyses={analyses}>
       <div className="mb-4">
-        <h2 className="text-xl font-semibold">{a.title}{a.company && ` at ${a.company}`}</h2>
+        <h2 className="section-title">{a.title}{a.company && ` at ${a.company}`}</h2>
         <p className="text-sm text-muted-foreground">Analyzed {formatDate(a.created_at)}</p>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="card-base flex flex-col gap-2 p-5">
+        <div className="card-base flex flex-col gap-2">
           <span className="text-sm text-muted-foreground">JD readiness</span>
           <span className="text-3xl font-bold tabular-nums">{a.readiness}%</span>
           <MasteryBar label="JD readiness" value={a.readiness} />
         </div>
-        <div className="card-base flex items-center gap-3 p-5">
+        <div className="card-base flex items-center gap-3">
           <CheckCircle2 aria-hidden className="h-6 w-6 text-success" />
           <div><p className="text-2xl font-bold tabular-nums">{a.matched}</p><p className="text-sm text-muted-foreground">Already in your questions</p></div>
         </div>
-        <div className="card-base flex items-center gap-3 p-5">
+        <div className="card-base flex items-center gap-3">
           <PlusCircle aria-hidden className="h-6 w-6 text-warning" />
           <div><p className="text-2xl font-bold tabular-nums">{a.created}</p><p className="text-sm text-muted-foreground">Missing, now added</p></div>
         </div>
       </div>
 
       <div className="mb-6 grid gap-6 xl:grid-cols-2">
-        <section aria-labelledby="cov" className="card-base p-5">
-          <h3 className="mb-4 font-semibold" id="cov">Concept coverage</h3>
+        <section aria-labelledby="cov" className="card-base">
+          <h3 className="subsection-title mb-4" id="cov">Concept coverage</h3>
           <ul className="flex flex-col gap-3">{a.topics.map((t) => <TopicRow concept={t.concept} key={t.concept} mastery={t.mastery} />)}</ul>
         </section>
-        <section aria-labelledby="gaps" className="card-base p-5">
-          <h3 className="mb-4 font-semibold" id="gaps">Key gaps</h3>
+        <section aria-labelledby="gaps" className="card-base">
+          <h3 className="subsection-title mb-4" id="gaps">Key gaps</h3>
           {a.gaps.length === 0 ? (
             <p className="text-sm text-muted-foreground">No gaps: every concept is at 75%+.</p>
           ) : (
@@ -85,7 +85,7 @@ export default async function JDAnalysisPage({ params }: { params: Promise<{ id:
         <TabsContent className="mt-4" value="plan"><QuestionList items={plan} /></TabsContent>
         <TabsContent className="mt-4" value="matched"><QuestionList items={matched} /></TabsContent>
         <TabsContent className="mt-4" value="missing"><QuestionList items={missing} /></TabsContent>
-        <TabsContent className="card-base mt-4 p-5" value="jd"><p className="whitespace-pre-wrap text-sm">{a.jd_text}</p></TabsContent>
+        <TabsContent className="card-base mt-4" value="jd"><p className="whitespace-pre-wrap text-sm">{a.jd_text}</p></TabsContent>
       </Tabs>
     </JDShell>
   );

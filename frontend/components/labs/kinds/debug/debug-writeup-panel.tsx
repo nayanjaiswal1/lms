@@ -24,7 +24,7 @@ export function DebugWriteupPanel({
   return (
     <section aria-label="Incident write-up" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <h3 className="subsection-title flex items-center gap-2">
           <FileText aria-hidden className="h-4 w-4 text-muted-foreground" />
           Root-cause write-up
         </h3>

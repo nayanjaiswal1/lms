@@ -48,7 +48,7 @@ export function QuestionDocument({ q }: { q: QuestionDetail }) {
         </span>
       </div>
       <section aria-label="Answer" className="flex flex-col gap-1">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Answer</h2>
+        <h2 className="section-label">Answer</h2>
         <Textarea
           aria-label="Answer"
           className={`${FLAT} min-h-24`}
@@ -59,7 +59,7 @@ export function QuestionDocument({ q }: { q: QuestionDetail }) {
         />
       </section>
       <section aria-label="Notes" className="flex flex-col gap-1">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Notes</h2>
+        <h2 className="section-label">Notes</h2>
         <Textarea
           aria-label="Notes"
           className={`${FLAT} min-h-24`}

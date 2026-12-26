@@ -98,8 +98,8 @@ export default async function PlatformJobDetailPage({ params }: PageProps) {
       </PageHeader>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <div className="card-base p-6 space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Identity</h2>
+        <div className="card-base space-y-3">
+          <h2 className="section-label">Identity</h2>
           <InfoRow label="Priority" value={`${PRIORITY_LABEL[job.priority] ?? job.priority} (${job.priority})`} />
           <InfoRow label="Type" value={job.job_type} />
           <InfoRow mono label="Org" value={job.org_id ?? "—"} />
@@ -108,8 +108,8 @@ export default async function PlatformJobDetailPage({ params }: PageProps) {
           <InfoRow mono label="Idempotency key" value={job.idempotency_key ?? "—"} />
         </div>
 
-        <div className="card-base p-6 space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Timing</h2>
+        <div className="card-base space-y-3">
+          <h2 className="section-label">Timing</h2>
           <InfoRow label="Run at" value={fmtDate(job.run_at)} />
           <InfoRow label="Last run" value={fmtDate(job.last_run_at)} />
           <InfoRow label="Next run" value={fmtDate(job.next_run_at)} />
@@ -119,16 +119,16 @@ export default async function PlatformJobDetailPage({ params }: PageProps) {
           <InfoRow label="Created at" value={fmtDate(job.created_at)} />
         </div>
 
-        <div className="card-base p-6 space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Retry Config</h2>
+        <div className="card-base space-y-3">
+          <h2 className="section-label">Retry Config</h2>
           <InfoRow label="Max retries" value={String(job.max_retries)} />
           <InfoRow label="Retry count" value={String(job.retry_count)} />
           <InfoRow label="Timeout" value={fmtDuration(job.timeout_ms)} />
         </div>
 
         {job.last_error && (
-          <div className="card-base p-6 border-destructive/30">
-            <h2 className="text-sm font-semibold text-destructive uppercase tracking-wide mb-3">Last Error</h2>
+          <div className="card-base border-destructive/30">
+            <h2 className="section-label text-destructive mb-3">Last Error</h2>
             <pre className="text-xs text-destructive whitespace-pre-wrap break-all font-mono leading-relaxed">
               {job.last_error}
             </pre>
@@ -136,8 +136,8 @@ export default async function PlatformJobDetailPage({ params }: PageProps) {
         )}
       </div>
 
-      <div className="card-base p-6 mt-6">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Payload</h2>
+      <div className="card-base mt-6">
+        <h2 className="section-label mb-3">Payload</h2>
         <pre className="text-xs font-mono text-foreground whitespace-pre-wrap break-all leading-relaxed max-h-60 overflow-y-auto">
           {JSON.stringify(job.payload, null, 2)}
         </pre>

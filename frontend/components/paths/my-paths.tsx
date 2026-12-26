@@ -69,7 +69,7 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
           <p className="text-sm text-muted-foreground">{LEARNING_COPY.templateHint}</p>
           <DismissibleNotice account={{ dismissed: preferences.dismissed_notices.includes(HOW_NOTICE) }} className="mt-4 w-full max-w-xl text-start" guestStorageKey={`mf:${HOW_NOTICE}`} notice={HOW_NOTICE}>
             <div className="rounded-lg border border-border bg-muted/40 p-4">
-              <h3 className="mb-2 text-sm font-medium">{LEARNING_COPY.howTitle}</h3>
+              <h3 className="subsection-title mb-2">{LEARNING_COPY.howTitle}</h3>
               <ol className="list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
                 {LEARNING_COPY.howSteps.map((step) => (
                   <li key={step}>{step}</li>
@@ -103,7 +103,7 @@ export async function MyPaths({ layout, discover }: MyPathsProps) {
 
       {discoverPaths.length > 0 && (
         <div className="mt-8">
-          <h2 className="section-title mb-1 text-lg">{userPaths.length === 0 ? LEARNING_COPY.templateTitle : "Discover more paths"}</h2>
+          <h2 className="section-title mb-1">{userPaths.length === 0 ? LEARNING_COPY.templateTitle : "Discover more paths"}</h2>
           <p className="mb-3 text-sm text-muted-foreground">Paths you haven&apos;t started yet.</p>
           <ul className="card-grid-2 gap-4">
             {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (

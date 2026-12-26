@@ -20,7 +20,7 @@ export function BuildReport({ build }: BuildReportProps) {
       ))}
       {(report?.variants ?? []).map((v) => (
         <section aria-label={`Variant ${v.variant_key}`} className="card-base flex flex-col gap-1 p-4" key={v.variant_key}>
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <h3 className="subsection-title flex items-center gap-2">
             {v.passed ? (
               <CheckCircle2 aria-hidden className="h-4 w-4 text-success" />
             ) : (

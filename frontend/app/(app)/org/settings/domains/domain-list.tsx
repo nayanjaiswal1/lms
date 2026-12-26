@@ -30,7 +30,7 @@ function DomainCard({ domain, orgId }: DomainCardProps) {
   const error = verifyState.error ?? toggleState.error ?? removeState.error;
 
   return (
-    <div className="card-base p-5 space-y-4">
+    <div className="card-base space-y-4">
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm font-medium text-foreground">{domain.domain}</span>

@@ -30,7 +30,7 @@ export function MissionBuildScreen({ title }: MissionBuildScreenProps) {
   return (
     <div className="relative z-raised flex h-full flex-col items-center justify-center gap-6 px-6 text-center">
       <div className="flex flex-col items-center gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="page-title">
           Building your <span className="text-primary">mission</span>
         </h1>
         <p className="max-w-md truncate text-sm text-muted-foreground">{title}</p>

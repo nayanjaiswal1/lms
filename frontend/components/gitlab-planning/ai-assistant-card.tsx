@@ -11,7 +11,7 @@ export function AiAssistantCard({ placeholder, suggestions }: AiAssistantCardPro
     <section aria-label="AI Task Assistant" className="scroll-mt-20 space-y-3 card-base shadow-card" id="ai-assistant">
       <div className="flex items-center gap-2">
         <Sparkles aria-hidden className="size-4 text-primary" />
-        <h2 className="text-sm font-bold text-foreground">AI Task Assistant</h2>
+        <h2 className="subsection-title">AI Task Assistant</h2>
       </div>
       <label className="relative block">
         <span className="sr-only">Ask the assistant</span>

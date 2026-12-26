@@ -219,7 +219,7 @@ export function ProctorPreflight({
               >
                 {setup.canProceed ? <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> : "1"}
               </span>
-              <h2 className="font-semibold" id="step-camera">
+              <h2 className="section-title" id="step-camera">
                 Camera &amp; Microphone
               </h2>
               <span className="ms-auto rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
@@ -227,7 +227,7 @@ export function ProctorPreflight({
               </span>
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4">
+            <div className="card-base p-4">
               <PermissionRow icon={Camera} label="Camera" status={setup.camera} />
               <div className="my-1 border-b border-border" />
               <PermissionRow icon={Mic} label="Microphone" status={setup.microphone} />
@@ -279,7 +279,7 @@ export function ProctorPreflight({
                   proctoring.require_camera ? "2" : "1"
                 )}
               </span>
-              <h2 className="font-semibold" id="step-phone">
+              <h2 className="section-title" id="step-phone">
                 Secondary Camera via Phone
               </h2>
               <span className="ms-auto rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
@@ -289,7 +289,7 @@ export function ProctorPreflight({
 
             <div
               className={cn(
-                "rounded-xl border border-border bg-card p-4 transition-opacity duration-normal",
+                "card-base p-4 transition-opacity duration-normal",
                 setup.skipSecondary && "pointer-events-none opacity-40",
               )}
             >
@@ -351,8 +351,8 @@ export function ProctorPreflight({
                 "flex flex-1 flex-col justify-center",
             )}
           >
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="card-base p-4">
+              <p className="mb-2 section-label">
                 Proctoring Rules
               </p>
               <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">

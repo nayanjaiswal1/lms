@@ -103,7 +103,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
       return (
         <div className="empty-state flex-col gap-2 py-24">
           <Lock aria-hidden className="h-10 w-10 text-muted-foreground" />
-          <h1 className="text-lg font-semibold">{t("This lesson is for signed-in learners")}</h1>
+          <h1 className="page-title">{t("This lesson is for signed-in learners")}</h1>
           <p className="text-sm text-muted-foreground">{t("You need to sign in to open this page.")}</p>
           <Link className="text-sm font-medium text-primary underline underline-offset-2" href={`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`}>
             {t("Sign in to continue")}
@@ -262,7 +262,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
             <CourseTitleLink slug={slug} title={tree.title} />
             {!isWideLayout && (
               <div className="mb-2 flex items-start justify-between gap-3">
-                <h1 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight">{currentModule.title}</h1>
+                <h1 className="page-title min-w-0 flex-1 break-words">{currentModule.title}</h1>
                 <LessonMoreMenu hasKnowledgeChecks={hasKnowledgeChecks} moduleId={moduleId} />
               </div>
             )}

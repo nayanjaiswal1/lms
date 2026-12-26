@@ -25,7 +25,7 @@ export function QuestionBankPanel({ categories }: QuestionBankPanelProps) {
   }
 
   return (
-    <div className="card-raised flex flex-col gap-4 p-6">
+    <div className="card-raised flex flex-col gap-4">
       <div className="flex-between">
         <h2 className="subsection-title">New question</h2>
         <Button aria-label="Close" size="icon" variant="ghost" onClick={() => setOpen(false)}>

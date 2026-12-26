@@ -32,13 +32,13 @@ export default async function WorkspaceCheckpointsPage({ params }: PageProps) {
         <p className="text-sm text-destructive">{workspace.provision_error}</p>
       )}
 
-      <section className="card-base flex flex-col gap-4 p-6">
+      <section className="card-base flex flex-col gap-4">
         <h2 className="section-title">Team checkpoints</h2>
         <MyCheckpointList checkpoints={checkpoints} />
       </section>
 
       {proposalCheckpoints.length > 0 && (
-        <section className="card-base flex flex-col gap-6 p-6">
+        <section className="card-base flex flex-col gap-6">
           <h2 className="section-title">Design proposals</h2>
           {proposalCheckpoints.map((cp, i) => (
             <div className="flex flex-col gap-2" key={cp.checkpoint_id}>

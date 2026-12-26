@@ -158,7 +158,7 @@ export default async function SettingsProfilePage({
             <ProfileStats stats={profile.stats} />
             {activityPage && (
               activityPage.items.length === 0 ? (
-                <div className="card-base empty-state p-6">
+                <div className="card-base empty-state">
                   <History aria-hidden="true" className="empty-state-icon" />
                   <div className="space-y-1">
                     <p className="font-medium text-foreground">{t("Nothing tracked yet")}</p>

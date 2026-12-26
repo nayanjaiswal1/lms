@@ -47,7 +47,7 @@ export function MissionRail({ lab, brief, sessionId, debug, className }: Mission
       </MissionCard>
 
       <MissionCard label="Mission">
-        <h3 className="text-sm font-semibold leading-snug">{lab.title}</h3>
+        <h3 className="subsection-title">{lab.title}</h3>
         {lab.description && <p className="text-xs leading-5 text-muted-foreground">{lab.description}</p>}
         <DebugTaskList
           dense

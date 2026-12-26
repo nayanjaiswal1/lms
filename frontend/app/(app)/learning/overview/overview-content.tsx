@@ -39,8 +39,8 @@ function LearnerCard({ learner }: { learner: Learner }) {
     b.top_err && `Most slips: ${ERR_LABEL[b.top_err] ?? b.top_err} (${b.top_err_pct}%)`,
   ].filter(Boolean) as string[];
   return (
-    <section aria-labelledby="learner" className="card-base p-5">
-      <h2 className="mb-3 font-semibold" id="learner">How you learn</h2>
+    <section aria-labelledby="learner" className="card-base">
+      <h2 className="section-title mb-3" id="learner">How you learn</h2>
       <ul className="grid gap-x-6 gap-y-1.5 text-sm text-muted-foreground sm:grid-cols-2 [&_li]:text-foreground">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
       {learner.insights.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1 border-t pt-3 text-sm">{learner.insights.map((n) => <li key={n}>{n}</li>)}</ul>
@@ -83,9 +83,9 @@ export async function OverviewContent() {
   return (
     <div className="flex flex-col gap-6">
       {/* Lead with a doable round today, not the whole backlog. */}
-      <section aria-labelledby="today" className="card-base flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <section aria-labelledby="today" className="card-base flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h2 className="text-sm text-muted-foreground" id="today">Today</h2>
+          <h2 className="section-label" id="today">Today</h2>
           <p className="text-xl font-semibold">{round > 0 ? `Revise ${round} ${round === 1 ? "card" : "cards"}` : "Nothing due today"}</p>
           {o.due > 0 && <p className="text-sm text-muted-foreground">{o.due} {o.due === 1 ? "question is" : "questions are"} due in all; the rest come in later rounds.</p>}
         </div>
@@ -99,10 +99,10 @@ export async function OverviewContent() {
         )}
       </section>
 
-      <section aria-labelledby="ready" className="card-base flex flex-col gap-3 p-5">
+      <section aria-labelledby="ready" className="card-base flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div>
-            <h2 className="text-sm text-muted-foreground" id="ready">Overall readiness</h2>
+            <h2 className="section-label" id="ready">Overall readiness</h2>
             <span className="text-4xl font-bold tabular-nums">{o.readiness}%</span>
           </div>
           <p className="text-xs text-muted-foreground">Average mastery across all {o.total} questions.</p>
@@ -119,17 +119,17 @@ export async function OverviewContent() {
       {learner && learner.behavior.active_days > 0 && <LearnerCard learner={learner} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="perf" className="card-base p-5">
-          <h2 className="mb-4 font-semibold" id="perf">By concept</h2>
+        <section aria-labelledby="perf" className="card-base">
+          <h2 className="section-title mb-4" id="perf">By concept</h2>
           <ul className="flex flex-col gap-3">
             {o.topics.slice(0, 10).map((t) => <TopicRow concept={t.concept} key={t.concept} mastery={t.mastery} sub={`${t.attempted}/${t.total} attempted${t.weak ? ` · ${t.weak} weak` : ""}`} />)}
           </ul>
           {o.topics.length > 10 && <Link className="mt-3 inline-block text-sm text-primary hover:underline" href={ROUTES.LEARNING_SUBJECTS}>All concepts</Link>}
         </section>
 
-        <section aria-labelledby="prio" className="card-base p-5">
+        <section aria-labelledby="prio" className="card-base">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 className="font-semibold" id="prio">Practise next</h2>
+            <h2 className="section-title" id="prio">Practise next</h2>
             <CopyButton label="Ask Claude" value={askClaudePrompt()} />
           </div>
           {o.priority.length === 0 ? (

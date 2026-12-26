@@ -40,9 +40,9 @@ export function WebhookCard({ endpoint, events }: WebhookCardProps) {
     });
 
   return (
-    <section aria-label={endpoint.url} className="card-base space-y-4 p-6">
+    <section aria-label={endpoint.url} className="card-base space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="min-w-0 flex-1 break-all font-mono text-sm font-medium">{endpoint.url}</h2>
+        <h2 className="subsection-title min-w-0 flex-1 break-all font-mono">{endpoint.url}</h2>
         <Badge variant={endpoint.active ? "default" : "outline"}>{endpoint.active ? "On" : "Off"}</Badge>
       </div>
       {endpoint.description && <p className="text-sm text-muted-foreground">{endpoint.description}</p>}

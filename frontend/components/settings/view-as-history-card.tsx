@@ -6,9 +6,9 @@ export async function ViewAsHistoryCard({ entries }: { entries: ViewAsHistoryEnt
   const { t, intlLocale } = await getI18n();
   if (entries.length === 0) return null;
   return (
-    <section aria-labelledby="view-as-heading" className="card-base space-y-5 p-6">
+    <section aria-labelledby="view-as-heading" className="card-base space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="view-as-heading">
+        <h2 className="section-title" id="view-as-heading">
           {t("Support access")}
         </h2>
         <p className="text-sm text-muted-foreground">

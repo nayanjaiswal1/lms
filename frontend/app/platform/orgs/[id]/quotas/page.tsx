@@ -68,7 +68,7 @@ function StatCard({
   highlight?: boolean;
 }) {
   return (
-    <div className="card-base p-6">
+    <div className="card-base">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className={`text-2xl font-bold mt-1 ${highlight ? "text-destructive" : "text-foreground"}`}>
         {value}

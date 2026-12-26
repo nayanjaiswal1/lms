@@ -19,7 +19,7 @@ export function ReferralCard({ affiliate: a, currency }: ReferralCardProps) {
   const reward = a.commission_type === "percentage" ? `${percent(a.commission_value)} of what they pay` : `${formatMoney(a.commission_value, currency)} for each course they buy`;
   const rate = a.clicks > 0 ? Math.round((a.conversions / a.clicks) * 100) : 0;
   return (
-    <section className="card-base flex flex-col gap-4 p-5">
+    <section className="card-base flex flex-col gap-4">
       <div>
         <h3 className="subsection-title">Invite others</h3>
         <p className="text-sm text-muted-foreground">You get {reward} within {a.cookie_days} days of opening your link.</p>

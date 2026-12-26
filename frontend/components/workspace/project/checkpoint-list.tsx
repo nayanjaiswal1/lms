@@ -29,7 +29,7 @@ export function CheckpointList({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex-between gap-4">
-        <h3 className="text-sm font-semibold">Checkpoints</h3>
+        <h3 className="subsection-title">Checkpoints</h3>
         <CheckpointDialog assignmentId={assignmentId} nextPosition={checkpoints.length + 1} />
       </div>
 
@@ -40,7 +40,7 @@ export function CheckpointList({
         </div>
       ) : (
         checkpoints.map((cp) => (
-          <article className="card-base flex flex-col gap-3 p-6" key={cp.id}>
+          <article className="card-base flex flex-col gap-3" key={cp.id}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <div className="flex flex-wrap items-center gap-2">

@@ -28,7 +28,7 @@ export default async function DomainsPage() {
   return (
     <div className="space-y-8">
       <OrgChangeRequests kinds={["domain_add", "domain_auto_join", "domain_remove"]} orgId={orgId} />
-      <div className="card-base p-6">
+      <div className="card-base">
         <h2 className="subsection-title text-foreground mb-1">Add a Domain</h2>
         <p className="text-sm text-muted-foreground mb-4">
           Verified domains allow members to join automatically with a matching email address.

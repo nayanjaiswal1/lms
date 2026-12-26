@@ -25,9 +25,9 @@ export function MfaCard({ status }: MfaCardProps) {
   const refresh = () => router.refresh();
 
   return (
-    <section aria-labelledby="mfa-heading" className="card-base space-y-5 p-6">
+    <section aria-labelledby="mfa-heading" className="card-base space-y-5">
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground" id="mfa-heading">
+        <h2 className="section-title flex items-center gap-2" id="mfa-heading">
           <ShieldCheck aria-hidden className="h-5 w-5 text-primary" />
           {t("Two-factor authentication")}
         </h2>

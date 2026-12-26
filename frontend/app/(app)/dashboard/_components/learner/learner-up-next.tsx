@@ -96,7 +96,7 @@ async function FirstSteps() {
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">{t("Getting started · 1 of {total} done", { total: steps.length })}</p>
-        <h2 className="text-xl font-semibold text-balance" id="learner-up-next">{t("Pick your first course")}</h2>
+        <h2 className="section-title text-balance" id="learner-up-next">{t("Pick your first course")}</h2>
       </div>
       <ol className="flex flex-col gap-2 text-sm">
         {steps.map((s) => (
@@ -175,7 +175,7 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
               <span className={cn("text-xs font-medium", hero.urgent ? "text-destructive" : "text-muted-foreground")}>
                 {t(KIND[hero.kind].label)} · {hero.why}
               </span>
-              <h2 className="text-xl font-semibold text-balance break-words" id="learner-up-next">{hero.title}</h2>
+              <h2 className="section-title text-balance break-words" id="learner-up-next">{hero.title}</h2>
             </div>
           </div>
           <div className="mt-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

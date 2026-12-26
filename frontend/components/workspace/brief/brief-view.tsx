@@ -92,7 +92,7 @@ export function BriefView({ workspaceId, wikiSpaceSlug, brief }: BriefViewProps)
           </div>
 
           <div className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium text-muted-foreground">Approvals</h2>
+            <h2 className="subsection-title">Approvals</h2>
             {current.approvals.length === 0 ? (
               <p className="text-sm text-muted-foreground">No approvals yet.</p>
             ) : (

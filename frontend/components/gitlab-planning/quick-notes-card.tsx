@@ -8,7 +8,7 @@ export function QuickNotesCard() {
       <div className="mb-2 flex-between">
         <div className="flex items-center gap-2">
           <NotebookPen aria-hidden className="size-4 text-muted-foreground" />
-          <h3 className="text-xs font-bold text-foreground">Quick Notes</h3>
+          <h3 className="subsection-title">Quick Notes</h3>
         </div>
         <Button aria-label="Expand quick notes" className="text-muted-foreground hover:text-muted-foreground" type="button" variant="unstyled">
           <Maximize2 aria-hidden className="size-4" />

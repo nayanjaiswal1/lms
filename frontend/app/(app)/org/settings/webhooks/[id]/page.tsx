@@ -21,7 +21,10 @@ export default async function WebhookDeliveriesPage({ params }: { params: Promis
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: "Webhooks", href: ROUTES.ORG_SETTINGS_WEBHOOKS }, { label: "Deliveries" }]} />
-      <h1 className="break-all font-mono text-sm font-medium">{endpoint.url}</h1>
+      <div className="flex flex-col gap-1">
+        <h2 className="section-title">Webhook deliveries</h2>
+        <p className="break-all font-mono text-sm text-muted-foreground">{endpoint.url}</p>
+      </div>
       <DeliveryLog endpointId={id} page={page} />
     </div>
   );
