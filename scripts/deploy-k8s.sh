@@ -44,7 +44,7 @@ fi
 GENERATED_KEYS="PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET METRICS_TOKEN"
 # Optional in the backend (config.go): empty is valid (TURNSTILE_SECRET_KEY only with CAPTCHA_DISABLED or outside
 # production, where config.go itself refuses to start without it), so a missing key must not block the deploy.
-OPTIONAL_KEYS="EMBED_API_KEY TURNSTILE_SECRET_KEY"
+OPTIONAL_KEYS="EMBED_API_KEY TURNSTILE_SECRET_KEY GOOGLE_MEET_CLIENT_ID GOOGLE_MEET_CLIENT_SECRET ZOOM_CLIENT_ID ZOOM_CLIENT_SECRET"
 # Keys a secrets file does not carry yet (a new required secret, or one generated on the cluster)
 # keep the value already live in the cluster instead of blocking the deploy or being dropped.
 for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | tr -d = | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | tr -d = | sort -u)); do
