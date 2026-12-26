@@ -44,10 +44,12 @@ IMAGES=()
 LABELS=(--label "org.opencontainers.image.source=https://github.com/nayanjaiswal1/lms" --label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
 
 # On the live box a build must not slow the site down: its steps run in a cgroup that only gets CPU nobody else wants.
+# No dash in the name: systemd nests a-b.slice inside a.slice, while BuildKit would create a second, normal a-b.slice.
 BUILD_CGROUP=()
-if [[ -d /run/systemd/system ]] && sudo -n systemctl set-property --runtime mindforge-build.slice CPUWeight=idle 2>/dev/null \
+if [[ -d /run/systemd/system ]] && sudo -n systemctl set-property --runtime mindforgebuild.slice CPUWeight=idle 2>/dev/null \
+  && sudo -n systemctl start mindforgebuild.slice \
   && [[ "$(docker info -f '{{.CgroupDriver}}' 2>/dev/null)" == systemd ]]; then
-  BUILD_CGROUP=(--cgroup-parent mindforge-build.slice)
+  BUILD_CGROUP=(--cgroup-parent mindforgebuild.slice)
 fi
 
 # build <image> <source dir> <docker build args...>: with REUSE_IMAGES=1 an image already built from the same source

@@ -78,7 +78,7 @@ for language, (name, code) in LANGS.items():
 r = python("while True: pass")
 check("an endless loop is stopped", r["signal"] == "SIGKILL", r)
 r = python("x = b'x' * 10**9; print('survived')")
-check("a program over its memory limit is killed", r["signal"] == "SIGKILL" and "survived" not in r["stdout"], r)
+check("a program over its memory limit is killed", (r["signal"] == "SIGKILL" or r["code"] == 137) and "survived" not in r["stdout"], r)
 r = python(
     "import os, time\nn = 0\ntry:\n    while n < 1000:\n        if os.fork() == 0:\n            time.sleep(1)\n"
     "            os._exit(0)\n        n += 1\n    print('unlimited')\nexcept OSError:\n    print('capped')"
