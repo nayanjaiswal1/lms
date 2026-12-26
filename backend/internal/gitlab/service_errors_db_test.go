@@ -70,12 +70,12 @@ func TestDeleteAssignment_ScanFailureIsWrappedNotSentinel(t *testing.T) {
 
 	cfg := base.Config().Copy()
 	acquires := 0
-	cfg.BeforeAcquire = func(_ context.Context, _ *pgx.Conn) bool {
+	cfg.PrepareConn = func(_ context.Context, _ *pgx.Conn) (bool, error) {
 		acquires++
 		if acquires == 2 {
 			cancel()
 		}
-		return true
+		return true, nil
 	}
 	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
 	if err != nil {

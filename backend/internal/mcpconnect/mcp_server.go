@@ -48,6 +48,7 @@ var pkgPrefix = regexp.MustCompile(`(^|: )([a-z][a-zA-Z0-9]*)(?:\.[a-zA-Z0-9]+)?
 
 var internalPrefixes = map[string]bool{
 	"accounttier":      true,
+	"tenant":           true,
 	"ending":           true,
 	"codesim":          true,
 	"embedcache":       true,
