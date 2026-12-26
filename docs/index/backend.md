@@ -1399,7 +1399,7 @@ Tables: assessment_attempts, assessments, audit_logs, content_assignments, cours
 
 ### contentpipeline
 
-Tables: assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules, course_sections, courses, enrollments, lab_definitions, lab_recipes, lab_sessions, lab_task_version_items, lab_task_versions, lab_tasks, question_versions, questions
+Tables: assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules, course_sections, courses, enrollments, lab_definitions, lab_recipes, lab_sessions, lab_task_version_items, lab_task_versions, lab_tasks, question_categories, question_versions, questions
 
 - `baseline/baseline.go`: Row, Tuple, ExtractRows, ExtractTuples, Sort, CourseCount
 - `bundle/bundle.go`: Tree, Course, FromCanonical, ToCanonical

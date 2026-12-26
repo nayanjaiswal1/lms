@@ -38,7 +38,7 @@ Examples: `grep -n 'POST /api/privacy' docs/index/backend.md`, `grep -n '^### kn
 | codingpractice | 9 | 21 | coding_problem_bookmarks, coding_problem_help, coding_problem_submissions, coding_problems, contest_participants, contest_problems +6 |
 | cohort | 7 | 9 | assessment_attempts, assessments, audit_logs, content_assignments, course_modules, group_admissions +20 |
 | config | 3 | 0 |  |
-| contentpipeline | 39 | 0 | assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules +11 |
+| contentpipeline | 39 | 0 | assessment_questions, assessments, attempt_answers, coding_problems, content_verify_jobs, course_modules +12 |
 | contentrelease | 12 | 10 | assessment_attempts, assessment_questions, assessments, attempt_answers, certificates, coding_problem_submissions +26 |
 | coupons | 6 | 5 | coupon_courses, coupon_redemptions, coupons, courses |
 | courses | 33 | 86 | assessment_attempts, assessment_questions, assessments, attempt_answers, coding_problems, content_releases +25 |

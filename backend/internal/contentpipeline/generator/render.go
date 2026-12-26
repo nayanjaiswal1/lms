@@ -2,6 +2,7 @@ package generator
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -170,6 +171,10 @@ func renderCourse(out *strings.Builder, o Options, slug string, docs []*canonica
 				return fmt.Errorf("generator.renderCourse: %w", err)
 			}
 		}
+	}
+
+	if slices.ContainsFunc(docs, func(d *canonical.Document) bool { return d.Kind == canonical.KindQuiz && !d.Quiz.Practice }) {
+		renderQuestionCategory(out, o, courseID, slug, title)
 	}
 
 	if o.Additive {
