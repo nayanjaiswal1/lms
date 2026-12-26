@@ -30,7 +30,7 @@ if ! kubectl -n "$K8S_NS" get pod "$K8S_PG_POD" >/dev/null 2>&1; then
   exit 0
 fi
 pg_present=true
-# Compressed inside the pod (-Z): the plain dump is about ten times larger and its stream was cut on most runs.
+# Compressed inside the pod (-Z): the plain dump is about four times larger and its stream was often cut.
 # kubectl exec streams through the API server and can be reset mid-dump ("connection reset by peer"); a retry is cheap, a failed backup fails the whole deploy.
 for attempt in 1 2 3; do
   if kubectl -n "$K8S_NS" exec "$K8S_PG_POD" -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner -Z 6' | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp"; then break; fi
