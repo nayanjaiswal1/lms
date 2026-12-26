@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# scripts/ensure-infra-images.sh — make the third-party images the chart runs (MinIO, Piston) available from the
+# scripts/ensure-infra-images.sh — make the third-party images the chart runs (MinIO, Piston, RustFS) available from the
 # local registry, so a deploy never depends on a public pull. Idempotent: an image already in the registry is skipped.
 #   minio   built from the tagged source (k8s/images/minio/Dockerfile): MinIO no longer publishes public images
-#   piston  mirrored from ghcr.io by digest, anonymously (a stale ghcr login would make a public pull fail)
+#   piston, rustfs  mirrored by digest, anonymously (a stale registry login would make a public pull fail)
 # The refs come from the chart: upstream from values.yaml, the local copy from values-ideapad.yaml (minio.image,
-# piston.image), which must point at ${REGISTRY}/mindforge/...
+# piston.image, rustfs.image), which must point at ${REGISTRY}/mindforge/...
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -52,15 +52,17 @@ else
   push "$minio_dst"
 fi
 
-piston_src="$(value_of "${CHART}/values.yaml" piston)"; piston_dst="$(target_of piston)"
-[[ "$piston_src" == *@sha256:* && -n "$piston_dst" ]] || error "piston.image must be a digest ref in values.yaml and a local ref in values-ideapad.yaml."
-[[ "${piston_dst##*:}" == "$(sed -E 's/.*@sha256:(.{12}).*/\1/' <<<"$piston_src")" ]] || error "the piston tag in values-ideapad.yaml must be the first 12 hex of the digest in values.yaml."
-if in_registry mindforge/piston "${piston_dst##*:}"; then
-  info "${piston_dst} is in the registry."
-else
-  info "Mirroring ${piston_src} to ${piston_dst}..."
-  cfg="$(mktemp -d)"; trap 'rm -rf "$cfg"' EXIT
-  DOCKER_CONFIG="$cfg" docker pull "$piston_src"
-  docker tag "$piston_src" "$piston_dst"
-  push "$piston_dst"
-fi
+cfg="$(mktemp -d)"; trap 'rm -rf "$cfg"' EXIT
+for name in piston rustfs; do
+  src="$(value_of "${CHART}/values.yaml" "$name")"; dst="$(target_of "$name")"
+  [[ "$src" == *@sha256:* && -n "$dst" ]] || error "${name}.image must be a digest ref in values.yaml and a local ref in values-ideapad.yaml."
+  [[ "${dst##*:}" == "$(sed -E 's/.*@sha256:(.{12}).*/\1/' <<<"$src")" ]] || error "the ${name} tag in values-ideapad.yaml must be the first 12 hex of the digest in values.yaml."
+  if in_registry "mindforge/${name}" "${dst##*:}"; then
+    info "${dst} is in the registry."
+  else
+    info "Mirroring ${src} to ${dst}..."
+    DOCKER_CONFIG="$cfg" docker pull "$src"
+    docker tag "$src" "$dst"
+    push "$dst"
+  fi
+done

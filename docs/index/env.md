@@ -93,7 +93,7 @@ Every variable the backend and frontend read, taken from the code. Secret means 
 | `LABS_RUNTIME` |  | `"docker"` | `backend/internal/config/config.go` |
 | `LABS_SESSION_CPU_REQUEST_PCT` |  | `100` | `backend/internal/config/config.go` |
 | `LABS_SNIPPET_DAILY_LIMIT` |  | `200` | `backend/internal/config/config.go` |
-| `LABS_STORAGE_QUOTA_ENABLED` |  | `false` | `backend/internal/config/config.go` |
+| `LABS_STORAGE_QUOTA_ENABLED` |  | `true` | `backend/internal/config/config.go` |
 | `LABS_VALIDATION_CPU_REQUEST_PCT` |  | `25` | `backend/internal/config/config.go` |
 | `LABS_VALIDATION_MEMORY_REQUEST_PCT` |  | `50` | `backend/internal/config/config.go` |
 | `LABS_WARM_POOL_GLOBAL_MAX` |  | `20` | `backend/internal/config/config.go` |

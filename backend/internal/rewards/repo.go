@@ -914,3 +914,32 @@ func (r *Repo) PeriodUserRank(ctx context.Context, orgID string, since time.Time
 	}
 	return ahead + 1, float64(mine), nil
 }
+
+func (r *Repo) namedLearners(ctx context.Context, userIDs []string) (map[string]namedLearner, error) {
+	named := map[string]namedLearner{}
+	if len(userIDs) == 0 {
+		return named, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT u.id::text, COALESCE(NULLIF(p.display_name, ''), u.name),
+		       CASE WHEN p.public_enabled THEN COALESCE(p.profile_slug, '') ELSE '' END
+		FROM user_profiles p
+		JOIN users u ON u.id = p.user_id
+		WHERE p.user_id = ANY($1::uuid[]) AND p.ui_prefs->>'leaderboard_name' = 'on'`, userIDs)
+	if err != nil {
+		return nil, fmt.Errorf("rewards: named learners: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var n namedLearner
+		if err := rows.Scan(&id, &n.Name, &n.Slug); err != nil {
+			return nil, fmt.Errorf("rewards: named learners scan: %w", err)
+		}
+		named[id] = n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("rewards: named learners rows: %w", err)
+	}
+	return named, nil
+}

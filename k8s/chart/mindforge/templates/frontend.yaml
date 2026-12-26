@@ -28,6 +28,7 @@ spec:
         app: frontend
         app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: frontend
           image: {{ include "mindforge.image" (dict "root" . "name" "frontend") }}

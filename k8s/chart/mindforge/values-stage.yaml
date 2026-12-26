@@ -1,3 +1,4 @@
+# Used by scripts/staging.sh, which passes the names, image and size settings of the box it runs on (docs/staging.md).
 domain: stage.sadhaklab.in
 image:
   registry: ghcr.io/nayanjaiswal1

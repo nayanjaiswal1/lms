@@ -1,0 +1,111 @@
+{{- $engine := .Values.objectStore.engine }}
+{{- if not (has $engine (list "minio" "rustfs")) }}{{ fail "objectStore.engine must be minio or rustfs" }}{{ end }}
+{{- if not (index .Values $engine).enabled }}{{ fail (printf "objectStore.engine is %s, so %s.enabled must be true" $engine $engine) }}{{ end }}
+{{- if .Values.rustfs.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs
+  namespace: {{ .Release.Namespace }}
+spec:
+  clusterIP: None
+  selector:
+    app: rustfs
+  ports:
+    - { name: s3, port: 9000, targetPort: 9000 }
+---
+{{- if .Values.minio.enabled }}
+# The MinIO pod under a name that does not follow objectStore.engine, for scripts/move-object-store.sh.
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio-store
+  namespace: {{ .Release.Namespace }}
+spec:
+  clusterIP: None
+  selector:
+    app: minio
+  ports:
+    - { name: s3, port: 9000, targetPort: 9000 }
+---
+{{- end }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rustfs
+  namespace: {{ .Release.Namespace }}
+spec:
+  serviceName: rustfs
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rustfs
+  template:
+    metadata:
+      annotations:
+        {{- include "mindforge.secretRollAnnotations" $ | nindent 8 }}
+      labels:
+        app: rustfs
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false # RustFS also reads MINIO_* names, which service links would inject
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rustfs
+          image: {{ .Values.rustfs.image }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9000
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.secret.name }}, key: MINIO_ROOT_USER } }
+            - name: RUSTFS_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.secret.name }}, key: MINIO_ROOT_PASSWORD } }
+            - { name: RUSTFS_VOLUMES, value: /data }
+            - { name: RUSTFS_CONSOLE_ENABLE, value: "false" }
+            - { name: RUSTFS_OBS_LOG_DIRECTORY, value: "" } # empty = log to stdout
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+          startupProbe:
+            httpGet: { path: /health/ready, port: 9000 }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 9000 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health, port: 9000 }
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "1Gi" }
+      volumes:
+        # Holds one object at a time while scripts/move-object-store.sh copies.
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.rustfs.storage }}
+{{- end }}

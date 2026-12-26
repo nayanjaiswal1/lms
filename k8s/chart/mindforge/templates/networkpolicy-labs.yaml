@@ -4,9 +4,10 @@
 #    the ttyd port).
 #  - Egress from lab Pods: default-deny; DNS to kube-dns only. Pods labelled
 #    mindforge.io/egress=internet (set by internal/labs/runtime_kubernetes.go
-#    for profiles with K8sInternetEgress) additionally get the public internet,
-#    minus RFC1918 and link-local (cloud metadata 169.254.169.254, cluster
-#    Pod/Service CIDRs, redis/minio).
+#    for profiles with K8sInternetEgress; no profile sets it today) additionally
+#    get web ports on the public internet, minus RFC1918 and link-local (cloud
+#    metadata 169.254.169.254, cluster Pod/Service CIDRs, redis/minio).
+#    Why ports and not names: docs/labs.md "Egress Control".
 #  - Ingress to Piston: only from the mindforge namespace (backend).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -77,6 +78,10 @@ spec:
               - 169.254.0.0/16
               - 100.64.0.0/10   # carrier-grade NAT, used by Tailscale
               - 198.18.0.0/15
+      # Package mirrors, git over https and container registries. No SMTP, SSH, DNS to outside servers or UDP.
+      ports:
+        - { protocol: TCP, port: 80 }   # apt mirrors serve signed packages over plain http
+        - { protocol: TCP, port: 443 }
 ---
 # Lab and builder Pods that set no disk limit of their own still get one: the
 # node's disk is shared with production.
@@ -112,8 +117,8 @@ spec:
             matchLabels:
               app: backend
 ---
-# Piston runs privileged: it may resolve names and download language runtimes
-# from the internet, never reach the cluster, the host or private networks.
+# Piston may resolve names and download language runtimes from GitHub (https),
+# never reach the cluster, the host or private networks.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -144,4 +149,6 @@ spec:
               - 169.254.0.0/16
               - 100.64.0.0/10
               - 198.18.0.0/15
+      ports:
+        - { protocol: TCP, port: 443 }
 {{- end }}

@@ -17,6 +17,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/tenant"
 )
 
 const (
@@ -188,6 +189,7 @@ func (s *Service) CompleteConnect(ctx context.Context, sessionUserID, state, cod
 	if err != nil {
 		return fmt.Errorf("meetings: read state: %w", err)
 	}
+	ctx = tenant.WithOrg(ctx, orgID)
 	var payload statePayload
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return fmt.Errorf("meetings: decode state: %w", err)

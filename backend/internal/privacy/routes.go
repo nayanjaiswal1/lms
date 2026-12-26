@@ -6,6 +6,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/tenant"
 	"github.com/nayanjaiswal1/kit/storage"
 )
 
@@ -20,8 +21,8 @@ func New(pool *pgxpool.Pool, cache *session.Cache, store storage.StorageClient, 
 }
 
 func (rt *Router) RegisterRoutes(r chi.Router) {
-	r.Post("/api/privacy/export", rt.handler.HandleExport)
-	r.Post("/api/privacy/delete-account", rt.handler.HandleDeleteAccount)
+	r.With(tenant.AllOrgsHandler).Post("/api/privacy/export", rt.handler.HandleExport)
+	r.With(tenant.AllOrgsHandler).Post("/api/privacy/delete-account", rt.handler.HandleDeleteAccount)
 	r.Get("/api/privacy/settings", rt.handler.HandleGetSettings)
 	r.Put("/api/privacy/ai-consent", rt.handler.HandleSetAIConsent)
 	r.Put("/api/privacy/nominee", rt.handler.HandleSetNominee)

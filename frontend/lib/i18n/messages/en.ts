@@ -1053,6 +1053,8 @@ export const en = [
   "Display your earned certificates publicly.",
   "Show activity",
   "Display your learning activity publicly.",
+  "Show my name on the global leaderboard",
+  "Learners outside your organization see your name, picture and XP. When off, they see “Learner”.",
   "Profile visibility",
   "Visibility saved.",
   "Save visibility",

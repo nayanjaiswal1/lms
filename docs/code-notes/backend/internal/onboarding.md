@@ -81,6 +81,8 @@ The coding practice workspace: layout, code editor, shortcuts and timer.
 `locale` is the interface language (docs/i18n.md). It lives here and not in `user_profiles.language`, whose default hides
 whether the user ever chose.
 
+`leaderboard_name` "on" shows the learner's name on the global leaderboard. Missing means off.
+
 ### `func validateUIPrefs`
 
 validateUIPrefs returns "ui_prefs.<key>" → message for every unregistered key

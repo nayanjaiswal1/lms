@@ -30,11 +30,48 @@ spec:
       labels:
         app: postgres
     spec:
+      automountServiceAccountToken: false
+      {{- if .Values.datastoreTLS.enabled }}
+      # Postgres refuses a key other users can read, and an fsGroup would also change the data directory's mode, which
+      # it refuses too. So the certificate is copied with the right owner instead of being mounted directly.
+      initContainers:
+        - name: tls
+          image: {{ .Values.postgres.image }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            {{- include "mindforge.dropsRootSecurityContext" . | nindent 12 }}
+          resources:
+            requests: { cpu: "10m", memory: "16Mi" }
+            limits: { cpu: "250m", memory: "64Mi" }
+          command:
+            - sh
+            - -ec
+            - |
+              install -o postgres -g postgres -m 600 /cert/tls.key /cert/tls.crt /tls/
+              cat > /tls/pg_hba.conf <<HBA
+              local all all trust
+              host all all 127.0.0.1/32 trust
+              host all all ::1/128 trust
+              {{ ternary "host" "hostssl" .Values.datastoreTLS.plaintext }} all all all scram-sha-256
+              HBA
+              chown postgres:postgres /tls/pg_hba.conf
+          volumeMounts:
+            - { name: cert, mountPath: /cert, readOnly: true }
+            - { name: tls, mountPath: /tls }
+      volumes:
+        - name: cert
+          secret: { secretName: datastore-tls }
+        - name: tls
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+      {{- end }}
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}
           imagePullPolicy: IfNotPresent
-          {{- with .Values.postgres.args }}
+          securityContext:
+            {{- include "mindforge.dropsRootSecurityContext" . | nindent 12 }}
+          {{- $tls := list "-c" "ssl=on" "-c" "ssl_cert_file=/tls/tls.crt" "-c" "ssl_key_file=/tls/tls.key" "-c" "hba_file=/tls/pg_hba.conf" }}
+          {{- with concat .Values.postgres.args (ternary $tls list .Values.datastoreTLS.enabled) }}
           args: {{ toJson . }}
           {{- end }}
           ports:
@@ -45,6 +82,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            {{- if .Values.datastoreTLS.enabled }}
+            - { name: tls, mountPath: /tls, readOnly: true }
+            {{- end }}
           # Probe exec commands are NOT subject to Kubernetes' $(VAR) command/args
           # substitution (that only applies to Container.command/args) — running
           # through `sh -c` lets the shell expand $POSTGRES_USER from the

@@ -3,6 +3,8 @@
 import { cn, getInitials } from "@/lib/utils";
 import type { LeaderboardEntry, UserAchievement } from "@/lib/server/rewards";
 import { useI18n } from "@/lib/i18n/context";
+import Link from "next/link";
+import ROUTES from "@/lib/routes";
 
 interface LeaderboardTableProps {
   entries: LeaderboardEntry[];
@@ -140,7 +142,13 @@ export function LeaderboardTable({
 
               <div className="min-w-0 flex-1">
                 <p className={cn("truncate text-sm font-medium", isMe && "text-primary")}>
-                  {entry.name}
+                  {entry.profile_slug ? (
+                    <Link className="hover:underline" href={ROUTES.publicProfile(entry.profile_slug)}>
+                      {entry.name}
+                    </Link>
+                  ) : (
+                    entry.name
+                  )}
                   {isMe && (
                     <span className="ms-1.5 text-xs font-normal text-muted-foreground">{t("(you)")}</span>
                   )}

@@ -83,7 +83,8 @@ func TestRoadmapGenerateFailurePaths(t *testing.T) {
 				orgID = "00000000-0000-0000-0000-000000000001"
 			}
 			if tc.trigger {
-				_, err := pool.Exec(ctx, `CREATE FUNCTION fail_item() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced'; END $$;
+				_, err := pool.Exec(ctx, `SET LOCAL ROLE NONE;
+					CREATE FUNCTION fail_item() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced'; END $$;
 					CREATE TRIGGER fail_item BEFORE INSERT ON path_items FOR EACH ROW EXECUTE FUNCTION fail_item()`)
 				require.NoError(t, err)
 			}

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/nayanjaiswal1/kit/netguard"
+
+	"github.com/mindforge/backend/internal/tenant"
 )
 
 const oauthStateTTL = 10 * time.Minute
@@ -127,6 +129,7 @@ func (s *Service) CompleteCallback(ctx context.Context, sessionUserID, state, co
 	if st.UserID != sessionUserID {
 		return "", fmt.Errorf("gitlab.CompleteCallback: state belongs to another user: %w", ErrNotFound)
 	}
+	ctx = tenant.WithOrg(ctx, st.OrgID)
 	if st.BaseURL == nil || st.OAuthClientID == nil {
 		return "", fmt.Errorf("gitlab: oauth state missing base_url/client_id")
 	}

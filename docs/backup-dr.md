@@ -15,7 +15,7 @@ Both scripts record every run (ok or failed) in `backup_runs` through `scripts/l
 
 These dumps stay on the same machine: they undo a bad migration or a reset, not the loss of the box.
 
-**Off-site copy.** The ideapad crontab runs `~/db-backup.sh` daily at 04:30 (source: `bin/db-backup.sh` in the private `ideapad-config` repo). It sends encrypted, deduplicated restic snapshots of the `mindforge`, `fms` and `shiplog` databases and of the object storage to the Oracle server over SFTP, and keeps 7 daily, 4 weekly and 6 monthly. Each dump is written to a file and checked for its end marker before it is sent; an interrupted one is retried, never stored. Log: `~/.cache/db-backup.log`, one `done fail=0` line per good run.
+**Off-site copy.** The ideapad crontab runs `~/db-backup.sh` daily at 04:30 (source: `bin/db-backup.sh` in the private `ideapad-config` repo). It sends encrypted, deduplicated restic snapshots of the `mindforge`, `fms` and `shiplog` databases and of the object storage (pod `minio-0`; change it to `rustfs-0` after the move in [object-storage.md](object-storage.md)) to the Oracle server over SFTP, and keeps 7 daily, 4 weekly and 6 monthly. Each dump is written to a file and checked for its end marker before it is sent; an interrupted one is retried, never stored. Log: `~/.cache/db-backup.log`, one `done fail=0` line per good run.
 
 The restic password is `~/.config/restic-pass` on the ideapad. **Keep a second copy somewhere else: without it the off-site snapshots cannot be opened.** To restore on another machine: `restic -r sftp:<oracle>:/home/ubuntu/restic-ideapad dump --tag db,mindforge latest mindforge.sql > mindforge.sql`, then load it with `psql` into an empty server.
 
