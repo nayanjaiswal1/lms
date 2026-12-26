@@ -47,6 +47,7 @@ up() {
   local tag free; tag="${IMAGE_TAG:-$(git rev-parse --short=8 HEAD)}"
   free="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
   (( free >= 2000 )) || die "only ${free} MB of memory is free; a copy needs 2000 MB to leave the live site alone"
+  kubectl -n "$NS" get deploy backend >/dev/null 2>&1 || bash scripts/cpu-room.sh 1000
   make_secrets
   local minio; minio="$(sed -nE '/^minio:/,/^[^ ]/ s/^  image: *//p' k8s/chart/mindforge/values-ideapad.yaml)"
   # The live chart and images; only names, size and outside services differ. No Piston: a second privileged pod would

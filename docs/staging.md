@@ -32,6 +32,8 @@ machine's hosts file, then `http://stage.sadhaklab.in`. The demo accounts are in
 - `FAIL: the API smoke run missed its limits`: k6 prints which one. Limits: [qa/load-and-accessibility.md](qa/load-and-accessibility.md).
 - A pod stays `Pending` with `Insufficient cpu`: the copy reserves about one of the four cores until `down`. Lab starts on the live
   site compete for the same room, so do not leave a copy running.
+- `only Nm of CPU is free to reserve`: `scripts/cpu-room.sh` stopped the copy, or the live deploy, before it changed anything. On a
+  full node Postgres could not start again after its restart. Wait for running labs to end.
 - `only N MB of memory is free`: stop running labs or a build first. The check protects the live site.
 
 ## What it cannot tell you
