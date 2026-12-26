@@ -8,7 +8,7 @@ test('S11 the queue tiles on the overview open their queues', issue(794), async 
 });
 
 test.describe('S12 jobs', () => {
-  test('the job list opens without a filter', stillOpen(794, 'platform jobs list crash'), async ({ app }) => {
+  test('the job list opens without a filter', issue(794), async ({ app }) => {
     await app.expectPageAt('/platform/jobs');
   });
 
@@ -28,14 +28,14 @@ test.describe('S13 AI usage and email', () => {
     await expect(page.getByRole('main')).not.toContainText(/no organization/i);
   });
 
-  test('the weekly digest can be opted out of', stillOpen(794, 'weekly digest marked transactional'), async ({ page }) => {
+  test('the weekly digest can be opted out of', issue(794), async ({ page }) => {
     await page.goto('/platform/email');
     const weekly = page.getByRole('row').filter({ hasText: /your week on mindforge/i });
     test.skip((await weekly.count()) === 0, 'No weekly digest in the log');
     await expect(weekly.first()).not.toContainText(/transactional/i);
   });
 
-  test('email subjects are written for people', stillOpen(794, 'raw email subjects'), async ({ page }) => {
+  test('email subjects are written for people', issue(794), async ({ page }) => {
     await page.goto('/platform/email');
     await expect(page.getByRole('main')).not.toContainText(/\b(auth_verify|session_evicted)\b/);
   });

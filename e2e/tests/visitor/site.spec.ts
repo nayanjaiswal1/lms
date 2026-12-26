@@ -1,5 +1,5 @@
 import { expect, test } from '../../src/fixtures';
-import { issue, stillOpen } from '../../src/issues';
+import { issue } from '../../src/issues';
 
 test.describe('V9 site basics', () => {
   test('the sitemap lists the catalog, sign-in and course pages', issue(794), async ({ request }) => {
@@ -24,23 +24,23 @@ test.describe('V9 site basics', () => {
 });
 
 test.describe('V10 legal pages state their commitments', () => {
-  test('grievances have acknowledgement and resolution times', stillOpen(794, 'legal: grievance timelines'), async ({ page }) => {
+  test('grievances have acknowledgement and resolution times', issue(794), async ({ page }) => {
     await page.goto('/legal/grievance');
-    await expect(page.getByRole('main')).toContainText(/acknowledg\w* within/i);
-    await expect(page.getByRole('main')).toContainText(/resol\w* within/i);
+    await expect(page.getByRole('main')).toContainText(/acknowledge [^.]*within \d+ hours/i);
+    await expect(page.getByRole('main')).toContainText(/resolve [^.]*within \d+ days/i);
   });
 
-  test('the terms name the governing law', stillOpen(794, 'legal: governing law'), async ({ page }) => {
+  test('the terms name the governing law', issue(794), async ({ page }) => {
     await page.goto('/legal/terms');
     await expect(page.getByRole('main')).toContainText(/governing law|governed by the laws/i);
   });
 
-  test('the DPA gives a breach notification window', stillOpen(794, 'legal: DPA breach window'), async ({ page }) => {
+  test('the DPA gives a breach notification window', issue(794), async ({ page }) => {
     await page.goto('/legal/dpa');
     await expect(page.getByRole('main')).toContainText(/breach[\s\S]*within \d+ hours/i);
   });
 
-  test('the security page offers safe harbour to researchers', stillOpen(794, 'legal: safe harbour'), async ({ page }) => {
+  test('the security page offers safe harbour to researchers', issue(794), async ({ page }) => {
     await page.goto('/legal/security');
     await expect(page.getByRole('main')).toContainText(/safe harbou?r|good[- ]faith/i);
   });

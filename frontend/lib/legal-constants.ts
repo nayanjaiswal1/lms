@@ -1,4 +1,10 @@
-export const PRIVACY_LAST_UPDATED = "October 28, 2026";
+export const PRIVACY_LAST_UPDATED = "December 26, 2026";
+
+export const GRIEVANCE_ACK_HOURS = 24;
+export const GRIEVANCE_RESOLVE_DAYS = 7;
+export const BREACH_NOTICE_HOURS = 72;
+export const SECURITY_REPLY_DAYS = 3;
+export const SUBPROCESSOR_NOTICE_DAYS = 15;
 
 export const SERVICE_NOTE =
   "MindForge is built by one person. The Free plan costs nothing. Paid courses and mentor-session credit packs are sold through Razorpay or Stripe under the Refund Policy, and paid plans are not on sale yet. The service comes with no guarantee of availability or accuracy; see the Terms.";
@@ -18,7 +24,8 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
   { name: "Razorpay / Stripe", purpose: "Payments", data: "Name, email, amount; card and UPI details go directly to the processor", location: "India / United States" },
   { name: "Google, GitHub", purpose: "Social sign-in, when you choose it", data: "Email and basic profile", location: "United States" },
   { name: "GitLab", purpose: "Ticket linking and code review, when your organization connects it", data: "Connection tokens (encrypted), merge request and issue content", location: "Your GitLab instance" },
-  { name: "Your AI assistant (Claude, ChatGPT)", purpose: "AI Connector, only if you connect it", data: "The diary, journal, calendar, habit and course data the scopes you approve allow", location: "United States" },
+  { name: "Google Meet, Zoom", purpose: "Meeting links for booked sessions, only when they are turned on", data: "Session title and time; for Google Meet, the participants' email addresses", location: "United States" },
+  { name: "Your AI assistant (Claude by Anthropic, ChatGPT by OpenAI)", purpose: "AI Connector, only if you connect it. The assistant acts for you under its own provider's terms; that provider is not our sub-processor", data: "The diary, journal, calendar, habit and course data the scopes you approve allow", location: "United States" },
 ];
 
 export function grievanceContact(): { name: string; email: string } | null {
@@ -27,7 +34,7 @@ export function grievanceContact(): { name: string; email: string } | null {
   return name && email ? { name, email } : null;
 }
 
-export const LEGAL_PAGES_LAST_UPDATED = "October 7, 2026";
+export const LEGAL_PAGES_LAST_UPDATED = "December 26, 2026";
 
 export function securityContactEmail(): string | null {
   return process.env.SECURITY_CONTACT_EMAIL || null;

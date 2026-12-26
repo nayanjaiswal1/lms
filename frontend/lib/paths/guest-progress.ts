@@ -122,7 +122,13 @@ export function clearGuest(kind: string, ref: string): void {
   remove(ID_KEY);
 }
 
+function trackingRefused(): boolean {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+  return nav.globalPrivacyControl === true || nav.doNotTrack === "1";
+}
+
 async function postPresence<T extends { id?: string }>(url: string, payload: Record<string, unknown>): Promise<T | null> {
+  if (trackingRefused()) return null;
   const post = (id: string | null) =>
     fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...(id ? { id } : {}) }) });
   try {

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "The terms that govern your use of MindForge.",
 };
 
-const LAST_UPDATED = "December 15, 2026";
+const LAST_UPDATED = "December 26, 2026";
 
 export default function TermsPage() {
   return (
@@ -27,9 +27,7 @@ export default function TermsPage() {
         <h2>1. Accounts</h2>
         <p>
           You are responsible for the accuracy of the information you provide and for keeping
-          your credentials secure. You must be at least 13 years old to create an account. If you
-          are under the age of majority in your jurisdiction, a parent or guardian must consent to
-          these Terms on your behalf.
+          your credentials secure. You must be at least 18 years old to create an account.
         </p>
 
         <h2>2. Content You Submit</h2>
@@ -43,7 +41,11 @@ export default function TermsPage() {
           any piece of content.
         </p>
 
-        <h2>3. Paid Courses &amp; Refunds</h2>
+        <h2>3. Plans, Paid Courses &amp; Refunds</h2>
+        <p>
+          The Free plan is the plan every account starts on. It costs nothing and has the limits listed on the{" "}
+          <Link href="/#pricing">pricing</Link> section of the home page.
+        </p>
         <p>
           Course purchases are billed in INR through our payment processors. Our cancellation and
           refund terms are set out separately in the{" "}
@@ -74,14 +76,22 @@ export default function TermsPage() {
           damages arising from your use of the platform.
         </p>
 
-        <h2>7. Changes to These Terms</h2>
+        <h2>7. Governing Law</h2>
+        <p>
+          These Terms are governed by the laws of India, and the courts of India have jurisdiction over any dispute
+          about them. Please raise the matter with our{" "}
+          <Link href={ROUTES.LEGAL_GRIEVANCE}>Grievance Officer</Link> first, so we can try to settle it. This does
+          not take away any right that consumer law gives you where you live.
+        </p>
+
+        <h2>8. Changes to These Terms</h2>
         <p>
           We may update these Terms from time to time. When we do, the &quot;Last updated&quot; date above
           changes and you will be asked to review and re-accept the new version the next time you
           sign in.
         </p>
 
-        <h2>8. Contact</h2>
+        <h2>9. Contact</h2>
         <p>
           Questions about these Terms can be sent to any address on the{" "}
           <Link href={ROUTES.CONTACT}>Contact</Link> page, or raised through the in-app support ticket

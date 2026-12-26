@@ -1,6 +1,6 @@
 import { expect, test } from '../../src/fixtures';
 import { LEARNING_VIEWS } from '../../src/data';
-import { issue, stillOpen } from '../../src/issues';
+import { issue } from '../../src/issues';
 
 test.describe('L25 notebook', () => {
   test('a page renders its notes as formatted text, read view first', issue(794), async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe('L25 notebook', () => {
   });
 
   for (const path of LEARNING_VIEWS) {
-    test(`${path} has a title of its own`, stillOpen(794, 'titles on My learning views'), async ({ app, page }) => {
+    test(`${path} has a title of its own`, issue(794), async ({ app, page }) => {
       await page.goto(path);
       await app.expectSpecificTitle();
     });

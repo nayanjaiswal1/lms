@@ -81,7 +81,13 @@ function LabProviderWrapper({ children, lab, initialSession }: { children: React
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, moduleId } = await params;
-  const tree = (await cookies()).get("access_token")?.value ? null : await getPublicCourseTree(slug);
+  const signedIn = Boolean((await cookies()).get("access_token")?.value);
+  if (signedIn) {
+    const course = await getCourseDetailBySlug(slug).catch(() => null);
+    const current = course?.sections.flatMap((s) => s.modules).find((m) => m.id === moduleId);
+    return { title: course && current ? `${current.title} · ${course.title}` : (course?.title ?? "Lesson") };
+  }
+  const tree = await getPublicCourseTree(slug);
   const lesson = tree?.sections.flatMap((s) => s.modules).find((m) => m.id === moduleId);
   if (!tree || !lesson) return { title: `Learn ${slug}` };
   const description = plainSummary(lesson.content_body) || tree.description || undefined;

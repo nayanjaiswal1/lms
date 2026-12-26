@@ -6,6 +6,7 @@ import (
 
 	"github.com/mindforge/backend/internal/tenant"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/llm"
 )
 
 type contextKey int
@@ -27,5 +28,5 @@ func RequireClaims(w http.ResponseWriter, r *http.Request) (*Claims, bool) {
 }
 
 func SetClaims(ctx context.Context, claims *Claims) context.Context {
-	return tenant.WithOrg(context.WithValue(ctx, claimsKey, claims), claims.OrgID)
+	return llm.WithOrg(tenant.WithOrg(context.WithValue(ctx, claimsKey, claims), claims.OrgID), claims.OrgID)
 }

@@ -18,10 +18,13 @@ export default async function JoinOrgPage({ searchParams }: JoinOrgPageProps) {
         {token ? (
           <JoinOrgForm token={token} />
         ) : (
-          <p className="text-center text-muted-foreground">
-            This invite link is incomplete. Open it again from your email, or ask the person who invited you to send a
-            new one.
-          </p>
+          <div className="text-center">
+            <h1 className="page-title">Organization invite</h1>
+            <p className="mt-2 text-muted-foreground">
+              This invite link is incomplete. Open it again from your email, or ask the person who invited you to send
+              a new one.
+            </p>
+          </div>
         )}
         <InviteNextSteps returnTo={token ? `${ROUTES.ORG_JOIN}?token=${encodeURIComponent(token)}` : ROUTES.ORG_JOIN} />
       </div>

@@ -43,6 +43,7 @@ export function useMyRoles(): MyRolesState {
 
 export function useSwitchRole({ roles, setRoles }: MyRolesState) {
   const router = useRouter();
+  const { t } = useI18n();
   const [pending, startTransition] = useTransition();
   const value = roles?.find((r) => r.active)?.id ?? ALL_ROLES;
 
@@ -50,14 +51,16 @@ export function useSwitchRole({ roles, setRoles }: MyRolesState) {
     if (!roles || next === value) return;
     const previous = roles;
     setRoles(roles.map((r) => ({ ...r, active: r.id === next })));
+    const notice = toast.loading(t("Switching role…"));
     startTransition(async () => {
       const result = await setActiveRoleAction(next === ALL_ROLES ? null : next);
       if (result.error) {
         setRoles(previous);
-        toast.error(result.error);
+        toast.error(result.error, { id: notice });
         return;
       }
       router.refresh();
+      toast.success(t("Role switched"), { id: notice });
     });
   };
 

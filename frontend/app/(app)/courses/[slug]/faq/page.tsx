@@ -16,8 +16,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const { t } = await getI18n();
-  return { title: `${t("FAQ")} · ${slug}` };
+  const [{ t }, course] = await Promise.all([getI18n(), getCourseDetailBySlug(slug).catch(() => null)]);
+  return { title: `${t("FAQ")} · ${course?.title ?? slug}` };
 }
 
 export default async function CourseFaqPage({ params, searchParams }: Props) {

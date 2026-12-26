@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Target } from "lucide-react";
 
@@ -14,8 +13,6 @@ import { learningAccess } from "@/lib/server/questions";
 import { getCurrentUser } from "@/lib/server/auth";
 import { NotebookSidebar } from "@/components/learning/notebook/notebook-sidebar";
 import { getConcepts, getNotebookPrefs } from "@/lib/server/concepts";
-
-export const metadata: Metadata = { title: "My learning" };
 
 export default async function LearningLayout({ children }: { children: React.ReactNode }) {
   const [access, user] = await Promise.all([learningAccess(), getCurrentUser()]);

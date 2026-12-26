@@ -4,6 +4,7 @@ const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
 
 const NO_PAGE = [
   "/admin",
+  "/admin/labs",
   "/admin/rbac",
   "/assessments/[^/]+",
   "/assessments/attempts",
@@ -16,6 +17,7 @@ const NO_PAGE = [
   "/courses/[^/]+/checkout/receipt",
   "/courses/[^/]+/solve",
   "/demo/tour",
+  "/gitlab",
   "/groups/[^/]+/projects/[^/]+",
   "/groups/projects/[^/]+",
   "/invitations",
@@ -29,8 +31,10 @@ const NO_PAGE = [
   "/orgs",
   "/paths/join",
   "/platform/payments/purchases",
+  "/platform/queues",
   "/sessions",
   "/settings/profile",
+  "/teach/code-similarity/flag",
   "/u",
   "/users/[^/]+",
   "/wiki/[^/]+/edit",

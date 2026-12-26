@@ -69,7 +69,7 @@ export async function ProfileSummaryCard({ profile, overview, rewardProfile, ran
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CalendarDays aria-hidden="true" size={16} />
-            {t("Active days")}
+            {t("Days with test answers")}
             <span className="ms-auto font-semibold text-foreground tabular-nums">{overview.active_days}</span>
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -2083,7 +2083,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 
 ### lib/
 
-- `legal-constants.ts`: PRIVACY_LAST_UPDATED, SERVICE_NOTE, SUBPROCESSORS, grievanceContact, LEGAL_PAGES_LAST_UPDATED, securityContactEmail, dpaContactEmail, supportContactEmail
+- `legal-constants.ts`: PRIVACY_LAST_UPDATED, GRIEVANCE_ACK_HOURS, GRIEVANCE_RESOLVE_DAYS, BREACH_NOTICE_HOURS, SECURITY_REPLY_DAYS, SUBPROCESSOR_NOTICE_DAYS, SERVICE_NOTE, SUBPROCESSORS, grievanceContact, LEGAL_PAGES_LAST_UPDATED, securityContactEmail, dpaContactEmail, supportContactEmail
 
 ### lib/library/
 
@@ -2324,6 +2324,7 @@ Next.js app (`frontend/`). Server data helpers: `lib/server/`; route constants: 
 ### lib/settings/
 
 - `action-log-changes.ts`: FieldChange, stateChanges
+- `device-name.ts`: deviceName
 - `mcp-setup-prompt.ts`: sanitizeBrandName, buildSetupPrompt, buildAgentSetupDoc
 
 ### lib/

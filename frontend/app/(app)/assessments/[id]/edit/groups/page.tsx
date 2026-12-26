@@ -4,6 +4,8 @@ import { getAssessment } from "@/lib/assessments/server";
 import { getGroups } from "@/lib/server/groups";
 import { GroupsPanel } from "@/app/(app)/assessments/[id]/edit/groups-panel";
 
+export const metadata = { title: "Assessment groups" };
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }

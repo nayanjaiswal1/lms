@@ -25,7 +25,9 @@ export default function PrivacyPage() {
 
         <h2>1. What We Collect</h2>
         <ul>
-          <li>Account data: name, email, password hash, avatar.</li>
+          <li>Account data: name, email, password hash, avatar, and your declaration that you are 18 or
+            older.</li>
+          <li>Nominee details, if you name one: their name, relationship and contact details.</li>
           <li>Usage data: course progress, quiz attempts, lab sessions, wiki/project activity, and
             proctoring events during assessments.</li>
           <li>Content you create: diary entries, learning journal entries, habits and tasks,
@@ -33,6 +35,8 @@ export default function PrivacyPage() {
             together with the text extracted from them.</li>
           <li>AI interactions: prompts and responses from lab hints and feedback features, and the
             actions an AI assistant takes on your account if you connect one.</li>
+          <li>Lab sharing and recordings: when you accept a mentor&apos;s request, they see your lab
+            terminal live. A recording is made only if you turn it on, and you can delete it.</li>
           <li>Public test candidates: name, email and phone entered to take a public test.</li>
           <li>Payment data: purchase amount, currency, and status — card/UPI details are handled
             directly by our payment processors (Stripe, Razorpay); we never see or store them.</li>
@@ -82,7 +86,7 @@ export default function PrivacyPage() {
         <h2>4. Data Sharing and Processors</h2>
         <p>
           We share data only with the processors needed to run the platform, listed below. We do
-          not sell personal data. Several processors are outside India (see Location).
+          not sell personal data. Several processors are outside India (see the location in each entry).
         </p>
         <ul>
           {SUBPROCESSORS.map((p) => (
@@ -105,7 +109,7 @@ export default function PrivacyPage() {
           <li>Security events (sign-ins, password and passkey changes, data exports): 365 days.</li>
           <li>Audit logs: 730 days. Actions taken by a connected AI assistant: 180 days.</li>
           <li>Assessment proctoring events and XP history: 730 days.</li>
-          <li>Lab AI hints and feedback: 180 days.</li>
+          <li>Lab AI hints and feedback: 180 days. Lab recordings: 30 days.</li>
           <li>Name, email and phone of public test candidates: 180 days.</li>
         </ul>
         <p>

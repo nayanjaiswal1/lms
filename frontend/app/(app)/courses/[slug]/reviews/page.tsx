@@ -17,8 +17,8 @@ const REVIEWS_LIMIT = 50;
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const { t } = await getI18n();
-  return { title: `${t("Reviews")} · ${slug}` };
+  const [{ t }, course] = await Promise.all([getI18n(), getCourseDetailBySlug(slug).catch(() => null)]);
+  return { title: `${t("Reviews")} · ${course?.title ?? slug}` };
 }
 
 export default async function CourseReviewsPage({ params }: Props) {
