@@ -12,7 +12,9 @@ replicas: { backend: 1, frontend: 1, labproxy: 1 }
 # Piston and RustFS mirrored by scripts/ensure-infra-images.sh (the tag is the first 12 hex of the digest in values.yaml).
 minio:
   image: localhost:5000/mindforge/minio:RELEASE.2024-11-07T00-52-20Z
-# Runs beside MinIO, not used by the app yet: step 1 of docs/object-storage.md.
+# The app uses RustFS; MinIO keeps running as the way back (docs/object-storage.md).
+objectStore:
+  engine: rustfs
 rustfs:
   enabled: true
   image: localhost:5000/mindforge/rustfs:69bd3c4d8d79

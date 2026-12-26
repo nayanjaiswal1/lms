@@ -9,6 +9,13 @@ namespaces:
 # Cluster-scoped and owned by one release; on a cluster without production, set it to true.
 sysbox:
   runtimeClass: false
+# The same store as the live site, without the MinIO that only runs there as the way back.
+objectStore:
+  engine: rustfs
+rustfs:
+  enabled: true
+minio:
+  enabled: false
 replicas: { backend: 1, frontend: 1, labproxy: 1 }
 config:
   ENV: staging
