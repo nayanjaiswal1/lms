@@ -28,7 +28,7 @@ export function UploadStep({ groupId, onParsed }: UploadStepProps) {
   }, {});
 
   return (
-    <section aria-labelledby="import-upload-heading" className="card-base p-6 space-y-5">
+    <section aria-labelledby="import-upload-heading" className="card-base space-y-5">
       <div>
         <h2 className="subsection-title text-foreground" id="import-upload-heading">
           Upload roster

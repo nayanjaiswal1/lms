@@ -62,7 +62,7 @@ export function TeamActivityFeed({ teamId, teamName, activity }: TeamActivityFee
             <>
               {activity.pipeline && (
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">Latest pipeline</h3>
+                  <h3 className="subsection-title">Latest pipeline</h3>
                   <div className="flex items-center gap-2">
                     <Badge variant={PIPELINE_STATUS_VARIANT[activity.pipeline.status] ?? "outline"}>
                       {activity.pipeline.status}
@@ -83,7 +83,7 @@ export function TeamActivityFeed({ teamId, teamName, activity }: TeamActivityFee
 
               {activity.merge_requests.length > 0 && (
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">Merge requests</h3>
+                  <h3 className="subsection-title">Merge requests</h3>
                   <ul className="divide-y divide-border rounded-md border border-border">
                     {activity.merge_requests.map((mr, i) => (
                       <li className="flex items-center gap-3 px-3 py-2.5 text-sm" key={`${mr.title}-${i}`}>
@@ -105,7 +105,7 @@ export function TeamActivityFeed({ teamId, teamName, activity }: TeamActivityFee
 
               {activity.commits.length > 0 && (
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">Recent commits</h3>
+                  <h3 className="subsection-title">Recent commits</h3>
                   <ul className="divide-y divide-border rounded-md border border-border">
                     {activity.commits.map((c) => (
                       <li className="flex flex-col gap-0.5 px-3 py-2.5 text-sm" key={c.sha}>

@@ -79,10 +79,10 @@ export default async function JobsPage({
         </div>
       )}
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <div className="page-header">
           <div>
-            <h2 className="subsection-title text-foreground">Background Jobs</h2>
+            <h2 className="subsection-title">Background Jobs</h2>
             <p className="text-sm text-muted-foreground">
               Monitor and manage scheduled and one-time background tasks for your organization.
             </p>

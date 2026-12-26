@@ -53,7 +53,7 @@ export default async function SessionDetailPage({ params }: Props) {
 
       <header className="mb-6 flex items-start gap-4">
         <div aria-hidden className="flex h-20 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-muted">
-          <span className="text-xs font-medium uppercase text-primary">{tile.month}</span>
+          <span className="section-label text-primary">{tile.month}</span>
           <span className="text-3xl font-semibold leading-none text-foreground">{tile.day}</span>
           <span className="text-xs text-muted-foreground">{tile.weekday}</span>
         </div>

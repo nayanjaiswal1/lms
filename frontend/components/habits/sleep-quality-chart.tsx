@@ -49,11 +49,11 @@ export function SleepQualityCard({ habits, month, metadata }: SleepQualityCardPr
           {times && (
             <div className="mt-4 flex-between border-t border-border px-2 pt-4">
               <div className="flex flex-col">
-                <span className="text-xs uppercase tracking-widest text-primary">Sleep Start</span>
+                <span className="section-label text-primary">Sleep Start</span>
                 <span className="text-sm">{times.sleptAt}</span>
               </div>
               <div className="flex flex-col text-end">
-                <span className="text-xs uppercase tracking-widest text-primary">Wake Up</span>
+                <span className="section-label text-primary">Wake Up</span>
                 <span className="text-sm">{times.wokeUp}</span>
               </div>
             </div>

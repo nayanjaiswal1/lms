@@ -26,7 +26,7 @@ export function PracticeCourseMenu(props: PracticeCourseMenuProps) {
       </SheetTrigger>
       <SheetContent aria-describedby={undefined} className="w-80 max-w-full gap-0 bg-sidebar p-0 safe-inset" side="left">
         <SheetHeader className="border-b border-sidebar-border px-4 py-4">
-          <SheetTitle className="text-sm">Course contents</SheetTitle>
+          <SheetTitle>Course contents</SheetTitle>
         </SheetHeader>
         <div className="min-h-0 flex-1">
           <CourseSidebar {...props} progressClassName="" onNavigate={() => setOpen(false)} />

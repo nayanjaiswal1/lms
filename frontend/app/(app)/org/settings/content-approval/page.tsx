@@ -33,7 +33,7 @@ export default async function ContentApprovalPage() {
   return (
     <div className="flex flex-col gap-6">
       {setting && (
-        <div className="card-base p-6">
+        <div className="card-base">
           <SectionHeader
             description="Decide whether imported courses go live on their own or wait for an admin."
             icon={BadgeCheck}

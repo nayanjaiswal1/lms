@@ -20,8 +20,8 @@ export function PathPreviewTable({ rows, excludedTopics, onToggleExclude, onRemo
   ).length;
 
   return (
-    <section className="card-base mt-6 p-6">
-      <h2 className="section-title mb-1 text-lg">Preview</h2>
+    <section className="card-base mt-6">
+      <h2 className="section-title mb-1">Preview</h2>
       <p className="mb-3 text-sm text-muted-foreground">
         {includedCount} of {rows.length} questions selected — uncheck any you want left out.
       </p>

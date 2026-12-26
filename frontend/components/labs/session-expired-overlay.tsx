@@ -24,7 +24,7 @@ export function SessionExpiredOverlay({ onLogin }: SessionExpiredOverlayProps) {
           </p>
         </div>
         <Button className="w-full" onClick={onLogin}>
-          Log in again
+          Sign in again
         </Button>
       </div>
     </div>

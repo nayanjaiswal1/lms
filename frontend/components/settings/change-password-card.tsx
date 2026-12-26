@@ -48,9 +48,9 @@ export function ChangePasswordCard() {
   });
 
   return (
-    <section aria-labelledby="change-password-heading" className="card-base space-y-5 p-6">
+    <section aria-labelledby="change-password-heading" className="card-base space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="change-password-heading">
+        <h2 className="section-title" id="change-password-heading">
           {t("Change password")}
         </h2>
         <p className="text-sm text-muted-foreground">

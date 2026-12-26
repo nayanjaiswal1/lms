@@ -78,13 +78,13 @@ export function LabUsageView({
       </PageHeader>
 
       <div className="grid-stats mt-8">
-        <div className="card-base p-6">
+        <div className="card-base">
           <p className="text-sm text-muted-foreground">Total compute</p>
           <p className="text-3xl font-bold tracking-tight mt-1 tabular-nums">
             {formatSeconds(usage.org.total_container_seconds)}
           </p>
         </div>
-        <div className="card-base p-6">
+        <div className="card-base">
           <p className="text-sm text-muted-foreground">Sessions</p>
           <p className="text-3xl font-bold tracking-tight mt-1 tabular-nums">
             {usage.org.total_sessions}

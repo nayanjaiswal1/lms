@@ -29,8 +29,8 @@ export default async function JDPrepPage() {
     );
   }
   return (
-    <section className="card-base mx-auto max-w-2xl p-5">
-      <h2 className="mb-1 font-semibold">Analyze a job description</h2>
+    <section className="card-base mx-auto max-w-2xl">
+      <h2 className="section-title mb-1">Analyze a job description</h2>
       <p className="mb-4 text-sm text-muted-foreground">It is mapped onto the questions you already have and turned into a preparation plan.</p>
       <JDForm />
     </section>

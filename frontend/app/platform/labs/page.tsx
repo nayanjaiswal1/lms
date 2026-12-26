@@ -12,7 +12,7 @@ export default async function PlatformLabsPage() {
 
   return (
     <div className="page-container">
-      <div className="card-base flex flex-col gap-4 p-6">
+      <div className="card-base flex flex-col gap-4">
         <SectionHeader
           description="Publish the CI-verified debug labs into this environment. Use it when students see “Lab not available yet.” CI must have published a labset for this environment's lab runtime first."
           icon={FlaskConical}

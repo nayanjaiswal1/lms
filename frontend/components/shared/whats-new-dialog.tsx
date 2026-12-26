@@ -110,7 +110,7 @@ export function WhatsNewDialog() {
               <div className="mb-5 flex h-40 items-center justify-center rounded-lg bg-muted">
                 <SelectedIcon aria-hidden className="h-14 w-14 text-primary" />
               </div>
-              <h2 className="text-lg font-semibold text-foreground">{selected.title}</h2>
+              <h2 className="section-title">{selected.title}</h2>
               <p className="mt-2 flex-1 text-sm text-muted-foreground">{selected.description}</p>
               <Button asChild className="mt-4 w-fit">
                 <Link href={selected.cta_href}>{selected.cta_label}</Link>

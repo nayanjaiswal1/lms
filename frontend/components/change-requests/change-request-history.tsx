@@ -19,7 +19,7 @@ export function ChangeRequestHistory({ requests, showOrg = false, heading = "Rec
   if (requests.length === 0) return null;
   return (
     <section aria-label="Recent decisions" className="space-y-3">
-      {heading && <h2 className="text-sm font-medium text-foreground">{heading}</h2>}
+      {heading && <h2 className="subsection-title">{heading}</h2>}
       <ul className="list-stack">
         {requests.map((r) => (
           <li className="card-base p-4" key={r.id}>

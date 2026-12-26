@@ -38,7 +38,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
       >
         <ContestActions canManage={canManage} contest={contest} />
       </PageHeader>
-      <section className="card-base space-y-3 p-5">
+      <section className="card-base space-y-3">
         {contest.description && <p className="whitespace-pre-line text-sm">{contest.description}</p>}
         <p className="text-sm text-muted-foreground">
           {scoring?.label} scoring. {scoring?.description}

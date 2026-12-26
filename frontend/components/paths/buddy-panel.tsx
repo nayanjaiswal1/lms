@@ -39,7 +39,7 @@ export function BuddyPanel({ pathId, buddies, link }: BuddyPanelProps) {
       <PopoverContent align="end" className="flex max-h-[80vh] w-80 flex-col gap-3 overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <div className="flex items-center gap-3">
           <WavingBuddy className="h-16 w-16 shrink-0" />
-          <h2 className="section-title text-base">{BUDDY_COPY.title}</h2>
+          <h2 className="section-title">{BUDDY_COPY.title}</h2>
         </div>
         <BuddyLinkToggle key={link.token ?? "off"} link={link} pathId={pathId} />
         {buddies.length === 0 ? (

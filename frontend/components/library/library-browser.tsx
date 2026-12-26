@@ -199,7 +199,7 @@ export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
         {selection && (
           <>
             <div className="flex flex-col gap-1">
-              <h2 className="truncate text-sm font-semibold">{selection.item.title}</h2>
+              <h2 className="subsection-title truncate">{selection.item.title}</h2>
               {selection.item.description && <p className="text-xs text-muted-foreground">{selection.item.description}</p>}
             </div>
 

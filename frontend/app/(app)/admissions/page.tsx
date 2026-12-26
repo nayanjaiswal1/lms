@@ -21,9 +21,9 @@ export default async function AdmissionsPage() {
       ) : (
         <ul className="flex flex-col gap-4">
           {items.map((g) => (
-            <li className="card-base flex flex-col gap-3 p-5" key={g.group_id}>
+            <li className="card-base flex flex-col gap-3" key={g.group_id}>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-medium">{g.name}</h2>
+                <h2 className="section-title">{g.name}</h2>
                 {g.my_status && <Badge variant="secondary">{APPLICATION_LABELS[g.my_status]}</Badge>}
               </div>
               {(g.intro || g.description) && <p className="whitespace-pre-wrap text-sm">{g.intro || g.description}</p>}

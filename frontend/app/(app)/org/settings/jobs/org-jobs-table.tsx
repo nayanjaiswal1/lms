@@ -23,7 +23,7 @@ function statusBadgeClass(status: JobStatus): string {
 
 function priorityBadgeClass(priority: JobPriority): string {
   switch (priority) {
-    case 1: return "bg-destructive/20 text-destructive";
+    case 1: return "bg-destructive/10 text-destructive";
     case 2: return "bg-warning/10 text-warning";
     case 3: return "bg-muted text-muted-foreground";
     case 4: return "bg-muted/50 text-muted-foreground";
@@ -141,12 +141,12 @@ export function OrgJobsTable({ orgId, page, filter }: OrgJobsTableProps) {
         <table className="w-full text-start">
           <thead>
             <tr className="whitespace-nowrap border-b border-border">
-              <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Handler</th>
-              <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-              <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Priority</th>
-              <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Created</th>
-              <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Duration</th>
-              <th className="pb-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+              <th className="pb-3 px-4 section-label">Handler</th>
+              <th className="pb-3 px-4 section-label">Status</th>
+              <th className="pb-3 px-4 section-label">Priority</th>
+              <th className="pb-3 px-4 section-label">Created</th>
+              <th className="pb-3 px-4 section-label">Duration</th>
+              <th className="pb-3 px-4 section-label">Actions</th>
             </tr>
           </thead>
           <tbody>

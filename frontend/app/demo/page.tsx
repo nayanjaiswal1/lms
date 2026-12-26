@@ -57,7 +57,7 @@ export default function DemoPage() {
           <p className="text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link className="font-medium" href={ROUTES.LOGIN}>
-              Log in
+              Sign in
             </Link>
           </p>
         </div>

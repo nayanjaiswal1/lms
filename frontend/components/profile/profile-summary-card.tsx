@@ -30,12 +30,12 @@ export async function ProfileSummaryCard({ profile, overview, rewardProfile, ran
   )
 
   return (
-    <section aria-label={t("Profile summary")} className="card-base p-6 space-y-5">
+    <section aria-label={t("Profile summary")} className="card-base space-y-5">
       <div className="flex flex-col items-center text-center gap-3">
         <ProfileAvatar avatarUrl={profile.avatar_url} name={profile.name} size="md" />
 
         <div className="min-w-0 w-full">
-          <h1 className="text-lg font-bold text-foreground truncate">{profile.name}</h1>
+          <h1 className="page-title truncate">{profile.name}</h1>
           {profile.display_name && (
             <p className="text-sm text-muted-foreground truncate">@{profile.display_name}</p>
           )}

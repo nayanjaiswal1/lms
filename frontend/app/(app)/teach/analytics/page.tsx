@@ -51,12 +51,12 @@ export default async function TeachAnalyticsPage({ searchParams }: Props) {
         </Button>
       </PageHeader>
 
-      <section aria-labelledby="org-trend-heading" className="card-base mb-8 p-6">
+      <section aria-labelledby="org-trend-heading" className="card-base mb-8">
         <h2 className="section-title mb-4" id="org-trend-heading">Enrollments, last {ANALYTICS_DEFAULT_DAYS} days</h2>
         <EnrollmentTrendChart points={points} />
       </section>
 
-      <section aria-labelledby="org-courses-heading" className="card-base p-6">
+      <section aria-labelledby="org-courses-heading" className="card-base">
         <h2 className="section-title mb-4" id="org-courses-heading">Courses</h2>
         {summaries.courses.length === 0 ? (
           <div className="empty-state py-10">

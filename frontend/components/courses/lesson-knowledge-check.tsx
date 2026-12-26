@@ -19,7 +19,7 @@ export function LessonKnowledgeCheck({ moduleId, questions }: LessonKnowledgeChe
   return (
     <section aria-label="Knowledge Check" data-no-highlight className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-lg font-semibold text-foreground">Knowledge Check</h3>
+        <h3 className="subsection-title">Knowledge Check</h3>
         <p className="text-sm text-muted-foreground">
           {passed}/{questions.length} correct
         </p>

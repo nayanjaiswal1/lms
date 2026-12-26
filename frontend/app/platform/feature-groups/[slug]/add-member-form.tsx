@@ -34,7 +34,7 @@ export function AddMemberForm({ slug }: { slug: string }) {
 
   return (
     <Form {...form}>
-      <form noValidate className="card-base flex flex-col gap-3 p-5 sm:flex-row sm:items-end" onSubmit={form.handleSubmit(add)}>
+      <form noValidate className="card-base flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={form.handleSubmit(add)}>
         <div className="min-w-0 flex-1">
           <FormInputField
             control={form.control}

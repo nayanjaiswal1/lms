@@ -39,7 +39,7 @@ export function DebugLabDemo({ nonce }: DebugLabDemoProps) {
         <LabTaskPanel hints={LAB.hints} passed={passed} tasks={LAB.tasks} />
 
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-          <section aria-label="Editor" className="card-base flex min-w-0 flex-col gap-3 p-5">
+          <section aria-label="Editor" className="card-base flex min-w-0 flex-col gap-3">
             <p className="font-mono text-xs text-muted-foreground">{LAB.file}</p>
             <Textarea
               aria-label={`Edit ${LAB.file}`}
@@ -65,8 +65,8 @@ export function DebugLabDemo({ nonce }: DebugLabDemoProps) {
             </div>
           </section>
 
-          <section aria-label="Live preview" className="card-base flex min-w-0 flex-col gap-3 p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Live preview</p>
+          <section aria-label="Live preview" className="card-base flex min-w-0 flex-col gap-3">
+            <p className="section-label">Live preview</p>
             <LivePreview
               css=""
               harness={LAB.harness}

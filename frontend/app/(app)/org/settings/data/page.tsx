@@ -22,7 +22,7 @@ export default async function OrgDataPage() {
 
   return (
     <div className="space-y-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Download your organization's members, groups, enrolments and progress, assessment results and authored content as a zip of CSV and JSON files. Each export is recorded in the audit log, and its download link expires after 3 days."
           icon={Database}
@@ -33,7 +33,7 @@ export default async function OrgDataPage() {
         </div>
       </div>
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Choose how long activity and attempt-event history is kept. By default everything is kept."
           icon={History}

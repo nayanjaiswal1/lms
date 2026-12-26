@@ -58,7 +58,7 @@ export function AskQuestion({ courseId, groupId }: AskQuestionProps) {
   }
 
   return (
-    <section aria-label="Ask a question" className="card-base flex flex-col gap-4 p-6">
+    <section aria-label="Ask a question" className="card-base flex flex-col gap-4">
       <h2 className="section-title">Ask a question</h2>
 
       <Textarea

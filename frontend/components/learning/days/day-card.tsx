@@ -82,7 +82,7 @@ export function DayCard({ day }: DayCardProps) {
           const inline = subgroups.length === 1 ? subgroups[0][0].sub : "";
           return (
             <div className="flex min-w-0 flex-col gap-2" key={`${group[0].type}|${group[0].context}`}>
-              <h3 className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
+              <h3 className="subsection-title flex min-w-0 items-center gap-2">
                 <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 <span className="sr-only">{label}: </span>
                 <span className="min-w-0 truncate">{group[0].context}</span>
@@ -97,7 +97,7 @@ export function DayCard({ day }: DayCardProps) {
               {subgroups.map((subgroup) => (
                 <div className="flex min-w-0 flex-col border-s border-border ps-3" key={subgroup[0].sub}>
                   {subgroup[0].sub && !inline ? (
-                    <h4 className="flex min-w-0 items-baseline gap-1.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
+                    <h4 className="flex min-w-0 items-baseline gap-1.5 px-3 pb-1 pt-2 text-muted-foreground">
                       <span className="min-w-0 truncate">{subgroup[0].sub}</span>
                       <span className="shrink-0 font-normal">{subgroup.length}</span>
                     </h4>

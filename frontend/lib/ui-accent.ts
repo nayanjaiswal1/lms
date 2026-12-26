@@ -38,8 +38,8 @@ function hslToRgb(h: number, s: number, l: number): Rgb {
   return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
 }
 
-const LIGHT_SURFACE = luminance([250, 250, 247]);
-const DARK_SURFACE = luminance([20, 18, 17]);
+const LIGHT_SURFACE = luminance([248, 250, 252]);
+const DARK_SURFACE = luminance([17, 24, 39]);
 
 function settle(hsl: [number, number, number], step: number, ok: (l: number) => boolean): string {
   const [h, s] = hsl;

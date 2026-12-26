@@ -64,7 +64,7 @@ export default async function BlockPage({ params }: BlockPageProps) {
       )}
 
       <section aria-label="Versions" className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Versions</h2>
+        <h2 className="section-title">Versions</h2>
         <ol className="flex flex-col gap-3">
           {block.versions.map((v) => (
             <li className="card-base flex flex-col gap-2" key={v.id}>

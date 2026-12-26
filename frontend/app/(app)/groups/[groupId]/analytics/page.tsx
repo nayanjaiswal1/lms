@@ -35,8 +35,8 @@ export default async function GroupAnalyticsPage({ params }: Props) {
         <h2 className="section-title">{t.class_} Analytics</h2>
       </div>
 
-      <div className="card-base p-6">
-        <h3 className="text-base font-semibold mb-1">Chapter Mastery</h3>
+      <div className="card-base">
+        <h3 className="subsection-title mb-1">Chapter Mastery</h3>
         <p className="text-sm text-muted-foreground mb-4">
           Colored by average hints used per chapter — green is low reliance, red is high.
         </p>
@@ -44,21 +44,21 @@ export default async function GroupAnalyticsPage({ params }: Props) {
       </div>
 
       <div className="grid-responsive-2 gap-6">
-        <div className="card-base p-6">
-          <h3 className="text-base font-semibold mb-1">Weakest / Strongest Chapters</h3>
+        <div className="card-base">
+          <h3 className="subsection-title mb-1">Weakest / Strongest Chapters</h3>
           <p className="text-sm text-muted-foreground mb-4">Ranked by average hints requested per chapter.</p>
           <ChapterHintBarChart stats={analytics.chapter_hint_ranking} />
         </div>
 
-        <div className="card-base p-6">
-          <h3 className="text-base font-semibold mb-1">Where Students Get Stuck</h3>
+        <div className="card-base">
+          <h3 className="subsection-title mb-1">Where Students Get Stuck</h3>
           <p className="text-sm text-muted-foreground mb-4">Breakdown of hint requests by type.</p>
           <BlockersBreakdown data={analytics.blockers} />
         </div>
       </div>
 
-      <div className="card-base p-6">
-        <h3 className="text-base font-semibold mb-1">Progress vs Engagement</h3>
+      <div className="card-base">
+        <h3 className="subsection-title mb-1">Progress vs Engagement</h3>
         <p className="text-sm text-muted-foreground mb-4">
           Problems solved against days active — spot who needs a nudge.
         </p>

@@ -22,7 +22,7 @@ export function PathsDemo() {
       </ul>
 
       <div className="mt-8">
-        <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
+        <h2 className="section-title mb-1">Discover more paths</h2>
         <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
         <ul className="card-grid-2">
           {DEMO_DISCOVER_PATHS.map((path) => (

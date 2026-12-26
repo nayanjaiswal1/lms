@@ -88,9 +88,9 @@ export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
   }
 
   return (
-    <section aria-labelledby="mcp-activity-heading" className="card-base p-6">
+    <section aria-labelledby="mcp-activity-heading" className="card-base">
       <div className="mb-6">
-        <h2 className="text-lg font-semibold text-foreground" id="mcp-activity-heading">
+        <h2 className="section-title" id="mcp-activity-heading">
           Activity Log
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">

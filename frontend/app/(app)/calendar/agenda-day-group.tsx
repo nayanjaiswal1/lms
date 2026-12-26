@@ -24,7 +24,7 @@ export function AgendaDayGroup({ day, events, currentUserId, isToday, onEventCli
         )}
         id={headingId}
       >
-        <span className={cn("text-xs font-medium uppercase", !isToday && "text-muted-foreground")}>
+        <span className={cn("section-label", isToday && "text-inherit")}>
           {day.toLocaleDateString(undefined, { weekday: "short" })}
         </span>
         <span className="text-xl font-semibold tabular-nums">{day.getDate()}</span>

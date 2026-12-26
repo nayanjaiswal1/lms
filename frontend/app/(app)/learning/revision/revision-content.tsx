@@ -61,7 +61,7 @@ export async function RevisionContent() {
       <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-6 sm:py-4">
         <Brain aria-hidden className="size-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
-          <DialogTitle className="text-lg font-semibold leading-tight">Revision</DialogTitle>
+          <DialogTitle className="leading-tight">Revision</DialogTitle>
           <DialogDescription className="truncate text-sm text-muted-foreground">{description}</DialogDescription>
         </div>
         <RevisionSettings cap={cap} />

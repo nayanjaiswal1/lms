@@ -34,7 +34,7 @@ export default async function NewBlockPage({ searchParams }: NewBlockPageProps) 
           {TEXT_BLOCK_KINDS.map((k) => (
             <li key={k.kind}>
               <Link className="card-interactive flex h-full flex-col gap-1" href={ROUTES.labBuilderBlockNew(k.kind)}>
-                <h2 className="text-base font-semibold">{k.label}</h2>
+                <h2 className="section-title">{k.label}</h2>
                 <p className="text-sm text-muted-foreground">{k.description}</p>
               </Link>
             </li>

@@ -40,7 +40,7 @@ export function MaintenanceCard({ maintenance }: MaintenanceCardProps) {
   }
 
   return (
-    <div className="card-base p-5">
+    <div className="card-base">
       <h2 className="section-title">Maintenance mode</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {maintenance.enabled

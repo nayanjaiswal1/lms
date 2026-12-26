@@ -30,17 +30,17 @@ export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCa
         <div className="flex h-full flex-col gap-6 rounded-md bg-primary/5 p-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col">
-              <span className="text-xs uppercase tracking-widest text-primary">Workout Type</span>
+              <span className="section-label text-primary">Workout Type</span>
               <span className="text-sm">{stringField(entry.workout_type) ?? "—"}</span>
             </div>
             <div className="flex flex-col text-end">
-              <span className="text-xs uppercase tracking-widest text-primary">Duration</span>
+              <span className="section-label text-primary">Duration</span>
               <span className="text-sm">{durationCell(entry.duration_minutes)}</span>
             </div>
           </div>
           {typeof entry.intensity === "number" && (
             <div className="flex flex-col">
-              <span className="text-xs uppercase tracking-widest text-primary">Intensity</span>
+              <span className="section-label text-primary">Intensity</span>
               <div className="mt-1 flex gap-1">
                 {Array.from({ length: 5 }, (_, i) => (
                   <Zap

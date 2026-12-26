@@ -34,9 +34,9 @@ export function GitlabConnectionManager({ connection, installationConnected }: G
   }
 
   return (
-    <section aria-labelledby="gitlab-connection-heading" className="card-base p-6 space-y-5">
+    <section aria-labelledby="gitlab-connection-heading" className="card-base space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="gitlab-connection-heading">
+        <h2 className="section-title" id="gitlab-connection-heading">
           GitLab
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">

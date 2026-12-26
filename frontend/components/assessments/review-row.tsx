@@ -80,7 +80,7 @@ export function ReviewRow({ item }: { item: ReviewItem }) {
   const correct = item.is_correct === true;
   const ungraded = item.is_correct === null;
   return (
-    <article className="card-base flex flex-col gap-2 p-5">
+    <article className="card-base flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           {ungraded ? (
@@ -90,7 +90,7 @@ export function ReviewRow({ item }: { item: ReviewItem }) {
           ) : (
             <XCircle aria-hidden className="h-4 w-4 shrink-0 text-destructive" />
           )}
-          <h3 className="text-sm font-semibold">
+          <h3 className="subsection-title">
             {item.position + 1}. <InlineText text={item.prompt || item.title} />
           </h3>
         </div>

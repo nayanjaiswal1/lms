@@ -101,7 +101,7 @@ export default async function TicketDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <div className="card-base mb-8 flex flex-wrap items-center gap-2 p-6">
+      <div className="card-base mb-8 flex flex-wrap items-center gap-2">
         {ticket.status === "open" && (
           <>
             <ClaimTicketButton ticketId={ticket.id} />

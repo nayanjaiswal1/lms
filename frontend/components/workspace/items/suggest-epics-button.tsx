@@ -50,7 +50,7 @@ export function SuggestEpicsButton({ workspaceId, tracks }: SuggestEpicsButtonPr
               <div className="flex items-center justify-between gap-3 border-b border-border pb-2 last:border-0" key={i}>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">
-                    <span className="text-xs uppercase text-muted-foreground">{s.type}</span> {s.title}
+                    <span className="section-label">{s.type}</span> {s.title}
                   </p>
                   <p className="text-xs text-muted-foreground">{s.description}</p>
                 </div>

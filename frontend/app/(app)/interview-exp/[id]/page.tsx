@@ -48,11 +48,11 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
 
       {post.entries.length > 0 && (
         <section className="mt-6 flex flex-col gap-6">
-          <h2 className="section-title text-lg">Rounds</h2>
+          <h2 className="section-title">Rounds</h2>
           {post.entries.map((entry) => (
             <div className="flex flex-col gap-3" key={entry.id}>
               <div className="card-base p-4">
-                <h3 className="font-semibold text-foreground">{entry.round_label}</h3>
+                <h3 className="subsection-title">{entry.round_label}</h3>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{entry.content}</p>
               </div>
               <div className="flex flex-col gap-3 ps-2">
@@ -67,7 +67,7 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
       )}
 
       <section className="mt-6 flex flex-col gap-3">
-        <h2 className="section-title text-lg">Questions</h2>
+        <h2 className="section-title">Questions</h2>
         {post.standalone_qna.map((qna) => (
           <QnaBlock key={qna.id} qna={qna} />
         ))}
@@ -75,7 +75,7 @@ export default async function InterviewExpDetailPage({ params }: InterviewExpDet
       </section>
 
       <section className="mt-8 border-t border-border pt-6">
-        <h2 className="section-title mb-3 text-lg">Continue this thread</h2>
+        <h2 className="section-title mb-3">Continue this thread</h2>
         <p className="mb-3 text-sm text-muted-foreground">
           Interviewed for the same role? Add your own round below.
         </p>

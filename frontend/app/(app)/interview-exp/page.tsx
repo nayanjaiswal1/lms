@@ -56,7 +56,7 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
                 <span className="sr-only">Open {post.title}</span>
               </Link>
               <div className="flex items-center gap-2">
-                <h2 className="truncate font-semibold text-foreground">{post.title}</h2>
+                <h2 className="section-title truncate">{post.title}</h2>
               </div>
               <p className="text-sm text-muted-foreground">
                 {post.company} · {post.position}

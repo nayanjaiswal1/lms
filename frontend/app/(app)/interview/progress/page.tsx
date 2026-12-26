@@ -51,7 +51,7 @@ export default async function InterviewProgressPage() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card-base flex flex-col gap-1 p-5">
+    <div className="card-base flex flex-col gap-1">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-2xl font-bold tabular-nums">{value}</p>
     </div>
@@ -65,9 +65,9 @@ function SkillCard({ skill }: { skill: SkillTrend }) {
   const barColor = skill.is_strong ? "bg-ai" : skill.is_weak ? "bg-destructive" : "bg-primary";
 
   return (
-    <article className="card-base flex flex-col gap-3 p-5">
+    <article className="card-base flex flex-col gap-3">
       <div className="flex-between gap-2">
-        <h3 className="font-medium capitalize">{skill.skill}</h3>
+        <h3 className="subsection-title capitalize">{skill.skill}</h3>
         {skill.is_strong ? (
           <Badge variant="default">Strong</Badge>
         ) : skill.is_weak ? (

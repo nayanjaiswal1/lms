@@ -69,7 +69,7 @@ export function DraftForm({ kinds, lesson }: DraftFormProps) {
 
   return (
     <Form {...form}>
-      <form noValidate aria-busy={busy} className="card-base form-stack p-5" onSubmit={onSubmit}>
+      <form noValidate aria-busy={busy} className="card-base form-stack" onSubmit={onSubmit}>
         {lesson && <p className="text-sm text-muted-foreground">Uses the text of the lesson “{lesson.title}”.</p>}
         <div className="grid gap-4 sm:grid-cols-3">
           <FormSelectField control={form.control} label="What to draft" name="kind" options={kinds.map((k) => ({ value: k, label: KIND_LABELS[k] }))} />

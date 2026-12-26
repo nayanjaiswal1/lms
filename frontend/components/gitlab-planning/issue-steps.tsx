@@ -30,7 +30,7 @@ export function IssueSteps({ steps }: IssueStepsProps) {
     <section aria-label="Steps and sub-tasks" className="flex flex-col gap-2">
       <div className="flex-between">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-tight text-foreground">Steps &amp; Sub-tasks</span>
+          <span className="section-label text-foreground">Steps &amp; Sub-tasks</span>
           <span className="m-label-sm rounded-full bg-(--m-primary-fixed) px-1.5 text-xs text-(--m-on-primary-fixed)">
             {checked.size} / {steps.length} done
           </span>

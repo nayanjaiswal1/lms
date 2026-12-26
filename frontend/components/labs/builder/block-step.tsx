@@ -35,7 +35,7 @@ export async function BlockStep({ recipe, step, valid }: BlockStepProps) {
         const faults = kind === "fault" ? candidates.filter((c) => c.selected).map((c) => ({ key: c.block.block_key, title: c.block.title })) : undefined;
         return (
           <section aria-label={`${kind} blocks`} className="flex flex-col gap-2" key={kind}>
-            {step.kinds.length > 1 && <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{kind}</h3>}
+            {step.kinds.length > 1 && <h3 className="section-label">{kind}</h3>}
             {canManage && isTextKind(kind) && (
               <Link className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline" href={ROUTES.labBuilderBlockNew(kind)}>
                 Write a new {kind} block

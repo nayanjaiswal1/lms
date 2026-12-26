@@ -86,7 +86,7 @@ export function AssigneePicker({ workspaceId, item, members, currentUserId }: As
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">Assignees</h2>
+        <h2 className="subsection-title">Assignees</h2>
         {canManageAssignees && (
         <div className="flex items-center gap-1">
           <SuggestAssigneesButton

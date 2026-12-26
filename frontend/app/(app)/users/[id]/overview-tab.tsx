@@ -40,7 +40,7 @@ export function OverviewTab({ overview, roleCount }: Props) {
         <StatTile label="RBAC roles" value={roleCount} />
       </div>
 
-      <div className="card-base p-6">
+      <div className="card-base">
         <h3 className="subsection-title text-foreground mb-2">Recent activity</h3>
         {overview.recent_activity.length === 0 ? (
           <p className="text-sm text-muted-foreground">No recorded activity yet.</p>

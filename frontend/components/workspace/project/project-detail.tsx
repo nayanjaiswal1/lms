@@ -115,16 +115,16 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
         }
         insightsTab={
           <div className="grid-responsive-2 grid gap-6">
-            <section className="card-base flex flex-col gap-4 p-6">
-              <h3 className="text-sm font-semibold">Commit leaderboard</h3>
+            <section className="card-base flex flex-col gap-4">
+              <h3 className="subsection-title">Commit leaderboard</h3>
               <AssignmentLeaderboard leaderboard={leaderboard.leaderboard} />
             </section>
-            <section className="card-base flex flex-col gap-4 p-6">
-              <h3 className="text-sm font-semibold">Checkpoint burndown</h3>
+            <section className="card-base flex flex-col gap-4">
+              <h3 className="subsection-title">Checkpoint burndown</h3>
               <AssignmentBurndown checkpoints={burndown.checkpoints} />
             </section>
-            <section className="card-base flex flex-col gap-4 p-6 sm:col-span-2">
-              <h3 className="text-sm font-semibold">File ownership by team</h3>
+            <section className="card-base flex flex-col gap-4 sm:col-span-2">
+              <h3 className="subsection-title">File ownership by team</h3>
               {teams.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No teams yet.</p>
               ) : (

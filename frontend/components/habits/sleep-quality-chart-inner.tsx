@@ -13,18 +13,18 @@ export default function SleepQualityChartInner({ points }: { points: SleepPoint[
           dataKey="day"
           domain={[1, "dataMax"]}
           stroke="hsl(var(--muted-foreground))"
-          tick={{ fontSize: 10 }}
+          tick={{ fontSize: 12 }}
           tickLine={false}
           type="number"
         />
         <YAxis
           domain={[4, 10]}
           stroke="hsl(var(--muted-foreground))"
-          tick={{ fontSize: 10 }}
+          tick={{ fontSize: 12 }}
           tickFormatter={(v: number) => `${v}h`}
           tickLine={false}
           ticks={[4, 6, 8, 10]}
-          width={28}
+          width={32}
           yAxisId="hours"
         />
         <YAxis

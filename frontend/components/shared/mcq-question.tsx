@@ -25,7 +25,7 @@ export function MCQQuestion({ content, selected, onToggle }: MCQQuestionProps) {
 
       {content.multiple ? (
         <div className="flex flex-col gap-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="section-label">
             Select all that apply
           </p>
           {content.options.map((opt) => (

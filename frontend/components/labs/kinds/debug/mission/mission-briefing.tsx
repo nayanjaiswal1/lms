@@ -38,7 +38,7 @@ export function MissionBriefing({ lab, brief, budgetSeconds, isStarting, onStart
               budget {formatMissionClock(budgetSeconds)}
             </span>
           </div>
-          <DialogTitle className="text-lg font-semibold leading-snug">{lab.title}</DialogTitle>
+          <DialogTitle className="leading-snug">{lab.title}</DialogTitle>
           <DialogDescription className="sr-only">
             Mission briefing. Press Start mission to begin the timed attempt.
           </DialogDescription>
@@ -56,14 +56,14 @@ export function MissionBriefing({ lab, brief, budgetSeconds, isStarting, onStart
 
           {lab.description && (
             <section aria-label="Objective" className="flex flex-col gap-1">
-              <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Objective</h2>
+              <h2 className="section-label font-mono">Objective</h2>
               <p className="text-sm font-medium leading-6">{lab.description}</p>
             </section>
           )}
 
           {required.length > 0 && (
             <section aria-label="What you will be graded on" className="flex flex-col gap-1">
-              <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              <h2 className="section-label font-mono">
                 What to find
               </h2>
               <ul className="list-disc space-y-1 ps-5 text-sm leading-6">

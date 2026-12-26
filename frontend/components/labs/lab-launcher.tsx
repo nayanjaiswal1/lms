@@ -13,7 +13,7 @@ export function LabLauncher({ lab }: LabLauncherProps) {
   const Icon = LAB_TYPE_ICONS[lab.lab_type]
 
   return (
-    <div className="card-base p-6 flex flex-col gap-6">
+    <div className="card-base flex flex-col gap-6">
       <div className="flex items-start gap-4">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted">
           <Icon aria-hidden className="h-6 w-6 text-muted-foreground" />
@@ -28,7 +28,7 @@ export function LabLauncher({ lab }: LabLauncherProps) {
               {lab.tasks.length} task{lab.tasks.length !== 1 ? "s" : ""}
             </Badge>
           </div>
-          <h2 className="font-semibold text-lg leading-tight">{lab.title}</h2>
+          <h2 className="section-title">{lab.title}</h2>
           {lab.description && (
             <p className="text-sm text-muted-foreground line-clamp-2">{lab.description}</p>
           )}

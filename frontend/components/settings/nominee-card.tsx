@@ -34,9 +34,9 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
   const values = state.values ?? nominee;
 
   return (
-    <section aria-labelledby="nominee-heading" className="card-base p-6 space-y-4">
+    <section aria-labelledby="nominee-heading" className="card-base space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="nominee-heading">
+        <h2 className="section-title" id="nominee-heading">
           {t("Nominee")}
         </h2>
         <p className="text-sm text-muted-foreground">

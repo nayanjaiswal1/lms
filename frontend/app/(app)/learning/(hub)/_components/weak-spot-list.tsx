@@ -39,9 +39,9 @@ function SpotCard({ spot }: { spot: WeakSpot }) {
         {spot.subjects.length > 0 && ` · ${spot.subjects.join(", ")}`}
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm leading-relaxed">
-        <dt className="text-xs font-medium uppercase text-muted-foreground">Wrong</dt>
+        <dt className="section-label">Wrong</dt>
         <dd className="min-w-0 break-words line-through decoration-muted-foreground/60">{spot.original_text}</dd>
-        <dt className="text-xs font-medium uppercase text-muted-foreground">Right</dt>
+        <dt className="section-label">Right</dt>
         <dd className="min-w-0 break-words">{spot.corrected_text}</dd>
       </dl>
     </li>

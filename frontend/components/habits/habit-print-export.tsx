@@ -74,7 +74,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
       className="fixed left-[-9999px] top-0 w-[720px] print:static print:left-auto print:top-auto print:w-full"
     >
       <section className="habit-print-page habit-print-landscape habit-print-fill">
-        <h2 className="mb-4 text-lg font-semibold">{monthLabel(month)} — Habit Wheel</h2>
+        <h2 className="section-title mb-4">{monthLabel(month)} — Habit Wheel</h2>
         <div className="habit-print-fill-body">
           <div ref={wheelRef}>
             <DailyHabitWheel
@@ -90,7 +90,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
         </div>
       </section>
       <section className="habit-print-page habit-print-landscape habit-print-fill">
-        <h2 className="mb-4 text-lg font-semibold">{monthLabel(month)} — Habit Grid</h2>
+        <h2 className="section-title mb-4">{monthLabel(month)} — Habit Grid</h2>
         <div className="habit-print-fill-body">
           <div ref={gridRef}>
             <HabitGrid

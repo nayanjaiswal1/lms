@@ -35,18 +35,18 @@ export default async function MenteeProgressPage({ params }: MenteeProgressPageP
       </div>
 
       <div className="mb-8 grid gap-3 sm:grid-cols-2">
-        <div className="card-base flex flex-col gap-1 p-5">
+        <div className="card-base flex flex-col gap-1">
           <p className="text-xs text-muted-foreground">First session</p>
           <p className="font-medium">{formatDate(progress.first_session_at)}</p>
         </div>
-        <div className="card-base flex flex-col gap-1 p-5">
+        <div className="card-base flex flex-col gap-1">
           <p className="text-xs text-muted-foreground">Last session</p>
           <p className="font-medium">{formatDate(progress.last_session_at)}</p>
         </div>
       </div>
 
       {progress.avg_rating_given !== null && (
-        <div className="card-base mb-8 flex items-center gap-3 p-5">
+        <div className="card-base mb-8 flex items-center gap-3">
           <Star aria-hidden className="h-5 w-5 text-primary" />
           <div>
             <p className="text-sm text-muted-foreground">Average rating given</p>
@@ -58,7 +58,7 @@ export default async function MenteeProgressPage({ params }: MenteeProgressPageP
       {progress.upcoming_session && (
         <section className="mb-8 flex flex-col gap-3">
           <h2 className="section-title">Next session</h2>
-          <div className="card-raised rounded-lg border-s-4 border-s-primary p-1">
+          <div className="card-raised border-s-4 border-s-primary p-1">
             <SessionCard viewerIsMentor session={progress.upcoming_session} />
           </div>
         </section>

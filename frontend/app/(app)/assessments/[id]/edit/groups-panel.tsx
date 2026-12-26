@@ -39,7 +39,7 @@ export function GroupsPanel({ assessment, groups }: GroupsPanelProps) {
             return (
               <Label
                 className={cn(
-                  "card-interactive relative flex cursor-pointer flex-col items-stretch gap-3 p-6 font-normal",
+                  "card-interactive relative flex cursor-pointer flex-col items-stretch gap-3 font-normal",
                   isSelected && "border-primary bg-primary/5 shadow-raised",
                 )}
                 key={b.id}
@@ -96,7 +96,7 @@ function PublicLinkCard({ shortCode, published }: { shortCode: string; published
         <Link aria-hidden className="h-5 w-5 text-primary" />
         <h2 className="section-title">Public candidate link</h2>
       </Button>
-      <div className="card-base flex flex-col gap-4 p-6">
+      <div className="card-base flex flex-col gap-4">
         {!published ? (
           <p className="text-sm text-muted-foreground">
             Publish this assessment to activate the public link. Candidates won&apos;t be able to access it until it&apos;s published.

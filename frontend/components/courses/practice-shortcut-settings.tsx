@@ -17,7 +17,7 @@ export function PracticeShortcutSettings({ settings, onChange }: PracticeSetting
       </PracticeSettingRow>
       {GROUPS.map((group) => (
         <section className="flex flex-col gap-2.5" key={group.title}>
-          <h3 className="text-sm font-semibold text-muted-foreground">{group.title}</h3>
+          <h3 className="subsection-title">{group.title}</h3>
           {group.shortcuts.map((s) => (
             <div className="flex items-center justify-between gap-3 text-sm" key={s.label}>
               <span>{s.label}</span>

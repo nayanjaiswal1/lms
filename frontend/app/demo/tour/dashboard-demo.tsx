@@ -30,10 +30,10 @@ export async function DashboardDemo() {
             <h2 className="section-title mb-4">Your courses</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {courses.map((c) => (
-                <Link className="card-base card-interactive flex flex-col gap-3 p-5 no-underline hover:no-underline" href={ROUTES.demoTour("courses", c.slug)} key={c.id}>
-                  <h3 className="line-clamp-2 text-base font-semibold">{c.title}</h3>
+                <Link className="card-base card-interactive flex flex-col gap-3 no-underline hover:no-underline" href={ROUTES.demoTour("courses", c.slug)} key={c.id}>
+                  <h3 className="subsection-title line-clamp-2 text-foreground">{c.title}</h3>
                   <p className="text-xs text-muted-foreground">{c.instructor_name} · {c.difficulty}</p>
-                  <p className="line-clamp-3 text-xs text-muted-foreground">{c.description}</p>
+                  <p className="line-clamp-3 text-sm text-muted-foreground">{c.description}</p>
                 </Link>
               ))}
               {courses.length === 0 && <p className="text-sm text-muted-foreground">No public courses yet.</p>}
@@ -60,7 +60,7 @@ export async function DashboardDemo() {
         </div>
 
         <aside className="flex flex-col gap-8 lg:col-span-1">
-          <section className="card-base flex flex-col gap-4 p-5">
+          <section className="card-base flex flex-col gap-4">
             <h2 className="subsection-title">Your standing</h2>
             <ol className="flex flex-col gap-2">
               {DEMO_STANDING.map((row) => (

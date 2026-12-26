@@ -38,14 +38,14 @@ export function PracticeQuestion({ sessionId, item, isLast }: PracticeQuestionPr
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <p className="text-sm text-muted-foreground">Question {item.position + 1}</p>
         <p className="mt-2 text-base font-medium leading-relaxed">{item.question_text}</p>
       </div>
 
       {isAnswered ? (
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-medium text-muted-foreground">Your answer</h3>
+          <h3 className="subsection-title">Your answer</h3>
           <div className="card-base p-4">
             <p className="whitespace-pre-wrap text-sm">{item.user_answer}</p>
           </div>

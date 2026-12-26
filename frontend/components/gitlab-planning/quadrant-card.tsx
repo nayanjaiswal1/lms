@@ -22,7 +22,7 @@ export function QuadrantCard({ quadrant, selectedTaskId }: QuadrantCardProps) {
     >
       <div>
         <div className="mb-1 flex-between sm:mb-0.5">
-          <h3 className="truncate text-xs font-bold text-(--t-900) sm:text-sm">{quadrant.title}</h3>
+          <h3 className="subsection-title truncate text-(--t-900)">{quadrant.title}</h3>
           <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-(--t-100) text-xs font-bold text-(--t-700) sm:text-xs">
             {quadrant.tasks.length}
           </span>

@@ -265,7 +265,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
               <ShieldAlert aria-hidden className="h-6 w-6 text-destructive" />
             </span>
-            <h2 className="text-lg font-semibold">Session moved to another device</h2>
+            <h2 className="section-title">Session moved to another device</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               This attempt was reopened on another device or browser tab, which is now the
               active session. This window can no longer answer or submit — your progress up to
@@ -314,7 +314,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                       <TriangleAlert aria-hidden className="h-6 w-6 text-destructive" />
                     </span>
                     <div>
-                      <h2 className="text-lg font-semibold">Exit test?</h2>
+                      <h2 className="section-title">Exit test?</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
                         Your answers are saved. The attempt stays open — check if retakes are
                         available to resume.
@@ -353,7 +353,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                       <HelpCircle aria-hidden className="h-6 w-6 text-primary" />
                     </span>
-                    <h2 className="text-lg font-semibold">Proctoring rules</h2>
+                    <h2 className="section-title">Proctoring rules</h2>
                   </div>
                   <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
                     {proctoring.require_camera && <li>Your camera is monitored during the test</li>}
@@ -395,7 +395,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                       <Send aria-hidden className="h-6 w-6 text-primary" />
                     </span>
                     <div>
-                      <h2 className="text-lg font-semibold">Submit test?</h2>
+                      <h2 className="section-title">Submit test?</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {answeredCount} of {orderedQuestions.length} answered.{" "}
                         {answeredCount < orderedQuestions.length &&
@@ -503,7 +503,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                 </div>
 
                 {!isCodingQuestion(current) ? (
-                  <div className="card-base select-none p-6">
+                  <div className="card-base select-none">
                     {isMCQQuestion(current) ? (
                       <MCQQuestion
                         content={current.content}
@@ -640,7 +640,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                 </span>
                 {proctoring.fullscreen_exit_action === "continue" ? (
                   <>
-                    <h2 className="text-lg font-semibold">Questions Hidden</h2>
+                    <h2 className="section-title">Questions Hidden</h2>
                     <p className="mt-2 text-sm text-muted-foreground">
                       You exited fullscreen. Questions are hidden but the timer is
                       still running.
@@ -652,7 +652,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                   </>
                 ) : (
                   <>
-                    <h2 className="text-lg font-semibold">Test Paused</h2>
+                    <h2 className="section-title">Test Paused</h2>
                     <p className="mt-2 text-sm text-muted-foreground">
                       You exited fullscreen. The timer is frozen — return to
                       fullscreen to continue.
@@ -680,7 +680,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
                 <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
                   <ShieldAlert aria-hidden className="h-6 w-6 text-destructive" />
                 </span>
-                <h2 className="text-lg font-semibold">Developer Tools Detected</h2>
+                <h2 className="section-title">Developer Tools Detected</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Close the developer tools panel to resume your test. This event
                   has been recorded and flagged.

@@ -29,7 +29,7 @@ export default async function OrgUsagePage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description={`What your organization uses against the ${usage.tier_name} plan.`}
           icon={Gauge}

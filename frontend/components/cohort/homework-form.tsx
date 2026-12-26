@@ -73,7 +73,7 @@ export function HomeworkForm({ groupId, homework, students }: HomeworkFormProps)
   }
   return (
     <Form {...form}>
-      <form noValidate className="card-base form-stack p-5" onSubmit={onSubmit}>
+      <form noValidate className="card-base form-stack" onSubmit={onSubmit}>
         <FormInputField control={form.control} label="Title" name="title" />
         <FormTextareaField control={form.control} description="Paste links here. Students can tap them." label={material ? "Links and notes" : "Instructions"} name="instructions" rows={6} />
         <div className="grid gap-4 sm:grid-cols-3">

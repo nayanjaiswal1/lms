@@ -47,7 +47,7 @@ export function CalendarToolbar({
     <TooltipProvider delayDuration={200}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <h2 aria-live="polite" className="subsection-title min-w-0 flex-1 truncate sm:text-2xl">
+          <h2 aria-live="polite" className="section-title min-w-0 flex-1 truncate">
             {rangeLabel}
           </h2>
           <Button className="touch-target-dense" size="sm" variant="outline" onClick={onToday}>

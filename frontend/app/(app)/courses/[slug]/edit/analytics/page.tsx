@@ -102,37 +102,37 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
       </div>
 
       <div className="grid-responsive-2 mb-8">
-        <section aria-labelledby="funnel-heading" className="card-base min-w-0 p-6">
+        <section aria-labelledby="funnel-heading" className="card-base min-w-0">
           <h2 className="section-title mb-4" id="funnel-heading">Progress funnel</h2>
           <FunnelChart funnel={funnel} />
         </section>
-        <section aria-labelledby="trend-heading" className="card-base min-w-0 p-6">
+        <section aria-labelledby="trend-heading" className="card-base min-w-0">
           <h2 className="section-title mb-4" id="trend-heading">Enrollments</h2>
           <EnrollmentTrendChart points={analytics.trend} />
         </section>
       </div>
 
-      <section aria-labelledby="lessons-heading" className="card-base mb-8 p-6">
+      <section aria-labelledby="lessons-heading" className="card-base mb-8">
         <h2 className="section-title mb-4" id="lessons-heading">Lesson drop-off</h2>
         <LessonDropoffTable lessons={analytics.lessons} total={analytics.lessons_total} />
       </section>
 
-      <section aria-labelledby="videos-heading" className="card-base mb-8 p-6">
+      <section aria-labelledby="videos-heading" className="card-base mb-8">
         <h2 className="section-title mb-4" id="videos-heading">Video drop-off</h2>
         <VideoDropoffTable data={videos} />
       </section>
 
-      <section aria-labelledby="helpfulness-heading" className="card-base mb-8 p-6">
+      <section aria-labelledby="helpfulness-heading" className="card-base mb-8">
         <h2 className="section-title mb-4" id="helpfulness-heading">Lesson helpfulness</h2>
         <LessonHelpfulnessTable data={helpfulness} />
       </section>
 
-      <section aria-labelledby="questions-heading" className="card-base mb-8 p-6">
+      <section aria-labelledby="questions-heading" className="card-base mb-8">
         <h2 className="section-title mb-4" id="questions-heading">Hardest questions</h2>
         <HardestQuestionsTable data={questions} />
       </section>
 
-      <section aria-labelledby="students-heading" className="card-base p-6">
+      <section aria-labelledby="students-heading" className="card-base">
         <h2 className="section-title mb-4" id="students-heading">At-risk students</h2>
         <AtRiskStudentsTable data={students} />
       </section>

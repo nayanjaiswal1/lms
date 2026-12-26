@@ -31,7 +31,7 @@ export function PracticeHintList({ problemId, initial, solved }: PracticeHintLis
 
   return (
     <section aria-label="Hints" className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold">Hints ({shown} of {hints.count})</h2>
+      <h2 className="section-title">Hints ({shown} of {hints.count})</h2>
       <ol aria-live="polite" className="flex flex-col gap-3">
         {hints.revealed.map((text, i) => (
           <li className="border-s-2 border-border ps-4" key={i}>

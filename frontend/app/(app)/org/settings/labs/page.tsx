@@ -26,7 +26,7 @@ export default async function OrgLabsSettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="card-base p-6">
+      <div className="card-base">
         <SectionHeader
           description="Choose how debug labs look and behave for your organization."
           icon={FlaskConical}
@@ -35,7 +35,7 @@ export default async function OrgLabsSettingsPage() {
         <LabSettingsForm settings={settings} />
       </div>
       {platformAdmin && (
-        <div className="card-base flex flex-col gap-4 p-6">
+        <div className="card-base flex flex-col gap-4">
           <SectionHeader
             description="Platform admin only. Publish the CI-verified debug labs into this environment when students see “Lab not available yet.”"
             icon={FlaskConical}

@@ -157,7 +157,7 @@ export function EnterScoresForm({ groupId, roster, templates, t }: EnterScoresFo
         </div>
 
         <div className="card-base p-4">
-          <h3 className="text-sm font-medium text-foreground mb-3">Scores</h3>
+          <h3 className="subsection-title mb-3">Scores</h3>
           <div className="flex flex-col divide-y divide-border">
             {roster.map((s, i) => (
               <div className="flex-between gap-4 py-2" key={s.user_id}>

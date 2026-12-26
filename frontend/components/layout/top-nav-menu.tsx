@@ -32,7 +32,7 @@ export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContent
         <Fragment key={section.label ?? i}>
           {i > 0 && <DropdownMenuSeparator />}
           {(sections.length > 1 || section.label) && (
-            <DropdownMenuLabel className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <DropdownMenuLabel className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {text(section.label ?? label)}
             </DropdownMenuLabel>
           )}

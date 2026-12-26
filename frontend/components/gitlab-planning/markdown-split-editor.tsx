@@ -62,7 +62,7 @@ export function MarkdownSplitEditor({ initialValue }: MarkdownSplitEditorProps) 
     <section aria-label="Description" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-tight text-foreground">Description</span>
+          <span className="section-label text-foreground">Description</span>
           <span className="m-label-sm rounded bg-(--m-primary-fixed) px-2 py-0.5 text-xs text-(--m-on-primary-fixed)">Markdown Editor</span>
         </div>
         <div aria-label="Editor mode" className="flex items-center rounded-lg bg-muted p-0.5" role="tablist">

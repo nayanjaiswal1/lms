@@ -6,6 +6,7 @@ import { MotionConfig, motion } from "framer-motion";
 import { Building2, User } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 import ROUTES from "@/lib/routes";
 
 const AUDIENCE_TABS = [
@@ -20,10 +21,11 @@ interface LandingAudienceTabsProps {
 
 export function LandingAudienceTabs({ audience, className }: LandingAudienceTabsProps) {
   const pillId = useId();
+  const { t, text } = useI18n();
   return (
     <MotionConfig reducedMotion="user">
     <nav
-      aria-label="Audience"
+      aria-label={t("Audience")}
       className={cn("isolate grid grid-cols-2 gap-1 rounded-full border border-border bg-muted p-1", className)}
     >
       {AUDIENCE_TABS.map((tab) => {
@@ -47,7 +49,7 @@ export function LandingAudienceTabs({ audience, className }: LandingAudienceTabs
               />
             )}
             <tab.Icon aria-hidden className="size-4 shrink-0 max-sm:size-5" />
-            <span className="sr-only sm:not-sr-only">{tab.label}</span>
+            <span className="sr-only sm:not-sr-only">{text(tab.label)}</span>
           </Link>
         );
       })}

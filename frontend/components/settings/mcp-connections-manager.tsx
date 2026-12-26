@@ -77,9 +77,9 @@ export function McpConnectionsManager({ connections }: McpConnectionsManagerProp
   }
 
   return (
-    <section aria-labelledby="mcp-connections-heading" className="card-base p-6 space-y-5">
+    <section aria-labelledby="mcp-connections-heading" className="card-base space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground" id="mcp-connections-heading">
+        <h2 className="section-title" id="mcp-connections-heading">
           Connect your own Claude or ChatGPT
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">

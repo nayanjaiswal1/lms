@@ -26,7 +26,7 @@ export function PracticeEditor({ language, languages, code, settings, footer, to
     <PracticePanel
       header={
         <>
-          <h2 className="flex items-center gap-1.5 px-2 text-sm font-semibold">
+          <h2 className="subsection-title flex items-center gap-1.5 px-2">
             <Code2 aria-hidden className="h-4 w-4 text-success" />Code
           </h2>
           {windowControls}

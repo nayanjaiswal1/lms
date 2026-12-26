@@ -10,8 +10,8 @@ export async function LanguageStatsCard({ languages }: Props) {
   if (languages.length === 0) return null
 
   return (
-    <section aria-label={t("Languages")} className="card-base p-6 space-y-3">
-      <h2 className="text-sm font-semibold text-foreground">{t("Languages")}</h2>
+    <section aria-label={t("Languages")} className="card-base space-y-3">
+      <h2 className="subsection-title">{t("Languages")}</h2>
       <ul className="space-y-2">
         {languages.map((lang) => (
           <li className="flex-between gap-3 text-sm" key={lang.language}>

@@ -27,7 +27,7 @@ export function BoardMatrix({ tasks, diaryEntries, projects }: BoardMatrixProps)
           const items = tasks.filter((t) => t.urgency === q.urgency && t.importance === q.importance);
           return (
             <div className="flex flex-col gap-2 rounded-lg border border-border p-3" key={q.label}>
-              <h3 className="text-sm font-semibold text-foreground">{q.label}</h3>
+              <h3 className="subsection-title">{q.label}</h3>
               {items.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Nothing here.</p>
               ) : (
@@ -50,7 +50,7 @@ export function BoardMatrix({ tasks, diaryEntries, projects }: BoardMatrixProps)
 
       {unsorted.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-muted-foreground">Unsorted (set urgency + importance to place)</h3>
+          <h3 className="subsection-title">Unsorted (set urgency + importance to place)</h3>
           <ul className="flex flex-col gap-2">
             {unsorted.map((task) => (
               <BoardTaskRow

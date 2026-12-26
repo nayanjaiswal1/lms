@@ -62,7 +62,7 @@ export async function CoursesDemo({ slug }: CoursesDemoProps) {
           ))}
         </nav>
 
-        <article className="card-base flex min-w-0 flex-col gap-4 p-6">
+        <article className="card-base flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="subsection-title">{active.title}</h2>
             <Badge variant="secondary">{active.difficulty}</Badge>
@@ -76,7 +76,7 @@ export async function CoursesDemo({ slug }: CoursesDemoProps) {
 
           {tree?.sections.map((section) => (
             <section key={section.id}>
-              <h3 className="mb-2 text-sm font-semibold">{section.title}</h3>
+              <h3 className="subsection-title mb-2">{section.title}</h3>
               <ul className="flex flex-col gap-1">
                 {section.modules.map((m) => {
                   const Icon = TYPE_ICONS[m.type] ?? FileText;

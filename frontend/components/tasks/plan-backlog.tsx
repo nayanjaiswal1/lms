@@ -47,7 +47,7 @@ export function PlanBacklog({ tasks, inbox, onReorder, onPlanInboxTask, onUnsche
         dropFromTimeline(e);
       }}
     >
-      <h2 className="section-title mb-1 text-base">Backlog</h2>
+      <h2 className="section-title mb-1">Backlog</h2>
       <p className="mb-3 text-xs text-muted-foreground">
         Drag to rank, drag onto the timeline to block time.
       </p>
@@ -59,7 +59,7 @@ export function PlanBacklog({ tasks, inbox, onReorder, onPlanInboxTask, onUnsche
           {tasks.map((task) => (
             <li
               draggable
-              className="card-interactive cursor-grab touch-none rounded-md border border-border bg-card p-2.5 text-sm active:cursor-grabbing"
+              className="card-interactive cursor-grab touch-none rounded-md p-2.5 text-sm active:cursor-grabbing"
               key={task.id}
               onDragEnd={() => setDragId(null)}
               onDragOver={(e) => e.preventDefault()}
@@ -85,7 +85,7 @@ export function PlanBacklog({ tasks, inbox, onReorder, onPlanInboxTask, onUnsche
 
       {inbox.length > 0 && (
         <>
-          <h3 className="section-title mb-1 mt-4 text-sm">Inbox</h3>
+          <h3 className="subsection-title mb-1 mt-4">Inbox</h3>
           <ul className="flex flex-col gap-2">
             {inbox.map((task) => (
               <li

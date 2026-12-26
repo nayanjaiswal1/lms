@@ -105,7 +105,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
             </span>
             {access === "guest" ? (
               <Button asChild size="sm">
-                <Link href={ROUTES.REGISTER}>Sign up free</Link>
+                <Link href={ROUTES.REGISTER}>Start free</Link>
               </Button>
             ) : generated ? (
               <StartPathButton pathId={path.id} title={path.name} refs={items.map((i) => i.topic_tag)} slug={path.slug} />

@@ -84,7 +84,7 @@ function UnlockBadge({ lockedInfo }: { lockedInfo: ReturnType<typeof useLockedIn
   const label = lockedInfo?.unlock_via === "addon" ? t("Add-on") : t("Upgrade");
   return (
     <Badge
-      className="shrink-0 badge-info text-xs px-1.5 py-0 h-4 uppercase tracking-wide"
+      className="shrink-0 badge-info text-xs px-1.5 py-0 h-4 uppercase tracking-wider"
       variant="outline"
     >
       {label}

@@ -39,7 +39,7 @@ export function ConversationList({ page, currentUserId, parties }: ConversationL
 
           return (
             <LastOpenedItem as="li" id={conv.id} key={conv.id} scope={LAST_OPENED_SCOPE.CONVERSATIONS}>
-              <Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.mentorConversation(conv.id)}>
+              <Link className="card-interactive flex items-center gap-4" href={ROUTES.mentorConversation(conv.id)}>
                 <ProfileAvatar avatarUrl={mentor?.avatar_url ?? null} name={mentor?.name ?? "User"} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-foreground">{mentor?.name ?? truncateId(otherPartyId)}</p>

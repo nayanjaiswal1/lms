@@ -28,7 +28,7 @@ export default async function FeatureGroupsPage() {
         <ul className="list-stack mt-6">
           {items.map((group) => (
             <li key={group.slug}>
-              <Link className="card-interactive block p-5" href={ROUTES.platformFeatureGroup(group.slug)}>
+              <Link className="card-interactive block" href={ROUTES.platformFeatureGroup(group.slug)}>
                 <span className="flex items-center justify-between gap-3">
                   <span className="min-w-0 truncate font-medium text-foreground">{group.name}</span>
                   <span className="shrink-0 text-sm text-muted-foreground">

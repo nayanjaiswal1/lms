@@ -90,7 +90,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
 
   return (
     <div className={cn("overflow-hidden rounded-lg border border-border bg-code text-code-foreground", fill && "flex h-full flex-col")}>
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-1.5">
+      <div className="flex shrink-0 items-center gap-2 border-b border-code-foreground/10 px-3 py-1.5">
         {languageSwitcher ?? (
           <span className="text-xs font-semibold text-code-muted">
             {RUNNABLE_LANGUAGES[lang] ?? language}
@@ -99,7 +99,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
         <div className="ms-auto flex items-center gap-1">
           <Button
             aria-label="Copy code"
-            className="touch-target text-code-muted hover:bg-white/10 hover:text-code-foreground"
+            className="touch-target text-code-muted hover:bg-code-foreground/10 hover:text-code-foreground"
             size="icon"
             variant="ghost"
             onClick={copyCode}
@@ -109,7 +109,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
           {isDirty && (
             <Button
               aria-label="Reset code"
-              className="touch-target text-code-muted hover:bg-white/10 hover:text-code-foreground"
+              className="touch-target text-code-muted hover:bg-code-foreground/10 hover:text-code-foreground"
               size="icon"
               variant="ghost"
               onClick={reset}
@@ -167,7 +167,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
           />
           {/* eslint-enable jsx-a11y/prefer-tag-over-role */}
           <div
-            className="flex shrink-0 flex-col border-t border-white/10"
+            className="flex shrink-0 flex-col border-t border-code-foreground/10"
             // eslint-disable-next-line no-restricted-syntax -- dynamic drag-resized output height
             style={{ height: outputHeight }}
           >
@@ -175,7 +175,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
               <span className="text-xs font-semibold text-code-muted">Output</span>
               <Button
                 aria-label="Close output"
-                className="touch-target ms-auto text-code-muted hover:bg-white/10 hover:text-code-foreground"
+                className="touch-target ms-auto text-code-muted hover:bg-code-foreground/10 hover:text-code-foreground"
                 size="icon"
                 title="Close output (Esc)"
                 variant="ghost"

@@ -32,7 +32,7 @@ export function PathNoteQuestion({ item }: { item: PathItem }) {
       <div className="flex items-start gap-2">
         <StateIcon aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0", STATE_CLASS[state])} />
         <span className="sr-only">{STATE_LABEL[state]}</span>
-        <h3 className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">
+        <h3 className="subsection-title min-w-0 flex-1">
           {href ? (
             <a className="inline-flex items-center gap-1.5 hover:text-primary" href={href} rel="noopener noreferrer" target="_blank">
               <span>{item.title}</span>

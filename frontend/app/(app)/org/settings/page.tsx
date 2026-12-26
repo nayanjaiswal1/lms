@@ -71,7 +71,7 @@ export default async function OrgSettingsPage() {
   return (
     <div className="space-y-6">
       {canManageSecurity && <OrgChangeRequests kinds={["org_activate"]} orgId={orgId} />}
-      <div className="card-base p-6">
+      <div className="card-base">
         <div className="flex items-start gap-4">
           <div className="h-14 w-14 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
             {org.logo_url ? (
@@ -87,7 +87,7 @@ export default async function OrgSettingsPage() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h2 className="text-xl font-semibold text-foreground truncate">
+              <h2 className="section-title truncate">
                 {org.name}
               </h2>
               <Badge variant={statusVariant(org.status)}>
@@ -135,9 +135,9 @@ export default async function OrgSettingsPage() {
       <OrgBrandingCard logoUrl={org.logo_url} orgId={org.id} orgName={org.name} />
       <OrgTypeCard orgId={org.id} orgType={org.org_type} />
       {placement && (
-        <div className="card-base flex flex-col gap-4 p-6">
+        <div className="card-base flex flex-col gap-4">
           <div>
-            <h2 className="font-medium">Placement tests</h2>
+            <h2 className="section-title">Placement tests</h2>
             <p className="text-sm text-muted-foreground">Scores that decide a learner&apos;s level on a path, and how long they wait before a retake.</p>
           </div>
           <PlacementSettingsForm initial={placement} />
@@ -146,7 +146,7 @@ export default async function OrgSettingsPage() {
 
       <div className="grid-responsive-2 gap-4">
         <Link
-          className="card-interactive p-5 flex items-center gap-4"
+          className="card-interactive flex items-center gap-4"
           href={ROUTES.USERS}
         >
           <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -161,7 +161,7 @@ export default async function OrgSettingsPage() {
         {canManageSecurity && (
           <>
             <Link
-              className="card-interactive p-5 flex items-center gap-4"
+              className="card-interactive flex items-center gap-4"
               href={ROUTES.ORG_SETTINGS_DOMAINS}
             >
               <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -174,7 +174,7 @@ export default async function OrgSettingsPage() {
             </Link>
 
             <Link
-              className="card-interactive p-5 flex items-center gap-4"
+              className="card-interactive flex items-center gap-4"
               href={ROUTES.ORG_SETTINGS_AUTH}
             >
               <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">

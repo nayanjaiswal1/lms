@@ -47,7 +47,7 @@ export function TodayStrip({ pathId, currentDay, paused, initialLog, items, auth
   return (
     <section aria-label={LEARNING_COPY.todayTitle} className="card-base flex flex-col gap-4 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="section-title text-base">{LEARNING_COPY.todayTitle}</h2>
+        <h2 className="section-title">{LEARNING_COPY.todayTitle}</h2>
         <p className="text-xs text-muted-foreground">
           {minutes > 0 && `${LEARNING_COPY.totalToday(minutes)} · `}
           {LEARNING_COPY.activeDays(activeDays(items, today), LEARNING_LIMITS.activityWindowDays)}

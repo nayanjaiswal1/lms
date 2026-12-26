@@ -50,7 +50,7 @@ export function CaptionManager({ moduleId, captions, onChanged }: CaptionManager
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">Captions</h3>
+      <h3 className="subsection-title">Captions</h3>
       {captions.length === 0 ? (
         <p className="text-sm text-muted-foreground">No captions yet.</p>
       ) : (

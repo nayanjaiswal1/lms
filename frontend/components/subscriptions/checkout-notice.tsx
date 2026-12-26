@@ -11,7 +11,7 @@ export function CheckoutNotice() {
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <output className="card-base flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <output className="card-base flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
       <IconMessage icon={Clock} variant="plain">
         We are waiting for the payment gateway to confirm your plan. This usually takes under a minute.
       </IconMessage>

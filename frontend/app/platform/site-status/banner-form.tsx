@@ -77,7 +77,7 @@ export function BannerForm({ banner }: BannerFormProps) {
   };
 
   return (
-    <div className="card-base p-5">
+    <div className="card-base">
       <h2 className="section-title">Site banner</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Shown above every page, signed in or not, while it is inside its window. Saving it again shows it to people who dismissed it.
