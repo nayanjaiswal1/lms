@@ -52,6 +52,7 @@ up() {
   # share the host's cgroup tree with the live one.
   IMAGE_TAG="$tag" LOCAL_IMAGES=1 DOMAIN=mindforge-stage.local PUBLIC_HOST="$HOST" bash scripts/deploy-k8s.sh stage \
     --set postgres.inCluster=true --set "minio.image=$minio" --set gateway.httpPort=8000 --set gateway.httpsPort=8443 --set preview.enabled=false \
+    --set datastoreTLS.enabled=true --set networkPolicy.defaultDeny.enabled=true \
     --set piston.enabled=false --set config.ENV=development --set config.SMTP_HOST=localhost \
     --set-string config.AUTH_RATE_LIMIT_MAX=5000 --set-string config.PUBLIC_RATE_LIMIT_MAX=100000 "$@"
 }
